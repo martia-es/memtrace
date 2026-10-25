@@ -111,6 +111,7 @@ configMapGenerator:
       - migrations/postgres/052_dataset_category.sql
       - migrations/postgres/053_queue_prioritization.sql
       - migrations/postgres/054_lessons.sql
+      - migrations/postgres/055_alert_security_and_evaluation.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: clickhouse-config
