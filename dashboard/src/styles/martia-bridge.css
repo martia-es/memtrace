@@ -1,0 +1,46 @@
+/*
+ * Puente entre la librería de componentes (@martia_es/css) y los tokens del dashboard (--mt-*).
+ * Los componentes de la librería solo leen --martia-*; aquí se resuelven a --mt-*, así que el modo
+ * oscuro (body.body--dark) y el tema por organización (accentColor, radiusPreset) siguen mandando.
+ * Va en `body` y no en `:root` porque el modo oscuro redefine --mt-* en body.body--dark.
+ */
+body {
+  --martia-font: var(--mt-sans);
+  --martia-mono: var(--mt-mono);
+
+  --martia-bg: var(--mt-bg);
+  --martia-card: var(--mt-card);
+  --martia-ink: var(--mt-ink);
+  --martia-muted: var(--mt-muted);
+  --martia-faint: var(--mt-faint);
+  --martia-line: var(--mt-line);
+  --martia-line-strong: color-mix(in srgb, var(--mt-ink) 22%, var(--mt-card));
+  --martia-chip: var(--mt-soft);
+  --martia-sel: var(--mt-soft);
+
+  --martia-accent: var(--mt-accent);
+  --martia-accent-text: var(--mt-accent-text);
+  --martia-accent-soft: var(--mt-accent-tint);
+  --martia-halo: color-mix(in srgb, var(--mt-accent) 28%, transparent);
+  --martia-fill: var(--mt-accent);
+  --martia-fill-hover: color-mix(in srgb, var(--mt-accent) 88%, #000);
+  --martia-fill-press: color-mix(in srgb, var(--mt-accent) 78%, #000);
+  --martia-on-fill: var(--mt-accent-ink);
+  --martia-highlight: var(--mt-highlight);
+
+  /* El texto de estado usa la variante "ink" (AA sobre su fondo suave). */
+  --martia-ok: var(--mt-ok-ink);
+  --martia-ok-bg: var(--mt-ok-bg);
+  --martia-warn: var(--mt-warn-ink);
+  --martia-warn-bg: var(--mt-warn-bg);
+  --martia-err: var(--mt-err-ink);
+  --martia-err-bg: var(--mt-err-bg);
+  --martia-on-err: #fff;
+
+  --martia-overlay: rgba(10, 35, 33, 0.45);
+  --martia-shadow: var(--mt-shadow-float);
+  --martia-radius: var(--mt-radius-sm);
+  --martia-radius-sm: var(--mt-radius-xs);
+  --martia-radius-lg: var(--mt-radius-lg);
+  --martia-radius-xl: calc(var(--mt-radius-lg) + 4px);
+}

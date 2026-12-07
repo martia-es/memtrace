@@ -44,6 +44,14 @@ Los controles son componentes propios; Quasar queda solo para el armazón de pá
 
 Un `<button>` crudo solo se admite en las interioridades de estos componentes y en piezas cuyo diseño es el botón entero (disparadores de popover, filas desplegables, cabeceras ordenables, respuestas con atajo de teclado, botones OAuth). La lista, con su motivo, está en `Widgets.test.ts`.
 
+### Librería de componentes compartida (`@martia_es/*`)
+
+`Button` y `Pill` dibujan su aspecto con las clases de `@martia_es/css` (la misma librería que usa Mason) y conservan su contrato propio (props, `to`, `loading`, tonos). Los tokens de la librería (`--martia-*`) se resuelven a los del dashboard (`--mt-*`) en `src/styles/martia-bridge.css`, declarado en `body` y no en `:root` porque el modo oscuro redefine `--mt-*` en `body.body--dark`. Por eso el modo oscuro y el tema por organización siguen mandando sin cambios.
+
+- El tono `highlight` de `Pill` (coral) no existe en la librería y se resuelve en `Pill.vue`; `Button variant="link"` y `danger` (con borde) también tienen su CSS local.
+- `SegmentedControl` (multiselección, contadores), `Modal` (tamaños `medium` / `wide` / `full`), `DataTable` (armazón; la página pone `thead` / `tbody`), `Checkbox` y `Radio` (`v-model` con arrays) mantienen su implementación: sus contratos superan a los de la librería.
+- La versión de la librería se fija en `package.json`; subirla exige repasar los tests de `Button` y `Pill`.
+
 ## 4. Gráficas personalizadas
 
 - El modelo guardado (`CustomMetricDefinition`) no cambia: guarda `step_type`, claves de atributo y métricas cerradas. Por eso renombrar nada rompe gráficas ni informes ya guardados.
