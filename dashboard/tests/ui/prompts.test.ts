@@ -229,7 +229,7 @@ describe("prompt detail (ADR-067)", () => {
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" }, "");
     await wrapper.get("[data-testid='env-menu-pre']").trigger("click");
     await wrapper.find("[data-testid='tag-reason']").setValue("promote to pre");
-    await chooseOption(document.body, "[data-testid='env-panel-pre'] .select-trigger", "v1 · first draft");
+    await chooseOption(document.body, "[data-testid='env-panel-pre'] .martia-sm__trigger", "v1 · first draft");
     await wrapper.find("[data-testid='move-pre']").trigger("click");
     await flushPromises();
     expect(api.calls.find((c) => c.method === "moveTag")?.args).toEqual(["p1", "pre", 1, "promote to pre", null]);
@@ -450,7 +450,7 @@ describe("promotion gate in the prompt page (ADR-070)", () => {
   async function pickAndMove(wrapper: { element: Element }, env: string, label: string) {
     if (!byId(`env-panel-${env}`)) byId(`env-menu-${env}`)!.click();
     await flushPromises();
-    await chooseOption(wrapper.element, `[data-testid='env-panel-${env}'] .select-trigger`, label);
+    await chooseOption(wrapper.element, `[data-testid='env-panel-${env}'] .martia-sm__trigger`, label);
     byId(`move-${env}`)!.click();
     await flushPromises();
   }

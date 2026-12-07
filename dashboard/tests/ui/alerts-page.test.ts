@@ -200,7 +200,7 @@ describe("the alerts page", () => {
       const trigger = document.body.querySelector<HTMLElement>("[aria-label='Custom chart']")!;
       trigger.click();
       await flushPromises();
-      const options = [...trigger.parentElement!.querySelectorAll(".select-option")].map((o) => o.textContent!.trim());
+      const options = [...trigger.parentElement!.querySelectorAll("[role='option']")].map((o) => o.textContent!.trim());
       expect(options).toEqual(["Guardrail hits"]);
       // sin elegir una, no se puede guardar
       await type("[aria-label='Alert name']", "Chart alert");

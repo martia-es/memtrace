@@ -327,7 +327,7 @@ describe("moving an environment behind an approval rule", () => {
     const api = gated();
     const { wrapper } = await openTags(api);
     await wrapper.get("[data-testid='env-menu-pro']").trigger("click");
-    await chooseOption(wrapper.element, "[data-testid='env-panel-pro'] .select-trigger", "v1 · first draft");
+    await chooseOption(wrapper.element, "[data-testid='env-panel-pro'] .martia-sm__trigger", "v1 · first draft");
     expect(wrapper.find("[data-testid='move-pro']").text()).toBe("Request approval");
     await wrapper.find("[data-testid='move-pro']").trigger("click");
     await tick();
@@ -342,7 +342,7 @@ describe("moving an environment behind an approval rule", () => {
     const api = gated();
     const { wrapper } = await openTags(api);
     await wrapper.get("[data-testid='env-menu-pre']").trigger("click");
-    await chooseOption(wrapper.element, "[data-testid='env-panel-pre'] .select-trigger", "v1 · first draft");
+    await chooseOption(wrapper.element, "[data-testid='env-panel-pre'] .martia-sm__trigger", "v1 · first draft");
     expect(wrapper.find("[data-testid='move-pre']").text()).toBe("Move");
     await wrapper.find("[data-testid='move-pre']").trigger("click");
     await tick();
@@ -361,7 +361,7 @@ describe("moving an environment behind an approval rule", () => {
     });
     const { wrapper } = await openTags(api);
     await wrapper.get("[data-testid='env-menu-pro']").trigger("click");
-    await chooseOption(wrapper.element, "[data-testid='env-panel-pro'] .select-trigger", "v1 · first draft");
+    await chooseOption(wrapper.element, "[data-testid='env-panel-pro'] .martia-sm__trigger", "v1 · first draft");
     expect(wrapper.find("[data-testid='move-pro']").text()).toBe("Move");
   });
 });

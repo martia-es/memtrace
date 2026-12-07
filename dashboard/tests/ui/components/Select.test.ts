@@ -12,7 +12,7 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     expect(trigger.text()).toContain("Choose one");
   });
 
@@ -27,7 +27,7 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     expect(trigger.text()).toContain("Option 1");
   });
 
@@ -42,10 +42,10 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    expect(wrapper.find(".select-menu").exists()).toBe(true);
+    expect(wrapper.find("[role='listbox']").exists()).toBe(true);
   });
 
   it("renders all options in menu", async () => {
@@ -60,10 +60,10 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
+    const options = wrapper.findAll("[role='option']");
     expect(options).toHaveLength(3);
   });
 
@@ -78,10 +78,10 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
+    const options = wrapper.findAll("[role='option']");
     await options[0]!.trigger("click");
 
     expect(wrapper.emitted("update:modelValue")).toBeTruthy();
@@ -96,8 +96,8 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
-    expect(trigger.classes()).toContain("active");
+    const trigger = wrapper.find(".martia-sm__trigger");
+    expect(trigger.classes()).not.toContain("is-empty");
   });
 
   it("marks selected option as selected", async () => {
@@ -111,12 +111,12 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
-    expect(options[0]!.classes()).toContain("selected");
-    expect(options[1]!.classes()).not.toContain("selected");
+    const options = wrapper.findAll("[role='option']");
+    expect(options[0]!.attributes("aria-selected")).toBe("true");
+    expect(options[1]!.attributes("aria-selected")).toBe("false");
   });
 
   it("closes menu after selection", async () => {
@@ -130,13 +130,13 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
+    const options = wrapper.findAll("[role='option']");
     await options[0]!.trigger("click");
 
-    expect(wrapper.find(".select-menu").exists()).toBe(false);
+    expect(wrapper.find("[role='listbox']").exists()).toBe(false);
   });
 
   it("shows loading state", () => {
@@ -148,7 +148,7 @@ describe("Select", () => {
       },
     });
 
-    expect(wrapper.find(".select-trigger").attributes("disabled")).toBeDefined();
+    expect(wrapper.find(".martia-sm__trigger").attributes("disabled")).toBeDefined();
   });
 
   it("works with numeric values", async () => {
@@ -162,22 +162,23 @@ describe("Select", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     expect(trigger.text()).toContain("1 second");
   });
 
   it("opens with the arrow keys and closes with Escape", async () => {
     const wrapper = mount(Select, { props: { modelValue: null, options: [{ label: "Option 1", value: "opt1" }] }, attachTo: document.body });
-    await wrapper.find(".select-trigger").trigger("keydown", { key: "ArrowDown" });
-    expect(wrapper.find(".select-menu").exists()).toBe(true);
+    await wrapper.find(".martia-sm__trigger").trigger("keydown", { key: "ArrowDown" });
+    expect(wrapper.find("[role='listbox']").exists()).toBe(true);
     await wrapper.find(".select").trigger("keydown", { key: "Escape" });
-    expect(wrapper.find(".select-menu").exists()).toBe(false);
+    expect(wrapper.find("[role='listbox']").exists()).toBe(false);
     wrapper.unmount();
   });
 
   it("looks like a field: a chevron button is always visible, even with no value", () => {
     const wrapper = mount(Select, { props: { modelValue: null, options: [] } });
-    expect(wrapper.find(".select-chevron").exists()).toBe(true);
-    expect(wrapper.find(".select-trigger").classes()).toContain("empty");
+    // el chevron lo dibuja la clase de campo de la librería (martia-select)
+    expect(wrapper.find(".martia-sm__trigger").classes()).toContain("martia-select");
+    expect(wrapper.find(".martia-sm__trigger").classes()).toContain("is-empty");
   });
 });
