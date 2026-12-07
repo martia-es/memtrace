@@ -31,12 +31,12 @@ function pick(v: SegmentOption["value"]) {
 </script>
 
 <template>
-  <div class="mt-segmented" :class="{ small: size === 'sm' }" :role="tabs ? 'tablist' : 'group'" :aria-label="ariaLabel">
+  <div class="mt-segmented martia-seg" :class="{ small: size === 'sm', 'martia-seg--sm': size === 'sm' }" :role="tabs ? 'tablist' : 'group'" :aria-label="ariaLabel">
     <button
       v-for="o in options"
       :key="String(o.value)"
       type="button"
-      :class="o.class"
+      :class="['martia-seg__item', o.class]"
       :role="tabs ? 'tab' : undefined"
       :aria-pressed="isOn(o.value)"
       :aria-selected="tabs ? isOn(o.value) : undefined"
@@ -45,34 +45,7 @@ function pick(v: SegmentOption["value"]) {
       @click="pick(o.value)"
     >
       <slot name="option" :option="o">{{ o.label }}</slot>
-      <span v-if="o.count !== undefined" class="mono count">{{ o.count }}</span>
+      <span v-if="o.count !== undefined" class="mono count martia-seg__count">{{ o.count }}</span>
     </button>
   </div>
 </template>
-
-<style scoped>
-.mt-segmented { display: inline-flex; gap: 2px; padding: 4px; border-radius: var(--mt-radius-sm); background: var(--mt-soft); }
-.mt-segmented.small { padding: 3px; }
-button {
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--mt-radius-sm);
-  background: transparent;
-  color: var(--mt-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.small button { height: 24px; padding: 0 10px; border-radius: var(--mt-radius-xs); font-size: 11.5px; }
-button:hover:not(:disabled) { color: var(--mt-ink); }
-button[aria-pressed="true"] { background: var(--mt-card); color: var(--mt-ink); box-shadow: 0 0 0 1px var(--mt-line); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-button:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 1px; }
-.count { font-size: 11px; font-weight: 500; opacity: 0.75; }
-</style>

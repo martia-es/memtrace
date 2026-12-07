@@ -46,11 +46,13 @@ Un `<button>` crudo solo se admite en las interioridades de estos componentes y 
 
 ### Librería de componentes compartida (`@martia_es/*`)
 
-`Button` y `Pill` dibujan su aspecto con las clases de `@martia_es/css` (la misma librería que usa Mason) y conservan su contrato propio (props, `to`, `loading`, tonos). Los tokens de la librería (`--martia-*`) se resuelven a los del dashboard (`--mt-*`) en `src/styles/martia-bridge.css`, declarado en `body` y no en `:root` porque el modo oscuro redefine `--mt-*` en `body.body--dark`. Por eso el modo oscuro y el tema por organización siguen mandando sin cambios.
+El aspecto de `Button`, `Pill`, `Card`, `FormField`, `EmptyState`, `ErrorBanner`, `Checkbox`, `Radio`, `Switch`, `TabBar`, `ToggleChip`, `SegmentedControl`, `DataTable`, `Menu`/`MenuItem`, `Modal` y `TextInput` lo pone `@martia_es/css`; cada componente conserva su contrato propio (props, `v-model`, slots, `to`, `loading`) y sus clases `mt-*`, de las que dependen las páginas.
 
-- El tono `highlight` de `Pill` (coral) no existe en la librería y se resuelve en `Pill.vue`; `Button variant="link"` y `danger` (con borde) también tienen su CSS local.
-- `SegmentedControl` (multiselección, contadores), `Modal` (tamaños `medium` / `wide` / `full`), `DataTable` (armazón; la página pone `thead` / `tbody`), `Checkbox` y `Radio` (`v-model` con arrays) mantienen su implementación: sus contratos superan a los de la librería.
-- La versión de la librería se fija en `package.json`; subirla exige repasar los tests de `Button` y `Pill`.
+- **Tokens:** `--martia-*` se resuelve a `--mt-*` en `src/styles/martia-bridge.css`, declarado en `body` (no en `:root`, porque el modo oscuro redefine `--mt-*` en `body.body--dark`). El modo oscuro y el tema por organización siguen mandando sin cambios.
+- **Densidad:** `main.ts` añade `martia-compact` a `body`; la librería usa tamaños de herramienta de trabajo (filas de tabla, controles de 36 px) en lugar de los amplios por defecto.
+- **Especificidad:** el padding de `Card` va por la variable `--martia-card-pad`, para que una clase local de página pueda ajustarlo.
+- **Se mantienen propios, a propósito:** `Spinner` (ajustes específicos de Safari en sus animaciones), `Select` (listbox con navegación por teclado, más rico que el `<select>` nativo de la librería), `FilterPill`, `Disclosure` y `StatusChip` (composiciones sobre los anteriores).
+- La versión de la librería se fija en `package.json`; subirla exige repasar `Button.test.ts`, `Controls.test.ts` y las capturas de tablas y modales.
 
 ## 4. Gráficas personalizadas
 

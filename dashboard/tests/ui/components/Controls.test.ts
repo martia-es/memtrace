@@ -39,7 +39,7 @@ describe("Checkbox", () => {
   it("renders only the control without a slot, and a switch variant", () => {
     expect(mount(Checkbox).element.tagName).toBe("INPUT");
     const sw = mount(Checkbox, { props: { variant: "switch" }, slots: { default: "Archived" } });
-    expect(sw.find(".track").exists()).toBe(true);
+    expect(sw.find("input.martia-switch").exists()).toBe(true);
   });
 });
 

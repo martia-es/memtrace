@@ -15,42 +15,18 @@ withDefaults(defineProps<{ bare?: boolean; sticky?: boolean; density?: "md" | "s
 </script>
 
 <template>
-  <div v-if="!bare && !sticky" class="mt-table-wrap">
-    <table class="mt-table" :class="[`d-${density}`, { nowrap }]" v-bind="$attrs"><slot /></table>
+  <div v-if="!bare && !sticky" class="mt-table-wrap martia-table-wrap">
+    <table class="mt-table martia-table" :class="[`d-${density}`, { nowrap, 'martia-table--dense': density === 'sm' }]" v-bind="$attrs"><slot /></table>
   </div>
-  <table v-else class="mt-table" :class="[`d-${density}`, { nowrap, sticky }]" v-bind="$attrs"><slot /></table>
+  <table v-else class="mt-table martia-table" :class="[`d-${density}`, { nowrap, sticky, 'martia-table--dense': density === 'sm' }]" v-bind="$attrs"><slot /></table>
 </template>
 
 <style scoped>
-.mt-table-wrap { overflow-x: auto; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); }
-.mt-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-
-/* :where() deja la especificidad baja: una página puede ajustar columnas sin pelearse con la base */
-:where(.mt-table) :deep(th) {
-  height: 36px;
-  padding: 0 14px;
-  background: var(--mt-soft);
-  border-bottom: 1px solid var(--mt-line);
-  color: var(--mt-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-:where(.mt-table) :deep(td) {
-  padding: 11px 14px;
-  border-bottom: 1px solid var(--mt-line-2);
-  color: var(--mt-ink);
-  vertical-align: middle;
-}
-:where(.mt-table.d-sm) :deep(th) { height: 30px; padding: 0 10px; }
-:where(.mt-table.d-sm) :deep(td) { padding: 6px 10px; }
+/* El aspecto de cabeceras y celdas lo pone la librería (martia-table, modo compacto); aquí solo lo propio del dashboard.
+   :where() deja la especificidad baja: una página puede ajustar columnas sin pelearse con la base. */
+.mt-table-wrap.martia-table-wrap { overflow-x: auto; }
 :where(.mt-table.nowrap) :deep(td) { white-space: nowrap; }
 :where(.mt-table.sticky) :deep(th) { position: sticky; top: 0; z-index: 1; }
-:where(.mt-table) :deep(tbody tr:last-child td) { border-bottom: 0; }
-:where(.mt-table) :deep(tbody tr:hover td) { background: var(--mt-soft-2); }
 :where(.mt-table) :deep(th.num) { text-align: right; }
 :where(.mt-table) :deep(.num) { text-align: right; font-variant-numeric: tabular-nums; }
 :where(.mt-table) :deep(.strong) { font-weight: 700; }

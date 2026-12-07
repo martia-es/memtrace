@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import Card from "./Card.vue";
 import Button from "./Button.vue";
 import { t } from "../i18n";
 defineProps<{ title: string; medium?: boolean; wide?: boolean; full?: boolean }>();
@@ -8,83 +7,32 @@ const emit = defineEmits<{ close: [] }>();
 
 <template>
   <Teleport to="body">
-    <div class="modal-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-      <Card padding="none" block class="modal-card" :class="{ medium, wide, full }" role="dialog" aria-modal="true" :aria-label="title">
-        <div class="modal-header">
-          <h2>{{ title }}</h2>
+    <div class="modal-backdrop martia-modal-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
+      <div class="modal-card martia-modal martia-modal--plain" :class="{ medium, wide, full }" role="dialog" aria-modal="true" :aria-label="title">
+        <div class="modal-header martia-modal__head">
+          <h2 class="martia-modal__title">{{ title }}</h2>
           <Button variant="icon" class="modal-close" :aria-label="t('modal.close')" @click="emit('close')">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </Button>
         </div>
-        <div class="modal-body">
+        <div class="modal-body martia-modal__body">
           <slot />
         </div>
-        <div v-if="$slots.footer" class="modal-footer">
+        <div v-if="$slots.footer" class="modal-footer martia-modal__foot">
           <slot name="footer" />
         </div>
-      </Card>
+      </div>
     </div>
   </Teleport>
 </template>
 
 <style scoped>
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(8, 23, 22, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 1000;
-}
-.modal-card {
-  width: 100%;
-  max-width: 440px;
-  max-height: calc(100vh - 40px);
-  overflow: auto;
-  padding: 22px 24px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: var(--mt-shadow-float);
-}
-.modal-card.medium {
-  max-width: 680px;
-}
-.modal-card.wide {
-  max-width: 1100px;
-}
-.modal-card.full {
-  max-width: 1500px;
-  height: calc(100vh - 40px);
-}
-.modal-card.full .modal-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.modal-header h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.modal-close {
-  flex-shrink: 0;
-}
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--mt-line);
-}
+/* Estructura y colores: librería (martia-modal). Aquí, los anchos propios del dashboard y la variante a pantalla casi completa. */
+.modal-card { --w: 440px; overflow: auto; box-shadow: var(--mt-shadow-float); }
+.modal-card.medium { --w: 680px; }
+.modal-card.wide { --w: 1100px; }
+.modal-card.full { --w: 1500px; height: calc(100vh - 40px); }
+.modal-card.full .modal-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.modal-header { align-items: center; justify-content: space-between; }
+.modal-close { flex-shrink: 0; }
 </style>

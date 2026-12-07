@@ -13,6 +13,8 @@ import { ASSISTANT_API, getContainer, IDENTITY_API, PROMPT_API, TRACE_API } from
 import { router } from "./ui/router";
 import "./ui/composables/useTheme"; // aplica el tema persistido (ADR-017) antes del primer render
 
+document.body.classList.add("martia-compact"); // densidad de herramienta de trabajo (@martia_es/css)
+
 const container = getContainer();
 
 createApp(App)

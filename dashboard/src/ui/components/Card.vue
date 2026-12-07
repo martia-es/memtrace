@@ -17,26 +17,18 @@ withDefaults(defineProps<{ as?: string; padding?: "none" | "sm" | "md" | "lg"; g
 </script>
 
 <template>
-  <component :is="as" class="mt-card" :class="[`p-${padding}`, `g-${gap}`, { danger: tone === 'danger', flow: block }]"><slot /></component>
+  <component :is="as" class="mt-card martia-card" :class="[`p-${padding}`, `g-${gap}`, { danger: tone === 'danger', flow: block }]"><slot /></component>
 </template>
 
 <style scoped>
-/* :where() mantiene la especificidad baja: la página puede ajustar su tarjeta con una clase local */
-:where(.mt-card) {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  box-sizing: border-box;
-  background: var(--mt-card);
-  border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-lg);
-  box-shadow: var(--mt-shadow);
-}
+/* El aspecto base lo pone la librería (martia-card); aquí solo la composición propia del dashboard.
+   :where() mantiene la especificidad baja: la página puede ajustar su tarjeta con una clase local. */
+:where(.mt-card) { display: flex; flex-direction: column; min-width: 0; --martia-card-pad: 14px 16px; box-shadow: var(--mt-shadow); }
 :where(.mt-card.flow) { display: block; flex-direction: row; }
 :where(.mt-card.danger) { border-color: var(--mt-err); }
-:where(.mt-card.p-sm) { padding: 12px 14px; }
-:where(.mt-card.p-md) { padding: 14px 16px; }
-:where(.mt-card.p-lg) { padding: 18px 20px; }
+:where(.mt-card.p-none) { --martia-card-pad: 0; }
+:where(.mt-card.p-sm) { --martia-card-pad: 12px 14px; }
+:where(.mt-card.p-lg) { --martia-card-pad: 18px 20px; }
 :where(.mt-card.g-sm) { gap: 8px; }
 :where(.mt-card.g-md) { gap: 12px; }
 </style>
