@@ -5,7 +5,7 @@ export async function chooseOption(root: ParentNode, selector: string, label: st
   const trigger = root.querySelector<HTMLElement>(selector)!;
   trigger.click();
   await flushPromises();
-  const option = [...(trigger.parentElement as HTMLElement).querySelectorAll<HTMLElement>(".select-option")].find((o) => o.textContent?.trim() === label)!;
+  const option = [...(trigger.parentElement as HTMLElement).querySelectorAll<HTMLElement>("[role='option']")].find((o) => o.textContent?.trim() === label)!;
   option.click();
   await flushPromises();
 }
@@ -15,7 +15,7 @@ export async function optionLabels(root: ParentNode, selector: string) {
   const trigger = root.querySelector<HTMLElement>(selector)!;
   trigger.click();
   await flushPromises();
-  const labels = [...(trigger.parentElement as HTMLElement).querySelectorAll(".select-option")].map((o) => o.textContent?.trim() ?? "");
+  const labels = [...(trigger.parentElement as HTMLElement).querySelectorAll("[role='option']")].map((o) => o.textContent?.trim() ?? "");
   trigger.click();
   await flushPromises();
   return labels;

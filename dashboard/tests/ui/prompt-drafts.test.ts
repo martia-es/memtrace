@@ -134,10 +134,10 @@ describe("drafts in the prompt page (ADR-072)", () => {
     const { wrapper } = await open(withDraft(), "technical");
     await flushPromises();
     await wrapper.get("[data-testid='env-menu-pre']").trigger("click");
-    const select = wrapper.find("[data-testid='env-panel-pre'] .select-trigger");
+    const select = wrapper.find("[data-testid='env-panel-pre'] .martia-sm__trigger");
     select.element.dispatchEvent(new Event("click"));
     await flushPromises();
-    const options = [...wrapper.element.querySelectorAll("[data-testid='env-panel-pre'] .select-option")].map((o) => o.textContent?.trim());
+    const options = [...wrapper.element.querySelectorAll("[data-testid='env-panel-pre'] [role='option']")].map((o) => o.textContent?.trim());
     expect(options.join(" ")).not.toContain("v3");
     expect(options.join(" ")).toContain("v2");
   });

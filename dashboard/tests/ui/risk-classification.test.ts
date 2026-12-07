@@ -93,7 +93,7 @@ describe("risk in the assistants catalog", () => {
     const { wrapper } = await open();
     await wrapper.get('button[aria-label^="Risk:"]').trigger("click");
     await flushPromises();
-    const item = (label: string) => [...document.body.querySelectorAll<HTMLElement>(".pill-menu .opts > *")].find((e) => e.textContent?.trim() === label)!;
+    const item = (label: string) => [...document.body.querySelectorAll<HTMLElement>("[role='listbox'] [role='option']")].find((e) => e.textContent?.trim() === label)!;
     item("Unclassified").click();
     await flushPromises();
     expect(wrapper.findAll("[data-testid^='assistant-card-']").map((c) => c.attributes("data-testid"))).toEqual(["assistant-card-rag-assistant"]);

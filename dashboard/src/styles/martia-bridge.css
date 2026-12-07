@@ -27,6 +27,7 @@ body {
   --martia-fill-press: color-mix(in srgb, var(--mt-accent) 78%, #000);
   --martia-on-fill: var(--mt-accent-ink);
   --martia-highlight: var(--mt-highlight);
+  --martia-brand: var(--mt-brand);
 
   /* El texto de estado usa la variante "ink" (AA sobre su fondo suave). */
   --martia-ok: var(--mt-ok-ink);

@@ -1,67 +1,31 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import Menu from "./Menu.vue";
-import MenuItem from "./MenuItem.vue";
+import { FilterMenu } from "@martia_es/vue";
 import { t } from "../i18n";
 
+/** Filtro compacto con etiqueta y valor («Estado: Todos»). El menú y el aspecto son de `FilterMenu` (@martia_es/vue). */
 export interface PillOption {
   label: string;
   value: string;
 }
 
-const props = defineProps<{ label: string; modelValue: string | undefined; options: PillOption[]; allLabel?: string }>();
+defineProps<{ label: string; modelValue: string | undefined; options: PillOption[]; allLabel?: string }>();
 defineEmits<{ "update:modelValue": [string | undefined] }>();
-
-const current = computed(() => props.options.find((o) => o.value === props.modelValue)?.label ?? props.modelValue ?? props.allLabel ?? t("filterPill.all"));
 </script>
 
 <template>
-  <button type="button" class="pill" :class="{ active: modelValue !== undefined }" :aria-label="`${label}: ${current}`">
-    <span class="k">{{ label }}</span>{{ current }}
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-    <Menu auto-close anchor="bottom left" self="top left" :offset="[0, 6]" class="pill-menu">
-      <div class="opts">
-        <MenuItem :active="modelValue === undefined" @click="$emit('update:modelValue', undefined)">{{ allLabel ?? t("filterPill.all") }}</MenuItem>
-        <MenuItem v-for="o in options" :key="o.value" :active="modelValue === o.value" @click="$emit('update:modelValue', o.value)">{{ o.label }}</MenuItem>
-        <span v-if="options.length === 0" class="none">{{ t("filterPill.no_options") }}</span>
-      </div>
-    </Menu>
-  </button>
+  <FilterMenu
+    class="pill"
+    :label="label"
+    :model-value="modelValue"
+    :options="options"
+    :all-label="allLabel ?? t('filterPill.all')"
+    :empty-label="t('filterPill.no_options')"
+    @update:model-value="(v) => $emit('update:modelValue', v)"
+  />
 </template>
 
 <style scoped>
-.pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-lg);
-  background: var(--mt-card);
-  color: var(--mt-ink);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.pill.active {
-  border-color: var(--mt-accent);
-  background: var(--wf-selected);
-}
-.k {
-  color: var(--mt-muted);
-}
-.opts {
-  display: flex;
-  flex-direction: column;
-  min-width: 160px;
-  padding: 4px;
-}
-.none {
-  display: block;
-  padding: 7px 12px;
-  color: var(--mt-muted);
-  font-size: 13px;
-}
+/* El chip y su menú son de la librería (FilterMenu); aquí, la forma propia del dashboard: rectangular de 36 px. */
+.pill :deep(.martia-filter--menu) { height: 36px; padding: 0 14px; border-radius: var(--mt-radius-lg); font-weight: 500; }
+.pill :deep(.martia-filter--menu.is-active) { border-color: var(--mt-accent); background: var(--wf-selected); color: var(--mt-ink); }
 </style>

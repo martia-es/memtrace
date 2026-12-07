@@ -11,7 +11,7 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     expect(trigger.text()).toContain("Select agent");
   });
 
@@ -23,7 +23,7 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     expect(trigger.text()).toContain("service-1");
   });
 
@@ -35,10 +35,10 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    expect(wrapper.find(".select-menu").exists()).toBe(true);
+    expect(wrapper.find("[role='listbox']").exists()).toBe(true);
   });
 
   it("renders all options in menu", async () => {
@@ -49,10 +49,10 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option:not(.clear)");
+    const options = wrapper.findAll("[role='option']:not(.clear)");
     expect(options).toHaveLength(3);
   });
 
@@ -64,10 +64,10 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
+    const options = wrapper.findAll("[role='option']");
     expect(options.length).toBeGreaterThan(0);
     await options[0]!.trigger("click");
 
@@ -83,10 +83,10 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
+    const options = wrapper.findAll("[role='option']");
     expect(options.length).toBeGreaterThan(0);
     await options[0]!.trigger("click");
 
@@ -102,7 +102,7 @@ describe("AgentSelect", () => {
       },
     });
 
-    expect(wrapper.find(".select-trigger").attributes("disabled")).toBeDefined();
+    expect(wrapper.find(".martia-sm__trigger").attributes("disabled")).toBeDefined();
   });
 
   it("shows active state when value is selected", () => {
@@ -113,8 +113,8 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
-    expect(trigger.classes()).toContain("active");
+    const trigger = wrapper.find(".martia-sm__trigger");
+    expect(trigger.classes()).not.toContain("is-empty");
   });
 
   it("closes menu after selection", async () => {
@@ -125,13 +125,13 @@ describe("AgentSelect", () => {
       },
     });
 
-    const trigger = wrapper.find(".select-trigger");
+    const trigger = wrapper.find(".martia-sm__trigger");
     await trigger.trigger("click");
 
-    const options = wrapper.findAll(".select-option");
+    const options = wrapper.findAll("[role='option']");
     expect(options.length).toBeGreaterThan(0);
     await options[0]!.trigger("click");
 
-    expect(wrapper.find(".select-menu").exists()).toBe(false);
+    expect(wrapper.find("[role='listbox']").exists()).toBe(false);
   });
 });

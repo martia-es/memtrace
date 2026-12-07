@@ -169,7 +169,7 @@ describe("custom charts with a name catalog (ADR-078)", () => {
 describe("attribute classification in the builder and the catalog (ADR-078, phase 2)", () => {
   const splitByLabels = async (w: VueWrapper) => {
     const field = w.findAll(".fold").find((f) => f.find(".fold-label").text().startsWith("Split by"))!;
-    return optionLabels(field.element, ".select-trigger");
+    return optionLabels(field.element, ".martia-sm__trigger");
   };
   const pickTool = async (w: VueWrapper) => {
     await w.findAll("button.mt-chip").find((c) => c.text().startsWith("Tool calls"))!.trigger("click");
