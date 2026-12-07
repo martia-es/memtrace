@@ -26,10 +26,10 @@ const inputAttrs = computed(() => {
 
 <template>
   <label v-if="$slots.default" class="mt-radio" :class="{ 'is-disabled': disabled }" v-bind="wrapperAttrs">
-    <input type="radio" class="dot" :checked="modelValue === value" :value="value as string" :disabled="disabled" @change="emit('update:modelValue', value)" v-bind="inputAttrs" />
+    <input type="radio" class="dot martia-check martia-check--radio" :checked="modelValue === value" :value="value as string" :disabled="disabled" @change="emit('update:modelValue', value)" v-bind="inputAttrs" />
     <slot />
   </label>
-  <input v-else type="radio" class="dot" :checked="modelValue === value" :value="value as string" :disabled="disabled" @change="emit('update:modelValue', value)" v-bind="{ ...inputAttrs, ...wrapperAttrs }" />
+  <input v-else type="radio" class="dot martia-check martia-check--radio" :checked="modelValue === value" :value="value as string" :disabled="disabled" @change="emit('update:modelValue', value)" v-bind="{ ...inputAttrs, ...wrapperAttrs }" />
 </template>
 
 <style scoped>

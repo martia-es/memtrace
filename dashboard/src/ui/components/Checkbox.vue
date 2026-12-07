@@ -41,25 +41,14 @@ function onChange(event: Event) {
 
 <template>
   <label v-if="$slots.default" class="mt-check" :class="[`v-${variant}`, { 'is-disabled': disabled }]" v-bind="wrapperAttrs">
-    <input type="checkbox" class="box" :class="{ sr: variant === 'switch' }" :checked="controlled ? checked : undefined" :disabled="disabled" @change="onChange" v-bind="inputAttrs" />
-    <span v-if="variant === 'switch'" class="track" aria-hidden="true"><i /></span>
+    <input type="checkbox" :class="variant === 'switch' ? 'box sr martia-switch' : 'box martia-check'" :checked="controlled ? checked : undefined" :disabled="disabled" @change="onChange" v-bind="inputAttrs" />
     <slot />
   </label>
-  <input v-else type="checkbox" class="box" :checked="controlled ? checked : undefined" :disabled="disabled" @change="onChange" v-bind="{ ...inputAttrs, ...wrapperAttrs }" />
+  <input v-else type="checkbox" class="box martia-check" :checked="controlled ? checked : undefined" :disabled="disabled" @change="onChange" v-bind="{ ...inputAttrs, ...wrapperAttrs }" />
 </template>
 
 <style scoped>
 .mt-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--mt-ink); cursor: pointer; }
 .mt-check.is-disabled { opacity: 0.5; cursor: not-allowed; }
-.box { margin: 0; width: 16px; height: 16px; flex: none; accent-color: var(--mt-accent); cursor: inherit; }
-input.box:not(.sr) { cursor: pointer; }
-.box:disabled { cursor: not-allowed; }
-.box:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
-
-.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
-.track { position: relative; width: 32px; height: 18px; flex: none; border-radius: 999px; background: var(--mt-line); transition: background 0.15s ease; }
-.track i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--mt-card); transition: transform 0.15s ease; }
-.sr:checked + .track { background: var(--mt-accent); }
-.sr:checked + .track i { transform: translateX(14px); }
-.sr:focus-visible + .track { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
+.box:focus-visible { outline: none; box-shadow: var(--martia-ring); }
 </style>

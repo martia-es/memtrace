@@ -78,21 +78,11 @@ defineExpose({ show, hide });
 <template>
   <span ref="marker" class="mt-menu-marker" hidden />
   <Teleport to="body">
-    <div v-if="open" ref="panel" class="mt-menu" role="menu" :style="style" v-bind="$attrs" @click="autoClose && hide()"><slot /></div>
+    <div v-if="open" ref="panel" class="mt-menu martia-menu" role="menu" :style="style" v-bind="$attrs" @click="autoClose && hide()"><slot /></div>
   </Teleport>
 </template>
 
 <style>
-/* El panel vive en <body>: estilo global y acotado por su clase */
-.mt-menu {
-  position: fixed;
-  z-index: 3000;
-  max-height: 70vh;
-  overflow: auto;
-  background: var(--mt-card);
-  border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-lg);
-  box-shadow: var(--mt-shadow-float);
-  color: var(--mt-ink);
-}
+/* El panel vive en <body>: estilo global. El aspecto (fondo, borde, sombra) es el de la librería; aquí se fija su posición. */
+.mt-menu.martia-menu { position: fixed; z-index: 3000; max-height: 70vh; overflow: auto; min-width: 0; box-shadow: var(--mt-shadow-float); }
 </style>

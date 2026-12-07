@@ -65,7 +65,7 @@ defineExpose({ focus: () => control.value?.focus() });
       ref="control"
       @input="onInput"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
-      class="ti-control ti-area"
+      class="ti-control ti-area martia-textarea"
       :rows="rows"
       :value="modelValue ?? ''"
       :aria-invalid="invalid || undefined"
@@ -76,7 +76,8 @@ defineExpose({ focus: () => control.value?.focus() });
       ref="control"
       @input="onInput"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
-      class="ti-control"
+      class="ti-control martia-input"
+      :class="{ 'martia-input--sm': size === 'sm' }"
       :type="type"
       :value="modelValue ?? ''"
       :aria-invalid="invalid || undefined"
@@ -92,102 +93,14 @@ defineExpose({ focus: () => control.value?.focus() });
 </template>
 
 <style scoped>
-.ti {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.ti-control {
-  box-sizing: border-box;
-  width: 100%;
-  height: 36px;
-  padding: 0 12px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--mt-ink);
-  background: var(--mt-card);
-  border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-sm);
-  transition: border-color 0.15s ease;
-}
-
-.ti-sm .ti-control {
-  height: 30px;
-  padding: 0 8px;
-  font-size: 12px;
-}
-
-.ti-area {
-  height: auto;
-  padding: 8px 12px;
-  resize: vertical;
-  line-height: 1.45;
-}
-
-.ti-mono .ti-control {
-  font-family: var(--mt-mono);
-}
-
-.ti-control::placeholder {
-  color: var(--mt-muted);
-  font-weight: 500;
-}
-
-.ti-control:hover:not(:disabled) {
-  border-color: var(--mt-muted);
-}
-
-.ti-control:focus-visible {
-  outline: 2px solid var(--mt-accent);
-  outline-offset: -1px;
-  border-color: var(--mt-accent);
-}
-
-.ti-control:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.ti-invalid .ti-control {
-  border-color: var(--mt-err);
-}
-
-.ti-search .ti-control {
-  padding-left: 34px;
-  padding-right: 30px;
-}
-
-.ti-icon {
-  position: absolute;
-  left: 11px;
-  color: var(--mt-muted);
-  pointer-events: none;
-}
-
-.ti-clear {
-  position: absolute;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  color: var(--mt-muted);
-  background: transparent;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.ti-clear:hover {
-  color: var(--mt-ink);
-  background: var(--mt-soft);
-}
-
-.ti-clear:focus-visible {
-  outline: 2px solid var(--mt-accent);
-}
+/* Aspecto del control (borde, fondo, foco, error): librería (martia-input / martia-textarea). Aquí, lo propio del dashboard. */
+.ti { position: relative; display: flex; align-items: center; width: 100%; box-sizing: border-box; }
+.ti-control { width: 100%; box-sizing: border-box; }
+.ti-area { height: auto; padding: 8px 12px; resize: vertical; line-height: 1.45; }
+.ti-mono .ti-control { font-family: var(--mt-mono); }
+.ti-search .ti-control { padding-left: 34px; padding-right: 30px; }
+.ti-icon { position: absolute; left: 11px; color: var(--mt-muted); pointer-events: none; }
+.ti-clear { position: absolute; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--mt-muted); background: transparent; border: none; border-radius: 4px; cursor: pointer; }
+.ti-clear:hover { color: var(--mt-ink); background: var(--mt-soft); }
+.ti-clear:focus-visible { outline: 2px solid var(--mt-accent); }
 </style>

@@ -3,9 +3,13 @@ defineProps<{ icon: string; title: string }>();
 </script>
 
 <template>
-  <div class="column items-center q-pa-xl text-grey-7 text-center">
-    <q-icon :name="icon" size="56px" />
-    <div class="text-subtitle1 q-mt-sm">{{ title }}</div>
-    <div class="text-caption q-mt-xs"><slot /></div>
+  <div class="mt-empty martia-empty martia-empty--compact">
+    <span class="martia-empty__icon"><q-icon :name="icon" size="28px" /></span>
+    <h3 class="martia-empty__title">{{ title }}</h3>
+    <p class="martia-empty__body"><slot /></p>
   </div>
 </template>
+
+<style scoped>
+.mt-empty.martia-empty { border: 0; background: none; padding: 32px 24px; }
+</style>

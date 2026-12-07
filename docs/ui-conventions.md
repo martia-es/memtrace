@@ -44,6 +44,16 @@ Los controles son componentes propios; Quasar queda solo para el armazón de pá
 
 Un `<button>` crudo solo se admite en las interioridades de estos componentes y en piezas cuyo diseño es el botón entero (disparadores de popover, filas desplegables, cabeceras ordenables, respuestas con atajo de teclado, botones OAuth). La lista, con su motivo, está en `Widgets.test.ts`.
 
+### Librería de componentes compartida (`@martia_es/*`)
+
+El aspecto de `Button`, `Pill`, `Card`, `FormField`, `EmptyState`, `ErrorBanner`, `Checkbox`, `Radio`, `Switch`, `TabBar`, `ToggleChip`, `SegmentedControl`, `DataTable`, `Menu`/`MenuItem`, `Modal` y `TextInput` lo pone `@martia_es/css`; cada componente conserva su contrato propio (props, `v-model`, slots, `to`, `loading`) y sus clases `mt-*`, de las que dependen las páginas.
+
+- **Tokens:** `--martia-*` se resuelve a `--mt-*` en `src/styles/martia-bridge.css`, declarado en `body` (no en `:root`, porque el modo oscuro redefine `--mt-*` en `body.body--dark`). El modo oscuro y el tema por organización siguen mandando sin cambios.
+- **Densidad:** `main.ts` añade `martia-compact` a `body`; la librería usa tamaños de herramienta de trabajo (filas de tabla, controles de 36 px) en lugar de los amplios por defecto.
+- **Especificidad:** el padding de `Card` va por la variable `--martia-card-pad`, para que una clase local de página pueda ajustarlo.
+- **Se mantienen propios, a propósito:** `Spinner` (ajustes específicos de Safari en sus animaciones), `Select` (listbox con navegación por teclado, más rico que el `<select>` nativo de la librería), `FilterPill`, `Disclosure` y `StatusChip` (composiciones sobre los anteriores).
+- La versión de la librería se fija en `package.json`; subirla exige repasar `Button.test.ts`, `Controls.test.ts` y las capturas de tablas y modales.
+
 ## 4. Gráficas personalizadas
 
 - El modelo guardado (`CustomMetricDefinition`) no cambia: guarda `step_type`, claves de atributo y métricas cerradas. Por eso renombrar nada rompe gráficas ni informes ya guardados.
