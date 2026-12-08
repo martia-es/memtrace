@@ -1,12 +1,14 @@
 ---
 id: T-20261208-claude-md
-estado: verificacion
+estado: hecha
 archivos:
   - CLAUDE.md
   - README.md
 aprobado_por: Marta
 aprobado_el: 2026-12-08
 huella: 4125000ded31
+aceptado_por: Marta
+aceptado_el: 2026-12-08
 ---
 # Completar el CLAUDE.md y documentar la skill task en el README
 
