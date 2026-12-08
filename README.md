@@ -248,6 +248,19 @@ Cada agente instrumentado envía trazas al Collector autenticándose con una API
 
 ---
 
+## ✅ Cambios en el repo: siempre con la skill `task`
+
+Antes de modificar cualquier archivo con Claude Code hay que usar la skill `task`. Los hooks bloquean la edición si no hay una tarea aprobada que incluya ese archivo.
+
+1. **Pide el cambio** (o escribe `/task <lo que quieres>`). El asistente crea `tasks/T-AAAAMMDD-nombre.md` con la petición, los archivos y los criterios de aceptación.
+2. **Revísala y apruébala:** `/approve <id>`. Si luego cambian la petición, los archivos o los criterios, hay que aprobarla otra vez.
+3. **El asistente construye y verifica**, anotando la evidencia de cada criterio.
+4. **Valida el resultado:** `/accept <id>` si está bien, o `/reject <id> motivo` para devolverla.
+
+Estados: `definicion` → `en_progreso` → `verificacion` → `hecha`. Solo una persona puede aprobar, aceptar o rechazar. Detalle en [la skill](.claude/skills/task/SKILL.md).
+
+---
+
 ## 📚 Documentación Adicional
 
 * 🗂️ [**Índice de la documentación**](docs/README.md) — Qué documento mirar para cada cosa.

@@ -16,3 +16,36 @@ Utiliza los worktrees para cada funcionalidad que tengas que hacer, de esta form
 Cualquier cambio importante en la UI debes darme una propuesta antes aquí: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD
 
 Antes de modificar cualquier archivo, usa la skill `task` (método y trazabilidad en `tasks/`).
+
+## El proyecto
+
+MemTrace: observabilidad (Trace) y aprendizaje (Mem) para agentes de IA, en local sobre Kubernetes (kind). Visión en `docs/roadmap.md`; arquitectura y puesta en marcha en `README.md`.
+
+| Carpeta | Qué es |
+|---|---|
+| `sdk/python/`, `sdk/typescript/` | SDKs (OTLP); escenarios comunes en `sdk/conformance/` |
+| `api/` | Next.js + TypeScript: API de consulta, servicio de ingesta (`src/ingest/`) y workers (`src/worker/`) |
+| `dashboard/` | Vue 3 + Quasar |
+| `analytics/` | Jobs en Python (temáticas, precios, calidad, Mem) |
+| `migrations/` | SQL versionado de ClickHouse y Postgres |
+| `k8s/`, `deploy/helm/` | Kustomize (desarrollo) y Helm (producción): deben coincidir |
+| `docs/`, `docs-site/` | Documentación interna y pública |
+| `weather_assistant/`, `rag_assistant/`, `examples/` | Agentes de ejemplo |
+
+Flujo de escritura: SDK → `ingest` → Collector → Kafka → Collector → ClickHouse. Lectura: dashboard → API → ClickHouse/Postgres.
+
+Reglas de arquitectura (detalle en `docs/roadmap.md`):
+- El SDK solo habla OTLP, con las convenciones `gen_ai.*`; nunca conoce el almacén.
+- El dashboard solo habla con la API.
+- En la API, el acceso a los almacenes va detrás de interfaces (`src/domain/`, `src/application/`, `src/adapters/`), sin SQL suelto en los endpoints.
+
+## Comandos
+
+- Entorno: `make up`, `make down`; redesplegar una pieza: `make api`, `make ingest`, `make dashboard`, `make docs`. `make help` lista el resto.
+- `make reset` y `make db-reset` borran datos.
+- `api/`: `npm run typecheck`, `npm test`, `npm run test:integration` (requiere ClickHouse)
+- `dashboard/`: `npm run typecheck`, `npm test`, `npm run build`
+- `sdk/python/`: `pip install -e ".[dev]"`, `ruff check memtrace tests`, `mypy memtrace`, `pytest -q`
+- `sdk/typescript/`: `npm run typecheck`, `npm test`, `npm run build`
+- Enlaces de Markdown: `python3 scripts/check-md-links.py`
+- Paridad Helm/Kustomize: `python3 scripts/check-helm-parity.py`
