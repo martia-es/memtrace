@@ -15,4 +15,4 @@ Utiliza los worktrees para cada funcionalidad que tengas que hacer, de esta form
 
 Cualquier cambio importante en la UI debes darme una propuesta antes aquí: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD
 
-Antes de modificar cualquier archivo, usa la skill `tarea` (método y trazabilidad en `tasks/`).
+Antes de modificar cualquier archivo, usa la skill `task` (método y trazabilidad en `tasks/`).

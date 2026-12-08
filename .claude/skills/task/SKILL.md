@@ -1,5 +1,5 @@
 ---
-name: tarea
+name: task
 description: Úsala ANTES de modificar cualquier archivo de este repo. Define la petición como tarea en tasks/, pide aprobación y registra decisiones y evidencias.
 ---
 
@@ -38,13 +38,13 @@ Lo que pidió la persona, con sus palabras.
 ## Historial
 ```
 
-Después, resume la tarea y pide a la persona que escriba `/aprobar <id>`. No sigas sin ello.
+Después, resume la tarea y pide a la persona que escriba `/approve <id>`. No sigas sin ello.
 
 ## 2. Construir
 Toca solo los `archivos` de la tarea. Si necesitas otro (o cambia la petición o un criterio),
-actualiza la tarea y pide `/aprobar <id>` de nuevo. Anota las decisiones según surjan.
+actualiza la tarea y pide `/approve <id>` de nuevo. Anota las decisiones según surjan.
 
 ## 3. Verificar
 Marca cada criterio con su prueba real: `- [x] Criterio | evidencia: comando y resultado`.
 No marques nada que no hayas ejecutado. Cambia `estado: verificacion`, incluye la tarea en el
-commit y pide `/aceptar <id>` o `/rechazar <id> motivo`. Tras aceptar, commitea la tarea.
+commit y pide `/accept <id>` o `/reject <id> motivo`. Tras aceptar, commitea la tarea.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Hace cumplir el método de tareas (ver .claude/skills/tarea/SKILL.md).
+"""Hace cumplir el método de tareas (ver .claude/skills/task/SKILL.md).
 
 Estados: definicion -> en_progreso -> verificacion -> hecha
-Solo la persona aprueba (/aprobar), acepta (/aceptar) o rechaza (/rechazar).
+Solo la persona aprueba (/approve), acepta (/accept) o rechaza (/reject).
 """
 import datetime
 import fnmatch
@@ -14,8 +14,8 @@ import subprocess
 import sys
 
 LOCKED = ("estado", "aprobado_por", "aprobado_el", "huella", "aceptado_por", "aceptado_el")
-PROTECTED = (".claude/hooks/", ".claude/skills/tarea/", ".claude/skills/aprobar/",
-             ".claude/skills/aceptar/", ".claude/skills/rechazar/",
+PROTECTED = (".claude/hooks/", ".claude/skills/task/", ".claude/skills/approve/",
+             ".claude/skills/accept/", ".claude/skills/reject/",
              ".claude/settings.json", ".claude/settings.local.json")
 TASK_RE = re.compile(r"^tasks/T-[\w-]+\.md$")
 
@@ -110,9 +110,9 @@ def check_code(root, rel):
                     or fnmatch.fnmatchcase(rel, pattern):
                 return
     if stale:
-        raise Denied(f"{', '.join(stale)} cambió después de aprobarse. Pide a la persona /aprobar otra vez.")
+        raise Denied(f"{', '.join(stale)} cambió después de aprobarse. Pide a la persona /approve otra vez.")
     raise Denied(f"No se puede tocar '{rel}': ninguna tarea aprobada y en progreso lo incluye. "
-                 "Usa la skill 'tarea' para definirla y pide /aprobar.")
+                 "Usa la skill 'task' para definirla y pide /approve.")
 
 
 def check_task(path, new_text):
@@ -124,13 +124,13 @@ def check_task(path, new_text):
     old_text = read(path)
     old, _, _ = parse(old_text)
     if old.get("estado") in ("verificacion", "hecha"):
-        raise Denied(f"La tarea está en '{old.get('estado')}': solo la persona la mueve (/aceptar o /rechazar).")
+        raise Denied(f"La tarea está en '{old.get('estado')}': solo la persona la mueve (/accept o /reject).")
     changed = [k for k in LOCKED if old.get(k, "") != new.get(k, "")]
     if not changed:
         return
     if changed == ["estado"] and old.get("estado") == "en_progreso" and new.get("estado") == "verificacion":
         if old.get("huella") != fingerprint(new_text):
-            raise Denied("La definición cambió después de aprobarse. Pide /aprobar otra vez.")
+            raise Denied("La definición cambió después de aprobarse. Pide /approve otra vez.")
         found = criteria(body)
         if not found or not all(done and proof for done, _, proof in found):
             raise Denied("Para pasar a verificación, cada criterio va marcado [x] y con '| evidencia: ...'.")
@@ -141,13 +141,13 @@ def check_task(path, new_text):
 def check_tool(data, project):
     tool, args = data.get("tool_name"), data.get("tool_input", {})
     if tool in ("ScheduleWakeup", "CronCreate"):
-        if re.search(r"/(aprobar|aceptar|rechazar)\b", args.get("prompt", "")):
+        if re.search(r"/(approve|accept|reject)\b", args.get("prompt", "")):
             raise Denied("No puedes programar una aprobación.")
         return
     if tool == "Bash":
         # Barrera orientativa: la terminal no se puede vigilar del todo.
         cmd = args.get("command", "")
-        if re.search(r"\bclaude\b.*/(aprobar|aceptar|rechazar)|metodo\.py", cmd, re.S) and "test_metodo" not in cmd:
+        if re.search(r"\bclaude\b.*/(approve|accept|reject)|metodo\.py", cmd, re.S) and "test_metodo" not in cmd:
             raise Denied("No puedes aprobar ni ejecutar el hook por tu cuenta.")
         writes = r"(>|\bsed\s+-i|\btee\b|\brm\b|\bmv\b|\bcp\b|\bpython3?\b|\bnode\b|\bperl\b)"
         guarded = r"(tasks/T-|\.claude/(hooks|skills|settings))"
@@ -210,7 +210,7 @@ def decide(command, task_id, reason, cwd):
     state = meta.get("estado")
     who = git(cwd, "config", "user.name") or "desconocido"
     today = datetime.date.today().isoformat()
-    if command == "aprobar":
+    if command == "approve":
         if state not in ("definicion", "en_progreso"):
             return f"No registrado: la tarea está en '{state}'."
         if not (section(body, "Petición") and files and criteria(body)):
@@ -220,7 +220,7 @@ def decide(command, task_id, reason, cwd):
         return f"{task_id} aprobada por {who}. Ya puedes trabajar en sus archivos."
     if state != "verificacion":
         return f"No registrado: la tarea está en '{state}', no en verificación."
-    if command == "aceptar":
+    if command == "accept":
         set_fields(path, {"estado": "hecha", "aceptado_por": who, "aceptado_el": today})
         return f"{task_id} aceptada por {who}."
     if not reason:
@@ -235,7 +235,7 @@ def main():
     data = json.load(sys.stdin)
     project = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
     if data.get("hook_event_name") == "UserPromptSubmit":
-        m = re.match(r"^\s*/(aprobar|aceptar|rechazar)\s+(T-[\w-]+)\s*(.*)$", data.get("prompt", ""), re.S)
+        m = re.match(r"^\s*/(approve|accept|reject)\s+(T-[\w-]+)\s*(.*)$", data.get("prompt", ""), re.S)
         if m:
             print("[método] " + decide(m[1], m[2], " ".join(m[3].split()), data.get("cwd", project)))
         return
