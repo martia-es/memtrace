@@ -14,3 +14,5 @@ Además:
 Utiliza los worktrees para cada funcionalidad que tengas que hacer, de esta forma no habrá choque ni conflicto con lo que otro asistente de IA pueda estar haciendo. En cuanto termines, sube tus cambios a una rama y pídeme que valide, dándome siempre un plan de pruebas. Cuando yo te dé el ok, entonces fusionamos a main. Usa siempre git conventions. Si es un cambio sencillo que solo implica un cambio en la UI, entonces fusionalo directamente.
 
 Cualquier cambio importante en la UI debes darme una propuesta antes aquí: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD
+
+Antes de modificar cualquier archivo, usa la skill `tarea` (método y trazabilidad en `tasks/`).

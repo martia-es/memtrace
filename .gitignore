@@ -12,7 +12,10 @@ rag_assistant/uvicorn.log
 load-testing/__pycache__/
 
 # Local tooling
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/skills/
 .vscode/
 
 # Bytecode de Python
