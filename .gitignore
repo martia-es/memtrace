@@ -16,7 +16,11 @@ load-testing/__pycache__/
 !.claude/settings.json
 !.claude/hooks/
 !.claude/skills/
+!.claude/agents/
 .vscode/
+
+# Tablero generado por el hook del método de tareas
+tasks/KANBAN.md
 
 # Bytecode de Python
 __pycache__/
