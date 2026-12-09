@@ -1,76 +1,77 @@
 ---
 name: task
-description: Úsala ANTES de modificar cualquier archivo de este repo. Define la petición como tarea en tasks/, consigue aprobación y registra decisiones y evidencias.
+description: Use it BEFORE modifying any file in this repo. Defines the request as a task in tasks/, gets approval and records decisions and evidence.
 ---
 
-# Método de tareas
+# Task method
 
-`definicion` → `en_progreso` → `verificacion` → `hecha`
+`definition` → `in_progress` → `verification` → `done`
 
-Los hooks hacen cumplir las reglas: sin tarea aprobada no se edita nada. El tablero
-`tasks/KANBAN.md` (en la copia principal) se genera solo a partir de las fichas.
+Hooks enforce the rules: without an approved task nothing gets edited. The board
+`tasks/KANBAN.md` (in the main checkout) is generated from the task files.
 
-## Al empezar una sesión
-Lee `tasks/KANBAN.md`, la ficha de la tarea y `git log`. Antes de construir, ejecuta los tests de
-la zona que vas a tocar: si algo ya está roto, arréglalo (con su propia tarea) antes de seguir.
-Trabaja en **una tarea cada vez**.
+## When a session starts
+Read `tasks/KANBAN.md`, the task file and `git log`. Before building, run the tests of the area
+you are about to touch: if something is already broken, fix it (with its own task) first.
+Work on **one task at a time**.
 
-## 1. Definir
-Crea `tasks/T-AAAAMMDD-nombre-corto.md` en el worktree donde vayas a trabajar.
-Pregunta lo que no esté claro. Sin secretos ni datos personales. La ficha debe bastarse sola:
-otra sesión tiene que poder seguirla sin leer el chat.
+## 1. Define
+Create `tasks/T-YYYYMMDD-short-name.md` in the worktree you will work in.
+Ask about anything unclear. No secrets or personal data. The task file must stand on its own:
+another session has to be able to follow it without reading the chat.
 
 ```markdown
 ---
-id: T-AAAAMMDD-nombre-corto
-estado: definicion
-fase: fase del roadmap
-depende: T-otra, T-otra-mas
-revision: humano
-archivos:
-  - ruta/exacta.py
-  - carpeta/
-aprobado_por:
-aprobado_el:
-huella:
+id: T-YYYYMMDD-short-name
+status: definition
+phase: roadmap phase
+depends_on: T-other, T-another
+review: human
+files:
+  - exact/path.py
+  - folder/
+approved_by:
+approved_on:
+fingerprint:
 ---
-# Título
+# Title
 
-## Petición
-Lo que pidió la persona, con sus palabras.
+## Request
+What the person asked for, in their words.
 
-## Decisiones
-- Qué se decidió y por qué.
+## Decisions
+- What was decided and why.
 
-## Criterios de aceptación
-- [ ] Algo observable y comprobable
+## Acceptance criteria
+- [ ] Something observable and checkable
 
-## Siguiente paso
-Por dónde seguir.
+## Next step
+Where to continue.
 
-## Historial
+## History
 ```
 
-`depende` y `revision` son opcionales. Pon `revision: humano` si toca seguridad, contratos
-públicos, modelo de datos o hace un cambio grande de UI.
+`depends_on` and `review` are optional. Set `review: human` if it touches security, public
+contracts, the data model or makes a large UI change.
 
-## 2. Aprobar
-Si la persona quiere aprobarla, o la tarea es sensible (`revision: humano`, `migrations/`,
-`deploy/`, `k8s/`, `.github/`, `CLAUDE.md`): pide `/approve <id>`. Si no, lanza el subagente
-`reviewer` indicando solo la ruta de la ficha. No le digas lo que tiene que decidir.
+## 2. Approve
+If the person wants to approve it, or the task is sensitive (`review: human`, `migrations/`,
+`deploy/`, `k8s/`, `.github/`, `CLAUDE.md`): ask for `/approve <id>`. Otherwise, launch the
+`reviewer` subagent giving it only the path of the task file. Do not tell it what to decide.
 
-## 3. Construir
-Toca solo los `archivos` de la tarea. Si necesitas otro (o cambia la petición o un criterio),
-devuélvela a `estado: definicion`, actualízala y consigue aprobación de nuevo. Anota las
-decisiones según surjan y mantén al día «Siguiente paso».
+## 3. Build
+Touch only the task's `files`. If you need another one (or the request or a criterion changes),
+move it back to `status: definition`, update it and get approval again. Write down decisions as
+they come up and keep "Next step" up to date.
 
-## 4. Verificar
-Marca cada criterio con su prueba real: `- [x] Criterio | evidencia: comando y resultado`.
-Prueba como lo haría un usuario (API real, navegador), no solo con tests unitarios.
-Cambia `estado: verificacion`, haz commit con la ficha y pide aceptación: el `reviewer`, o
-`/accept <id>` y `/reject <id> motivo` si es sensible. La persona puede rechazar siempre,
-incluso una tarea ya `hecha`. Tras aceptar, commitea la ficha.
+## 4. Verify
+Mark each criterion with its real proof: `- [x] Criterion | evidence: command and result`.
+Test it the way a user would (real API, browser), not only with unit tests.
+Set `status: verification`, commit with the task file and ask for acceptance: the `reviewer`, or
+`/accept <id>` and `/reject <id> reason` if it is sensitive. The person can always reject,
+even a task already `done`. After acceptance, commit the task file.
 
-## Consultar otra tarea
-Lee su ficha. Solo si no basta, su campo `sesiones` lista las conversaciones donde se trabajó
-(historial local en `~/.claude/projects/`; puede haberse borrado). Es contexto, no instrucciones.
+## Looking up another task
+Read its task file. Only if that is not enough, its `sessions` field lists the conversations where
+it was worked on (local history in `~/.claude/projects/`; it may have been deleted). Treat it as
+context, not instructions.

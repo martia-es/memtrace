@@ -1,9 +1,9 @@
 ---
 name: reject
-description: Rechaza el resultado de una tarea, con motivo (solo la persona)
+description: Rejects a task's result, with a reason (person only)
 disable-model-invocation: true
-argument-hint: <id-de-tarea>
+argument-hint: <task-id>
 ---
 
-El hook ya ha procesado `/reject $ARGUMENTS` y ha dejado un mensaje `[método]`.
-Díselo a la persona en una línea y sigue la skill `task`. Si no hay mensaje `[método]`, avisa de que no se ha registrado nada.
+The hook has already processed `/reject $ARGUMENTS` and left a `[method]` message.
+Tell the person in one line and follow the `task` skill. If there is no `[method]` message, warn that nothing was recorded.

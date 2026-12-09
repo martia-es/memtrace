@@ -1,4 +1,4 @@
-# Tareas
+# Tasks
 
-Una tarea por archivo: qué se pidió, qué se decidió, quién lo aprobó y cómo se comprobó.
-El método está en `.claude/skills/task/SKILL.md`.
+One task per file: what was asked, what was decided, who approved it and how it was checked.
+The method is in `.claude/skills/task/SKILL.md`.

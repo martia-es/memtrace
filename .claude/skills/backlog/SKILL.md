@@ -1,14 +1,14 @@
 ---
 name: backlog
-description: Convierte la fase actual de docs/roadmap.md en fichas de tarea para el kanban. Úsala cuando la persona pida planificar el roadmap o crear las tareas.
-argument-hint: <fase del roadmap>
+description: Turns the current phase of docs/roadmap.md into task files for the kanban. Use it when the person asks to plan the roadmap or create the tasks.
+argument-hint: <roadmap phase>
 ---
 
-# Del roadmap al kanban
+# From roadmap to kanban
 
-1. Lee `docs/roadmap.md` y `tasks/KANBAN.md`. Fase: `$ARGUMENTS`; si no se indica, pregúntala.
-2. Si la fase no dice con claridad qué se quiere, pregunta. El alcance lo define la persona.
-3. Compara con el código: no crees tareas de lo que ya existe ni de lo que ya tiene ficha.
-4. Crea una ficha por tarea (formato en la skill `task`), en `estado: definicion`, solo de esa
-   fase. Cada una debe caber en una sesión y poder probarse sola. Indica `depende`.
-5. Enseña la lista ordenada y espera a que la persona la revise antes de aprobar ninguna.
+1. Read `docs/roadmap.md` and `tasks/KANBAN.md`. Phase: `$ARGUMENTS`; if not given, ask for it.
+2. If the phase does not clearly say what is wanted, ask. The person defines the scope.
+3. Compare with the code: do not create tasks for things that already exist or already have a file.
+4. Create one file per task (format in the `task` skill), with `status: definition`, only for that
+   phase. Each must fit in one session and be testable on its own. Set `depends_on`.
+5. Show the ordered list and wait for the person to review it before approving any.

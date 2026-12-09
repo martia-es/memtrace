@@ -1,33 +1,33 @@
 ---
 id: T-20261208-claude-md
-estado: hecha
-archivos:
+status: done
+files:
   - CLAUDE.md
   - README.md
-aprobado_por: Marta
-aprobado_el: 2026-12-08
-huella: 4125000ded31
-aceptado_por: Marta
-aceptado_el: 2026-12-08
+approved_by: Marta
+approved_on: 2026-12-08
+fingerprint: 4125000ded31
+accepted_by: Marta
+accepted_on: 2026-12-08
 ---
-# Completar el CLAUDE.md y documentar la skill task en el README
+# Complete CLAUDE.md and document the task skill in the README
 
-## Petición
-"crea un CLAUDE.md para este proyecto"
-"Quiero que el README describa que siempre hay que usar la skill de task y describir cómo usarse"
+## Request
+"create a CLAUDE.md for this project"
+"I want the README to say that the task skill must always be used, and to describe how to use it"
 
-## Decisiones
-- Ya existe un CLAUDE.md con reglas de trabajo: se conservan tal cual y se completa, no se reemplaza.
-- Se añade solo lo útil para un asistente: qué es el proyecto, estructura, arquitectura y comandos (arrancar, tests, lint).
-- Breve y sin duplicar README ni docs/: se enlazan.
-- El README tendrá una sección corta sobre la skill task (el README debe seguir limpio).
-- docs-site/ no se toca: es un proceso interno, no afecta a quien usa la librería.
+## Decisions
+- A CLAUDE.md with working rules already exists: they are kept as they are and completed, not replaced.
+- Only what is useful for an assistant is added: what the project is, structure, architecture and commands (start, tests, lint).
+- Short and without duplicating README or docs/: they are linked.
+- The README gets a short section about the task skill (the README must stay clean).
+- docs-site/ is not touched: this is an internal process, it does not affect library users.
 
-## Criterios de aceptación
-- [x] Las reglas actuales de CLAUDE.md siguen intactas (el diff solo añade líneas) | evidencia: `git diff --numstat` → CLAUDE.md 33 añadidas, 0 borradas
-- [x] CLAUDE.md incluye descripción, estructura y arquitectura básica del proyecto | evidencia: `grep` en CLAUDE.md → "El proyecto" (línea 20), flujo (35) y reglas de arquitectura (37)
-- [x] Los comandos y rutas citados existen en el repo | evidencia: bucle con `test -e` y `grep` en Makefile sin ningún "FALTA"; scripts npm leídos de cada package.json y comandos del SDK Python contrastados con sdk-python-ci.yml
-- [x] El README dice que hay que usar siempre la skill task antes de modificar archivos | evidencia: `grep` en README.md → líneas 251 y 253
-- [x] El README explica los pasos y los comandos /approve, /accept y /reject | evidencia: `grep` en README.md → líneas 256 y 258; `check-md-links.py` → OK, 135 archivos
+## Acceptance criteria
+- [x] The existing CLAUDE.md rules stay intact (the diff only adds lines) | evidence: `git diff --numstat` → CLAUDE.md 33 added, 0 deleted
+- [x] CLAUDE.md includes the project's description, structure and basic architecture | evidence: `grep` in CLAUDE.md → "El proyecto" (line 20), flow (35) and architecture rules (37)
+- [x] The commands and paths mentioned exist in the repo | evidence: loop with `test -e` and `grep` on the Makefile with no "FALTA"; npm scripts read from each package.json and Python SDK commands checked against sdk-python-ci.yml
+- [x] The README says the task skill must always be used before modifying files | evidence: `grep` in README.md → lines 251 and 253
+- [x] The README explains the steps and the /approve, /accept and /reject commands | evidence: `grep` in README.md → lines 256 and 258; `check-md-links.py` → OK, 135 files
 
-## Historial
+## History

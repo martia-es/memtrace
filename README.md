@@ -258,7 +258,7 @@ Antes de modificar cualquier archivo con Claude Code hay que usar la skill `task
 4. **El asistente construye y verifica**, anotando la evidencia de cada criterio.
 5. **Aceptación:** el `reviewer` o tú con `/accept <id>`. Con `/reject <id> motivo` la devuelves siempre, aunque ya esté hecha.
 
-Estados: `definicion` → `en_progreso` → `verificacion` → `hecha`. El tablero está en `tasks/KANBAN.md` (generado, no se edita). Las tareas sensibles solo las firma una persona. Detalle en [la skill](.claude/skills/task/SKILL.md).
+Estados: `definition` → `in_progress` → `verification` → `done`. El tablero está en `tasks/KANBAN.md` (generado, no se edita). Las tareas sensibles solo las firma una persona. Detalle en [la skill](.claude/skills/task/SKILL.md).
 
 ---
 

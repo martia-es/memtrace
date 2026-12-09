@@ -5,27 +5,27 @@ import sys
 import tempfile
 import unittest
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "metodo.py")
+HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "method.py")
 TASK = """---
 id: T-1
-estado: definicion
-archivos:
+status: definition
+files:
   - src/
-aprobado_por:
-aprobado_el:
-huella:
+approved_by:
+approved_on:
+fingerprint:
 ---
-# Prueba
+# Test
 
-## Petición
-Algo.
+## Request
+Something.
 
-## Criterios de aceptación
-- [ ] funciona
+## Acceptance criteria
+- [ ] works
 """
 
 
-class MetodoTest(unittest.TestCase):
+class MethodTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -69,21 +69,21 @@ class MetodoTest(unittest.TestCase):
         self.assertEqual(self.write_code(), 2)
         self.create()
         self.assertEqual(self.write_code(), 2)
-        self.assertIn("aprobada", self.say("/approve T-1"))
+        self.assertIn("approved", self.say("/approve T-1"))
         self.assertEqual(self.write_code(), 0)
         self.assertEqual(self.write_code("other.py"), 2)
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 2)
-        self.assertEqual(self.edit_task("- [ ] funciona", "- [x] funciona | evidencia: test ok"), 0)
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 2)
+        self.assertEqual(self.edit_task("- [ ] works", "- [x] works | evidence: test ok"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 0)
         self.assertEqual(self.write_code(), 2)
-        self.assertIn("vuelve", self.say("/reject T-1 falta un caso"))
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 0)
-        self.assertIn("aceptada", self.say("/accept T-1"))
-        self.assertIn("estado: hecha", self.read())
+        self.assertIn("goes back", self.say("/reject T-1 a case is missing"))
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 0)
+        self.assertIn("accepted", self.say("/accept T-1"))
+        self.assertIn("status: done", self.read())
 
     def test_agent_cannot_approve(self):
         self.create()
-        self.assertEqual(self.edit_task("estado: definicion", "estado: en_progreso"), 2)
+        self.assertEqual(self.edit_task("status: definition", "status: in_progress"), 2)
         self.assertEqual(self.tool("Bash", command="sed -i '' s/a/b/ tasks/T-1.md"), 2)
         self.assertEqual(self.tool("Bash", command="claude -p '/approve T-1'"), 2)
         self.assertEqual(self.tool("ScheduleWakeup", prompt="/approve T-1"), 2)
@@ -119,37 +119,37 @@ class MetodoTest(unittest.TestCase):
 
     def test_reviewer_approves_and_accepts(self):
         self.create()
-        self.assertEqual(self.as_reviewer("estado: definicion", "estado: en_progreso"), 0)
-        self.assertIn("aprobado_por: agente:reviewer", self.read())
+        self.assertEqual(self.as_reviewer("status: definition", "status: in_progress"), 0)
+        self.assertIn("approved_by: agent:reviewer", self.read())
         self.assertEqual(self.write_code(), 0)
         self.worked_on()
         self.worked_on()
-        self.assertIn("sesiones: s-rev, s-dev\n", self.read())
-        self.assertIn("## En progreso (1)", self.board())
-        self.assertEqual(self.edit_task("- [ ] funciona", "- [x] funciona | evidencia: ok"), 0)
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 0)
-        self.assertEqual(self.edit_task("estado: verificacion", "estado: hecha"), 2)
-        self.assertEqual(self.as_reviewer("estado: verificacion", "estado: hecha"), 0)
-        self.assertIn("aceptado_por: agente:reviewer", self.read())
-        self.assertIn("vuelve", self.say("/reject T-1 no me convence"))
-        self.assertNotIn("agente:reviewer\naceptado_el: 2", self.read())
+        self.assertIn("sessions: s-rev, s-dev\n", self.read())
+        self.assertIn("## In progress (1)", self.board())
+        self.assertEqual(self.edit_task("- [ ] works", "- [x] works | evidence: ok"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 0)
+        self.assertEqual(self.edit_task("status: verification", "status: done"), 2)
+        self.assertEqual(self.as_reviewer("status: verification", "status: done"), 0)
+        self.assertIn("accepted_by: agent:reviewer", self.read())
+        self.assertIn("goes back", self.say("/reject T-1 not convinced"))
+        self.assertNotIn("agent:reviewer\naccepted_on: 2", self.read())
 
     def test_reviewer_cannot_code_or_redefine(self):
         self.create()
-        self.assertEqual(self.as_reviewer("Algo.", "Otra cosa."), 2)
+        self.assertEqual(self.as_reviewer("Something.", "Something else."), 2)
         self.assertEqual(self.hook(hook_event_name="PreToolUse", tool_name="Write", agent_type="reviewer",
                                    tool_input={"file_path": "src/a.py"}).returncode, 2)
 
     def test_sensitive_work_needs_a_person(self):
         with open(self.task, "w") as f:
             f.write(TASK.replace("  - src/", "  - migrations/"))
-        self.assertEqual(self.as_reviewer("estado: definicion", "estado: en_progreso"), 2)
+        self.assertEqual(self.as_reviewer("status: definition", "status: in_progress"), 2)
         self.say("/approve T-1")
         self.assertEqual(self.write_code("migrations/1.sql"), 0)
 
     def test_dependencies_block_the_work(self):
         with open(self.task, "w") as f:
-            f.write(TASK.replace("archivos:", "depende: T-0\narchivos:"))
+            f.write(TASK.replace("files:", "depends_on: T-0\nfiles:"))
         self.say("/approve T-1")
         self.assertEqual(self.write_code(), 2)
 
@@ -158,7 +158,7 @@ class MetodoTest(unittest.TestCase):
         self.assertIn("T-1", self.hook(hook_event_name="SessionStart").stdout)
 
     def test_outside_the_project_is_free(self):
-        self.assertEqual(self.tool("Write", file_path="/tmp/nota.txt", content="x"), 0)
+        self.assertEqual(self.tool("Write", file_path="/tmp/note.txt", content="x"), 0)
 
 
 if __name__ == "__main__":
