@@ -94,6 +94,12 @@ answering later, the content of the span is replaced by `[UNSERIALIZABLE]` and n
 `scoreThreshold`, `allowList` (same defaults as Python). `textHook(fn)` turns any `string -> string` function into a hook.
 Because the hook is asynchronous, `await flush()` before reading spans in tests.
 
+The PII hook covers captured content and exception messages, including the span status. It does not cover span names or arbitrary custom attributes: use fixed span names and anonymize personal data before placing it in custom attributes. Resource attributes and span links can also contain application-provided data; do not put personal data there.
+
+## OpenTelemetry context
+
+MemTrace steps inherit the active OpenTelemetry span and make themselves active for instrumented operations inside the step, including across `await`. If the application has not registered a context manager, `initTracer` registers OpenTelemetry's Node async context manager; an existing manager is kept. The manager remains registered after `shutdown()` because other instrumentation may use it. Other providers still need their own exporter to send their spans.
+
 ## Integrations
 
 Both are optional peer dependencies, imported from their own subpath so the core never loads them.

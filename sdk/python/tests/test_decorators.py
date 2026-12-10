@@ -71,6 +71,23 @@ def test_service_run_inherits_current_otel_context(spans):
     assert e.parent.span_id == o.context.span_id
 
 
+async def test_external_otel_context_propagates_through_memtrace(spans):
+    from opentelemetry.sdk.trace import TracerProvider
+
+    provider = TracerProvider()
+    tracer = provider.get_tracer("external")
+    with tracer.start_as_current_span("incoming") as incoming:
+        with memtrace.trace_step_context("memtrace"):
+            await asyncio.sleep(0)
+            with tracer.start_as_current_span("outgoing") as outgoing:
+                outgoing_parent = outgoing.parent
+    step = by_name(spans, "memtrace")
+    assert step.parent.span_id == incoming.get_span_context().span_id
+    assert outgoing_parent.span_id == step.context.span_id
+    assert outgoing.get_span_context().trace_id == step.context.trace_id == incoming.get_span_context().trace_id
+    provider.shutdown()
+
+
 def _llm_step():
     with memtrace.trace_step_context("llm", step_type="llm"):
         memtrace.trace_llm_call(

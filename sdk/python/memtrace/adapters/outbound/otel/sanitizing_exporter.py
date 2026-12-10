@@ -56,7 +56,7 @@ class SanitizingSpanExporter(SpanExporter):
             ]
             status = span.status
             if status.description:
-                status = Status(status.status_code, self._redactor.scrub_text(status.description))
+                status = Status(status.status_code, self._redactor.string_attribute("exception.message", status.description))
             return self._copy(span, attributes, events, status)
         except Exception as exc:
             logger.warning("[MemTrace] Could not sanitize span %r; exporting it without content: %s", span.name, exc)

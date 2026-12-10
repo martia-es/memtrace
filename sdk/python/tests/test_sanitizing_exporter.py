@@ -87,6 +87,32 @@ def test_exception_events_and_status_message_are_scrubbed():
     assert out.events[0].name == "exception"
 
 
+def test_exception_status_and_event_both_use_pii_hook():
+    from opentelemetry.trace import Status, StatusCode
+
+    tracer, memory = _pipeline(Redactor(hook=lambda value: value.replace("ana@example.com", "<email>")))
+    span = tracer.start_span("request")
+    span.record_exception(ValueError("No se encontró ana@example.com"))
+    span.set_status(Status(StatusCode.ERROR, "No se encontró ana@example.com"))
+    span.end()
+    out = _one(memory)
+    assert out.status.description == "No se encontró <email>"
+    assert "ana@example.com" not in str(out.events[0].attributes)
+
+
+def test_failing_pii_hook_does_not_export_status_message():
+    from opentelemetry.trace import Status, StatusCode
+
+    def broken(_):
+        raise ValueError("hook failed")
+
+    tracer, memory = _pipeline(Redactor(hook=broken))
+    span = tracer.start_span("request")
+    span.set_status(Status(StatusCode.ERROR, "ana@example.com"))
+    span.end()
+    assert _one(memory).status.description == SERIALIZATION_FAILED
+
+
 def test_hook_sees_content_values_and_can_rewrite_them():
     seen = []
 

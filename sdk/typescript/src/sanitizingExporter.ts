@@ -35,7 +35,9 @@ export class SanitizingSpanExporter implements SpanExporter {
     try {
       const attributes = await this.redactAll(span.attributes);
       const events = await Promise.all(span.events.map(async (event) => ({ ...event, attributes: await this.redactAll(event.attributes) })));
-      const status = span.status.message ? { ...span.status, message: this.redactor.scrubText(span.status.message) } : span.status;
+      const status = span.status.message
+        ? { ...span.status, message: await this.redactor.stringAttribute("exception.message", span.status.message) }
+        : span.status;
       return this.copy(span, attributes, events, status);
     } catch {
       return this.copy(span, { [sc.MEMTRACE_REDACTION_FAILED]: true }, [], { code: span.status.code });

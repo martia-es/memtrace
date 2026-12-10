@@ -1,8 +1,9 @@
-import { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
+import { context, trace } from "@opentelemetry/api";
+import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Redactor } from "../src/redaction.js";
 import { parseHeaders, resolveRevision } from "../src/config.js";
-import { currentTraceId, flush, initTracer, session, shutdown, traceStep, withStep } from "../src/index.js";
+import { currentTraceId, endRun, flush, initTracer, session, shutdown, startRun, traceStep, withStep } from "../src/index.js";
 
 describe("redaction by value", () => {
   const redactor = new Redactor();
@@ -43,6 +44,78 @@ describe("steps", () => {
     await flush();
     expect(byName("inner").parentSpanContext?.spanId).toBe(byName("turn").spanContext().spanId);
     expect(byName("inner").attributes["gen_ai.conversation.id"]).toBe("conv-1");
+  });
+
+  it("joins external OpenTelemetry spans in both directions across awaits", async () => {
+    const externalExporter = new InMemorySpanExporter();
+    const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(externalExporter)] });
+    const tracer = provider.getTracer("external");
+    const incoming = tracer.startSpan("incoming");
+    await context.with(trace.setSpan(context.active(), incoming), () =>
+      withStep("memtrace", "chain", async () => {
+        await Promise.resolve();
+        tracer.startSpan("outgoing").end();
+      }));
+    incoming.end();
+    await flush();
+    const step = byName("memtrace");
+    const outgoing = externalExporter.getFinishedSpans().find((span) => span.name === "outgoing")!;
+    expect(step.parentSpanContext?.spanId).toBe(incoming.spanContext().spanId);
+    expect(outgoing.parentSpanContext?.spanId).toBe(step.spanContext().spanId);
+    expect(outgoing.spanContext().traceId).toBe(incoming.spanContext().traceId);
+    await provider.shutdown();
+  });
+
+  it("isolates OpenTelemetry context across concurrent requests", async () => {
+    const provider = new BasicTracerProvider();
+    const tracer = provider.getTracer("external");
+    const parents = [tracer.startSpan("a"), tracer.startSpan("b")];
+    await Promise.all(parents.map((parent, i) => context.with(trace.setSpan(context.active(), parent), () =>
+      withStep(`request-${i}`, "chain", async () => { await new Promise((resolve) => setTimeout(resolve, 2)); }))));
+    await flush();
+    for (const [i, parent] of parents.entries()) {
+      expect(byName(`request-${i}`).parentSpanContext?.spanId).toBe(parent.spanContext().spanId);
+      parent.end();
+    }
+    await provider.shutdown();
+  });
+
+  it("parents callback runs to the closest active external span", async () => {
+    const provider = new BasicTracerProvider();
+    const tracer = provider.getTracer("external");
+    let externalId = "";
+    withStep("outer", "chain", () => {
+      const external = tracer.startSpan("external");
+      externalId = external.spanContext().spanId;
+      context.with(trace.setSpan(context.active(), external), () => {
+        const run = startRun("callback");
+        endRun(run);
+      });
+      external.end();
+    });
+    await flush();
+    expect(byName("callback").parentSpanContext?.spanId).toBe(externalId);
+    await provider.shutdown();
+  });
+
+  it("applies the PII hook to exception events and status messages", async () => {
+    await shutdown();
+    exporter = new InMemorySpanExporter();
+    initTracer({ spanExporter: exporter, redact: (v) => typeof v === "string" ? v.replaceAll("ana@example.com", "<email>") : v });
+    expect(() => withStep("request", "chain", () => { throw new Error("No se encontró ana@example.com"); })).toThrow();
+    await flush();
+    const span = byName("request");
+    expect(span.status.message).toBe("No se encontró <email>");
+    expect(JSON.stringify(span.events)).not.toContain("ana@example.com");
+  });
+
+  it("hides status messages when the PII hook fails", async () => {
+    await shutdown();
+    exporter = new InMemorySpanExporter();
+    initTracer({ spanExporter: exporter, redact: () => { throw new Error("hook failed"); } });
+    expect(() => withStep("request", "chain", () => { throw new Error("ana@example.com"); })).toThrow();
+    await flush();
+    expect(byName("request").status.message).toBe("[UNSERIALIZABLE]");
   });
 
   it("returns the result and rethrows a rejection with ERROR status", async () => {

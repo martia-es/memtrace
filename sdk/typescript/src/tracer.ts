@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { ROOT_CONTEXT, SpanStatusCode, trace, type Span, type Tracer } from "@opentelemetry/api";
+import { context, SpanStatusCode, trace, type Span, type Tracer } from "@opentelemetry/api";
+import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import {
@@ -81,6 +82,9 @@ function otlpExporter(endpoint: string | undefined, headers: Record<string, stri
 export function initTracer(options: InitOptions = {}): void {
   try {
     if (active || !settings.enabled) return;
+    // Keep an application's existing manager; install a Node manager only when none is registered.
+    const manager = new AsyncLocalStorageContextManager().enable();
+    if (!context.setGlobalContextManager(manager)) manager.disable();
     const keys = [...new Set([...settings.redactKeys, ...DEFAULT_SENSITIVE_KEYS])];
     const redactor = new Redactor(keys, options.redact);
     const sanitizing = new SanitizingSpanExporter(options.spanExporter ?? otlpExporter(options.endpoint, options.headers), redactor);
@@ -202,7 +206,7 @@ export function withStep<T>(name: string, stepType: StepType, fn: (step: Step) =
   let span: Span;
   const store = storage.getStore();
   try {
-    const parent = store?.span ? trace.setSpan(ROOT_CONTEXT, store.span) : ROOT_CONTEXT;
+    const parent = context.active();
     span = current.tracer.startSpan(name, {}, parent);
     setAttributes(span, { ...stepStartAttributes(stepType, store?.sessionId, store?.userId), ...attributes });
   } catch {
@@ -212,7 +216,8 @@ export function withStep<T>(name: string, stepType: StepType, fn: (step: Step) =
   const step: Step = { setAttributes: (attrs) => setAttributes(opened, attrs) };
   let result: T;
   try {
-    result = storage.run({ ...store, span: opened }, () => fn(step));
+    result = context.with(trace.setSpan(context.active(), opened), () =>
+      storage.run({ ...store, span: opened }, () => fn(step)));
   } catch (error) {
     endSpan(opened, error);
     throw error;
@@ -294,7 +299,7 @@ const runs = new Map<string, Run>();
 export interface StartRunOptions {
   /** Your own id for the run; one is generated when omitted. */
   runId?: string;
-  /** Parent run still in flight; otherwise the current step, otherwise a root. */
+  /** Parent run still in flight; otherwise the active OpenTelemetry span, then the current step. */
   parentRunId?: string;
   attributes?: Attributes;
 }
@@ -309,8 +314,10 @@ export function startRun(name: string, stepType: StepType = "chain", options: St
     const current = active;
     if (!current || runs.size >= settings.maxActiveRuns) return runId;
     const store = storage.getStore();
-    const parent = (options.parentRunId ? runs.get(options.parentRunId)?.span : undefined) ?? store?.span;
-    const span = current.tracer.startSpan(name, {}, parent ? trace.setSpan(ROOT_CONTEXT, parent) : ROOT_CONTEXT);
+    const parent = (options.parentRunId ? runs.get(options.parentRunId)?.span : undefined)
+      ?? trace.getSpan(context.active()) ?? store?.span;
+    const parentContext = parent ? trace.setSpan(context.active(), parent) : context.active();
+    const span = current.tracer.startSpan(name, {}, parentContext);
     setAttributes(span, { ...stepStartAttributes(stepType, store?.sessionId, store?.userId), ...options.attributes });
     runs.set(runId, { span, startedAt: Date.now() });
   } catch { /* never throws */ }

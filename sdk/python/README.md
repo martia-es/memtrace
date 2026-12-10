@@ -59,6 +59,8 @@ Spans created inside a `@trace_step` (or inside `with memtrace.session("id")`) h
 
 **Redaction**: secrets are masked in every exported span, by key name (`api_key`, `password`, …) and by shape (`sk-…`, JWTs, `Bearer …`, URL credentials). Personal data (emails, names, IDs) is anonymized only if you opt in with the `pii` extra: `init_tracer(redact=presidio_redactor(language="es"))` (`from memtrace.pii import presidio_redactor`; also `python -m spacy download <model>`), or with your own `init_tracer(redact=fn)`.
 
+The PII hook covers captured content and exception messages, including the span status. It does not cover span names or arbitrary custom attributes: use fixed span names and avoid putting personal data in custom attributes unless you anonymize it first. Resource attributes and span links can also contain application-provided data; do not put personal data there.
+
 Self-signed TLS: `OTEL_EXPORTER_OTLP_CERTIFICATE` (standard OTel) with an `https://` endpoint.
 
 ## Architecture
