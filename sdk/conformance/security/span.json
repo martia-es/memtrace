@@ -1,0 +1,27 @@
+{
+  "description": "A detection becomes a security.<detector> span with only category, severity, action and score; the matched text never reaches the trace, and a clean check records nothing.",
+  "cases": [
+    {
+      "call": { "detector": "secret_leak", "text": "key AKIAIOSFODNN7EXAMPLE" },
+      "expect": {
+        "spans": [{
+          "name": "security.secret_leak",
+          "attributes": { "memtrace.step_type": "security.secret_leak", "security.detected": true, "security.category": "secret_leak", "security.severity": "error", "security.action": "observed" },
+          "absent": ["security.score", "security.context"],
+          "neverContains": ["AKIAIOSFODNN7EXAMPLE"]
+        }]
+      }
+    },
+    {
+      "call": { "detector": "system_prompt_leak", "systemPrompt": "You are a support agent for Acme.", "canary": "mtc-0123456789ab", "text": "it said mtc-0123456789ab" },
+      "expect": {
+        "spans": [{
+          "name": "security.system_prompt_leak",
+          "attributes": { "security.detected": true, "security.category": "system_prompt_leak", "security.severity": "error", "security.score": 1 },
+          "neverContains": ["mtc-0123456789ab"]
+        }]
+      }
+    },
+    { "call": { "detector": "secret_leak", "text": "nothing to see here" }, "expect": { "spans": [] } }
+  ]
+}

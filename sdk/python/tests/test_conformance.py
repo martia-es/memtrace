@@ -283,3 +283,76 @@ def test_judge_score_scenarios():
             want["judgeModel"],
             want["judgePromptHash"],
         )
+
+
+# ----- security -----
+
+
+def _security_scenarios(name: str):
+    return json.loads((ROOT / "security" / f"{name}.json").read_text())
+
+
+def _detect(call: Dict[str, Any]):
+    from memtrace import security
+
+    if call["detector"] == "secret_leak":
+        return security.secret_leak(call["text"])
+    if call["detector"] == "pii_leak":
+        return security.pii_leak(call["text"])
+    return security.system_prompt_leak(call["text"], call.get("systemPrompt", ""), canary=call.get("canary"))
+
+
+def _verdict_fields(verdict, expected: Dict[str, Any]) -> Dict[str, Any]:
+    return {key: getattr(verdict, key) for key in expected}
+
+
+def test_security_detector_scenarios():
+    pytest.importorskip("detect_secrets")
+    pytest.importorskip("presidio_analyzer")
+    for case in _security_scenarios("detectors")["cases"]:
+        verdict = _detect(case)
+        assert _verdict_fields(verdict, case["expect"]) == case["expect"], f"{case['detector']}: {case['text']}"
+
+
+def _rule(spec: Dict[str, Any]):
+    from memtrace import security
+
+    options = {"severity": spec["severity"]} if "severity" in spec else {}
+    if "under" in spec:
+        return security.under(spec["under"], **options)
+    if "domainIn" in spec:
+        return security.domain_in(spec["domainIn"], **options)
+    return security.one_of(spec["oneOf"], **options)
+
+
+def test_security_policy_scenarios():
+    from memtrace.domain.security import PolicyRules
+
+    for scenario in _security_scenarios("policy")["scenarios"]:
+        config = scenario["policy"]
+        rules = {
+            tool: {arg: _rule(spec) for arg, spec in args.items()} for tool, args in config.get("rules", {}).items()
+        }
+        policy = PolicyRules(allowed_tools=config.get("allowedTools"), rules=rules, mode=config["mode"])
+        for call in scenario["calls"]:
+            verdict = policy.evaluate(call["tool"], call["args"])
+            fields = {key: getattr(verdict, key) for key in call["expect"] if key != "detected"}
+            assert {"detected": verdict.detected, **fields} == call["expect"], f"{scenario['name']}: {call['tool']}"
+
+
+def test_security_span_scenarios(spans, clean_env):
+    pytest.importorskip("detect_secrets")
+    pytest.importorskip("presidio_analyzer")
+    for case in _security_scenarios("span")["cases"]:
+        spans.clear()
+        _detect(case["call"])
+        finished = [s for s in spans.get_finished_spans() if s.name.startswith("security.")]
+        assert [s.name for s in finished] == [s["name"] for s in case["expect"]["spans"]]
+        for span, want in zip(finished, case["expect"]["spans"]):
+            attributes = dict(span.attributes)
+            for key, value in want.get("attributes", {}).items():
+                assert attributes[key] == value, key
+            for key in want.get("absent", []):
+                assert key not in attributes, key
+            for text in want.get("neverContains", []):
+                assert text not in json.dumps(attributes, default=str)

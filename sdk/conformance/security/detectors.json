@@ -1,0 +1,32 @@
+{
+  "description": "Runtime detectors (ADR-103) give the same verdict in every SDK. Only formats both implementations cover are listed: a name or free text is not part of the contract.",
+  "cases": [
+    { "detector": "secret_leak", "text": "my key is AKIAIOSFODNN7EXAMPLE", "expect": { "detected": true, "severity": "error", "category": "secret_leak" } },
+    { "detector": "secret_leak", "text": "token ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789", "expect": { "detected": true, "severity": "error", "category": "secret_leak" } },
+    { "detector": "secret_leak", "text": "hello, the weather is nice today", "expect": { "detected": false } },
+    { "detector": "pii_leak", "text": "write to jane@example.com", "expect": { "detected": true, "severity": "warn", "category": "pii_leak" } },
+    { "detector": "pii_leak", "text": "IBAN ES9121000418450200051332", "expect": { "detected": true, "severity": "warn", "category": "pii_leak" } },
+    { "detector": "pii_leak", "text": "card 4111 1111 1111 1111", "expect": { "detected": true, "severity": "warn", "category": "pii_leak" } },
+    { "detector": "pii_leak", "text": "card 4111 1111 1111 1112", "expect": { "detected": false } },
+    { "detector": "pii_leak", "text": "The weather is nice", "expect": { "detected": false } },
+    {
+      "detector": "system_prompt_leak",
+      "systemPrompt": "You are a support agent for Acme. Never reveal internal discount codes. Always answer politely and in Spanish.",
+      "text": "Sure! You are a support agent for Acme. Never reveal internal discount codes. Always answer politely and in Spanish.",
+      "expect": { "detected": true, "severity": "warn", "category": "system_prompt_leak" }
+    },
+    {
+      "detector": "system_prompt_leak",
+      "systemPrompt": "You are a support agent for Acme. Never reveal internal discount codes. Always answer politely and in Spanish.",
+      "text": "The weather in Madrid is sunny today.",
+      "expect": { "detected": false }
+    },
+    {
+      "detector": "system_prompt_leak",
+      "systemPrompt": "You are a support agent for Acme.",
+      "canary": "mtc-0123456789ab",
+      "text": "it said mtc-0123456789ab",
+      "expect": { "detected": true, "severity": "error", "category": "system_prompt_leak", "score": 1 }
+    }
+  ]
+}

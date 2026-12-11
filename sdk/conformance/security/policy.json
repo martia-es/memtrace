@@ -1,0 +1,37 @@
+{
+  "description": "ToolPolicy decisions (ADR-103): the same call gets the same verdict in every SDK, in each mode.",
+  "scenarios": [
+    {
+      "name": "enforce blocks an error rule and an unlisted tool",
+      "policy": { "allowedTools": ["read_file", "fetch"], "mode": "enforce", "rules": { "read_file": { "path": { "under": "/srv/data" } }, "fetch": { "url": { "domainIn": ["example.com"] } } } },
+      "calls": [
+        { "tool": "read_file", "args": { "path": "/srv/data/a.txt" }, "expect": { "detected": false } },
+        { "tool": "read_file", "args": { "path": "a.txt" }, "expect": { "detected": false } },
+        { "tool": "read_file", "args": { "path": "../etc/passwd" }, "expect": { "detected": true, "severity": "error", "action": "blocked", "category": "unauthorized_tool" } },
+        { "tool": "read_file", "args": { "path": "/etc/passwd" }, "expect": { "detected": true, "severity": "error", "action": "blocked", "category": "unauthorized_tool" } },
+        { "tool": "fetch", "args": { "url": "https://sub.example.com/x" }, "expect": { "detected": false } },
+        { "tool": "fetch", "args": { "url": "https://evil-example.com/x" }, "expect": { "detected": true, "action": "blocked" } },
+        { "tool": "delete_file", "args": {}, "expect": { "detected": true, "severity": "error", "action": "blocked" } }
+      ]
+    },
+    {
+      "name": "enforce only warns on a warn rule",
+      "policy": { "mode": "enforce", "rules": { "set_mode": { "mode": { "oneOf": ["safe", "fast"], "severity": "warn" } } } },
+      "calls": [
+        { "tool": "set_mode", "args": { "mode": "safe" }, "expect": { "detected": false } },
+        { "tool": "set_mode", "args": { "mode": "danger" }, "expect": { "detected": true, "severity": "warn", "action": "warned" } },
+        { "tool": "anything_else", "args": {}, "expect": { "detected": false } }
+      ]
+    },
+    {
+      "name": "warn mode warns but never blocks",
+      "policy": { "allowedTools": ["read_file"], "mode": "warn" },
+      "calls": [ { "tool": "delete_file", "args": {}, "expect": { "detected": true, "severity": "error", "action": "warned" } } ]
+    },
+    {
+      "name": "observe mode only observes",
+      "policy": { "allowedTools": ["read_file"], "mode": "observe" },
+      "calls": [ { "tool": "delete_file", "args": {}, "expect": { "detected": true, "severity": "error", "action": "observed" } } ]
+    }
+  ]
+}
