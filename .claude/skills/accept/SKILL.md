@@ -1,9 +1,9 @@
 ---
 name: accept
-description: Acepta el resultado de una tarea (solo la persona)
+description: Accepts a task's result (person only)
 disable-model-invocation: true
-argument-hint: <id-de-tarea>
+argument-hint: <task-id>
 ---
 
-El hook ya ha procesado `/accept $ARGUMENTS` y ha dejado un mensaje `[método]`.
-Díselo a la persona en una línea y sigue la skill `task`. Si no hay mensaje `[método]`, avisa de que no se ha registrado nada.
+The hook has already processed `/accept $ARGUMENTS` and left a `[method]` message.
+Tell the person in one line and follow the `task` skill. If there is no `[method]` message, warn that nothing was recorded.

@@ -252,12 +252,13 @@ Cada agente instrumentado envía trazas al Collector autenticándose con una API
 
 Antes de modificar cualquier archivo con Claude Code hay que usar la skill `task`. Los hooks bloquean la edición si no hay una tarea aprobada que incluya ese archivo.
 
-1. **Pide el cambio** (o escribe `/task <lo que quieres>`). El asistente crea `tasks/T-AAAAMMDD-nombre.md` con la petición, los archivos y los criterios de aceptación.
-2. **Revísala y apruébala:** `/approve <id>`. Si luego cambian la petición, los archivos o los criterios, hay que aprobarla otra vez.
-3. **El asistente construye y verifica**, anotando la evidencia de cada criterio.
-4. **Valida el resultado:** `/accept <id>` si está bien, o `/reject <id> motivo` para devolverla.
+1. **Define el alcance** en `docs/roadmap.md`. Con `/backlog <fase>` el asistente crea las fichas de esa fase.
+2. **O pide un cambio** (`/task <lo que quieres>`). Se crea `tasks/T-AAAAMMDD-nombre.md` con la petición, los archivos y los criterios de aceptación.
+3. **Aprobación:** el subagente `reviewer` o tú con `/approve <id>`.
+4. **El asistente construye y verifica**, anotando la evidencia de cada criterio.
+5. **Aceptación:** el `reviewer` o tú con `/accept <id>`. Con `/reject <id> motivo` la devuelves siempre, aunque ya esté hecha.
 
-Estados: `definicion` → `en_progreso` → `verificacion` → `hecha`. Solo una persona puede aprobar, aceptar o rechazar. Detalle en [la skill](.claude/skills/task/SKILL.md).
+Estados: `definition` → `in_progress` → `verification` → `done`. El tablero está en `tasks/KANBAN.md` (generado, no se edita). Las tareas sensibles solo las firma una persona. Detalle en [la skill](.claude/skills/task/SKILL.md).
 
 ---
 
