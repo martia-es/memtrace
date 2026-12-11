@@ -1,6 +1,6 @@
 # ADR-103: Agent Security — Offline Red Team Runs and Deterministic Runtime Detectors
 
-* **Status**: Accepted — SDK (Python), query endpoint and dashboard page implemented; TypeScript SDK pending
+* **Status**: Accepted — Python and TypeScript SDKs (detectors, tool policy, red team, framework hooks), query endpoint and dashboard page implemented
 * **Date**: 2026-10-25
 * **Deciders**: MemTrace Core Team
 * **Extends**: [ADR-028](../evaluation/adr-028-offline-evaluation-decoupled-sdk.md)
@@ -76,7 +76,7 @@ verdict = policy.check("read_file", {"path": p})   # .ok / .warn / .error
 
 - Each rule declares `warn` or `error`. `mode` is `observe` (record only), `warn` (record and log) or `enforce` (raise `ToolPolicyViolation` on `error`). Adopting it starts in `observe`.
 - Every decision is recorded as `security.tool_policy` with `action` `observed`/`warned`/`blocked`, whichever the mode.
-- Framework integrations (LangGraph, OpenAI Agents SDK, LangChain) hook where tools are already instrumented, so the developer does not wrap each tool.
+- Framework integrations hook where tools already run, so the developer does not wrap each tool (see *Update 2026-12-11*).
 - Without a declared policy nothing is checked.
 
 Other detectors return the same `Verdict` so the developer can also stop on a leak in the output; none blocks by itself.
@@ -102,6 +102,17 @@ A security requirement in the deploy gate (ADR-064) and a security posture scree
 - **Cost**: detectors measured at ~0.5 ms (secrets), ~0.05 ms (PII) and ~0.01 ms (leak) per call in the spike. The SDK carries a benchmark and CI fails if a detector exceeds its budget.
 - Must stay identical in the Python and TypeScript SDKs through the shared conformance scenarios (ADR-095).
 
+## Update 2026-12-11: framework hooks and TypeScript parity
+
+- **One line per framework, same behavior in both languages.** A framework adapter only translates the framework's objects into two calls of a shared `RuntimeGuard` (Python `application/security/runtime.py`, TypeScript `RuntimeGuard` in `security.ts`): `check_tool_call` before a tool runs and `scan_output` on what a tool or the model produced. Decisions, recording and limits live there, so frameworks cannot diverge.
+  - LangChain 1.x / LangGraph (`create_agent`): `security.langchain_middleware(...)` and `securityMiddleware(...)` (`@memtrace-ai/sdk/langchain`) wrap every tool and model call. The TypeScript one is a plain middleware object, so it adds no dependency.
+  - OpenAI Agents SDK: `security.openai_agents_tools(tools, ...)` and `protectTools(tools, ...)` (`@memtrace-ai/sdk/openai-agents`) copy each function tool with its `invoke` wrapped. This works in every version of the SDK, unlike its newer tool guardrails.
+- **A blocked call answers the model, it does not raise.** In `enforce`, an `error` rule stops the tool and the model receives *Tool call blocked by security policy: …*, so the run continues. `guard` keeps raising `ToolPolicyViolation` for code that calls a tool directly.
+- **Detectors in hooks only report** (`secret_leak`, `pii_leak`, and `system_prompt_leak` when the system prompt is given): never block, never rewrite a reply. Prompt injection still has no production detector.
+- **Rejected: a global `instrument()` switch.** Tools and models live in per-agent objects, so there is nothing global to patch without monkey-patching each framework; one explicit line per agent is clearer and testable.
+- **Conformance** (`sdk/conformance/security/`): detector verdicts, tool policy decisions per mode and the recorded span, run by both SDKs. It found one divergence, now fixed: the TypeScript span used `memtrace.step_type = tool` while Python uses the span name.
+- **Known difference**: TypeScript detectors are local format and checksum tests; Python uses detect-secrets and Presidio. The scenarios only pin the formats both cover.
+
 ## Pending
 
-TypeScript SDK parity (`memtrace.security`, `memtrace.redteam`) and its conformance scenarios (ADR-095); detector benchmark in CI; integration hooks for LangGraph, OpenAI Agents SDK and LangChain so `ToolPolicy` need not wrap each tool; optional external injection detector adapter; `run_kind` column if name prefixes prove limiting.
+Detector benchmark in CI; hooks for frameworks other than LangChain/LangGraph and the OpenAI Agents SDK (Pydantic AI); optional external injection detector adapter; security requirement in the deploy gate (ADR-064); `run_kind` column if name prefixes prove limiting.

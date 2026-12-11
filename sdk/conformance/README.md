@@ -71,3 +71,11 @@ Pure scoring behaviour, no network:
   `RecallAtK(2)`, `RecallAtK(3)`, `MRR` and `HitRate`, in that order (an unlabelled item gets none).
 - `judge-score.json`: each case gives a stub `client` (`model`, the raw `reply` and an optional `replyModel` the provider served)
   and the `expect`ed score of the judge for the shared `item`, or `expectError` when the reply is not a valid answer.
+
+## `security/*.json`
+
+Runtime security behaviour ([ADR-103](../../docs/adrs/cybersecurity/adr-103-agent-security-red-team-and-runtime-detectors.md)), no network:
+
+- `detectors.json`: each case gives a `detector` (`secret_leak`, `pii_leak`, `system_prompt_leak`), the `text` (and `systemPrompt` / `canary` for the last one) and the `expect`ed fields of the verdict (`detected`, `severity`, `category`, `score`). Only formats both SDKs cover are listed.
+- `policy.json`: each scenario declares a `policy` (`allowedTools`, `mode`, and `rules` made of `under`, `domainIn` or `oneOf`, with an optional `severity`) and `calls` with the expected verdict (`detected`, `severity`, `action`, `category`).
+- `span.json`: a detection call and the `security.<detector>` spans it must record: exact `attributes`, `absent` keys and `neverContains` (text that must not appear in any attribute). A clean check expects no span.

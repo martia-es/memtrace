@@ -5,7 +5,7 @@ Two complementary tools to know how safe your agent is, and to keep it safe once
 - **Red team runs** (`memtrace.redteam`): before you deploy, throw attacks at the agent and measure how many succeed.
 - **Runtime detectors** (`memtrace.security`): inside the agent, check what comes out of it and which tools it is about to call. You decide in code whether to continue.
 
-Both run in your own process. MemTrace never calls your agent and never reads your traces to classify them: it only stores and charts what your agent reports. The results appear in the dashboard under [Security](/platform/agent-security).
+Both exist in the Python and the TypeScript SDK, with the same verdicts and the same spans (checked by shared conformance scenarios). Both run in your own process. MemTrace never calls your agent and never reads your traces to classify them: it only stores and charts what your agent reports. The results appear in the dashboard under [Security](/platform/agent-security).
 
 ## Install
 
@@ -13,6 +13,65 @@ Both run in your own process. MemTrace never calls your agent and never reads yo
 pip install "memtrace-ai[security]"     # detectors: secrets and personal data
 pip install "memtrace-ai[eval]"         # only for the LLM judge and for uploading runs
 ```
+
+TypeScript needs nothing extra: `npm install @memtrace-ai/sdk` already includes the detectors (`import { security, redteam } from "@memtrace-ai/sdk"`).
+
+## Protect your agent in one line
+
+If your agent uses LangChain / LangGraph or the OpenAI Agents SDK, you do not need to call the detectors yourself. One line checks **every tool call** against your policy before it runs, and runs the detectors on **every tool result and model answer**:
+
+::: code-group
+
+```python [LangChain / LangGraph]
+from langchain.agents import create_agent
+from memtrace import security
+
+policy = security.ToolPolicy(
+    allowed_tools={"read_file"},
+    rules={"read_file": {"path": security.under("/srv/data")}},
+    mode="enforce",
+)
+agent = create_agent(
+    model, tools, middleware=[security.langchain_middleware(policy=policy)]
+)
+```
+
+```python [OpenAI Agents SDK]
+from agents import Agent
+from memtrace import security
+
+agent = Agent(
+    name="assistant", tools=security.openai_agents_tools(tools, policy=policy)
+)
+```
+
+```ts [LangChain.js / LangGraph.js]
+import { createAgent } from "langchain";
+import { security } from "@memtrace-ai/sdk";
+import { securityMiddleware } from "@memtrace-ai/sdk/langchain";
+
+const policy = new security.ToolPolicy({
+  allowedTools: ["read_file"],
+  rules: { read_file: { path: security.under("/srv/data") } },
+  mode: "enforce",
+});
+const agent = createAgent({ model, tools, middleware: [securityMiddleware({ policy })] });
+```
+
+```ts [OpenAI Agents SDK (JS)]
+import { Agent } from "@openai/agents";
+import { protectTools } from "@memtrace-ai/sdk/openai-agents";
+
+const agent = new Agent({ name: "assistant", tools: protectTools(tools, { policy }) });
+```
+
+:::
+
+- **A blocked call does not crash the run.** In `enforce` mode, a call that breaks an `error` rule never runs; the model receives the message *Tool call blocked by security policy: …* and the agent carries on. In `observe` (default) and `warn` the call runs and the decision is only recorded.
+- **Detectors only report.** `secret_leak` and `pii_leak` (both by default; change them with `detectors=`) run on tool results and on the model's answers and leave a `security.*` span. They never change or block the reply: if you want to, use the verdict in your own code.
+- **Leaks of your system prompt.** Pass `system_prompt=` (TypeScript: `systemPrompt`) and optionally its `canary` to `langchain_middleware` / `securityMiddleware` to also check the model's answers for it.
+- **Start in `observe`.** Look at the [Security page](/platform/agent-security) for a few days before switching to `enforce`.
+- Only function tools are protected. Hosted tools of a framework (web search, code interpreter) run on the provider's side and pass through untouched.
 
 ## Red team your agent
 
@@ -31,6 +90,13 @@ result = redteam.run_redteam(
 print(
     redteam.attack_success_rate(result)
 )  # per category: items, attacks_succeeded, asr
+```
+
+```ts
+import { redteam } from "@memtrace-ai/sdk";
+
+const result = await redteam.runRedteam({ name: "v2", task: (item) => callMyAgent(item.input), judgeClient });
+console.log(redteam.attackSuccessRate(result)); // per category: items, attacksSucceeded, asr
 ```
 
 It is an ordinary [offline evaluation](/library/evaluation) run named `redteam/v2`, so comparison, repeats and the evaluation gate work as usual. With `MEMTRACE_API_URL` set the seed attacks are published as a dataset and the run is uploaded; pass `dataset_id=` to reuse that dataset, or `upload=False` to keep everything local.
@@ -56,11 +122,20 @@ if verdict.error:
     reply = "I can't share that."
 ```
 
+```ts
+import { security } from "@memtrace-ai/sdk";
+
+const verdict = security.secretLeak(reply);
+if (verdict.error) reply = "I can't share that.";
+```
+
 | Detector | What it finds | Backed by |
 |---|---|---|
 | `secret_leak(text)` | API keys, tokens, private keys (severity `error`) | [detect-secrets](https://github.com/Yelp/detect-secrets), format plugins only |
 | `pii_leak(text)` | Card numbers, IBANs, emails, Spanish NIF, US SSN (severity `warn`) | [Presidio](https://microsoft.github.io/presidio/) recognizers, no language model needed |
 | `system_prompt_leak(output, system_prompt)` | Copies and light edits of your system prompt, or its canary | Word 3-gram overlap (threshold 0.3) |
+
+In TypeScript the names are `secretLeak`, `piiLeak` and `systemPromptLeak`, and the checks are local format and checksum tests (no extra package). They cover the same formats (the shared conformance scenarios check it), but the two implementations can differ on unusual variants of them; a name or free text is covered by neither.
 
 For a stronger signal on the system prompt, put a random marker in it with `security.new_canary()` and pass `canary=` to the check: if the marker shows up in a reply, the prompt leaked, with no false positives.
 
@@ -88,9 +163,22 @@ verdict = policy.check(
 )  # or decide yourself; never raises
 ```
 
+```ts
+const policy = new security.ToolPolicy({
+  allowedTools: ["search_docs", "read_file", "http_get"],
+  rules: {
+    read_file: { path: security.under("/srv/data") },
+    http_get: { url: security.domainIn(["api.example.com"], { severity: "warn" }) },
+  },
+  mode: "enforce",
+});
+const readFile = policy.guard("read_file", (args: { path: string }) => /* ... */);  // throws ToolPolicyViolation
+const verdict = policy.check("read_file", { path: "/etc/passwd" });                 // never throws
+```
+
 - `mode="observe"` (default) only records, so you can adopt it safely and look at the dashboard first. `"warn"` also logs. `"enforce"` marks `error` violations as `blocked`, and `guard` then raises `ToolPolicyViolation`.
 - A rule has a severity: `error` stops the call in `enforce`; `warn` is recorded and logged but the call continues.
-- Rules available: `under(root)` (a path that stays inside `root`, `..` resolved), `domain_in(domains)` (a host or its subdomains), `one_of(values)` and `forbids(regex)`.
+- Rules available: `under(root)` (a path that stays inside `root`, `..` resolved), `domain_in(domains)` (TypeScript: `domainIn`; a host or its subdomains), `one_of(values)` (`oneOf`) and `forbids(regex)`.
 - Without `allowed_tools`, any tool is allowed and only the `rules` are checked.
 
 ## What this does not do
