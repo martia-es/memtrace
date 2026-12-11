@@ -5,7 +5,7 @@ from typing import Any, ContextManager, Mapping, Optional
 from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
-from memtrace.adapters.outbound.otel.attribute_sanitizer import sanitize
+from memtrace.adapters.outbound.otel.sanitizing.attribute_sanitizer import sanitize
 from memtrace.ports.outbound.tracing import SpanHandle, SpanPort
 
 

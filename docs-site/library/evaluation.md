@@ -241,7 +241,7 @@ With local data there is no default destination, and a run must say which datase
 
 ```python
 from pathlib import Path
-from memtrace.adapters.outbound.http.eval_api_client import MemTraceResultsSink
+from memtrace.adapters.outbound.http.evaluation_api import MemTraceResultsSink
 
 run_experiment(
     data=Path("toy_dataset.jsonl"),

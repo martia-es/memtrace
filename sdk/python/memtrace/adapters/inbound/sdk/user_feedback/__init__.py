@@ -18,10 +18,14 @@ from memtrace.adapters.inbound.sdk.user_feedback.api import (
     feedback,
     retract_feedback,
 )
+from memtrace.adapters.outbound.noop import NoopFeedbackSink
+from memtrace.ports.outbound.feedback import FeedbackSink
 
 __all__ = [
     "Rating",
     "current_trace_id",
     "feedback",
     "retract_feedback",
+    "FeedbackSink",
+    "NoopFeedbackSink",
 ]

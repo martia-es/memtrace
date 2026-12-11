@@ -10,14 +10,11 @@ Optional: requires `pip install 'memtrace-ai[eval]'` (httpx). `base_url` is the 
 
 from typing import Any, Dict, List, Optional
 
-from memtrace.domain.lesson import Finding, Lesson
+from memtrace.domain.lesson import Finding, Lesson, SavedLesson
+from memtrace.ports.outbound.mem import MemSource, MemSourceError
 
 
-class MemSourceError(Exception):
-    """MemTrace could not be reached or refused the request."""
-
-
-class HttpMemClient:
+class HttpMemSource(MemSource):
     def __init__(
         self, base_url: str, api_key: Optional[str], *, timeout: float = 10.0, transport: Optional[Any] = None
     ) -> None:
@@ -38,7 +35,7 @@ class HttpMemClient:
             raise MemSourceError(f"MemTrace answered {response.status_code}")
         return [Finding.from_api(item) for item in response.json().get("findings", [])]
 
-    def save_lesson(self, lesson: Lesson) -> Dict[str, Any]:
+    def save_lesson(self, lesson: Lesson) -> SavedLesson:
         """Proposes `lesson` in MemTrace: it starts as `proposed` and a person reviews and approves it."""
         body = {
             "title": lesson.title,
@@ -64,7 +61,12 @@ class HttpMemClient:
             except Exception:
                 pass
             raise MemSourceError(f"MemTrace answered {response.status_code}: {detail}")
-        return dict(response.json())
+        saved = response.json()
+        return SavedLesson(
+            lesson_id=str(saved["lesson"]["id"]),
+            status=str(saved["lesson"]["status"]),
+            version=int(saved["current"]["version"]),
+        )
 
     def close(self) -> None:
         self._client.close()

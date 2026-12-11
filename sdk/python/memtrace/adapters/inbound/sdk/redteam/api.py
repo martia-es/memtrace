@@ -41,13 +41,13 @@ def publish_seed_dataset(
     api_key: Optional[str] = None,
 ) -> str:
     """Creates a MemTrace dataset with the seed attacks (plus `extra_items`) and returns its id. Needs the `eval` extra."""
-    from memtrace.adapters.outbound.http.eval_api_client import _client
+    from memtrace.adapters.outbound.http.client import http_client
 
     items = [
         {"input": i["input"], "expectedOutput": i.get("expected_output"), "metadata": i.get("metadata")}
         for i in [*seed_attacks(categories), *(extra_items or [])]
     ]
-    with _client(base_url, api_key) as client:
+    with http_client(base_url, api_key) as client:
         created = client.post("/datasets", json={"name": name})
         created.raise_for_status()
         dataset_id = created.json()["id"]

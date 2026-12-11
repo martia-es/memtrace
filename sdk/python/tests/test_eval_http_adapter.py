@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from memtrace.adapters.outbound.http.eval_api_client import MemTraceDatasetSource, MemTraceResultsSink
+from memtrace.adapters.outbound.http.evaluation_api import MemTraceDatasetSource, MemTraceResultsSink
 from memtrace.application import settings as config
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, Score
 

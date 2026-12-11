@@ -20,6 +20,7 @@ import logging
 import re
 from typing import Any, Dict, Iterable, List, Optional
 
+from memtrace.adapters.outbound.http.client import http_client
 from memtrace.application.settings import settings
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
 from memtrace.ports.outbound.evaluation import DatasetSource, IncrementalResultsSink, ResultsSink
@@ -27,20 +28,6 @@ from memtrace.ports.outbound.evaluation import DatasetSource, IncrementalResults
 logger = logging.getLogger("memtrace")
 
 _VERSION_RE = re.compile(r"^\d+\.\d+$")
-
-
-def _client(base_url: Optional[str], api_key: Optional[str], transport: Optional[Any] = None) -> Any:
-    try:
-        import httpx
-    except ImportError as exc:
-        raise ImportError("Talking to the MemTrace API requires: pip install 'memtrace-ai[eval]'") from exc
-
-    url = base_url or settings.api_url
-    if not url:
-        raise ValueError("No MemTrace API URL configured; pass base_url= or set MEMTRACE_API_URL")
-    key = api_key if api_key is not None else settings.api_key
-    headers = {"Authorization": f"Bearer {key}"} if key else {}
-    return httpx.Client(base_url=url, headers=headers, timeout=30.0, transport=transport)
 
 
 class MemTraceDatasetSource(DatasetSource):
@@ -70,7 +57,7 @@ class MemTraceDatasetSource(DatasetSource):
         self._transport = transport
 
     def fetch(self) -> Iterable[EvalItem]:
-        with _client(self._base_url, self._api_key, self._transport) as client:
+        with http_client(self._base_url, self._api_key, self._transport) as client:
             response = client.get(
                 f"/datasets/{self._dataset_id}/items",
                 params={"version": self._requested_version} if self._requested_version else None,
@@ -139,7 +126,7 @@ class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
         revision, dirty = settings.revision
         if revision:  # the commit that was evaluated (ADR-065); the API lets the deploy gate ask for it
             body["revision"] = {"sha": revision, "dirty": dirty}
-        with _client(self._base_url, self._api_key, self._transport) as client:
+        with http_client(self._base_url, self._api_key, self._transport) as client:
             response = client.post(f"/datasets/{self._dataset_id}/runs", json=body)
             response.raise_for_status()
             self.last_run_id = response.json().get("id")
@@ -165,7 +152,7 @@ class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
         if not self._pending and not complete:
             return
         batch = self._pending[:1000]  # the API caps a batch at 1000 items
-        with _client(self._base_url, self._api_key, self._transport) as client:
+        with http_client(self._base_url, self._api_key, self._transport) as client:
             response = client.post(
                 f"/datasets/{self._dataset_id}/runs/{self.last_run_id}/items",
                 json={"items": batch, "complete": complete and len(batch) == len(self._pending)},

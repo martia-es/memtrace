@@ -258,7 +258,7 @@ def test_offline_path_needs_neither_httpx_nor_the_http_adapter():
         from memtrace.adapters.inbound.sdk.evaluation import run_experiment, exact_match
         r = run_experiment(data=[{"input": "a", "expected_output": "a"}], task=lambda *, item: item.input, evaluators=[exact_match], name="x", sink=None)
         assert r.summary()[0].pass_rate == 1.0
-        assert "memtrace.adapters.outbound.http.eval_api_client" not in sys.modules
+        assert "memtrace.adapters.outbound.http.evaluation_api" not in sys.modules
         """
     )
     subprocess.run([sys.executable, "-c", code], check=True)

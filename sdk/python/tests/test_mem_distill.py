@@ -8,6 +8,7 @@ import pytest
 
 from memtrace import mem, prompts
 from memtrace.application.mem_distill import build_request, distill_lesson
+from memtrace.application.mem_sources import InMemoryMemSource
 from memtrace.domain.lesson import MAX_GUIDANCE_CHARS, Finding, LessonError
 from memtrace.ports.outbound.evaluation import LLMClient
 
@@ -223,3 +224,12 @@ def test_a_finding_that_already_has_a_lesson_says_so():
     lesson = distill_lesson(FINDING, Llm(lesson_json()))
     with pytest.raises(mem.MemSourceError, match="already has a lesson"):
         _saving(lambda r: httpx.Response(409, json={"detail": "exists"}), lesson)
+
+
+def test_mem_works_against_a_local_source_without_the_api():
+    source = InMemoryMemSource([FINDING])
+    assert mem.findings(source=source) == [FINDING]
+    lesson = distill_lesson(FINDING, Llm(lesson_json()))
+    saved = mem.save(lesson, source=source)
+    assert (saved.status, saved.version) == ("proposed", 1)
+    assert source.lessons[0].title == lesson.title

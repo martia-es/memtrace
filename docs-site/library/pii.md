@@ -54,7 +54,7 @@ Or declare it as a dependency in your `pyproject.toml` with the same URL.
 from memtrace import init_tracer
 from memtrace import pii
 
-init_tracer(redact=pii.presidio_redactor(language="es"))
+init_tracer(redact=pii.PresidioRedactor(language="es"))
 ```
 
 ```ts [TypeScript]
@@ -81,7 +81,7 @@ Every mask is the same fixed `****`, whatever the type or length of the data. It
 
 It runs on every span before export, whatever created it: your `@trace_step` functions, LangChain, Pydantic AI, or any auto-instrumented library. Structure is preserved: in a list of chat messages only the text is rewritten; roles, token counts and IDs are left alone.
 
-`presidio_redactor` loads the model when you call it, so a missing extra or model fails at startup, not silently later:
+`PresidioRedactor` loads the model when you create it, so a missing extra or model fails at startup, not silently later:
 
 - no `pii` extra: `ImportError`
 - model not downloaded: `RuntimeError` with the exact `spacy download` command to run
@@ -95,7 +95,7 @@ Locations, organizations, dates and URLs are **off by default**: they are common
 ## Options
 
 ```python
-presidio_redactor(
+pii.PresidioRedactor(
     language="es",
     entities=["PERSON", "EMAIL_ADDRESS", "LOCATION"],  # replace the default list
     score_threshold=0.5,  # mask only findings at least this confident (0-1)
@@ -121,7 +121,7 @@ presidio_redactor(
 
 ## Your own rules
 
-`presidio_redactor` is built on the general `redact` hook. To plug in any other detector, or a couple of regular expressions, wrap a `str -> str` function with `text_hook`. It applies your function to every string in the span's content and keeps the structure:
+`PresidioRedactor` is one implementation of the `PiiRedactor` interface that `init_tracer(redact=...)` takes. To plug in any other detector, or a couple of regular expressions, wrap a `str -> str` function in `TextRedactor`. It applies your function to every string in the span's content and keeps the structure:
 
 ```python
 import re
@@ -129,7 +129,9 @@ from memtrace import init_tracer
 from memtrace import pii
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-init_tracer(redact=pii.text_hook(lambda text: EMAIL.sub("<email>", text)))
+init_tracer(redact=pii.TextRedactor(lambda text: EMAIL.sub("<email>", text)))
 ```
 
-If your function raises, MemTrace exports a placeholder instead of the original content: a bug in a redactor never leaks data. See [Configuration](./configuration#redaction) for how the built-in secret masking and the hook fit together.
+For a detector that is not a plain text function, subclass `PiiRedactor` and implement `redact(value)`, which receives text or JSON-compatible data and returns what to keep. A plain function is not accepted: the redactor has to name the interface it implements.
+
+If your redactor raises, MemTrace exports a placeholder instead of the original content: a bug in a redactor never leaks data. See [Configuration](./configuration#redaction) for how the built-in secret masking and the hook fit together.

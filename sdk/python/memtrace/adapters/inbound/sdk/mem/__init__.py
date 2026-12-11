@@ -9,6 +9,7 @@
 
 MemTrace never sees your provider key: `llm` is anything with ``complete(system=..., prompt=..., model=...)``. The model
 receives the finding only (rule, counts, decisive step, normalized error), never a trace. Nothing is applied or published.
+Pass `source=` (a `MemSource`, e.g. `InMemoryMemSource`) to work without MemTrace's API.
 Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment id) and `MEMTRACE_API_KEY`.
 """
 
@@ -23,6 +24,8 @@ from memtrace.adapters.inbound.sdk.mem.api import (
     propose_fix,
     save,
 )
+from memtrace.application.mem_sources import InMemoryMemSource
+from memtrace.ports.outbound.mem import MemSource
 
 __all__ = [
     "findings",
@@ -34,4 +37,6 @@ __all__ = [
     "LessonError",
     "MemSourceError",
     "SavedLesson",
+    "MemSource",
+    "InMemoryMemSource",
 ]

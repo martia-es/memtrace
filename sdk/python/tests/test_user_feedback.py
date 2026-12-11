@@ -79,3 +79,12 @@ def test_retract_sends_a_delete_with_the_end_user():
 
 def test_current_trace_id_is_none_without_an_active_tracer():
     assert current_trace_id() is None
+
+
+def test_a_local_sink_replaces_the_api():
+    from memtrace.adapters.inbound.sdk.user_feedback import FeedbackSink, NoopFeedbackSink
+
+    sink = NoopFeedbackSink()
+    assert isinstance(sink, FeedbackSink)
+    memtrace.feedback("t" * 32, "up", sink=sink)
+    memtrace.retract_feedback("t" * 32, sink=sink)

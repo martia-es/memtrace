@@ -1,13 +1,13 @@
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from typing import Any, List, Mapping, Optional, Sequence
 
 from memtrace.adapters.inbound.sdk.prompts import Draft
 from memtrace.adapters.inbound.sdk.prompts import propose_fix as _propose_prompt_fix
-from memtrace.adapters.outbound.http.mem_client import MemSourceError
 from memtrace.application.mem_distill import distill_lesson
 from memtrace.application.prompts.fix import FixCase
-from memtrace.domain.lesson import Finding, Lesson, LessonError
+from memtrace.domain.lesson import Finding, Lesson, LessonError, SavedLesson
 from memtrace.ports.outbound.evaluation import LLMClient
+from memtrace.ports.outbound.mem import MemSource, MemSourceError
 
 __all__ = [
     "findings",
@@ -22,13 +22,14 @@ __all__ = [
 ]
 
 
-@dataclass(frozen=True)
-class SavedLesson:
-    """A lesson proposed in MemTrace. It is `proposed` until a person reviews and approves it; nothing reaches the agent yet."""
+def _http_source(base_url: Optional[str], api_key: Optional[str], transport: Optional[Any]) -> MemSource:
+    from memtrace.adapters.outbound.http.mem_source import HttpMemSource
+    from memtrace.application.settings import settings
 
-    lesson_id: str
-    status: str
-    version: int
+    url = base_url or settings.api_url
+    if not url:
+        raise ValueError("No MemTrace API URL configured; pass base_url= or set MEMTRACE_API_URL")
+    return HttpMemSource(url, api_key if api_key is not None else settings.api_key, transport=transport)
 
 
 def findings(
@@ -38,15 +39,13 @@ def findings(
     base_url: Optional[str] = None,
     api_key: Optional[str] = None,
     transport: Optional[Any] = None,
+    source: Optional[MemSource] = None,
 ) -> List[Finding]:
-    """The findings of the agent's last discovery run (ISO dates optionally narrow the range)."""
-    from memtrace.adapters.outbound.http.mem_client import HttpMemClient
-    from memtrace.application.settings import settings
+    """The findings of the agent's last discovery run (ISO dates optionally narrow the range).
 
-    url = base_url or settings.api_url
-    if not url:
-        raise ValueError("No MemTrace API URL configured; pass base_url= or set MEMTRACE_API_URL")
-    client = HttpMemClient(url, api_key if api_key is not None else settings.api_key, transport=transport)
+    `source` replaces MemTrace's API with any `MemSource` (e.g. `InMemoryMemSource` for tests or local use).
+    """
+    client = source or _http_source(base_url, api_key, transport)
     try:
         return client.findings(since=since, until=until)
     finally:
@@ -67,6 +66,7 @@ def save(
     base_url: Optional[str] = None,
     api_key: Optional[str] = None,
     transport: Optional[Any] = None,
+    source: Optional[MemSource] = None,
 ) -> SavedLesson:
     """Proposes `lesson` in MemTrace (state `proposed`). A person reviews it in MemTrace; only an approved lesson can ever reach the agent.
 
@@ -74,27 +74,16 @@ def save(
     defaults to the tool where the finding breaks; when the finding has no tool (a silent failure or a model error), pass it.
     Raises `LessonError` without a trigger, and `MemSourceError` if MemTrace refuses (e.g. the finding already has a lesson).
     """
-    from memtrace.adapters.outbound.http.mem_client import HttpMemClient
-    from memtrace.application.settings import settings
-
     trigger = {key: tuple(values) for key, values in (match if match is not None else lesson.match).items() if values}
     if not trigger:
         raise LessonError(
             "This lesson has no trigger: pass match={'tools': [...]} (or 'errorCategories' / 'intents') to say when it applies"
         )
-    url = base_url or settings.api_url
-    if not url:
-        raise ValueError("No MemTrace API URL configured; pass base_url= or set MEMTRACE_API_URL")
-    client = HttpMemClient(url, api_key if api_key is not None else settings.api_key, transport=transport)
+    client = source or _http_source(base_url, api_key, transport)
     try:
-        saved = client.save_lesson(replace(lesson, match=trigger))
+        return client.save_lesson(replace(lesson, match=trigger))
     finally:
         client.close()
-    return SavedLesson(
-        lesson_id=str(saved["lesson"]["id"]),
-        status=str(saved["lesson"]["status"]),
-        version=int(saved["current"]["version"]),
-    )
 
 
 def propose_fix(

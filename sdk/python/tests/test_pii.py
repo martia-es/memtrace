@@ -5,39 +5,39 @@ import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 import memtrace
-from memtrace.adapters.inbound.sdk.pii import DEFAULT_ENTITIES, presidio_redactor, text_hook
+from memtrace.adapters.inbound.sdk.pii import DEFAULT_ENTITIES, PresidioRedactor, TextRedactor
 from memtrace.domain.serialization import REDACTED
 from tests.conftest import by_name
 
-# ----- text_hook: no extra needed -----
+# ----- TextRedactor: no extra needed -----
 
 
-def test_text_hook_applies_to_every_string_and_keeps_structure():
-    hook = text_hook(str.upper)
+def test_text_redactor_applies_to_every_string_and_keeps_structure():
+    hook = TextRedactor(str.upper).redact
     payload = {"role": "user", "n": 3, "parts": [{"content": "hi"}, ("a", None)], "ok": True}
     assert hook(payload) == {"role": "USER", "n": 3, "parts": [{"content": "HI"}, ["A", None]], "ok": True}
     assert hook("plain") == "PLAIN"
     assert hook(7) == 7
 
 
-def test_text_hook_leaves_dictionary_keys_alone():
-    assert text_hook(lambda s: "X")({"email": "a@b.c"}) == {"email": "X"}
+def test_text_redactor_leaves_dictionary_keys_alone():
+    assert TextRedactor(lambda s: "X").redact({"email": "a@b.c"}) == {"email": "X"}
 
 
-def test_text_hook_survives_absurd_nesting():
+def test_text_redactor_survives_absurd_nesting():
     value = current = []
     for _ in range(500):
         nested = []
         current.append(nested)
         current = nested
-    assert text_hook(str.upper)(value) is not None
+    assert TextRedactor(str.upper).redact(value) is not None
 
 
-def test_text_hook_plugs_into_init_tracer(monkeypatch):
+def test_text_redactor_plugs_into_init_tracer(monkeypatch):
     memtrace.shutdown()
     monkeypatch.setenv("MEMTRACE_CAPTURE_CONTENT", "true")
     memory = InMemorySpanExporter()
-    memtrace.init_tracer(span_exporter=memory, redact=text_hook(lambda s: s.replace("ana@x.io", "<email>")))
+    memtrace.init_tracer(span_exporter=memory, redact=TextRedactor(lambda s: s.replace("ana@x.io", "<email>")))
 
     @memtrace.trace_step(name="t", step_type="tool")
     def t(msg):
@@ -67,7 +67,7 @@ def test_missing_extra_raises_a_clear_import_error(monkeypatch):
 
     monkeypatch.setattr(builtins, "__import__", fake_import)
     with pytest.raises(ImportError, match=r"memtrace-ai\[pii\]"):
-        presidio_redactor()
+        PresidioRedactor()
 
 
 # ----- with Presidio + spaCy models installed -----
@@ -81,7 +81,7 @@ needs_es = pytest.mark.skipif(not spacy_util.is_package("es_core_news_md"), reas
 
 @pytest.fixture(scope="module")
 def en():
-    return presidio_redactor("en")
+    return PresidioRedactor("en").redact
 
 
 @needs_en
@@ -102,38 +102,38 @@ def test_structures_are_walked_and_harmless_text_is_untouched(en):
 @needs_en
 def test_noisy_entities_are_not_masked_by_default_but_can_be_requested(en):
     assert en("I live in San Francisco") == "I live in San Francisco"
-    assert presidio_redactor("en", entities=["LOCATION"])("I live in San Francisco") == f"I live in {REDACTED}"
+    assert PresidioRedactor("en", entities=["LOCATION"]).redact("I live in San Francisco") == f"I live in {REDACTED}"
 
 
 @needs_en
 def test_allow_list_and_threshold():
     text = "Contact john.smith@example.com"
-    assert presidio_redactor("en", allow_list=["john.smith@example.com"])(text) == text
-    assert presidio_redactor("en", score_threshold=1.1)(text) == text
+    assert PresidioRedactor("en", allow_list=["john.smith@example.com"]).redact(text) == text
+    assert PresidioRedactor("en", score_threshold=1.1).redact(text) == text
 
 
 @needs_es
 def test_spanish_national_ids_and_iban():
-    out = presidio_redactor("es")("mi DNI es 12345678Z, correo maria@example.com, IBAN ES9121000418450200051332")
+    out = PresidioRedactor("es").redact("mi DNI es 12345678Z, correo maria@example.com, IBAN ES9121000418450200051332")
     assert "12345678Z" not in out and "maria@example.com" not in out and "ES9121000418450200051332" not in out
     assert REDACTED in out and "<" not in out
 
 
 def test_unknown_language_needs_an_explicit_model():
     with pytest.raises(ValueError, match="No spaCy model configured for language 'xx'"):
-        presidio_redactor("xx")
+        PresidioRedactor("xx")
 
 
 def test_uninstalled_model_fails_at_startup_with_the_fix():
     with pytest.raises(RuntimeError, match="python -m spacy download not_a_real_model"):
-        presidio_redactor("en", models={"en": "not_a_real_model"})
+        PresidioRedactor("en", models={"en": "not_a_real_model"})
 
 
 def test_no_supported_entity_is_an_error():
     if not spacy_util.is_package("en_core_web_sm"):
         pytest.skip("en_core_web_sm not installed")
     with pytest.raises(ValueError, match="None of the requested entities"):
-        presidio_redactor("en", entities=["ES_NIF"])
+        PresidioRedactor("en", entities=["ES_NIF"])
 
 
 @needs_en
@@ -141,7 +141,7 @@ def test_end_to_end_only_anonymized_content_is_exported(monkeypatch):
     memtrace.shutdown()
     monkeypatch.setenv("MEMTRACE_CAPTURE_CONTENT", "true")
     memory = InMemorySpanExporter()
-    memtrace.init_tracer(span_exporter=memory, redact=presidio_redactor("en"))
+    memtrace.init_tracer(span_exporter=memory, redact=PresidioRedactor("en"))
 
     @memtrace.trace_step(name="agent", step_type="agent")
     def agent(question):

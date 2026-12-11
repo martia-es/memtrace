@@ -14,7 +14,7 @@ import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 import memtrace
-from memtrace.adapters.outbound.http.eval_api_client import MemTraceResultsSink
+from memtrace.adapters.outbound.http.evaluation_api import MemTraceResultsSink
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
 from memtrace.ports.outbound.evaluation import LLMClient

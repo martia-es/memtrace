@@ -3,6 +3,7 @@ import json
 import memtrace
 from memtrace.domain.serialization import REDACTED, to_json
 from tests.conftest import by_name
+from tests.fakes import OnlyThisRedactor
 
 
 def test_sensitive_keys_are_masked_recursively_and_case_insensitively():
@@ -75,7 +76,7 @@ def test_init_tracer_redact_hook(monkeypatch):
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
     exporter = InMemorySpanExporter()
-    memtrace.init_tracer(span_exporter=exporter, redact=lambda d: {"only": "this"})
+    memtrace.init_tracer(span_exporter=exporter, redact=OnlyThisRedactor())
 
     @memtrace.trace_step(name="t", step_type="tool")
     def t(x):

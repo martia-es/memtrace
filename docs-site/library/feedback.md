@@ -50,6 +50,7 @@ Needs `pip install "memtrace-ai[eval]"` (nothing extra in TypeScript), `MEMTRACE
 - **`span_id`**: rates one step instead of the whole answer.
 - **`external_message_id`**: your own message id, kept as metadata.
 - A regenerated answer is a new trace, so it gets its own vote.
+- **`sink=`**: both functions send the vote to MemTrace by default. Pass any `FeedbackSink` (a subclass implementing `post` and `delete`) to send it elsewhere, or `NoopFeedbackSink()` to drop it in tests.
 
 ## Where you see it
 

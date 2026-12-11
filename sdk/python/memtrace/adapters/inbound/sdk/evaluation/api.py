@@ -113,7 +113,7 @@ def run_experiment(
     if dataset_version is not None and not isinstance(data, str):
         raise ValueError("dataset_version only applies when `data` is a MemTrace dataset id")
     if isinstance(data, str):
-        from memtrace.adapters.outbound.http.eval_api_client import MemTraceDatasetSource, MemTraceResultsSink
+        from memtrace.adapters.outbound.http.evaluation_api import MemTraceDatasetSource, MemTraceResultsSink
 
         source: Union[DatasetSource, Iterable[Any]] = MemTraceDatasetSource(
             data, version=dataset_version, base_url=base_url, api_key=api_key

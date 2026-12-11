@@ -4,6 +4,7 @@ from typing import Any, Iterable, List, Mapping, Optional
 
 from memtrace.domain.evaluation import EvalItem, ExperimentResult
 from memtrace.ports.outbound.evaluation import DatasetSource, IncrementalResultsSink, ResultsSink
+from memtrace.ports.outbound.redaction import PiiRedactor
 from memtrace.ports.outbound.tracing import SpanHandle, SpanPort
 
 
@@ -113,3 +114,10 @@ class FakeIncrementalSink(IncrementalResultsSink):
         if self._fail["finish"]:
             raise RuntimeError("finish failed")
         self.finished = result
+
+
+class OnlyThisRedactor(PiiRedactor):
+    """Replaces any content with a fixed value, to prove the hook reaches every span."""
+
+    def redact(self, value: Any) -> Any:
+        return {"only": "this"}

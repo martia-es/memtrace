@@ -5,11 +5,11 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor
 
-from memtrace.adapters.outbound.otel.exporter_factory import build_otlp_exporter
-from memtrace.adapters.outbound.otel.sanitizing_exporter import SanitizingSpanExporter
-from memtrace.adapters.outbound.otel.session_processor import SessionSpanProcessor
-from memtrace.adapters.outbound.otel.span_adapter import OtelSpanAdapter
-from memtrace.adapters.outbound.otel.switchable_provider import SwitchableTracerProvider
+from memtrace.adapters.outbound.otel.exporters.exporter_factory import build_otlp_exporter
+from memtrace.adapters.outbound.otel.exporters.sanitizing_exporter import SanitizingSpanExporter
+from memtrace.adapters.outbound.otel.processors.session_processor import SessionSpanProcessor
+from memtrace.adapters.outbound.otel.tracing.span_adapter import OtelSpanAdapter
+from memtrace.adapters.outbound.otel.tracing.switchable_provider import SwitchableTracerProvider
 from memtrace.application.diagnostics import TracingDiagnostics
 from memtrace.domain.redaction import Redactor
 
