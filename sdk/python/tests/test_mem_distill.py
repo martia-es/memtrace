@@ -131,7 +131,7 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
         content = "Eres un asistente de vuelos para {{ciudad}}."
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
+    monkeypatch.setattr(prompts.api, "get", lambda *a, **k: Handle())
     posted = {}
 
     def handler(request: httpx.Request) -> httpx.Response:

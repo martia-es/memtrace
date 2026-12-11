@@ -41,8 +41,8 @@ from app.config import Settings
 from app.tracing import setup_tracing
 from evaluators import ToolCalls, response_checks
 from fakes import FakeWeatherService
-from memtrace.eval import EvalItem, run_experiment
-from memtrace.eval_judges import Correctness
+from memtrace.evaluation import EvalItem, run_experiment
+from memtrace.evaluation.judges import Correctness
 from pydantic_ai import Agent
 from pydantic_ai.messages import ToolCallPart
 

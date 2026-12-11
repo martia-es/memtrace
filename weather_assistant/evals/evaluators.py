@@ -5,7 +5,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from memtrace.eval import Score
+from memtrace.evaluation import Score
 
 
 def _norm(text: str) -> str:

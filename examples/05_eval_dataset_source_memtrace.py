@@ -32,7 +32,7 @@ sys.path.insert(
 import httpx
 import memtrace
 from dotenv import load_dotenv
-from memtrace.eval import EvalItem, exact_match, run_experiment
+from memtrace.evaluation import EvalItem, exact_match, run_experiment
 
 load_dotenv()
 

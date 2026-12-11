@@ -1,8 +1,8 @@
-"""Default `LLMClient` adapter for `memtrace.eval_judges`, backed by the Anthropic API.
+"""Default `LLMClient` adapter for `memtrace.evaluation.judges`, backed by the Anthropic API.
 
 Optional: requires `pip install 'memtrace-ai[eval]'` (the `anthropic` SDK). Only
 imported when a caller actually instantiates `AnthropicJudgeClient` — nothing else in
-`memtrace.eval_judges` depends on a specific LLM vendor (see ADR-029).
+`memtrace.evaluation.judges` depends on a specific LLM vendor (see ADR-029).
 """
 
 import os

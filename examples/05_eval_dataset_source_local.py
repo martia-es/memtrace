@@ -18,7 +18,7 @@ sys.path.insert(
     0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
 )
 
-from memtrace.eval import EvalItem, contains, exact_match, run_experiment
+from memtrace.evaluation import EvalItem, contains, exact_match, run_experiment
 
 DATASET_FILE = Path(__file__).parent / "data" / "toy_dataset.jsonl"
 

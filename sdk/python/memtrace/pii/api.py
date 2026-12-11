@@ -1,16 +1,3 @@
-"""Optional anonymization of personal data (PII) before spans leave the process.
-
-Plugs into `init_tracer(redact=...)`. `presidio_redactor` needs the `pii` extra
-(`pip install 'memtrace-ai[pii]'`) plus a spaCy model; `text_hook` needs nothing.
-
-    from memtrace import init_tracer
-    from memtrace.pii import presidio_redactor
-
-    init_tracer(redact=presidio_redactor(language="es"))
-
-Secrets (API keys, passwords…) are masked by the SDK itself, with or without this module.
-"""
-
 import functools
 import logging
 import threading

@@ -1,6 +1,6 @@
 # Offline evaluation
 
-Run your agent against a dataset of examples and score its output, to compare two versions before deploying or to catch a regression. The `memtrace.eval` module runs entirely in your own process (a script, a notebook, a CI job). It works without a MemTrace deployment; the platform is needed only if you want to read datasets from it or upload results to it.
+Run your agent against a dataset of examples and score its output, to compare two versions before deploying or to catch a regression. The `memtrace.evaluation` module runs entirely in your own process (a script, a notebook, a CI job). It works without a MemTrace deployment; the platform is needed only if you want to read datasets from it or upload results to it.
 
 ::: tip Online evaluation is not covered here
 This page is about running an experiment on demand against a dataset you control. Continuously sampling and scoring live production traffic is a separate, not-yet-available feature.
@@ -23,7 +23,7 @@ Evaluators and judges receive one object (`{ input, output, expectedOutput, meta
 ::: code-group
 
 ```python [Python]
-from memtrace.eval import run_experiment, exact_match
+from memtrace.evaluation import run_experiment, exact_match
 
 
 def my_agent(*, item):
@@ -85,7 +85,7 @@ They need the context retrieved by the agent, which only exists inside the agent
 An evaluator is any callable with `name` set, taking keyword-only arguments:
 
 ```python
-from memtrace.eval import Score
+from memtrace.evaluation import Score
 
 
 class ExactMatch:
@@ -99,7 +99,7 @@ class ExactMatch:
 
 Declare only the arguments you need: `input`, `output`, `expected_output` and `trace_id` are all available, but `run_experiment` passes only the ones your `__call__` declares (or all of them if it takes `**kwargs`). Return one `Score`, or a list of `Score`s if one evaluator computes several metrics.
 
-Two built-ins are included to get started: `memtrace.eval.exact_match` and `memtrace.eval.contains`.
+Two built-ins are included to get started: `memtrace.evaluation.exact_match` and `memtrace.evaluation.contains`.
 
 ## Where the data comes from
 
@@ -137,7 +137,7 @@ run_experiment(
 import json
 from pathlib import Path
 
-from memtrace.eval import contains, exact_match, run_experiment
+from memtrace.evaluation import contains, exact_match, run_experiment
 
 dataset = Path("toy_dataset.jsonl")
 dataset.write_text(
@@ -208,7 +208,7 @@ export MEMTRACE_API_KEY=mtk_...
 Create a dataset in the platform (or with the API), note its id and pass it as `data`. There is no `sink=` because uploading is the default for this case:
 
 ```python
-from memtrace.eval import exact_match, run_experiment
+from memtrace.evaluation import exact_match, run_experiment
 
 
 def toy_agent(*, item):
@@ -414,7 +414,7 @@ Call `memtrace.init_tracer()` before `run_experiment`. Every item then runs insi
 Label which documents a good retrieval must return, in the item's metadata, and add the evaluators:
 
 ```python
-from memtrace.eval import run_experiment, RecallAtK, MRR, HitRate
+from memtrace.evaluation import run_experiment, RecallAtK, MRR, HitRate
 
 data = [
     {
@@ -442,11 +442,11 @@ The chunks are read from your retriever calls while the item runs: LangChain ret
 
 ## LLM-as-judge evaluators
 
-`exact_match` and `contains` only work when the expected output matches the actual output as a string. For open-ended agent output, `memtrace.eval_judges` ships evaluators that ask an LLM to judge the result instead:
+`exact_match` and `contains` only work when the expected output matches the actual output as a string. For open-ended agent output, `memtrace.evaluation.judges` ships evaluators that ask an LLM to judge the result instead:
 
 ```python
-from memtrace.eval import run_experiment
-from memtrace.eval_judges import Correctness
+from memtrace.evaluation import run_experiment
+from memtrace.evaluation.judges import Correctness
 from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient
 
 correctness = Correctness(client=AnthropicJudgeClient())
@@ -475,7 +475,7 @@ Both are plain `Evaluator`s (`Score(source="llm_judge")`), so they go in `evalua
 
 Every judge score records the model (`judge_model`) and a short fingerprint of the rubric (`judge_prompt_hash`: the system prompt plus the prompt template, not the per-item text). The model comes from `Correctness(client=..., model="...")` or, if you don't pass one, from the client's `model` attribute. A custom `LLMClient` without it leaves `judge_model` empty.
 
-If the client returns `memtrace.eval_judges.LLMReply(text, model=...)` instead of a plain string, the model it reports is what gets recorded. A provider-side change of model then shows up as a judge change too.
+If the client returns `memtrace.evaluation.judges.LLMReply(text, model=...)` instead of a plain string, the model it reports is what gets recorded. A provider-side change of model then shows up as a judge change too.
 
 Changing the model or editing a judge's prompt changes the hash, so you can tell which runs are comparable.
 

@@ -159,7 +159,7 @@ class Settings:
 
     @property
     def api_url(self) -> Optional[str]:
-        """Base URL of the MemTrace query API, used by the optional `memtrace.eval` HTTP adapters."""
+        """Base URL of the MemTrace query API, used by the optional `memtrace.evaluation` HTTP adapters."""
         return os.getenv("MEMTRACE_API_URL") or None
 
     @property

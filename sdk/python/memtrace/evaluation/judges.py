@@ -1,12 +1,12 @@
 """Public entry point for LLM-as-judge evaluators (see ADR-029).
 
-Same facade pattern as `memtrace.eval`: plug in any `LLMClient` — `memtrace.adapters.outbound.
+Same facade pattern as `memtrace.evaluation`: plug in any `LLMClient` — `memtrace.adapters.outbound.
 llm.anthropic_client.AnthropicJudgeClient` is a default, optional one, but a judge written
 against the `LLMClient` protocol works with any vendor. Both judges are plain `Evaluator`s,
 so they drop straight into `run_experiment(evaluators=[...])` alongside `exact_match`, etc.
 
-    from memtrace.eval import run_experiment
-    from memtrace.eval_judges import Correctness
+    from memtrace.evaluation import run_experiment
+    from memtrace.evaluation.judges import Correctness
     from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient
 
     correctness = Correctness(client=AnthropicJudgeClient())

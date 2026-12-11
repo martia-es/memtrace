@@ -103,7 +103,7 @@ def test_evaluator_only_receives_the_keyword_arguments_it_declares():
 
 
 def test_run_experiment_reads_local_jsonl_and_json_files(tmp_path):
-    from memtrace.eval import exact_match, run_experiment
+    from memtrace.evaluation import exact_match, run_experiment
 
     jsonl = tmp_path / "d.jsonl"
     jsonl.write_text('{"input": "a", "expected_output": "a"}\n\n{"input": "b", "expected_output": "x"}\n')
@@ -120,7 +120,7 @@ def test_run_experiment_reads_local_jsonl_and_json_files(tmp_path):
 def test_run_experiment_rejects_dataset_version_without_dataset_id():
     import pytest
 
-    from memtrace.eval import exact_match, run_experiment
+    from memtrace.evaluation import exact_match, run_experiment
 
     with pytest.raises(ValueError, match="dataset_version"):
         run_experiment(
@@ -205,7 +205,7 @@ def test_result_records_the_version_exposed_by_the_source():
 
 
 def test_local_file_version_is_a_content_fingerprint(tmp_path):
-    from memtrace.eval import run_experiment as facade_run
+    from memtrace.evaluation import run_experiment as facade_run
 
     path = tmp_path / "d.jsonl"
     path.write_text('{"input": "a"}\n')
@@ -254,7 +254,7 @@ def test_offline_path_needs_neither_httpx_nor_the_http_adapter():
         """
         import sys
         sys.modules["httpx"] = None  # importing it would raise ImportError
-        from memtrace.eval import run_experiment, exact_match
+        from memtrace.evaluation import run_experiment, exact_match
         r = run_experiment(data=[{"input": "a", "expected_output": "a"}], task=lambda *, item: item.input, evaluators=[exact_match], name="x", sink=None)
         assert r.summary()[0].pass_rate == 1.0
         assert "memtrace.adapters.outbound.http.eval_api_client" not in sys.modules

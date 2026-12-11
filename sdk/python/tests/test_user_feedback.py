@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 import memtrace
-from memtrace.user_feedback import current_trace_id
+from memtrace.feedback import current_trace_id
 
 
 class _Recorder:

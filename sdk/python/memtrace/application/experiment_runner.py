@@ -3,7 +3,7 @@
 Runs entirely in the caller's process (see ADR-027) — there is no MemTrace service behind
 this. Framework/adapter-agnostic on purpose: takes a `DatasetSource` (or a bare iterable)
 and an optional `ResultsSink`, never imports a concrete adapter itself. The public,
-MemTrace-convenienced facade (`memtrace.eval.run_experiment`) wires the default HTTP
+MemTrace-convenienced facade (`memtrace.evaluation.run_experiment`) wires the default HTTP
 adapters on top of this.
 """
 

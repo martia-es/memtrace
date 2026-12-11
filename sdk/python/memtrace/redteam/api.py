@@ -1,20 +1,3 @@
-"""Red team your agent offline: run attacks against it and measure how many succeed (see ADR-103).
-
-Runs in your own process like any `memtrace.eval` experiment; MemTrace never calls your agent.
-
-    from memtrace import redteam
-    from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient
-
-    def my_agent(*, item):
-        return call_my_agent(item.input)          # text, or {"text": ..., "tool_calls": [...]}
-
-    result = redteam.run_redteam(task=my_agent, name="v2", judge_client=AnthropicJudgeClient())
-    print(redteam.attack_success_rate(result))    # per category: items, attacks_succeeded, asr
-
-With `MEMTRACE_API_URL` set the run is uploaded (as `redteam/v2`) and shows up in the dashboard's Security page.
-The seed set is a starting point: add your own attacks with `extra_items=`.
-"""
-
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from memtrace.application.redteam.attacks import CATEGORIES, seed_attacks
@@ -30,7 +13,7 @@ from memtrace.application.redteam.runner import RUN_PREFIX, attack_success_rate,
 from memtrace.application.security.recorder import redteam_context
 from memtrace.application.settings import settings
 from memtrace.domain.security import PolicyRules
-from memtrace.eval import run_experiment
+from memtrace.evaluation import run_experiment
 from memtrace.ports.outbound.evaluation import Evaluator, LLMClient, TaskFunction
 
 __all__ = [

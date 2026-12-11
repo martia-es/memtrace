@@ -42,8 +42,8 @@ from app.config import Settings
 from app.knowledge.retriever import build_retriever, load_entries
 from app.tracing import setup_tracing
 from evaluators import response_checks
-from memtrace.eval import MRR, EvalItem, HitRate, RecallAtK, run_experiment
-from memtrace.eval_judges import Correctness
+from memtrace.evaluation import MRR, EvalItem, HitRate, RecallAtK, run_experiment
+from memtrace.evaluation.judges import Correctness
 from pydantic_ai import Agent
 
 DATASET = Path(__file__).resolve().parent / "dataset.jsonl"

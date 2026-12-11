@@ -173,7 +173,7 @@ def test_propose_fix_reads_the_current_version_asks_the_llm_and_saves_a_draft(mo
         content = CURRENT
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda name, tag=None, version=None, default=None: Handle())
+    monkeypatch.setattr(prompts.api, "get", lambda name, tag=None, version=None, default=None: Handle())
     saved_requests = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -204,7 +204,7 @@ def test_propose_fix_saves_nothing_when_the_proposal_is_unusable(monkeypatch):
         content = CURRENT
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
+    monkeypatch.setattr(prompts.api, "get", lambda *a, **k: Handle())
     calls = []
     with pytest.raises(FixProposalError):
         prompts.propose_fix(

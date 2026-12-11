@@ -1,7 +1,7 @@
 """Default `DatasetSource`/`ResultsSink` adapters against MemTrace's own query API.
 
 Optional: requires `pip install 'memtrace-ai[eval]'` (httpx). Only touched when the caller of
-`memtrace.eval.run_experiment` lets MemTrace resolve a `dataset_id` string for them (see
+`memtrace.evaluation.run_experiment` lets MemTrace resolve a `dataset_id` string for them (see
 ADR-027) — passing local data and an explicit `sink` never imports this module.
 
 Contract of the query API (ADR-028, ADR-034; JSON keys are camelCase, like every other endpoint):

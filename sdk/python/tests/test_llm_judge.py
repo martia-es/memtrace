@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from memtrace.eval_judges import Correctness, Faithfulness, LLMReply
+from memtrace.evaluation.judges import Correctness, Faithfulness, LLMReply
 
 
 class FakeLLMClient:

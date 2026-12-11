@@ -63,7 +63,7 @@ security = [
     "detect-secrets>=1.5",
     "presidio-analyzer>=2.2.35",
 ]
-# HTTP adapters for memtrace.eval, user feedback and the prompt registry (httpx), plus the default
+# HTTP adapters for memtrace.evaluation, user feedback and the prompt registry (httpx), plus the default
 # LLM-as-judge client (AnthropicJudgeClient). Not needed to use run_experiment with local data and
 # sink=None, nor if you pass your own LLMClient to Correctness/Faithfulness.
 eval = [

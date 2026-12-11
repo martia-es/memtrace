@@ -1,4 +1,4 @@
-from memtrace.eval import contains, exact_match
+from memtrace.evaluation import contains, exact_match
 
 
 def test_exact_match_true_when_equal():
@@ -31,7 +31,7 @@ def test_run_experiment_facade_records_one_trace_per_item_when_the_tracer_is_ini
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
     import memtrace
-    from memtrace.eval import run_experiment
+    from memtrace.evaluation import run_experiment
 
     exporter = InMemorySpanExporter()
     memtrace.shutdown()
