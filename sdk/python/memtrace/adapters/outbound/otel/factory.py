@@ -10,7 +10,7 @@ from memtrace.adapters.outbound.otel.sanitizing_exporter import SanitizingSpanEx
 from memtrace.adapters.outbound.otel.session_processor import SessionSpanProcessor
 from memtrace.adapters.outbound.otel.span_adapter import OtelSpanAdapter
 from memtrace.adapters.outbound.otel.switchable_provider import SwitchableTracerProvider
-from memtrace.diagnostics import TracingDiagnostics
+from memtrace.application.diagnostics import TracingDiagnostics
 from memtrace.domain.redaction import Redactor
 
 

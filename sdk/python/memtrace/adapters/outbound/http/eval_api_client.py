@@ -20,7 +20,7 @@ import logging
 import re
 from typing import Any, Dict, Iterable, List, Optional
 
-from memtrace.config import settings
+from memtrace.application.settings import settings
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
 
 logger = logging.getLogger("memtrace")

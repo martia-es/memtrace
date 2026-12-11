@@ -1,7 +1,7 @@
 import pytest
 
-from memtrace import config
-from memtrace.config import Settings, env_bool, env_int, parse_headers
+from memtrace.application import settings as config
+from memtrace.application.settings import Settings, env_bool, env_int, parse_headers
 
 
 def test_parse_headers():

@@ -55,7 +55,7 @@ def findings(
 ) -> List[Finding]:
     """The findings of the agent's last discovery run (ISO dates optionally narrow the range)."""
     from memtrace.adapters.outbound.http.mem_client import HttpMemClient
-    from memtrace.config import settings
+    from memtrace.application.settings import settings
 
     url = base_url or settings.api_url
     if not url:
@@ -89,7 +89,7 @@ def save(
     Raises `LessonError` without a trigger, and `MemSourceError` if MemTrace refuses (e.g. the finding already has a lesson).
     """
     from memtrace.adapters.outbound.http.mem_client import HttpMemClient
-    from memtrace.config import settings
+    from memtrace.application.settings import settings
 
     trigger = {key: tuple(values) for key, values in (match if match is not None else lesson.match).items() if values}
     if not trigger:

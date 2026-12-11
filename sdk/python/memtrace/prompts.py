@@ -106,7 +106,7 @@ def save_draft(
     Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` and `MEMTRACE_API_KEY`.
     """
     from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
-    from memtrace.config import settings
+    from memtrace.application.settings import settings
 
     url = base_url or settings.api_url
     if not url:

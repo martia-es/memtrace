@@ -5,10 +5,10 @@ import threading
 from collections.abc import Mapping
 from typing import Any, Callable, Dict, Optional
 
+from memtrace.application.diagnostics import TracingDiagnostics, TracingStatus
 from memtrace.application.prompt_registry import PromptRegistry
+from memtrace.application.settings import default_endpoint, settings
 from memtrace.application.tracing_service import TracingService
-from memtrace.config import default_endpoint, settings
-from memtrace.diagnostics import TracingDiagnostics, TracingStatus
 from memtrace.domain.model import CapturePolicy
 from memtrace.domain.redaction import Redactor
 from memtrace.domain.serialization import DEFAULT_SENSITIVE_KEYS

@@ -2,7 +2,7 @@
 
 from typing import Callable, Dict, Mapping, Optional
 
-from memtrace.config import PROTOCOL_GRPC, PROTOCOL_HTTP
+from memtrace.application.settings import PROTOCOL_GRPC, PROTOCOL_HTTP
 
 
 def _grpc(endpoint: str, headers: Optional[Mapping[str, str]], timeout_s: float):

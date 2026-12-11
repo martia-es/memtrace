@@ -28,7 +28,7 @@ from memtrace.application.redteam.judges import (
 )
 from memtrace.application.redteam.runner import RUN_PREFIX, attack_success_rate, default_evaluators
 from memtrace.application.security.recorder import redteam_context
-from memtrace.config import settings
+from memtrace.application.settings import settings
 from memtrace.domain.security import PolicyRules
 from memtrace.eval import run_experiment
 from memtrace.ports.outbound.evaluation import Evaluator, LLMClient, TaskFunction
