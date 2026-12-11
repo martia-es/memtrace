@@ -8,7 +8,7 @@ does not recognize changes nothing.
 
 from typing import Any, Awaitable, Callable, MutableMapping
 
-from memtrace.application.prompt_override import use_override
+from memtrace.application.prompts.playground import use_override
 from memtrace.application.settings import settings
 from memtrace.domain.prompt import PROMPT_OVERRIDE_HEADER, is_override_token
 

@@ -13,7 +13,7 @@ import memtrace
 from memtrace import prompts
 from memtrace.adapters.outbound.file_prompt_cache import FilePromptCache
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
-from memtrace.application.prompt_registry import PromptRegistry
+from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptNotFoundError, PromptUnavailableError, PromptVersion
 from memtrace.ports.outbound.prompts import PromptSourceError, UsedPrompt
 

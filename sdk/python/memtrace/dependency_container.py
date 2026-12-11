@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any, Callable, Dict, Optional
 
 from memtrace.application.diagnostics import TracingDiagnostics, TracingStatus
-from memtrace.application.prompt_registry import PromptRegistry
+from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.application.settings import default_endpoint, settings
 from memtrace.application.tracing_service import TracingService
 from memtrace.domain.model import CapturePolicy

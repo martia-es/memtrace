@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from memtrace import prompts
-from memtrace.application.prompt_fix import (
+from memtrace.application.prompts.fix import (
     MAX_CASE_CHARS,
     MAX_CASES,
     FixCase,
@@ -16,7 +16,7 @@ from memtrace.application.prompt_fix import (
     build_request,
     suggest_fix,
 )
-from memtrace.application.prompt_registry import PromptRegistry
+from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion
 from memtrace.ports.outbound.prompts import Fetched, PromptSourceError
 

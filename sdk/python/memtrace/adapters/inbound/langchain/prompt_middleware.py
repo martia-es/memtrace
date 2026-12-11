@@ -7,7 +7,7 @@ decided: `prompt_middleware(handle)` replaces the system message with `handle.co
 
 from typing import Any, Callable, Mapping
 
-from memtrace.application.prompt_registry import PromptHandle
+from memtrace.application.prompts.handle import PromptHandle
 
 
 def prompt_middleware(handle: PromptHandle, **variables: Any) -> Any:

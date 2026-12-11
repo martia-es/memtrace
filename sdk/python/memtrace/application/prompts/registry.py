@@ -16,20 +16,17 @@ import os
 import threading
 import time
 import weakref
-from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 
-from memtrace.application.prompt_override import current_override
+from memtrace.application.prompts.handle import Key, PromptHandle
+from memtrace.application.prompts.overrides import PlaygroundOverrides
+from memtrace.application.prompts.usage import SpanStamper, UsageReporter
 from memtrace.domain.prompt import (
-    PLAYGROUND_ATTRIBUTE,
-    PROMPT_NAME_ATTRIBUTE,
-    PROMPT_VERSION_ATTRIBUTE,
     PromptNotFoundError,
     PromptUnavailableError,
     PromptVersion,
     default_tag,
-    is_override_token,
     local_default,
-    render,
 )
 from memtrace.ports.outbound.prompts import (
     Fetched,
@@ -43,88 +40,7 @@ from memtrace.ports.outbound.prompts import (
 logger = logging.getLogger("memtrace")
 
 _MAX_BACKOFF_SECONDS = 300.0
-_USAGE_RETRY_SECONDS = 60.0
 _TICK_SECONDS = 1.0
-_OVERRIDE_CACHE_SECONDS = 300.0
-_OVERRIDE_CACHE_SIZE = 64
-
-Key = Tuple[str, Optional[str], Optional[int]]  # (name, tag, pinned version)
-
-
-class PromptHandle:
-    """A prompt of the registry that keeps following its tag (or stays on a fixed version).
-
-    Keep it (module level, `lifespan`) and call `compile()` per request.
-    """
-
-    def __init__(
-        self, registry: "PromptRegistry", key: Key, current: PromptVersion, etag: Optional[str], next_check: float
-    ) -> None:
-        self._registry = registry
-        self._key = key
-        self._current = current
-        self._etag = etag
-        self._next_check = next_check
-        self._failures = 0
-        self._warned = False
-
-    @property
-    def name(self) -> str:
-        return self._key[0]
-
-    @property
-    def tag(self) -> Optional[str]:
-        """The tag this handle follows; `None` when it is pinned to a version."""
-        return self._key[1]
-
-    @property
-    def version(self) -> int:
-        """Number of the version in use now (0 = the local `default=`, MemTrace was not reachable)."""
-        return self._current.version
-
-    @property
-    def content(self) -> str:
-        """The raw text in use now, with its `{{variables}}`."""
-        return self._current.content
-
-    @property
-    def variables(self) -> Tuple[str, ...]:
-        return self._current.variables
-
-    def compile(self, **values: Any) -> str:
-        """The text of the version in use, with `{{name}}` replaced by `str(values[name])`.
-
-        Raises `MissingVariableError` if the prompt uses a variable that is not given. Also stamps the prompt name and
-        version on the current span, which is what links a trace to the version that produced it.
-        """
-        current, playground = self._registry._effective(
-            self
-        )  # one read: a refresh in the middle cannot mix two versions
-        text = render(current, values)
-        self._registry._note_use(current, playground)
-        return text
-
-    def as_callable(self, **values: Any) -> Callable[..., str]:
-        """A function that returns `compile(**values)` each time it is called, ignoring the arguments it receives.
-
-        For frameworks that take the prompt as a function evaluated on every run instead of as a string (the string
-        would freeze the version at the moment the agent was built).
-        """
-
-        def prompt(*_args: Any, **_kwargs: Any) -> str:
-            return self.compile(**values)
-
-        return prompt
-
-    def refresh(self) -> bool:
-        """Checks the registry now. Returns `True` if the version changed."""
-        before = self._current.version
-        self._registry._refresh(self, force=True)
-        return self._current.version != before
-
-    def __repr__(self) -> str:
-        follows = f"tag={self.tag!r}" if self.tag else f"version={self._key[2]}"
-        return f"<PromptHandle {self.name!r} {follows} -> v{self.version}>"
 
 
 class PromptRegistry:
@@ -142,22 +58,19 @@ class PromptRegistry:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._source = source
-        self._usage = usage
         self._cache = cache
-        self._annotate = annotate
         self._environment = (environment or "").strip().lower() or None
         self._refresh_seconds = max(1.0, refresh_seconds)
         self._usage_seconds = max(1.0, usage_seconds)
         self._clock = clock
-        self._allow_override = allow_override
-        # (prompt, token) -> (expires, version or None when MemTrace rejected the token)
-        self._overrides: Dict[Tuple[str, str], Tuple[float, Optional[PromptVersion]]] = {}
+        self._overrides = PlaygroundOverrides(source, allow_override, clock)
+        self._stamper = SpanStamper(annotate)
+        self._usage = UsageReporter(usage, self._environment, self._usage_seconds, clock)
         self._handles: Dict[Key, PromptHandle] = {}
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._pid = os.getpid()
-        self._next_usage = 0.0
         _REGISTRIES.add(self)
 
     # ----- public -----
@@ -202,8 +115,23 @@ class PromptRegistry:
         for handle in handles:
             if not self._is_final(handle) and now >= handle._next_check:
                 self._refresh(handle)
-        if self._usage is not None and now >= self._next_usage:
-            self._report_usage(handles)
+        if self._usage.due(now):
+            self._usage.report(
+                [UsedPrompt(h.name, h.tag, h._current.version) for h in handles if h._current.from_registry]
+            )
+
+    # ----- what a handle asks of its owner -----
+
+    def effective_version(self, handle: PromptHandle) -> Tuple[PromptVersion, bool]:
+        """The version to use in this request and whether it comes from a playground override (ADR-071)."""
+        granted = self._overrides.granted_for(handle.name)
+        return (granted, True) if granted is not None else (handle._current, False)
+
+    def note_use(self, version: PromptVersion, playground: bool = False) -> None:
+        self._stamper.stamp(version, playground)
+
+    def refresh_handle(self, handle: PromptHandle, force: bool = False) -> None:
+        self._refresh(handle, force)
 
     # ----- opening -----
 
@@ -282,7 +210,7 @@ class PromptRegistry:
                 previous,
                 fetched.version.version,
             )
-            self._next_usage = 0.0  # tell MemTrace soon
+            self._usage.soon()
 
     def _failed(self, handle: PromptHandle, message: str) -> None:
         handle._failures += 1
@@ -291,76 +219,6 @@ class PromptRegistry:
         if not handle._warned:  # once per streak: a long outage must not flood the log
             logger.warning("[MemTrace] Could not refresh prompt '%s': %s", handle.name, message)
             handle._warned = True
-
-    # ----- using it -----
-
-    def _effective(self, handle: PromptHandle) -> Tuple[PromptVersion, bool]:
-        """The version to use in this request and whether it comes from a playground override (ADR-071).
-
-        An override is honored only if the agent opted in (`MEMTRACE_ALLOW_PROMPT_OVERRIDE`), the request carries a token
-        and MemTrace grants it for this very prompt. Anything else — no opt-in, no token, an unknown or expired token,
-        MemTrace unreachable — serves the normal version: a playground can never break a request.
-        """
-        token = current_override() if self._allow_override and self._source is not None else None
-        if token is None:
-            return handle._current, False
-        granted = self._override_for(handle.name, token)
-        return (granted, True) if granted is not None else (handle._current, False)
-
-    def _override_for(self, name: str, token: str) -> Optional[PromptVersion]:
-        if not is_override_token(token):
-            return None
-        key = (name, token)
-        now = self._clock()
-        cached = self._overrides.get(key)
-        if cached is not None and cached[0] > now:
-            return cached[1]
-        granted: Optional[PromptVersion] = None
-        try:
-            assert self._source is not None
-            granted = self._source.fetch_override(name, token)
-            if granted is None:
-                logger.warning(
-                    "[MemTrace] The playground override for prompt '%s' was not accepted by MemTrace; using the normal version",
-                    name,
-                )
-        except PromptSourceError as exc:
-            logger.warning(
-                "[MemTrace] Could not get the playground override of prompt '%s' (%s); using the normal version",
-                name,
-                exc,
-            )
-            return None  # transient: do not cache the failure
-        if len(self._overrides) >= _OVERRIDE_CACHE_SIZE:
-            self._overrides = {k: v for k, v in self._overrides.items() if v[0] > now}
-            if len(self._overrides) >= _OVERRIDE_CACHE_SIZE:
-                self._overrides.clear()
-        self._overrides[key] = (now + _OVERRIDE_CACHE_SECONDS, granted)
-        return granted
-
-    def _note_use(self, version: PromptVersion, playground: bool = False) -> None:
-        if self._annotate is None or not version.from_registry:
-            return
-        try:
-            attributes = {PROMPT_NAME_ATTRIBUTE: version.name, PROMPT_VERSION_ATTRIBUTE: version.version}
-            if playground:
-                attributes[PLAYGROUND_ATTRIBUTE] = True
-            self._annotate(attributes)
-        except Exception as exc:  # instrumentation never breaks the agent
-            logger.debug("[MemTrace] Could not stamp the prompt on the span: %s", exc)
-
-    def _report_usage(self, handles: List[PromptHandle]) -> None:
-        items = [UsedPrompt(h.name, h.tag, h._current.version) for h in handles if h._current.from_registry]
-        if not items:
-            self._next_usage = self._clock() + self._usage_seconds
-            return
-        try:
-            assert self._usage is not None
-            self._usage.report(self._environment, items)
-            self._next_usage = self._clock() + self._usage_seconds
-        except PromptSourceError as exc:
-            self._next_usage = self._clock() + min(_USAGE_RETRY_SECONDS, self._usage_seconds)
-            logger.debug("[MemTrace] Could not report prompt usage: %s", exc)
 
     # ----- thread -----
 
@@ -387,7 +245,6 @@ class PromptRegistry:
         self._lock = threading.RLock()
         self._thread = None
         self._stop = threading.Event()
-        self._next_usage = 0.0
         if self._handles:
             self._ensure_thread()
 

@@ -7,7 +7,7 @@ personal to leak or to copy into the lesson. Pure: it builds the request and val
 
 from typing import Optional
 
-from memtrace.application.prompt_fix import _json_object
+from memtrace.application.prompts.fix import _json_object
 from memtrace.domain.lesson import (
     MAX_FAILURE_CHARS,
     MAX_GUIDANCE_CHARS,

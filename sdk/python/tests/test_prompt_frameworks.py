@@ -2,7 +2,7 @@
 
 import pytest
 
-from memtrace.application.prompt_registry import PromptRegistry
+from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion
 from memtrace.ports.outbound.prompts import Fetched
 
