@@ -1,6 +1,6 @@
 ---
 id: T-20261211-alerts-rebase
-status: verification
+status: done
 phase: alerts (ADR-086)
 review: human
 files:
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-11
 fingerprint: 8023b8c6c5e7
 sessions: 76def606-93b9-4b32-ac02-978efeed1c50
+accepted_by: Marta
+accepted_on: 2026-12-11
 ---
 # Rebase feat/alerts-security-quality on main so it can be merged
 
