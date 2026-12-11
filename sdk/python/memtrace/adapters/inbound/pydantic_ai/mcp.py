@@ -51,7 +51,7 @@ def instrument_mcp_toolsets() -> None:
     for class_name in _CLASS_NAMES:
         cls = getattr(mcp, class_name, None)
         original = getattr(cls, "call_tool", None)
-        if original is None or getattr(original, _PATCHED, False):
+        if cls is None or original is None or getattr(original, _PATCHED, False):
             continue
         cls.call_tool = _wrap(original)
         logger.info("[MemTrace] MCP tool spans will carry their server name (%s)", class_name)

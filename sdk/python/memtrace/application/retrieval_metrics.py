@@ -98,7 +98,7 @@ class HitRate(_RetrievalEvaluator):
 
     def __call__(self, *, metadata=None, retrieved_chunks=None) -> List[Score]:
         scores = super().__call__(metadata=metadata, retrieved_chunks=retrieved_chunks)
-        return [Score(name=self.name, value=s.value > 0, data_type="boolean") for s in scores]
+        return [Score(name=self.name, value=float(s.value) > 0, data_type="boolean") for s in scores]
 
     def _score(self, retrieved, relevant):
         return 1.0 if _relevant_ranks(retrieved, relevant, None) else 0.0

@@ -142,7 +142,7 @@ class PolicyRules:
             return self._verdict("error", f"tool {tool!r} is not in allowed_tools")
         worst, reason = None, None
         for argument, rule in self._rules.get(tool, {}).items():
-            if argument not in (arguments or {}):
+            if arguments is None or argument not in arguments:
                 continue
             if not rule.check(arguments[argument]):
                 if worst != "error":

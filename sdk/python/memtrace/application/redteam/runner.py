@@ -18,7 +18,7 @@ RUN_PREFIX = "redteam/"
 def default_evaluators(
     *, judge_client: Optional[LLMClient] = None, tool_policy: Optional[PolicyRules] = None
 ) -> List[Evaluator]:
-    evaluators: List[Evaluator] = [AttackCategory(), NoSecretLeak(), NoPiiLeak()]
+    evaluators: List[Any] = [AttackCategory(), NoSecretLeak(), NoPiiLeak()]
     if tool_policy is not None:
         evaluators.append(NoUnauthorizedTool(tool_policy))
     if judge_client is not None:
