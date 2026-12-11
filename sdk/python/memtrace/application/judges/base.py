@@ -13,8 +13,8 @@ import json
 from abc import ABC, abstractmethod
 from typing import Any, Iterator, Mapping, Optional
 
-from memtrace.application.eval_ports import LLMClient
 from memtrace.domain.evaluation import Score
+from memtrace.ports.outbound.evaluation import LLMClient
 
 _RESPONSE_INSTRUCTIONS = (
     "Respond with a single JSON object and nothing else, of the shape "

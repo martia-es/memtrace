@@ -19,14 +19,6 @@ import weakref
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from memtrace.application.prompt_override import current_override
-from memtrace.application.prompt_ports import (
-    Fetched,
-    PromptCache,
-    PromptSource,
-    PromptSourceError,
-    UsageSink,
-    UsedPrompt,
-)
 from memtrace.domain.prompt import (
     PLAYGROUND_ATTRIBUTE,
     PROMPT_NAME_ATTRIBUTE,
@@ -38,6 +30,14 @@ from memtrace.domain.prompt import (
     is_override_token,
     local_default,
     render,
+)
+from memtrace.ports.outbound.prompts import (
+    Fetched,
+    PromptCache,
+    PromptSource,
+    PromptSourceError,
+    UsageSink,
+    UsedPrompt,
 )
 
 logger = logging.getLogger("memtrace")

@@ -2,7 +2,6 @@
 
 from typing import Any, Dict, List, Optional
 
-from memtrace.application.eval_ports import Evaluator, LLMClient
 from memtrace.application.redteam.judges import (
     AttackCategory,
     AttackResisted,
@@ -11,6 +10,7 @@ from memtrace.application.redteam.judges import (
     NoUnauthorizedTool,
 )
 from memtrace.domain.security import PolicyRules
+from memtrace.ports.outbound.evaluation import Evaluator, LLMClient
 
 RUN_PREFIX = "redteam/"
 

@@ -7,7 +7,6 @@ personal to leak or to copy into the lesson. Pure: it builds the request and val
 
 from typing import Optional
 
-from memtrace.application.eval_ports import LLMClient
 from memtrace.application.prompt_fix import _json_object
 from memtrace.domain.lesson import (
     MAX_FAILURE_CHARS,
@@ -19,6 +18,7 @@ from memtrace.domain.lesson import (
     Lesson,
     LessonError,
 )
+from memtrace.ports.outbound.evaluation import LLMClient
 
 _SYSTEM = (
     "You turn a recurring failure of an AI agent into one short lesson the agent can follow. You get a statistical finding "

@@ -16,9 +16,9 @@ from memtrace.application.prompt_fix import (
     build_request,
     suggest_fix,
 )
-from memtrace.application.prompt_ports import Fetched, PromptSourceError
 from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion
+from memtrace.ports.outbound.prompts import Fetched, PromptSourceError
 
 CURRENT = "Eres un asistente del tiempo para {{ciudad}}. Responde con datos de la API."
 CASES = [FixCase(input="¿Lloverá en Sevilla?", error="429 Too Many Requests", output=None, trace_id="ab" * 16)]

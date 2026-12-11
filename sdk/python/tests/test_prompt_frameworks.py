@@ -2,9 +2,9 @@
 
 import pytest
 
-from memtrace.application.prompt_ports import Fetched
 from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion
+from memtrace.ports.outbound.prompts import Fetched
 
 
 class Moving:

@@ -1,7 +1,7 @@
 from contextlib import nullcontext
 from typing import Any, ContextManager, Mapping, Optional
 
-from memtrace.application.ports import SpanHandle
+from memtrace.ports.outbound.tracing import SpanHandle
 
 
 class NoopSpanHandle:

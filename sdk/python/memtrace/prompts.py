@@ -19,12 +19,12 @@ from dataclasses import dataclass
 from typing import Any, ContextManager, Optional, Sequence
 
 from memtrace.adapters.inbound.asgi import PromptOverrideMiddleware
-from memtrace.application.eval_ports import LLMClient
 from memtrace.application.prompt_fix import FixCase, FixProposal, FixProposalError, suggest_fix
 from memtrace.application.prompt_override import use_override
 from memtrace.application.prompt_registry import PromptHandle
 from memtrace.dependency_container import get_prompt_registry
 from memtrace.domain.prompt import MissingVariableError, PromptError, PromptNotFoundError, PromptUnavailableError
+from memtrace.ports.outbound.evaluation import LLMClient
 
 __all__ = [
     "get",

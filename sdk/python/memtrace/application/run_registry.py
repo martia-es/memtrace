@@ -4,7 +4,7 @@ import uuid
 from collections import OrderedDict
 from typing import List, Optional, Tuple
 
-from memtrace.application.ports import SpanHandle
+from memtrace.ports.outbound.tracing import SpanHandle
 
 
 class RunRegistry:

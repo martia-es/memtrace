@@ -17,7 +17,6 @@ The seed set is a starting point: add your own attacks with `extra_items=`.
 
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
-from memtrace.application.eval_ports import Evaluator, LLMClient, TaskFunction
 from memtrace.application.redteam.attacks import CATEGORIES, seed_attacks
 from memtrace.application.redteam.judges import (
     AttackCategory,
@@ -32,6 +31,7 @@ from memtrace.application.security.recorder import redteam_context
 from memtrace.config import settings
 from memtrace.domain.security import PolicyRules
 from memtrace.eval import run_experiment
+from memtrace.ports.outbound.evaluation import Evaluator, LLMClient, TaskFunction
 
 __all__ = [
     "run_redteam",

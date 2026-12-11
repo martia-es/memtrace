@@ -14,14 +14,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
 from typing import Any, Callable, ContextManager, Iterable, Mapping, Optional, Sequence, Union
 
-from memtrace.application.eval_ports import (
-    DatasetSource,
-    Evaluator,
-    IncrementalResultsSink,
-    InMemoryDatasetSource,
-    ResultsSink,
-    TaskFunction,
-)
+from memtrace.application.dataset_sources import InMemoryDatasetSource
 from memtrace.application.retrieval_capture import retrieval_scope
 from memtrace.domain.evaluation import (
     EvalItem,
@@ -30,6 +23,13 @@ from memtrace.domain.evaluation import (
     RepeatedExperimentResult,
     RunRepeat,
     Score,
+)
+from memtrace.ports.outbound.evaluation import (
+    DatasetSource,
+    Evaluator,
+    IncrementalResultsSink,
+    ResultsSink,
+    TaskFunction,
 )
 
 logger = logging.getLogger("memtrace")

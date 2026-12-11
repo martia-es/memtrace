@@ -11,8 +11,8 @@ import re
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
-from memtrace.application.eval_ports import LLMClient
 from memtrace.domain.prompt import PromptError, extract_variables
+from memtrace.ports.outbound.evaluation import LLMClient
 
 MAX_CASES = 10
 MAX_CASE_CHARS = 1500

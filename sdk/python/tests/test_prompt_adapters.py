@@ -13,9 +13,9 @@ import memtrace
 from memtrace import prompts
 from memtrace.adapters.outbound.file_prompt_cache import FilePromptCache
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
-from memtrace.application.prompt_ports import PromptSourceError, UsedPrompt
 from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.domain.prompt import PromptNotFoundError, PromptUnavailableError, PromptVersion
+from memtrace.ports.outbound.prompts import PromptSourceError, UsedPrompt
 
 BASE = "http://memtrace.test/api/v1/experiments/e1"
 BODY = {
@@ -182,7 +182,7 @@ def test_compile_links_the_trace_to_the_prompt_version(exporter):
 
     class Source:
         def fetch(self, name, tag, version, etag):
-            from memtrace.application.prompt_ports import Fetched
+            from memtrace.ports.outbound.prompts import Fetched
 
             return Fetched(source_version, '"v4"')
 
@@ -234,8 +234,8 @@ def test_aget_loads_without_blocking_the_event_loop(monkeypatch):
 
 
 def test_compile_has_no_network_and_stays_within_the_latency_budget(exporter):
-    from memtrace.application.prompt_ports import Fetched
     from memtrace.dependency_container import _annotate_current_span
+    from memtrace.ports.outbound.prompts import Fetched
 
     calls = []
 

@@ -16,10 +16,10 @@ from dataclasses import dataclass, replace
 from typing import Any, List, Mapping, Optional, Sequence
 
 from memtrace.adapters.outbound.http.mem_client import MemSourceError
-from memtrace.application.eval_ports import LLMClient
 from memtrace.application.mem_distill import distill_lesson
 from memtrace.application.prompt_fix import FixCase
 from memtrace.domain.lesson import Finding, Lesson, LessonError
+from memtrace.ports.outbound.evaluation import LLMClient
 from memtrace.prompts import Draft
 from memtrace.prompts import propose_fix as _propose_prompt_fix
 

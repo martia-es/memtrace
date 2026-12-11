@@ -10,9 +10,9 @@ import pytest
 from memtrace.adapters.inbound.asgi import PromptOverrideMiddleware
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.application.prompt_override import current_override, use_override
-from memtrace.application.prompt_ports import Fetched, PromptSourceError
 from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion, is_override_token
+from memtrace.ports.outbound.prompts import Fetched, PromptSourceError
 
 TOKEN = "mto_" + "a" * 43
 OTHER = "mto_" + "b" * 43

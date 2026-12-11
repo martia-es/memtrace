@@ -6,7 +6,7 @@ from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
 from memtrace.adapters.outbound.otel.attribute_sanitizer import sanitize
-from memtrace.application.ports import SpanHandle
+from memtrace.ports.outbound.tracing import SpanHandle
 
 
 class OtelSpanHandle:

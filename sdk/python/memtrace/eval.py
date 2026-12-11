@@ -31,14 +31,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, Optional, Sequence, Union
 
-from memtrace.application.eval_ports import (
-    DatasetSource,
-    Evaluator,
-    IncrementalResultsSink,
-    LocalFileDatasetSource,
-    ResultsSink,
-    TaskFunction,
-)
+from memtrace.adapters.outbound.files.local_dataset_source import LocalFileDatasetSource
 from memtrace.application.experiment_runner import ResultsUploadError
 from memtrace.application.experiment_runner import run_experiment as _execute_experiment
 from memtrace.application.retrieval_metrics import MRR, HitRate, RecallAtK
@@ -53,6 +46,13 @@ from memtrace.domain.evaluation import (
     ScoreSummary,
 )
 from memtrace.domain.model import StepType
+from memtrace.ports.outbound.evaluation import (
+    DatasetSource,
+    Evaluator,
+    IncrementalResultsSink,
+    ResultsSink,
+    TaskFunction,
+)
 
 __all__ = [
     "run_experiment",

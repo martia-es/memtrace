@@ -8,7 +8,7 @@ imported when a caller actually instantiates `AnthropicJudgeClient` — nothing 
 import os
 from typing import Optional
 
-from memtrace.application.eval_ports import LLMReply
+from memtrace.ports.outbound.evaluation import LLMReply
 
 _DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 

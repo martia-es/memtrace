@@ -1,13 +1,10 @@
-"""Outbound/inbound ports for offline evaluation: what `run_experiment` needs, agnostic of MemTrace.
+"""Outbound ports for offline evaluation: what `run_experiment` needs, agnostic of MemTrace.
 
 Every protocol here is keyword-only and sees only plain values (`Any`, `Optional[Any]`,
 `Optional[str]`) — never a MemTrace-specific type. An `Evaluator` written against this
 protocol works unchanged against another dataset source, and vice versa (see ADR-027).
 """
 
-import hashlib
-import json
-from pathlib import Path
 from typing import Any, Iterable, List, Mapping, Optional, Protocol, Union, runtime_checkable
 
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, Score
@@ -115,47 +112,3 @@ class LLMClient(Protocol):
     def complete(self, *, system: str, prompt: str, model: Optional[str] = None) -> str:
         """Sends one request and returns the model's raw text reply (optionally an `LLMReply`)."""
         ...
-
-
-class InMemoryDatasetSource:
-    """Wraps data the caller already has (no MemTrace dependency) into a `DatasetSource`."""
-
-    def __init__(self, items: Iterable[Union[Mapping[str, Any], EvalItem]]):
-        self._items = list(items)
-
-    def fetch(self) -> Iterable[EvalItem]:
-        for item in self._items:
-            if isinstance(item, EvalItem):
-                yield item
-            else:
-                yield EvalItem(
-                    input=item["input"],
-                    expected_output=item.get("expected_output"),
-                    metadata=item.get("metadata"),
-                )
-
-
-class LocalFileDatasetSource:
-    """Reads a dataset from a local `.json` (list of rows) or `.jsonl` (one row per line) file.
-
-    Each row is `{"input": ..., "expected_output"?: ..., "metadata"?: ...}` — no MemTrace
-    dependency, no network.
-    """
-
-    def __init__(self, path: Union[str, Path]):
-        self._path = Path(path)
-        self.version: Optional[str] = None
-        """Content fingerprint (`sha256:<12 hex>`) of the file as last read: the same file content
-        always has the same version, so two runs over an edited file are told apart."""
-
-    def fetch(self) -> Iterable[EvalItem]:
-        raw = self._path.read_bytes()
-        self.version = "sha256:" + hashlib.sha256(raw).hexdigest()[:12]
-        text = raw.decode("utf-8")
-        if self._path.suffix.lower() == ".jsonl":
-            rows = [json.loads(line) for line in text.splitlines() if line.strip()]
-        else:
-            rows = json.loads(text)
-            if not isinstance(rows, list):
-                raise ValueError(f"{self._path}: expected a JSON list of rows")
-        return InMemoryDatasetSource(rows).fetch()

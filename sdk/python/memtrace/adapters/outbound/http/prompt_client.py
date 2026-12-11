@@ -17,8 +17,8 @@ Contract (JSON keys are camelCase):
 import threading
 from typing import Any, Dict, Optional, Sequence
 
-from memtrace.application.prompt_ports import Fetched, PromptSourceError, UsedPrompt
 from memtrace.domain.prompt import PromptNotFoundError, PromptVersion
+from memtrace.ports.outbound.prompts import Fetched, PromptSourceError, UsedPrompt
 
 
 class HttpPromptClient:

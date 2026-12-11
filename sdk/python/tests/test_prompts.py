@@ -6,7 +6,6 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import pytest
 
-from memtrace.application.prompt_ports import Fetched, PromptSourceError, UsedPrompt
 from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.domain.prompt import (
     MissingVariableError,
@@ -17,6 +16,7 @@ from memtrace.domain.prompt import (
     local_default,
     render,
 )
+from memtrace.ports.outbound.prompts import Fetched, PromptSourceError, UsedPrompt
 
 
 def version(n: int, content: str, name: str = "weather-system") -> PromptVersion:

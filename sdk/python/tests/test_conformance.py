@@ -234,7 +234,7 @@ class _Client:
         self._reply_model = spec.get("replyModel")
 
     def complete(self, *, system, prompt, model=None):
-        from memtrace.application.eval_ports import LLMReply
+        from memtrace.ports.outbound.evaluation import LLMReply
 
         return LLMReply(self._reply, model=self._reply_model) if self._reply_model else self._reply
 
