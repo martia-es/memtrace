@@ -12,7 +12,7 @@ The trace id is the key (the same one the dashboard shows), so the agent only ha
 Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment id) and `MEMTRACE_API_KEY`.
 """
 
-from memtrace.feedback.api import (
+from memtrace.user_feedback.api import (
     Rating,
     current_trace_id,
     feedback,

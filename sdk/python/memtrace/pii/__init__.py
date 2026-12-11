@@ -11,7 +11,7 @@ Plugs into `init_tracer(redact=...)`. `presidio_redactor` needs the `pii` extra
 Secrets (API keys, passwords…) are masked by the SDK itself, with or without this module.
 """
 
-from memtrace.pii.api import (
+from memtrace.adapters.outbound.pii.presidio_redactor import (
     DEFAULT_ENTITIES,
     DEFAULT_MODELS,
     presidio_redactor,
