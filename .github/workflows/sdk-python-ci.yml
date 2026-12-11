@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "sdk/python/**"
+      - "sdk/conformance/**"
       - ".github/workflows/sdk-python-ci.yml"
   push:
     branches: [main]
     paths:
       - "sdk/python/**"
+      - "sdk/conformance/**"
 
 permissions:
   contents: read

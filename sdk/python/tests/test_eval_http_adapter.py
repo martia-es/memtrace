@@ -81,6 +81,7 @@ def test_an_execution_of_a_repeated_run_opens_its_run_inside_the_group():
     api = _FakeApi()
     result = _result(1, version="2.1")
     from dataclasses import replace
+
     from memtrace.domain.evaluation import RunRepeat
 
     group = "7d9f6c44-0f5a-4d6e-9d0e-2d1c5a2b9e11"

@@ -1,6 +1,6 @@
 # @memtrace-ai/sdk
 
-MemTrace SDK for TypeScript / Node.js (>= 18). Same contract as the Python SDK ([ADR-095](../../docs/adrs/sdk/adr-095-multi-language-sdk-contract.md)):
+MemTrace SDK for TypeScript / Node.js (18.19 or later in the 18.x series, or 20.6 and later). Same contract as the Python SDK ([ADR-095](../../docs/adrs/sdk/adr-095-multi-language-sdk-contract.md)):
 both run the scenarios in [`../conformance`](../conformance).
 
 **Status**: feature-complete with the Python SDK. This version covers tracing (steps, sessions, LLM calls, content capture and masking, OTLP/HTTP export),
@@ -24,6 +24,8 @@ await shutdown();                                  // flushes what is pending
 
 `traceStep(fn, { name, stepType })` wraps a function so every call is a step; with `MEMTRACE_CAPTURE_CONTENT=true` it records
 the arguments and the result. Secrets are masked (`****`) before anything leaves the process.
+
+`tracingStatus()` reports the lifecycle `state` (`not_initialized`, `disabled`, `active`, `initialization_error`, or `shutdown`), completed export batches (`exportSuccesses`, `exportFailures`), and an optional fixed `lastError` code without exception text. The last error remains until the next initialization; counters reset then and remain available after shutdown. Export success means the exporter accepted a batch, not that the backend stored it; before any export the status does not establish connectivity, and spans dropped before export are not counted. Use `await flush()` before inspecting short-lived processes.
 
 ## Feedback
 

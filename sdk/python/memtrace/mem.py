@@ -14,10 +14,10 @@ Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment
 from dataclasses import dataclass, replace
 from typing import Any, List, Mapping, Optional, Sequence
 
+from memtrace.adapters.outbound.http.mem_client import MemSourceError
 from memtrace.application.eval_ports import LLMClient
 from memtrace.application.mem_distill import distill_lesson
 from memtrace.application.prompt_fix import FixCase
-from memtrace.adapters.outbound.http.mem_client import MemSourceError
 from memtrace.domain.lesson import Finding, Lesson, LessonError
 from memtrace.prompts import Draft
 from memtrace.prompts import propose_fix as _propose_prompt_fix

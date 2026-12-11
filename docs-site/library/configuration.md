@@ -1,5 +1,7 @@
 # Configuration
 
+For tracing diagnostics, call `memtrace.tracing_status()` in Python or `tracingStatus()` in TypeScript. The snapshot reports the tracer lifecycle, completed successful and failed export batches, and a fixed last-error code. It does not contain error text. The counters reset at initialization and remain available after shutdown; the last error is retained until reinitialization. An exporter success does not guarantee storage in the backend, and spans dropped before export are not counted. Flush before inspecting a short-lived process.
+
 Settings can be passed to `init_tracer` or set as environment variables.
 
 | Variable | Default | Description |

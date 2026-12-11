@@ -10,6 +10,7 @@ from memtrace.adapters.outbound.otel.sanitizing_exporter import SanitizingSpanEx
 from memtrace.adapters.outbound.otel.session_processor import SessionSpanProcessor
 from memtrace.adapters.outbound.otel.span_adapter import OtelSpanAdapter
 from memtrace.adapters.outbound.otel.switchable_provider import SwitchableTracerProvider
+from memtrace.diagnostics import TracingDiagnostics
 from memtrace.domain.redaction import Redactor
 
 
@@ -35,6 +36,7 @@ def create_otel_adapter(
     span_exporter: Any = None,
     redactor: Optional[Redactor] = None,
     shared_provider: Optional[SwitchableTracerProvider] = None,
+    diagnostics: Optional[TracingDiagnostics] = None,
 ) -> OtelSpanAdapter:
     """`span_exporter` replaces OTLP and exports synchronously (tests).
 
@@ -57,12 +59,12 @@ def create_otel_adapter(
     # tags spans made by auto-instrumented libraries with the active `session()` (runs before export)
     provider.add_span_processor(SessionSpanProcessor())
     if span_exporter is not None:
-        provider.add_span_processor(SimpleSpanProcessor(SanitizingSpanExporter(span_exporter, redactor)))
+        provider.add_span_processor(SimpleSpanProcessor(SanitizingSpanExporter(span_exporter, redactor, diagnostics)))
     else:
         otlp = build_otlp_exporter(config.protocol, config.endpoint, config.headers, config.export_timeout_ms)
         provider.add_span_processor(
             BatchSpanProcessor(
-                SanitizingSpanExporter(otlp, redactor),
+                SanitizingSpanExporter(otlp, redactor, diagnostics),
                 max_queue_size=config.batch_max_queue_size,
                 schedule_delay_millis=config.batch_schedule_delay_ms,
                 max_export_batch_size=config.batch_max_export_size,

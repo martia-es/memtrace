@@ -2,11 +2,11 @@
 
 Instruments AI agents and exports traces over OTLP (OpenTelemetry GenAI conventions). It does not know the storage: it only talks to the OTel Collector.
 
-> The package is named `memtrace-ai` (the Python import is `memtrace`). It is **not on PyPI yet**: install it from this repository.
+> The package is named `memtrace-ai` on PyPI (the Python import is `memtrace`).
 
 ```bash
-pip install -e sdk/python          # from the repository root; PyPI publication is pending
-# extras (pip install -e "sdk/python[eval]"): grpc (OTLP/gRPC), langchain, eval, pydantic-ai, pii, dev
+pip install memtrace-ai
+# extras (pip install "memtrace-ai[eval]"): grpc (OTLP/gRPC), langchain, eval, pydantic-ai, pii, dev
 ```
 
 ```python
@@ -33,6 +33,8 @@ shutdown()  # optional: the OTel SDK also flushes at exit; use flush() in short 
 ```
 
 **Error policy**: the tracing calls never raise into your code. The only exceptions are the `enable_*_instrumentation()` functions, which raise `ImportError` if their extra is not installed.
+
+**Diagnostics**: `memtrace.tracing_status()` returns `state` (`not_initialized`, `disabled`, `active`, `initialization_error`, or `shutdown`), `export_successes`, `export_failures`, and `last_error`. The counters count completed export batches; `last_error` is a fixed code without exception text and remains until the next initialization. A successful export means the exporter accepted the batch, not that the backend stored it. No export yet does not prove connectivity, and dropped spans before export are not counted. Call `flush()` before inspecting short-lived processes; it returns whether the flush completed, not an end-to-end delivery guarantee. Counters reset on initialization and remain available after shutdown.
 
 **Conversations**: wrap each turn with `with memtrace.session("conversation-id"):` (or pass `thread_id` / `session_id` / `conversation_id` in LangChain's `metadata`) and the dashboard groups the traces into one conversation. The id must be stable across turns, unique per conversation and free of personal data (it shows up in URLs). Without it, every turn is a standalone trace. `session()` also applies to spans emitted by auto-instrumented libraries.
 

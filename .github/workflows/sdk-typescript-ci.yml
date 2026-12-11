@@ -40,3 +40,34 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  minimum-runtime:
+    name: Package on Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["18.19.0", "20.6.0"]
+    defaults:
+      run:
+        working-directory: sdk/typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/typescript/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install package and exercise CommonJS and ESM
+        run: |
+          mkdir -p "$RUNNER_TEMP/memtrace-consumer"
+          cp tests/package-smoke.cjs "$RUNNER_TEMP/memtrace-consumer/smoke.cjs"
+          cd "$RUNNER_TEMP/memtrace-consumer"
+          npm install --engine-strict "$RUNNER_TEMP"/memtrace-ai-sdk-*.tgz
+          node smoke.cjs

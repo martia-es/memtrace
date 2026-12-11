@@ -9,11 +9,11 @@ from typing import Optional
 from memtrace.application.eval_ports import LLMClient
 from memtrace.application.prompt_fix import _json_object
 from memtrace.domain.lesson import (
+    MAX_FAILURE_CHARS,
     MAX_GUIDANCE_CHARS,
     MAX_RATIONALE_CHARS,
-    MAX_TITLE_CHARS,
-    MAX_FAILURE_CHARS,
     MAX_SITUATION_CHARS,
+    MAX_TITLE_CHARS,
     Finding,
     Lesson,
     LessonError,

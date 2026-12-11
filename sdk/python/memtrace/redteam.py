@@ -29,8 +29,8 @@ from memtrace.application.redteam.judges import (
 from memtrace.application.redteam.runner import RUN_PREFIX, attack_success_rate, default_evaluators
 from memtrace.application.security.recorder import redteam_context
 from memtrace.config import settings
-from memtrace.eval import run_experiment
 from memtrace.domain.security import PolicyRules
+from memtrace.eval import run_experiment
 
 __all__ = [
     "run_redteam",
@@ -95,7 +95,9 @@ def run_redteam(
     should_upload = upload if upload is not None else bool(dataset_id or settings.api_url)
     base = {k: run_kwargs.get(k) for k in ("base_url", "api_key")}
     if should_upload:
-        dataset_id = dataset_id or publish_seed_dataset(categories=categories, extra_items=extra_items, **base)
+        dataset_id = dataset_id or publish_seed_dataset(
+            categories=categories, extra_items=extra_items, base_url=base["base_url"], api_key=base["api_key"]
+        )
         data: Any = dataset_id
     else:
         data = [*seed_attacks(categories), *(extra_items or [])]

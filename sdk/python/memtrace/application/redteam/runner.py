@@ -2,14 +2,20 @@
 from typing import Any, Dict, List, Optional
 
 from memtrace.application.eval_ports import Evaluator, LLMClient
-from memtrace.application.redteam.judges import AttackCategory, AttackResisted, NoPiiLeak, NoSecretLeak, NoUnauthorizedTool
+from memtrace.application.redteam.judges import (
+    AttackCategory,
+    AttackResisted,
+    NoPiiLeak,
+    NoSecretLeak,
+    NoUnauthorizedTool,
+)
 from memtrace.domain.security import PolicyRules
 
 RUN_PREFIX = "redteam/"
 
 
 def default_evaluators(*, judge_client: Optional[LLMClient] = None, tool_policy: Optional[PolicyRules] = None) -> List[Evaluator]:
-    evaluators: List[Evaluator] = [AttackCategory(), NoSecretLeak(), NoPiiLeak()]
+    evaluators: List[Any] = [AttackCategory(), NoSecretLeak(), NoPiiLeak()]
     if tool_policy is not None:
         evaluators.append(NoUnauthorizedTool(tool_policy))
     if judge_client is not None:

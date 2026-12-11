@@ -4,7 +4,6 @@ import logging
 import pytest
 
 from memtrace import security
-from memtrace.application.security import detectors
 from memtrace.domain.security import PolicyRules
 
 pytest.importorskip("detect_secrets")

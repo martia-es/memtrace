@@ -22,7 +22,14 @@ from memtrace.application.eval_ports import (
     TaskFunction,
 )
 from memtrace.application.retrieval_capture import retrieval_scope
-from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RepeatedExperimentResult, RunRepeat, Score
+from memtrace.domain.evaluation import (
+    EvalItem,
+    EvalItemResult,
+    ExperimentResult,
+    RepeatedExperimentResult,
+    RunRepeat,
+    Score,
+)
 
 logger = logging.getLogger("memtrace")
 

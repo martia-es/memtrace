@@ -2,6 +2,7 @@ import type { ExportResult } from "@opentelemetry/core";
 import type { ReadableSpan, SpanExporter } from "@opentelemetry/sdk-trace-base";
 import { sc } from "./semconv.js";
 import type { Redactor } from "./redaction.js";
+import type { TracingDiagnostics } from "./diagnostics.js";
 
 /**
  * Last stop before a span leaves the process (ADR-021): wraps the real exporter and redacts secrets in attributes, event
@@ -9,13 +10,20 @@ import type { Redactor } from "./redaction.js";
  * or events rather than raw.
  */
 export class SanitizingSpanExporter implements SpanExporter {
-  constructor(private readonly inner: SpanExporter, private readonly redactor: Redactor) {}
+  constructor(private readonly inner: SpanExporter, private readonly redactor: Redactor, private readonly diagnostics?: TracingDiagnostics) {}
 
   export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): void {
-    Promise.all(spans.map((span) => this.sanitize(span))).then(
-      (sanitized) => this.inner.export(sanitized, resultCallback),
-      () => resultCallback({ code: 1 }), // ExportResultCode.FAILED; sanitize() itself never rejects
-    );
+    let completed = false;
+    const finish = (result: ExportResult, exception = false): void => {
+      if (completed) return;
+      completed = true;
+      this.diagnostics?.recordExport(result.code === 0, exception ? "export_exception" : "export_failed");
+      resultCallback(result);
+    };
+    Promise.all(spans.map((span) => this.sanitize(span))).then((sanitized) => {
+      try { this.inner.export(sanitized, (result) => finish(result)); }
+      catch { finish({ code: 1 }, true); }
+    }, () => finish({ code: 1 }, true));
   }
 
   shutdown(): Promise<void> {

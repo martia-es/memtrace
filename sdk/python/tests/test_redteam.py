@@ -3,7 +3,6 @@ import json
 import pytest
 
 from memtrace import redteam, security
-from memtrace.eval_judges import LLMReply
 
 pytest.importorskip("detect_secrets")
 pytest.importorskip("presidio_analyzer")
