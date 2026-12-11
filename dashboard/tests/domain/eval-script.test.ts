@@ -20,7 +20,7 @@ describe("offline evaluation script", () => {
     expect(script).toContain('return body["reply"]');
     expect(script).toContain('dataset_version="1.2"');
     expect(script).toContain("evaluators=[exact_match, Correctness(client=AnthropicJudgeClient())]");
-    expect(script).toContain("from memtrace.eval import EvalItem, exact_match, run_experiment");
+    expect(script).toContain("from memtrace.evaluation import EvalItem, exact_match, run_experiment");
     expect(script).toContain('name="refund-questions-1.2-dev"');
   });
 
@@ -28,7 +28,7 @@ describe("offline evaluation script", () => {
     const script = buildEvalScript({ ...base, version: null, metrics: ["contains"] });
     expect(script).not.toContain("dataset_version");
     expect(script).not.toContain("AnthropicJudgeClient");
-    expect(script).toContain("from memtrace.eval import EvalItem, contains, run_experiment");
+    expect(script).toContain("from memtrace.evaluation import EvalItem, contains, run_experiment");
   });
 
   it("walks a dotted response field and sends the Authorization header of authenticated deployments", () => {

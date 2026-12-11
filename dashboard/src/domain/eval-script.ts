@@ -107,8 +107,8 @@ export function buildEvalScript(input: EvalScriptInput): string {
     "",
     "import memtrace",
     ...(judge ? ["from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient"] : []),
-    `from memtrace.eval import EvalItem, ${[...plain].join(", ")}${plain.length ? ", " : ""}run_experiment`,
-    ...(judge ? ["from memtrace.eval_judges import Correctness"] : []),
+    `from memtrace.evaluation import EvalItem, ${[...plain].join(", ")}${plain.length ? ", " : ""}run_experiment`,
+    ...(judge ? ["from memtrace.evaluation.judges import Correctness"] : []),
   ];
 
   const install = `pip install "memtrace-ai[eval]" ${input.agent ? "httpx " : ""}python-dotenv`;
