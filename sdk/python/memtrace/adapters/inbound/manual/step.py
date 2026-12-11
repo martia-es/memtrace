@@ -5,10 +5,9 @@ from collections.abc import Mapping
 from contextlib import AbstractContextManager
 from typing import Any, Callable, Dict, Optional, Union
 
-from memtrace.application.tracing_service import TracingService
-from memtrace.dependency_container import get_service
 from memtrace.domain.attributes import step_input_attributes, step_output_attributes
 from memtrace.domain.model import StepType
+from memtrace.ports.inbound.tracing import Tracing, get_tracing
 
 logger = logging.getLogger("memtrace")
 _document_adapters: Dict[type, Callable[[Any], Any]] = {}
@@ -36,13 +35,21 @@ def _documents(value: Any) -> Optional[list]:
     return docs
 
 
-def trace(_func=None, *, type: str = "chain", name: Optional[str] = None, result: Optional[Callable[[Any], Any]] = None,
-          service: Optional[TracingService] = None, _legacy: bool = False):
+def trace(
+    _func=None,
+    *,
+    type: str = "chain",
+    name: Optional[str] = None,
+    result: Optional[Callable[[Any], Any]] = None,
+    service: Optional[Tracing] = None,
+    _legacy: bool = False,
+):
     """Trace a function. Retriever returns are recorded automatically; guardrail results can be interpreted with `result`.
 
     The extractor and document adapters affect observability only: their errors never alter the function's return value.
     Guardrail inputs and outputs are never captured automatically.
     """
+
     def decorate(func):
         span_name = name or func.__name__
 
@@ -66,7 +73,11 @@ def trace(_func=None, *, type: str = "chain", name: Optional[str] = None, result
                 elif type.startswith("guardrail."):
                     pass
                 elif type == "retriever":
-                    raw = semantic.get("documents") if isinstance(semantic, dict) and "documents" in semantic else semantic
+                    raw = (
+                        semantic.get("documents")
+                        if isinstance(semantic, dict) and "documents" in semantic
+                        else semantic
+                    )
                     docs = _documents(raw)
                     if docs is not None:
                         svc.record_retrieved_chunks(docs)
@@ -86,25 +97,29 @@ def trace(_func=None, *, type: str = "chain", name: Optional[str] = None, result
                     logger.warning("[MemTrace] Could not record trace input for %s", span_name)
 
         if inspect.iscoroutinefunction(func):
+
             @functools.wraps(func)
             async def async_wrapper(*args, **kwargs):
-                svc = service or get_service()
+                svc = service or get_tracing()
                 with svc.step(span_name, type) as run_id:
                     begin(svc, run_id, args, kwargs)
                     value = await func(*args, **kwargs)
                     finish(svc, run_id, value)
                     return value
+
             return async_wrapper
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            svc = service or get_service()
+            svc = service or get_tracing()
             with svc.step(span_name, type) as run_id:
                 begin(svc, run_id, args, kwargs)
                 value = func(*args, **kwargs)
                 finish(svc, run_id, value)
                 return value
+
         return wrapper
+
     return decorate(_func) if _func is not None else decorate
 
 
@@ -113,14 +128,14 @@ def trace_step_context(
     step_type: Union[StepType, str] = StepType.CHAIN,
     attributes: Optional[Dict[str, Any]] = None,
     *,
-    service: Optional[TracingService] = None,
+    service: Optional[Tracing] = None,
 ) -> AbstractContextManager:
     """Instruments a block; spans created inside it (including those of LangChain or of
     auto-instrumented libraries) hang from it. Yields the `run_id`.
 
     `service` selects an explicit tracer (from `init_tracer`); by default the global one is used.
     """
-    return (service or get_service()).step(name, step_type, attributes)
+    return (service or get_tracing()).step(name, step_type, attributes)
 
 
 def _describe_call(func: Any, args: tuple, kwargs: dict) -> Any:
@@ -135,7 +150,7 @@ def trace_step(
     name: Optional[str] = None,
     step_type: Union[StepType, str] = StepType.CHAIN,
     *,
-    service: Optional[TracingService] = None,
+    service: Optional[Tracing] = None,
 ):
     """Decorator for sync or async functions and methods of agents and tools.
 

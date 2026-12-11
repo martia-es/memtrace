@@ -1,4 +1,4 @@
-"""Pure translation of LangChain structures into domain concepts. No `TracingService`, no OTel."""
+"""Pure translation of LangChain structures into domain concepts. No `Tracing`, no OTel."""
 
 from __future__ import annotations
 

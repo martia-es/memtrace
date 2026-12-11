@@ -5,7 +5,7 @@ import os
 from typing import Optional
 
 from memtrace.adapters.inbound.auto_instrumentation import resolve_tracer_provider
-from memtrace.application.tracing_service import TracingService
+from memtrace.ports.inbound.tracing import Tracing
 
 logger = logging.getLogger("memtrace")
 
@@ -13,7 +13,7 @@ _INSTALL_HINT = "pip install 'memtrace-ai[langchain]'"
 _CONTENT_ENV = "TRACELOOP_TRACE_CONTENT"  # honored by opentelemetry-instrumentation-langchain
 
 
-def enable_langchain_instrumentation(service: Optional[TracingService] = None) -> None:
+def enable_langchain_instrumentation(service: Optional[Tracing] = None) -> None:
     """Enables automatic LangChain / LangGraph instrumentation (no callbacks needed).
 
     Requires: pip install 'memtrace-ai[langchain]'. Raises ImportError if it is missing.

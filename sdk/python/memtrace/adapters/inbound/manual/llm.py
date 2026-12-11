@@ -1,8 +1,7 @@
 from typing import Any, Dict, List, Optional, Sequence
 
-from memtrace.application.tracing_service import TracingService
-from memtrace.dependency_container import get_service
 from memtrace.domain.model import LlmCall
+from memtrace.ports.inbound.tracing import Tracing, get_tracing
 
 
 def trace_llm_call(
@@ -23,7 +22,7 @@ def trace_llm_call(
     frequency_penalty: Optional[float] = None,
     presence_penalty: Optional[float] = None,
     attributes: Optional[Dict[str, Any]] = None,
-    service: Optional[TracingService] = None,
+    service: Optional[Tracing] = None,
 ) -> None:
     """Records the standardized GenAI attributes on the current span. Never raises.
 
@@ -44,4 +43,4 @@ def trace_llm_call(
         frequency_penalty=frequency_penalty,
         presence_penalty=presence_penalty,
     )
-    (service or get_service()).record_llm_call(call, input_messages, output_messages, attributes)
+    (service or get_tracing()).record_llm_call(call, input_messages, output_messages, attributes)

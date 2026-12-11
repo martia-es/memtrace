@@ -9,8 +9,8 @@ import functools
 import logging
 from typing import Any, Optional
 
-from memtrace.dependency_container import get_service
 from memtrace.domain import semconv as sc
+from memtrace.ports.inbound.tracing import get_tracing
 
 logger = logging.getLogger("memtrace")
 
@@ -35,7 +35,7 @@ def _wrap(original: Any) -> Any:
     async def call_tool(self: Any, *args: Any, **kwargs: Any) -> Any:
         name = mcp_server_name(self)
         if name:
-            get_service().annotate_current({sc.MEMTRACE_MCP_SERVER: name})
+            get_tracing().annotate_current({sc.MEMTRACE_MCP_SERVER: name})
         return await original(self, *args, **kwargs)
 
     setattr(call_tool, _PATCHED, True)

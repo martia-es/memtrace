@@ -12,6 +12,7 @@ from memtrace.diagnostics import TracingDiagnostics, TracingStatus
 from memtrace.domain.model import CapturePolicy
 from memtrace.domain.redaction import Redactor
 from memtrace.domain.serialization import DEFAULT_SENSITIVE_KEYS
+from memtrace.ports.inbound.tracing import register_tracing
 from memtrace.ports.outbound.tracing import SpanPort
 
 logger = logging.getLogger("memtrace")
@@ -212,3 +213,6 @@ def shutdown() -> None:
             _service = None
             _init_args = {}
             _diagnostics.set_state("shutdown")
+
+
+register_tracing(get_service, active_service)

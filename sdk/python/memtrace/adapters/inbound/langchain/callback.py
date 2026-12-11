@@ -11,12 +11,11 @@ from memtrace.adapters.inbound.langchain.mapping import (
     step_name,
 )
 from memtrace.application.retrieval_capture import note_retrieved
-from memtrace.application.tracing_service import TracingService
-from memtrace.dependency_container import get_service
 from memtrace.domain import semconv as sc
 from memtrace.domain.attributes import llm_attributes, retrieved_chunks
 from memtrace.domain.model import StepType
 from memtrace.domain.serialization import to_json
+from memtrace.ports.inbound.tracing import Tracing, get_tracing
 
 logger = logging.getLogger("memtrace")
 
@@ -40,9 +39,9 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
     Inside a `@trace_step`, its spans hang from it.
     """
 
-    def __init__(self, service: Optional[TracingService] = None) -> None:
+    def __init__(self, service: Optional[Tracing] = None) -> None:
         super().__init__()
-        self._service = service or get_service()
+        self._service = service or get_tracing()
 
     # ----- helpers -----
 
