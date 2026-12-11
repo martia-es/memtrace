@@ -3,10 +3,9 @@
 Plugs into `init_tracer(redact=...)`. `presidio_redactor` needs the `pii` extra
 (`pip install 'memtrace-ai[pii]'`) plus a spaCy model; `text_hook` needs nothing.
 
-    from memtrace import init_tracer
-    from memtrace.adapters.inbound.sdk.pii import presidio_redactor
+    from memtrace import init_tracer, pii
 
-    init_tracer(redact=presidio_redactor(language="es"))
+    init_tracer(redact=pii.presidio_redactor(language="es"))
 
 Secrets (API keys, passwords…) are masked by the SDK itself, with or without this module.
 """

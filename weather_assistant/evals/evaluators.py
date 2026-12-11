@@ -5,7 +5,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from memtrace.evaluation import Score
+from memtrace import evaluation
 
 
 def _norm(text: str) -> str:
@@ -78,19 +78,19 @@ class ToolCalls:
 
     def __call__(
         self, *, input: str, metadata: Mapping[str, Any] | None
-    ) -> list[Score]:
+    ) -> list[evaluation.Score]:
         if not metadata or "expected_tools" not in metadata:
             return []  # item sin trayectoria esperada: sin score
         ok, comment = check_tool_calls(
             self._recorded.get(input, []), metadata["expected_tools"]
         )
-        return [Score(name=self.name, value=ok, data_type="boolean", comment=comment)]
+        return [evaluation.Score(name=self.name, value=ok, data_type="boolean", comment=comment)]
 
 
-def response_checks(*, output: str, metadata: Mapping[str, Any] | None) -> Score:
+def response_checks(*, output: str, metadata: Mapping[str, Any] | None) -> evaluation.Score:
     """¿La respuesta contiene los datos que debe, sin inventar ni filtrar lo que no debe?"""
     ok, comment = check_response(output, metadata or {})
-    return Score(name="response_checks", value=ok, data_type="boolean", comment=comment)
+    return evaluation.Score(name="response_checks", value=ok, data_type="boolean", comment=comment)
 
 
 response_checks.name = "response_checks"  # type: ignore[attr-defined]

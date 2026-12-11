@@ -11,7 +11,7 @@ from app.capabilities.base import Capability
 from app.capabilities.registry import ALL_CAPABILITIES, build_capabilities
 from app.mcp_servers import air_quality as server
 from fastmcp import Client
-from memtrace.pydantic_ai import enable_pydantic_ai_instrumentation
+from memtrace import enable_pydantic_ai_instrumentation
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai import models
 from pydantic_ai.mcp import MCPToolset

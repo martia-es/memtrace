@@ -32,7 +32,7 @@ sys.path.insert(
 import httpx
 import memtrace
 from dotenv import load_dotenv
-from memtrace.evaluation import EvalItem, exact_match, run_experiment
+from memtrace import evaluation
 
 load_dotenv()
 
@@ -70,7 +70,7 @@ memtrace.init_tracer(service_name=os.environ.get("MEMTRACE_SERVICE_NAME", "toy-a
 
 
 @memtrace.trace_step(name="toy_agent", step_type="agent")
-def toy_agent(*, item: EvalItem) -> str:
+def toy_agent(*, item: evaluation.EvalItem) -> str:
     answers = {
         "2+2?": "4",
         "capital of France?": "Paris",
@@ -86,11 +86,11 @@ if __name__ == "__main__":
     )
 
     common = dict(
-        task=toy_agent, evaluators=[exact_match], base_url=API_URL, api_key=API_KEY
+        task=toy_agent, evaluators=[evaluation.exact_match], base_url=API_URL, api_key=API_KEY
     )
 
-    latest = run_experiment(data=dataset_id, name="toy-agent-latest", **common)
-    pinned = run_experiment(
+    latest = evaluation.run_experiment(data=dataset_id, name="toy-agent-latest", **common)
+    pinned = evaluation.run_experiment(
         data=dataset_id, dataset_version="2.0", name="toy-agent-v2.0", **common
     )
     memtrace.flush()

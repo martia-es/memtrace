@@ -37,23 +37,25 @@ ADR-006 commits the SDK to being agnostic to the agent framework (LangChain, Lan
 * **Negative**: one more file per framework (the public re-export module); a purely cosmetic package-vs-module distinction to keep consistent going forward.
 * **Compatibility**: `from memtrace import MemTraceCallbackHandler` (and the other top-level re-exports) keeps working unchanged.
 
-## Update 2026-12-11: strict ports and adapters, public packages instead of loose modules
+## Update 2026-12-11: strict ports and adapters, nothing but the four layers in the package root
 
 The Python SDK had `domain/`, `application/` and `adapters/`, but also 14 loose modules in the package root (public entry points, settings, composition) and its ports lived inside `application/`. The layout is now:
 
 ```
 memtrace/
 ├── __init__.py, _version.py
-├── dependency_container.py   # composition root: the only place that wires adapters to ports
-├── domain/                   # values and rules; imports nothing else
-├── ports/{inbound,outbound}/ # contracts only (Protocols); import only `domain`
-├── application/              # use cases; implement inbound ports, use outbound ports
-├── adapters/{inbound,outbound}/
-└── prompts/, mem/, security/, redteam/, evaluation/, pii/, user_feedback/,
-    langchain/, openai_agents/, pydantic_ai/   # public packages (the import path users see)
+├── dependency_container.py     # composition root: the only place that wires adapters to ports
+├── domain/                     # values and rules; imports nothing else
+├── ports/{inbound,outbound}/   # contracts only (Protocols); import only `domain`
+├── application/                # use cases; implement inbound ports, use outbound ports
+└── adapters/
+    ├── inbound/                # decorators, LangChain, OpenAI Agents, Pydantic AI, ASGI middleware
+    │   └── sdk/                # public namespaces: prompts, mem, security, redteam, evaluation, pii, user_feedback
+    └── outbound/               # OTel, HTTP, disk, LLM clients, Presidio
 ```
 
 * **Ports have their own package**, symmetric with `adapters/inbound|outbound`, instead of `domain/ports/` (which would mix entities with contracts) or `application/` (which mixed contracts with use cases). Inbound adapters no longer import the container: they call `ports.inbound.tracing.get_tracing()`, and the container plugs the real service in with `register_tracing`.
-* **Public API:** `from memtrace import prompts, mem, security, redteam, pii` and `from memtrace.evaluation import run_experiment`. `memtrace.eval` became `memtrace.evaluation` (it shadowed a Python builtin) and `memtrace.eval_judges` became `memtrace.evaluation.judges`. The package stays `user_feedback`: a `feedback` package would collide with the top-level `memtrace.feedback()` function.
-* **Compatibility:** the old import paths were removed on purpose, with no shims. `from memtrace import ...` for the core names is unchanged.
-* **Guard:** `tests/test_architecture.py` enforces the dependency rule per layer, that `ports/` holds only contracts, that the package root has no loose modules, and that only the container and the public packages import concrete adapters.
+* **The public namespaces are driving adapters**, so they live in `adapters/inbound/sdk/`, not in the package root. `memtrace/__init__.py` exposes them: `from memtrace import prompts, mem, security, redteam, evaluation, pii`, then `evaluation.run_experiment(...)`. `memtrace.eval` became `evaluation` (it shadowed a Python builtin) and `eval_judges` became `evaluation.judges`. There is no `sys.modules` aliasing, so type checkers and IDEs resolve every name. Only `adapters/inbound/sdk/` may import the container and outbound adapters (it picks the default adapter for the user).
+* **Framework integrations are exported flat from `memtrace`** (`MemTraceCallbackHandler`, `enable_langchain_instrumentation`, `enable_pydantic_ai_instrumentation`, `enable_openai_agents_instrumentation`, `prompt_middleware`, `MemTraceTracingProcessor`), replacing the `memtrace.<framework>` modules of the original decision: a `langchain` namespace would clash with the real `langchain` package in the user's own file.
+* **Compatibility:** the old import paths (`memtrace.eval`, `memtrace.prompts` as a module path, `memtrace.langchain`, ...) were removed on purpose, with no shims. `from memtrace import ...` for the core names is unchanged, and `memtrace.prompts.get(...)` still works as an attribute.
+* **Guard:** `tests/test_architecture.py` enforces the dependency rule per layer, that `ports/` holds only contracts, that the package root has nothing but the four layers, the container and `__init__.py`/`_version.py`, and that only the container and `adapters/inbound/sdk/` import concrete adapters.

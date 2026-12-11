@@ -42,8 +42,7 @@ from app.config import Settings
 from app.knowledge.retriever import build_retriever, load_entries
 from app.tracing import setup_tracing
 from evaluators import response_checks
-from memtrace.evaluation import MRR, EvalItem, HitRate, RecallAtK, run_experiment
-from memtrace.evaluation.judges import Correctness
+from memtrace import evaluation
 from pydantic_ai import Agent
 
 DATASET = Path(__file__).resolve().parent / "dataset.jsonl"
@@ -135,7 +134,7 @@ def main() -> int:
         else build_assistant(settings.model, settings.company, ALL_CAPABILITIES)
     )
 
-    def task(*, item: EvalItem) -> str:
+    def task(*, item: evaluation.EvalItem) -> str:
         if (
             args.mock
         ):  # el "agente perfecto": busca como lo haría la tool y responde lo esperado
@@ -144,9 +143,9 @@ def main() -> int:
         return asyncio.run(agent.run(item.input, deps=deps)).output
 
     # la recuperación se mide sobre los fragmentos que devolvió `search_faqs` (span `retriever`) frente a `metadata.relevant_docs`
-    evaluators = [response_checks, RecallAtK(3), MRR(), HitRate()]
+    evaluators = [response_checks, evaluation.RecallAtK(3), evaluation.MRR(), evaluation.HitRate()]
     if args.judge and not args.mock:
-        evaluators.append(Correctness(client=PydanticAIJudgeClient(settings.model)))
+        evaluators.append(evaluation.judges.Correctness(client=PydanticAIJudgeClient(settings.model)))
 
     api_url, api_key = os.getenv("MEMTRACE_API_URL"), os.getenv("MEMTRACE_API_KEY")
     upload = not args.local and bool(api_url and api_key)
@@ -159,7 +158,7 @@ def main() -> int:
         data = args.dataset_id or create_memtrace_dataset(api_url, api_key, args.name)
         print(f"dataset MemTrace: {data}")
 
-    result = run_experiment(
+    result = evaluation.run_experiment(
         data=data,
         task=task,
         evaluators=evaluators,

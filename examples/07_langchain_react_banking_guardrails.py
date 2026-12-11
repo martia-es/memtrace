@@ -46,7 +46,7 @@ os.environ.setdefault("MEMTRACE_CAPTURE_CONTENT", "true")
 from langchain.agents import create_agent
 from langchain.tools import tool
 from memtrace import init_tracer, session, shutdown, trace_step, trace_step_context
-from memtrace.langchain import MemTraceCallbackHandler
+from memtrace import MemTraceCallbackHandler
 
 init_tracer()
 

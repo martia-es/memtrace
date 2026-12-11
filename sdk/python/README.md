@@ -20,16 +20,16 @@ def search(q: str) -> str: ...
 
 
 # LangChain / LangGraph - Option 1: manual callback handler
-from memtrace.langchain import MemTraceCallbackHandler
+from memtrace import MemTraceCallbackHandler
 
 chain.invoke(x, config={"callbacks": [MemTraceCallbackHandler()]})
 
 # LangChain / LangGraph - Option 2: automatic (pip install 'memtrace-ai[langchain]')
-# from memtrace.langchain import enable_langchain_instrumentation
+# from memtrace import enable_langchain_instrumentation
 # enable_langchain_instrumentation()   # once, after init_tracer(); do not combine with option 1
 
 # Pydantic AI - automatic (pip install 'memtrace-ai[pydantic-ai]')
-# from memtrace.pydantic_ai import enable_pydantic_ai_instrumentation
+# from memtrace import enable_pydantic_ai_instrumentation
 # enable_pydantic_ai_instrumentation()
 
 shutdown()  # optional: the OTel SDK also flushes at exit; use flush() in short scripts / serverless

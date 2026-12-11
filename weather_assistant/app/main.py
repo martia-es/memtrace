@@ -8,7 +8,7 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
-from memtrace.prompts import PromptOverrideMiddleware
+from memtrace import prompts
 
 from app.agents.assistant import build_assistant, compose_instructions
 from app.api.routes import router
@@ -53,7 +53,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Weather assistant", lifespan=lifespan)
 app.include_router(router)
 # MemTrace "Try it": con MEMTRACE_ALLOW_PROMPT_OVERRIDE=true acepta el token efímero de una versión a probar (solo en no producción)
-app.add_middleware(PromptOverrideMiddleware)
+app.add_middleware(prompts.PromptOverrideMiddleware)
 
 
 @app.get("/health", include_in_schema=False)

@@ -4,15 +4,15 @@ Runs entirely in your own process (script, notebook, CI job) — MemTrace hosts 
 this (see ADR-027, roadmap Fase 1.75). `Evaluator` and the dataset items are plain values,
 so nothing here requires MemTrace's API:
 
-    from memtrace.adapters.inbound.sdk.evaluation import run_experiment, exact_match
+    from memtrace import evaluation
 
     def my_agent(*, item):
         return call_my_agent(item.input)
 
-    result = run_experiment(
+    result = evaluation.run_experiment(
         data=[{"input": "2+2?", "expected_output": "4"}],
         task=my_agent,
-        evaluators=[exact_match],
+        evaluators=[evaluation.exact_match],
         name="smoke-test",
         sink=None,  # keep the result in memory; don't touch MemTrace at all
     )
@@ -27,6 +27,7 @@ Other ways to give it data:
     recorded against the exact version that was read, unless you pass your own `sink`.
 """
 
+from memtrace.adapters.inbound.sdk.evaluation import judges
 from memtrace.adapters.inbound.sdk.evaluation.api import (
     MRR,
     DatasetSource,
@@ -52,6 +53,7 @@ from memtrace.adapters.inbound.sdk.evaluation.api import (
 )
 
 __all__ = [
+    "judges",
     "run_experiment",
     "exact_match",
     "contains",

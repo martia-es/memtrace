@@ -27,7 +27,7 @@ sys.path.insert(
 import httpx
 import memtrace
 from dotenv import load_dotenv
-from memtrace.evaluation import MRR, EvalItem, HitRate, RecallAtK, exact_match, run_experiment
+from memtrace import evaluation
 
 load_dotenv()
 
@@ -120,17 +120,17 @@ def retrieve(question: str) -> list:
 
 
 @memtrace.trace_step(name="toy_rag_agent", step_type="agent")
-def toy_rag_agent(*, item: EvalItem) -> str:
+def toy_rag_agent(*, item: evaluation.EvalItem) -> str:
     retrieve(item.input)
     return ANSWERS.get(item.input, "I don't know")
 
 
 if __name__ == "__main__":
     dataset_id = create_dataset()
-    result = run_experiment(
+    result = evaluation.run_experiment(
         data=dataset_id,
         task=toy_rag_agent,
-        evaluators=[exact_match, RecallAtK(3), RecallAtK(1), MRR(), HitRate()],
+        evaluators=[evaluation.exact_match, evaluation.RecallAtK(3), evaluation.RecallAtK(1), evaluation.MRR(), evaluation.HitRate()],
         name="toy-rag-retrieval",
         base_url=API_URL,
         api_key=API_KEY,

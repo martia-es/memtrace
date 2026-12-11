@@ -8,7 +8,6 @@ import logging
 import os
 
 from memtrace import prompts
-from memtrace.prompts import PromptHandle, PromptNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +20,7 @@ def prompt_name() -> str:
     return os.getenv("RAG_ASSISTANT_PROMPT", DEFAULT_PROMPT_NAME)
 
 
-def load_prompt(default: str) -> PromptHandle | None:
+def load_prompt(default: str) -> prompts.PromptHandle | None:
     """Bloquea unos segundos como mucho: llamarla fuera del bucle de eventos (`asyncio.to_thread`)."""
     if not os.getenv("MEMTRACE_API_URL"):
         logger.info("Prompt del registro desactivado: falta MEMTRACE_API_URL")
@@ -33,7 +32,7 @@ def load_prompt(default: str) -> PromptHandle | None:
     )
     try:
         return prompts.get(prompt_name(), tag=tag, default=default)
-    except PromptNotFoundError as error:
+    except prompts.PromptNotFoundError as error:
         logger.warning(
             "El prompt no existe en MemTrace (%s): se usa el texto por defecto hasta que lo crees y reinicies",
             error,

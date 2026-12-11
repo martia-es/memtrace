@@ -41,8 +41,7 @@ from app.config import Settings
 from app.tracing import setup_tracing
 from evaluators import ToolCalls, response_checks
 from fakes import FakeWeatherService
-from memtrace.evaluation import EvalItem, run_experiment
-from memtrace.evaluation.judges import Correctness
+from memtrace import evaluation
 from pydantic_ai import Agent
 from pydantic_ai.messages import ToolCallPart
 
@@ -127,7 +126,7 @@ def main() -> int:
     tool_calls: dict[str, list[dict]] = {}
     lock = threading.Lock()
 
-    def task(*, item: EvalItem) -> str:
+    def task(*, item: evaluation.EvalItem) -> str:
         if args.mock:  # el "agente perfecto": responde lo esperado y llama a la tool como se espera
             with lock:
                 tool_calls[item.input] = [
@@ -148,7 +147,7 @@ def main() -> int:
 
     evaluators = [ToolCalls(tool_calls), response_checks]
     if args.judge and not args.mock:
-        evaluators.append(Correctness(client=PydanticAIJudgeClient(settings.model)))
+        evaluators.append(evaluation.judges.Correctness(client=PydanticAIJudgeClient(settings.model)))
 
     api_url, api_key = os.getenv("MEMTRACE_API_URL"), os.getenv("MEMTRACE_API_KEY")
     upload = not args.local and bool(api_url and api_key)
@@ -161,7 +160,7 @@ def main() -> int:
         data = args.dataset_id or create_memtrace_dataset(api_url, api_key, args.name)
         print(f"dataset MemTrace: {data}")
 
-    result = run_experiment(
+    result = evaluation.run_experiment(
         data=data,
         task=task,
         evaluators=evaluators,

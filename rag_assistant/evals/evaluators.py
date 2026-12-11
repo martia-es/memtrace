@@ -5,7 +5,7 @@ import unicodedata
 from collections.abc import Mapping
 from typing import Any
 
-from memtrace.evaluation import Score
+from memtrace import evaluation
 
 
 def _norm(text: str) -> str:
@@ -40,10 +40,10 @@ def check_response(output: str, metadata: Mapping[str, Any]) -> tuple[bool, str]
     return True, "ok"
 
 
-def response_checks(*, output: str, metadata: Mapping[str, Any] | None) -> Score:
+def response_checks(*, output: str, metadata: Mapping[str, Any] | None) -> evaluation.Score:
     """¿La respuesta contiene los datos que debe, sin inventar ni filtrar lo que no debe?"""
     ok, comment = check_response(output, metadata or {})
-    return Score(name="response_checks", value=ok, data_type="boolean", comment=comment)
+    return evaluation.Score(name="response_checks", value=ok, data_type="boolean", comment=comment)
 
 
 response_checks.name = "response_checks"  # type: ignore[attr-defined]

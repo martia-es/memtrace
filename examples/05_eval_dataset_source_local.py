@@ -18,12 +18,12 @@ sys.path.insert(
     0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
 )
 
-from memtrace.evaluation import EvalItem, contains, exact_match, run_experiment
+from memtrace import evaluation
 
 DATASET_FILE = Path(__file__).parent / "data" / "toy_dataset.jsonl"
 
 
-def toy_agent(*, item: EvalItem) -> str:
+def toy_agent(*, item: evaluation.EvalItem) -> str:
     # A deliberately imperfect agent: gets everything right except Spain's capital.
     answers = {
         "2+2?": "4",
@@ -34,10 +34,10 @@ def toy_agent(*, item: EvalItem) -> str:
 
 
 if __name__ == "__main__":
-    result = run_experiment(
+    result = evaluation.run_experiment(
         data=DATASET_FILE,  # a pathlib.Path -> local file. (A plain str would be a MemTrace dataset id.)
         task=toy_agent,
-        evaluators=[exact_match, contains],
+        evaluators=[evaluation.exact_match, evaluation.contains],
         name="toy-agent-local",
         sink=None,  # keep the result in memory; nothing is uploaded anywhere
     )

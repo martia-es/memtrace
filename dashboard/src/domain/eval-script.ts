@@ -14,9 +14,9 @@ export interface EvalMetric {
 }
 
 export const EVAL_METRICS: EvalMetric[] = [
-  { id: "exact_match", group: "rules", label: "exact_match", get description() { return tr("eval-script.output_equals_expected"); }, python: "exact_match", needsJudge: false },
-  { id: "contains", group: "rules", label: "contains", get description() { return tr("eval-script.expected_is_in_the_output"); }, python: "contains", needsJudge: false },
-  { id: "correctness", group: "judge", label: "Correctness", get description() { return tr("eval-script.an_llm_judges_the_answer_vs"); }, python: "Correctness(client=AnthropicJudgeClient())", needsJudge: true },
+  { id: "exact_match", group: "rules", label: "exact_match", get description() { return tr("eval-script.output_equals_expected"); }, python: "evaluation.exact_match", needsJudge: false },
+  { id: "contains", group: "rules", label: "contains", get description() { return tr("eval-script.expected_is_in_the_output"); }, python: "evaluation.contains", needsJudge: false },
+  { id: "correctness", group: "judge", label: "Correctness", get description() { return tr("eval-script.an_llm_judges_the_answer_vs"); }, python: "evaluation.judges.Correctness(client=AnthropicJudgeClient())", needsJudge: true },
 ];
 
 /** Métricas que existen en el SDK pero no se pueden pedir aquí: el agente corre en otro proceso (se llama por HTTP). */
@@ -75,14 +75,14 @@ function py(value: string): string {
 
 function agentFunction(agent: EvalAgentTarget | null): string {
   if (!agent) {
-    return `def agent(*, item: EvalItem) -> str:
+    return `def agent(*, item: evaluation.EvalItem) -> str:
     # TODO: call your agent with item.input and return its answer as text.
     raise NotImplementedError("Edit agent() in run_eval.py to call your agent")`;
   }
   const headers = agent.needsAuth ? `, headers={"Authorization": os.environ["AGENT_AUTHORIZATION"]}` : "";
   const path = agent.responseField.split(".").filter(Boolean);
   const read = path.length <= 1 ? `body[${py(agent.responseField)}]` : `reduce(lambda part, key: part[key], ${JSON.stringify(path)}, body)`;
-  return `def agent(*, item: EvalItem) -> str:
+  return `def agent(*, item: evaluation.EvalItem) -> str:
     # Contract of the agent: request field ${py(agent.requestField)}, response field ${py(agent.responseField)}
     response = httpx.post(os.environ["AGENT_URL"], json={${py(agent.requestField)}: item.input}, timeout=60.0${headers})
     response.raise_for_status()
@@ -93,7 +93,6 @@ function agentFunction(agent: EvalAgentTarget | null): string {
 export function buildEvalScript(input: EvalScriptInput): string {
   const chosen = selectedMetrics(input.metrics);
   const judge = chosen.some((m) => m.needsJudge);
-  const plain = chosen.filter((m) => !m.needsJudge).map((m) => m.python);
   const dotted = input.agent ? input.agent.responseField.split(".").filter(Boolean).length > 1 : false;
   const version = input.version ? `    dataset_version=${py(input.version)},\n` : "";
   const target = input.agent ? `${input.agent.environment}, ${input.agent.url}` : "agent to fill in";
@@ -107,8 +106,7 @@ export function buildEvalScript(input: EvalScriptInput): string {
     "",
     "import memtrace",
     ...(judge ? ["from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient"] : []),
-    `from memtrace.evaluation import EvalItem, ${[...plain].join(", ")}${plain.length ? ", " : ""}run_experiment`,
-    ...(judge ? ["from memtrace.evaluation.judges import Correctness"] : []),
+    "from memtrace import evaluation",
   ];
 
   const install = `pip install "memtrace-ai[eval]" ${input.agent ? "httpx " : ""}python-dotenv`;
@@ -128,7 +126,7 @@ memtrace.init_tracer(service_name=os.environ["MEMTRACE_SERVICE_NAME"])
 ${agentFunction(input.agent)}
 
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=os.environ["MEMTRACE_DATASET_ID"],
 ${version}    task=agent,
     evaluators=[${chosen.map((m) => m.python).join(", ")}],
