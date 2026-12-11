@@ -4,18 +4,22 @@ MemTrace's discovery worker finds **rules that explain recurring failures** of y
 
 ```python
 from memtrace import mem
-from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient   # pip install "memtrace-ai[eval]"
+from memtrace.adapters.outbound.llm.anthropic_client import (
+    AnthropicJudgeClient,
+)  # pip install "memtrace-ai[eval]"
 
 llm = AnthropicJudgeClient()
-finding = mem.findings()[0]                                  # the last discovery run of this agent
+finding = mem.findings()[0]  # the last discovery run of this agent
 
-lesson = mem.distill(finding, llm)                           # one reviewable instruction
+lesson = mem.distill(finding, llm)  # one reviewable instruction
 print(lesson.title, "→", lesson.guidance)
 
-saved = mem.save(lesson)                                     # proposed in MemTrace, waiting for a person
-print(saved.lesson_id, saved.status)                         # "proposed"
+saved = mem.save(lesson)  # proposed in MemTrace, waiting for a person
+print(saved.lesson_id, saved.status)  # "proposed"
 
-draft = mem.propose_fix(finding, "weather-system", llm)      # saved as a draft of that prompt
+draft = mem.propose_fix(
+    finding, "weather-system", llm
+)  # saved as a draft of that prompt
 print(f"Draft v{draft.version} saved: review it in MemTrace")
 ```
 

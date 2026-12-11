@@ -1,4 +1,5 @@
 """Pure translation of LangChain structures into domain concepts. No `TracingService`, no OTel."""
+
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
@@ -49,8 +50,12 @@ def response_to_call(response: Any) -> LlmCall:
         inp, out, total = _tokens(_get(llm_output, "token_usage") or _get(llm_output, "usage"))
     model = model or _get(llm_output, "model_name") or _get(llm_output, "model")
     return LlmCall(
-        response_model=model, response_id=resp_id, finish_reasons=finish,
-        input_tokens=inp, output_tokens=out, total_tokens=total,
+        response_model=model,
+        response_id=resp_id,
+        finish_reasons=finish,
+        input_tokens=inp,
+        output_tokens=out,
+        total_tokens=total,
     )
 
 

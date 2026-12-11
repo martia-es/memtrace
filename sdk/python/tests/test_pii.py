@@ -147,10 +147,12 @@ def test_end_to_end_only_anonymized_content_is_exported(monkeypatch):
     def agent(question):
         with memtrace.trace_step_context("llm", step_type="llm"):
             memtrace.trace_llm_call(
-                "openai", "gpt-4o",
+                "openai",
+                "gpt-4o",
                 input_messages=[{"role": "user", "content": question}],
                 output_messages=[{"role": "assistant", "content": "Sure, I will email john.smith@example.com"}],
-                input_tokens=12, output_tokens=9,
+                input_tokens=12,
+                output_tokens=9,
             )
         return "done for John Smith"
 

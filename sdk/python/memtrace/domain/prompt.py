@@ -1,4 +1,5 @@
 """Prompt registry concepts (ADR-067, ADR-068). Pure: no HTTP, no threads, no OTel."""
+
 import re
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Tuple
@@ -94,5 +95,7 @@ def default_tag(environment: Optional[str]) -> str:
     """The tag followed when the agent does not name one: the one called like its environment (`dev`, `pre`, `pro`)."""
     tag = (environment or "").strip().lower()
     if not tag:
-        raise ValueError("Pass tag= or version=, or set MEMTRACE_ENVIRONMENT so the prompt follows the tag of that environment")
+        raise ValueError(
+            "Pass tag= or version=, or set MEMTRACE_ENVIRONMENT so the prompt follows the tag of that environment"
+        )
     return tag

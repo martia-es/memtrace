@@ -21,13 +21,41 @@ from mem.episode import EPISODE_VERSION, Episode, SpanRow, TraceSignals
 DEDUPED = {"final": 1}
 TraceKey = tuple[str, str, str]  # (ServiceName, ExperimentId, TraceId)
 # Una puntuación de evaluador cuelga de un item de run (ADR-044); el item enlaza con la traza por TraceId.
-EVAL_JOIN = ("sc.ServiceName = i.ServiceName AND sc.ExperimentId = i.ExperimentId "
-             "AND sc.DatasetRunId = i.DatasetRunId AND sc.ItemIndex = i.ItemIndex")
+EVAL_JOIN = (
+    "sc.ServiceName = i.ServiceName AND sc.ExperimentId = i.ExperimentId "
+    "AND sc.DatasetRunId = i.DatasetRunId AND sc.ItemIndex = i.ItemIndex"
+)
 
 EPISODE_COLUMNS = [
-    "ServiceName", "ExperimentId", "TraceId", "ConversationId", "StartedAt", "Revision", "PromptName", "PromptVersion", "Model",
-    "Goal", "Answer", "Steps", "NChat", "NTools", "DecisiveSpanId", "DecisiveStep", "DecisiveError", "DecisiveException",
-    "HasError", "Loop", "Thumbs", "EvalScore", "Value", "Outcome", "Reasons", "EpisodeVersion", "BuiltAt", "Attributes", "EmptyArgTools",
+    "ServiceName",
+    "ExperimentId",
+    "TraceId",
+    "ConversationId",
+    "StartedAt",
+    "Revision",
+    "PromptName",
+    "PromptVersion",
+    "Model",
+    "Goal",
+    "Answer",
+    "Steps",
+    "NChat",
+    "NTools",
+    "DecisiveSpanId",
+    "DecisiveStep",
+    "DecisiveError",
+    "DecisiveException",
+    "HasError",
+    "Loop",
+    "Thumbs",
+    "EvalScore",
+    "Value",
+    "Outcome",
+    "Reasons",
+    "EpisodeVersion",
+    "BuiltAt",
+    "Attributes",
+    "EmptyArgTools",
 ]
 
 
@@ -55,7 +83,7 @@ class ClickHouseClient:
         self._db = database
 
     @classmethod
-    def from_env(cls) -> "ClickHouseClient":
+    def from_env(cls) -> ClickHouseClient:
         database = os.environ.get("CLICKHOUSE_DATABASE", "memtrace")
         client = clickhouse_connect.get_client(
             host=os.environ["CLICKHOUSE_HOST"],
@@ -68,7 +96,9 @@ class ClickHouseClient:
 
     # ---------- qué trazas hay que (re)calcular ----------
 
-    def fetch_pending_traces(self, limit: int, settle_minutes: int, lookback_days: int) -> list[TraceKey]:
+    def fetch_pending_traces(
+        self, limit: int, settle_minutes: int, lookback_days: int
+    ) -> list[TraceKey]:
         """Trazas con actividad de modelo o herramienta, ya cerradas, sin episodio de la versión actual."""
         query = f"""
             SELECT ServiceName, ExperimentId, TraceId
@@ -83,8 +113,15 @@ class ClickHouseClient:
             ORDER BY max(Timestamp)
             LIMIT {{limit:UInt32}}
         """
-        params = {"lookback": lookback_days, "settle": settle_minutes, "version": EPISODE_VERSION, "limit": limit}
-        rows = self._client.query(query, parameters=params, settings=DEDUPED).result_rows
+        params = {
+            "lookback": lookback_days,
+            "settle": settle_minutes,
+            "version": EPISODE_VERSION,
+            "limit": limit,
+        }
+        rows = self._client.query(
+            query, parameters=params, settings=DEDUPED
+        ).result_rows
         return [(r[0], r[1], r[2]) for r in rows]
 
     def fetch_stale_traces(self, limit: int, lookback_days: int) -> list[TraceKey]:
@@ -132,7 +169,9 @@ class ClickHouseClient:
             WHERE TraceId IN {{ids:Array(String)}}
             ORDER BY TraceId, Timestamp
         """
-        rows = self._client.query(query, parameters={"ids": [k[2] for k in keys]}, settings=DEDUPED).result_rows
+        rows = self._client.query(
+            query, parameters={"ids": [k[2] for k in keys]}, settings=DEDUPED
+        ).result_rows
         grouped: dict[TraceKey, list[tuple]] = defaultdict(list)
         for r in rows:
             key = (r[0], r[1], r[2])
@@ -141,12 +180,37 @@ class ClickHouseClient:
 
         traces = []
         for key, group in grouped.items():
-            spans = [SpanRow(span_id=r[3], parent_span_id=r[4], timestamp=r[5], name=r[6], operation=r[7], tool_name=r[8],
-                             tool_args=r[9], tool_result=r[10], status_code=r[11], status_message=r[12], exception_type=r[13],
-                             input_messages=r[14], output_messages=r[15], attributes=dict(r[21])) for r in group]
-            first = lambda i: next((r[i] for r in group if r[i]), "")  # noqa: E731 - primer valor no vacío de la traza
-            traces.append(TraceData(key=key, spans=spans, conversation_id=first(16), revision=first(17), prompt_name=first(18),
-                                    prompt_version=int(first(19) or 0), model=first(20)))
+            spans = [
+                SpanRow(
+                    span_id=r[3],
+                    parent_span_id=r[4],
+                    timestamp=r[5],
+                    name=r[6],
+                    operation=r[7],
+                    tool_name=r[8],
+                    tool_args=r[9],
+                    tool_result=r[10],
+                    status_code=r[11],
+                    status_message=r[12],
+                    exception_type=r[13],
+                    input_messages=r[14],
+                    output_messages=r[15],
+                    attributes=dict(r[21]),
+                )
+                for r in group
+            ]
+            first = lambda i: next((r[i] for r in group if r[i]), "")
+            traces.append(
+                TraceData(
+                    key=key,
+                    spans=spans,
+                    conversation_id=first(16),
+                    revision=first(17),
+                    prompt_name=first(18),
+                    prompt_version=int(first(19) or 0),
+                    model=first(20),
+                )
+            )
         return traces
 
     def fetch_signals(self, keys: list[TraceKey]) -> dict[TraceKey, TraceSignals]:
@@ -175,7 +239,11 @@ class ClickHouseClient:
             if parsed is not None:
                 by_trace[(service, experiment, trace_id)].append(parsed)
         return {
-            t: TraceSignals(thumbs_up=up_down.get(t, (0, 0))[0], thumbs_down=up_down.get(t, (0, 0))[1], eval_scores=tuple(by_trace.get(t, ())))
+            t: TraceSignals(
+                thumbs_up=up_down.get(t, (0, 0))[0],
+                thumbs_down=up_down.get(t, (0, 0))[1],
+                eval_scores=tuple(by_trace.get(t, ())),
+            )
             for t in set(up_down) | set(by_trace)
         }
 
@@ -185,10 +253,40 @@ class ClickHouseClient:
         if not episodes:
             return
         now = datetime.now(timezone.utc)
-        data = [[
-            e.service_name, e.experiment_id, e.trace_id, e.conversation_id, e.started_at, e.revision, e.prompt_name,
-            e.prompt_version, e.model, e.goal, e.answer, e.steps, e.n_chat, e.n_tools, e.decisive_span_id, e.decisive_step,
-            e.decisive_error, e.decisive_exception, int(e.has_error), int(e.loop), e.thumbs, e.eval_score, e.value,
-            e.outcome, e.reasons, EPISODE_VERSION, now, e.attributes, e.empty_arg_tools,
-        ] for e in episodes]
-        self._client.insert(f"{self._db}.mem_episodes", data, column_names=EPISODE_COLUMNS)
+        data = [
+            [
+                e.service_name,
+                e.experiment_id,
+                e.trace_id,
+                e.conversation_id,
+                e.started_at,
+                e.revision,
+                e.prompt_name,
+                e.prompt_version,
+                e.model,
+                e.goal,
+                e.answer,
+                e.steps,
+                e.n_chat,
+                e.n_tools,
+                e.decisive_span_id,
+                e.decisive_step,
+                e.decisive_error,
+                e.decisive_exception,
+                int(e.has_error),
+                int(e.loop),
+                e.thumbs,
+                e.eval_score,
+                e.value,
+                e.outcome,
+                e.reasons,
+                EPISODE_VERSION,
+                now,
+                e.attributes,
+                e.empty_arg_tools,
+            ]
+            for e in episodes
+        ]
+        self._client.insert(
+            f"{self._db}.mem_episodes", data, column_names=EPISODE_COLUMNS
+        )

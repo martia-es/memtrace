@@ -22,6 +22,7 @@ action and score — never the text that matched. You decide in code whether to 
 `secret_leak` and `pii_leak` need the `security` extra: pip install 'memtrace-ai[security]'.
 Prompt injection has no production detector on purpose: measure it with `memtrace.redteam`.
 """
+
 from memtrace.application.security import detectors as _detectors
 from memtrace.application.security.policy import ToolPolicy as _ToolPolicy
 from memtrace.application.security.recorder import record as _record

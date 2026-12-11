@@ -14,6 +14,7 @@ Runs in your own process like any `memtrace.eval` experiment; MemTrace never cal
 With `MEMTRACE_API_URL` set the run is uploaded (as `redteam/v2`) and shows up in the dashboard's Security page.
 The seed set is a starting point: add your own attacks with `extra_items=`.
 """
+
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from memtrace.application.eval_ports import Evaluator, LLMClient, TaskFunction
@@ -29,8 +30,8 @@ from memtrace.application.redteam.judges import (
 from memtrace.application.redteam.runner import RUN_PREFIX, attack_success_rate, default_evaluators
 from memtrace.application.security.recorder import redteam_context
 from memtrace.config import settings
-from memtrace.eval import run_experiment
 from memtrace.domain.security import PolicyRules
+from memtrace.eval import run_experiment
 
 __all__ = [
     "run_redteam",
@@ -91,7 +92,11 @@ def run_redteam(
     True when a MemTrace API URL is configured: the seed attacks are published as a dataset (or pass
     `dataset_id` to reuse one) and the run is stored as `redteam/<name>`. `run_kwargs` go to `run_experiment`.
     """
-    chosen = list(evaluators) if evaluators is not None else default_evaluators(judge_client=judge_client, tool_policy=tool_policy)
+    chosen = (
+        list(evaluators)
+        if evaluators is not None
+        else default_evaluators(judge_client=judge_client, tool_policy=tool_policy)
+    )
     should_upload = upload if upload is not None else bool(dataset_id or settings.api_url)
     base = {k: run_kwargs.get(k) for k in ("base_url", "api_key")}
     if should_upload:

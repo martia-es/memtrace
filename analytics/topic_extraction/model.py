@@ -16,7 +16,7 @@ class TopicModel:
         self._model = bertopic_model
 
     @classmethod
-    def fit(cls, texts: list[str]) -> "TopicModel":
+    def fit(cls, texts: list[str]) -> TopicModel:
         """Entrena un modelo nuevo desde cero. Se llama a mano, no desde el CronJob (ADR-022)."""
         embedder = SentenceTransformer(EMBEDDING_MODEL)
         model = BERTopic(embedding_model=embedder, calculate_probabilities=True)
@@ -24,7 +24,7 @@ class TopicModel:
         return cls(model)
 
     @classmethod
-    def load(cls, path: Path) -> "TopicModel":
+    def load(cls, path: Path) -> TopicModel:
         return cls(BERTopic.load(str(path)))
 
     def save(self, path: Path) -> None:
@@ -39,6 +39,10 @@ class TopicModel:
         for topic_id, prob in zip(topic_ids, probabilities):
             name = names.get(topic_id, "outlier") if topic_id != -1 else "outlier"
             # con calculate_probabilities=True, prob es la distribución sobre todos los temas: nos quedamos con la más alta
-            confidence = float(prob.max()) if hasattr(prob, "max") else (float(prob) if prob is not None else 0.0)
+            confidence = (
+                float(prob.max())
+                if hasattr(prob, "max")
+                else (float(prob) if prob is not None else 0.0)
+            )
             results.append((name, confidence))
         return results

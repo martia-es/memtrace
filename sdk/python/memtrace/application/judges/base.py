@@ -7,6 +7,7 @@ turning its answer into a `Score` is shared here. `LLMClient` is a plain protoco
 (`application/eval_ports.py`), so the LLM implementation used is never mandated by MemTrace —
 see `adapters/outbound/llm` for a default one.
 """
+
 import hashlib
 import json
 from abc import ABC, abstractmethod
@@ -16,7 +17,7 @@ from memtrace.application.eval_ports import LLMClient
 from memtrace.domain.evaluation import Score
 
 _RESPONSE_INSTRUCTIONS = (
-    'Respond with a single JSON object and nothing else, of the shape '
+    "Respond with a single JSON object and nothing else, of the shape "
     '{"score": true or false, "reasoning": "<one sentence>"}.'
 )
 

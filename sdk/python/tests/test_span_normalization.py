@@ -83,7 +83,9 @@ def test_no_content_means_nothing_is_derived():
 
 def test_derived_content_is_redacted_like_any_other_attribute():
     register_span_normalizer(PydanticAiSpanNormalizer())
-    secret_prompt = [{"role": "user", "parts": [{"type": "text", "content": "mi clave sk-ant-api03-abcdefghijklmnopqrstuvwxyz"}]}]
+    secret_prompt = [
+        {"role": "user", "parts": [{"type": "text", "content": "mi clave sk-ant-api03-abcdefghijklmnopqrstuvwxyz"}]}
+    ]
 
     attrs = _export({"pydantic_ai.all_messages": json.dumps(secret_prompt)})
 

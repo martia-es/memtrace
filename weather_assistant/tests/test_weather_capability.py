@@ -1,17 +1,20 @@
 import httpx
 import pytest
-from pydantic_ai import models
-from pydantic_ai.messages import ToolReturnPart
-from pydantic_ai.models.test import TestModel
-
 from app.agents.assistant import build_assistant
 from app.agents.deps import AssistantDeps
 from app.capabilities.registry import ALL_CAPABILITIES
 from app.services.weather_service import WeatherService
+from pydantic_ai import models
+from pydantic_ai.messages import ToolReturnPart
+from pydantic_ai.models.test import TestModel
 
 models.ALLOW_MODEL_REQUESTS = False
 
-GEOCODING = {"results": [{"name": "Madrid", "country": "España", "latitude": 40.4, "longitude": -3.7}]}
+GEOCODING = {
+    "results": [
+        {"name": "Madrid", "country": "España", "latitude": 40.4, "longitude": -3.7}
+    ]
+}
 FORECAST = {
     "current": {
         "time": "2026-10-03T12:00",

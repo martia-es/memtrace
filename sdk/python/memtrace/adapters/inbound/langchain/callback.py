@@ -25,6 +25,7 @@ _INSTALL_HINT = "pip install 'memtrace-ai[langchain]'"
 try:
     from langchain_core.callbacks import BaseCallbackHandler
 except ImportError:
+
     class BaseCallbackHandler:  # type: ignore[no-redef]
         """Stand-in so importing this module never requires LangChain; instantiating does."""
 
@@ -55,7 +56,9 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
             sc.ENDUSER_ID: md.get("user_id"),
             # LangGraph injects `langgraph_node`/`langgraph_step` into each run's metadata (ADR-011)
             # the graph's own root run has no `langgraph_*` keys, only `ls_integration` (ADR-011)
-            sc.MEMTRACE_FRAMEWORK: "langgraph" if md.get("ls_integration") == "langgraph" or any(k.startswith("langgraph_") for k in md) else "langchain",
+            sc.MEMTRACE_FRAMEWORK: "langgraph"
+            if md.get("ls_integration") == "langgraph" or any(k.startswith("langgraph_") for k in md)
+            else "langchain",
         }
 
     def _start(self, name, step_type, run_id, parent_run_id, tags, metadata, extra=None) -> None:
@@ -67,9 +70,18 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
 
     # ----- chains / agents -----
 
-    def on_chain_start(self, serialized, inputs, *, run_id, parent_run_id=None, tags=None, metadata=None, **kwargs) -> Any:
-        self._start(step_name(serialized, kwargs, "Chain"), StepType.CHAIN, run_id, parent_run_id, tags, metadata,
-                    {sc.MEMTRACE_INPUT: self._service.capture(inputs)})
+    def on_chain_start(
+        self, serialized, inputs, *, run_id, parent_run_id=None, tags=None, metadata=None, **kwargs
+    ) -> Any:
+        self._start(
+            step_name(serialized, kwargs, "Chain"),
+            StepType.CHAIN,
+            run_id,
+            parent_run_id,
+            tags,
+            metadata,
+            {sc.MEMTRACE_INPUT: self._service.capture(inputs)},
+        )
 
     def on_chain_end(self, outputs, *, run_id, parent_run_id=None, **kwargs) -> Any:
         self._end(run_id, {sc.MEMTRACE_OUTPUT: self._service.capture(outputs)})
@@ -79,13 +91,23 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
 
     # ----- tools -----
 
-    def on_tool_start(self, serialized, input_str, *, run_id, parent_run_id=None, tags=None, metadata=None, inputs=None, **kwargs) -> Any:
+    def on_tool_start(
+        self, serialized, input_str, *, run_id, parent_run_id=None, tags=None, metadata=None, inputs=None, **kwargs
+    ) -> Any:
         name = step_name(serialized, kwargs, "Tool")
-        self._start(name, StepType.TOOL, run_id, parent_run_id, tags, metadata, {
-            sc.GEN_AI_TOOL_NAME: name,
-            sc.GEN_AI_TOOL_CALL_ID: kwargs.get("tool_call_id"),
-            sc.GEN_AI_TOOL_CALL_ARGUMENTS: self._service.capture(inputs if inputs is not None else input_str),
-        })
+        self._start(
+            name,
+            StepType.TOOL,
+            run_id,
+            parent_run_id,
+            tags,
+            metadata,
+            {
+                sc.GEN_AI_TOOL_NAME: name,
+                sc.GEN_AI_TOOL_CALL_ID: kwargs.get("tool_call_id"),
+                sc.GEN_AI_TOOL_CALL_ARGUMENTS: self._service.capture(inputs if inputs is not None else input_str),
+            },
+        )
 
     def on_tool_end(self, output, *, run_id, parent_run_id=None, **kwargs) -> Any:
         result = getattr(output, "content", output)  # ToolMessage or plain value
@@ -96,38 +118,95 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
 
     # ----- retrievers -----
 
-    def on_retriever_start(self, serialized, query, *, run_id, parent_run_id=None, tags=None, metadata=None, **kwargs) -> Any:
-        self._start(step_name(serialized, kwargs, "Retriever"), StepType.RETRIEVER, run_id, parent_run_id, tags, metadata,
-                    {sc.MEMTRACE_INPUT: self._service.capture(query)})
+    def on_retriever_start(
+        self, serialized, query, *, run_id, parent_run_id=None, tags=None, metadata=None, **kwargs
+    ) -> Any:
+        self._start(
+            step_name(serialized, kwargs, "Retriever"),
+            StepType.RETRIEVER,
+            run_id,
+            parent_run_id,
+            tags,
+            metadata,
+            {sc.MEMTRACE_INPUT: self._service.capture(query)},
+        )
 
     def on_retriever_end(self, documents, *, run_id, parent_run_id=None, **kwargs) -> Any:
         chunks = retrieved_chunks(documents)
         note_retrieved(chunks)
-        self._end(run_id, {
-            sc.MEMTRACE_RETRIEVER_DOCUMENTS: len(documents or []),
-            sc.MEMTRACE_RETRIEVER_CHUNKS: self._service.capture(chunks),
-        })
+        self._end(
+            run_id,
+            {
+                sc.MEMTRACE_RETRIEVER_DOCUMENTS: len(documents or []),
+                sc.MEMTRACE_RETRIEVER_CHUNKS: self._service.capture(chunks),
+            },
+        )
 
     def on_retriever_error(self, error, *, run_id, parent_run_id=None, **kwargs) -> Any:
         self._end(run_id, error=error)
 
     # ----- LLMs -----
 
-    def _llm_start(self, serialized, run_id, parent_run_id, tags, metadata, invocation_params, kwargs, input_messages) -> None:
+    def _llm_start(
+        self, serialized, run_id, parent_run_id, tags, metadata, invocation_params, kwargs, input_messages
+    ) -> None:
         call = request_to_call(metadata, invocation_params or kwargs.get("invocation_params") or {})
         base = step_name(serialized, {}, "llm")
         self._start(
-            f"{base}: {call.model}" if call.model else base, StepType.LLM, run_id, parent_run_id, tags, metadata,
+            f"{base}: {call.model}" if call.model else base,
+            StepType.LLM,
+            run_id,
+            parent_run_id,
+            tags,
+            metadata,
             llm_attributes(call, self._service.capture(input_messages)),
         )
 
-    def on_chat_model_start(self, serialized, messages, *, run_id, parent_run_id=None, tags=None, metadata=None, invocation_params=None, **kwargs) -> Any:
-        self._llm_start(serialized, run_id, parent_run_id, tags, metadata, invocation_params, kwargs,
-                        message_dicts(messages) if self._service.captures_content else None)
+    def on_chat_model_start(
+        self,
+        serialized,
+        messages,
+        *,
+        run_id,
+        parent_run_id=None,
+        tags=None,
+        metadata=None,
+        invocation_params=None,
+        **kwargs,
+    ) -> Any:
+        self._llm_start(
+            serialized,
+            run_id,
+            parent_run_id,
+            tags,
+            metadata,
+            invocation_params,
+            kwargs,
+            message_dicts(messages) if self._service.captures_content else None,
+        )
 
-    def on_llm_start(self, serialized, prompts, *, run_id, parent_run_id=None, tags=None, metadata=None, invocation_params=None, **kwargs) -> Any:
-        self._llm_start(serialized, run_id, parent_run_id, tags, metadata, invocation_params, kwargs,
-                        [{"role": "user", "content": p} for p in prompts])
+    def on_llm_start(
+        self,
+        serialized,
+        prompts,
+        *,
+        run_id,
+        parent_run_id=None,
+        tags=None,
+        metadata=None,
+        invocation_params=None,
+        **kwargs,
+    ) -> Any:
+        self._llm_start(
+            serialized,
+            run_id,
+            parent_run_id,
+            tags,
+            metadata,
+            invocation_params,
+            kwargs,
+            [{"role": "user", "content": p} for p in prompts],
+        )
 
     def on_llm_end(self, response, *, run_id, parent_run_id=None, **kwargs) -> Any:
         try:

@@ -3,6 +3,7 @@
 Deliberately plain: no MemTrace-specific type leaks into an `Evaluator`/`TaskFunction`
 implementation, so evaluators written against this module stay portable outside MemTrace.
 """
+
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Literal, Mapping, Optional, Tuple, Union
 
@@ -116,9 +117,15 @@ class ExperimentResult:
             if data_type == "boolean":
                 pass_rate = sum(1 for s in scores if s.value is True) / len(scores)
             elif data_type == "numeric":
-                numbers = [float(s.value) for s in scores if isinstance(s.value, (int, float)) and not isinstance(s.value, bool)]
+                numbers = [
+                    float(s.value)
+                    for s in scores
+                    if isinstance(s.value, (int, float)) and not isinstance(s.value, bool)
+                ]
                 average = sum(numbers) / len(numbers) if numbers else None
-            summaries.append(ScoreSummary(name=name, data_type=data_type, count=len(scores), pass_rate=pass_rate, average=average))
+            summaries.append(
+                ScoreSummary(name=name, data_type=data_type, count=len(scores), pass_rate=pass_rate, average=average)
+            )
         return summaries
 
 
@@ -155,7 +162,9 @@ class RepeatedExperimentResult:
             if data_type == "categorical":
                 continue
             values = tuple(
-                (m[(name, data_type)].pass_rate if data_type == "boolean" else m[(name, data_type)].average) if (name, data_type) in m else None
+                (m[(name, data_type)].pass_rate if data_type == "boolean" else m[(name, data_type)].average)
+                if (name, data_type) in m
+                else None
                 for m in per_execution
             )
             present = [v for v in values if v is not None]

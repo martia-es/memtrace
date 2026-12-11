@@ -58,7 +58,9 @@ def test_key_value_pairs_bearer_url_credentials_and_private_keys_in_text():
 
 def test_attribute_named_like_a_secret_is_masked_whatever_its_value():
     tracer, memory = _pipeline()
-    tracer.start_span("s", attributes={"http.request.header.authorization": "anything", "gen_ai.usage.input_tokens": 5}).end()
+    tracer.start_span(
+        "s", attributes={"http.request.header.authorization": "anything", "gen_ai.usage.input_tokens": 5}
+    ).end()
     attrs = _one(memory).attributes
     assert attrs["http.request.header.authorization"] == REDACTED and attrs["gen_ai.usage.input_tokens"] == 5
 
@@ -118,10 +120,21 @@ def test_hook_sees_content_values_and_can_rewrite_them():
 
     def hook(value):
         seen.append(value)
-        return json.loads(json.dumps(value).replace("ana@example.com", "<email>")) if not isinstance(value, str) else value.replace("ana@example.com", "<email>")
+        return (
+            json.loads(json.dumps(value).replace("ana@example.com", "<email>"))
+            if not isinstance(value, str)
+            else value.replace("ana@example.com", "<email>")
+        )
 
     tracer, memory = _pipeline(Redactor(hook=hook))
-    tracer.start_span("s", attributes={"gen_ai.input.messages": json.dumps({"m": "mail ana@example.com"}), "content": "hi ana@example.com", "model": "gpt"}).end()
+    tracer.start_span(
+        "s",
+        attributes={
+            "gen_ai.input.messages": json.dumps({"m": "mail ana@example.com"}),
+            "content": "hi ana@example.com",
+            "model": "gpt",
+        },
+    ).end()
     attrs = _one(memory).attributes
     assert "ana@example.com" not in attrs["gen_ai.input.messages"] and attrs["content"] == "hi <email>"
     assert attrs["model"] == "gpt" and len(seen) == 2  # plain non-content attributes never reach the hook
@@ -134,7 +147,9 @@ def test_failing_hook_fails_closed():
     tracer, memory = _pipeline(Redactor(hook=boom))
     tracer.start_span("s", attributes={"gen_ai.input.messages": json.dumps({"a": 1}), "content": "secret text"}).end()
     attrs = _one(memory).attributes
-    assert attrs["gen_ai.input.messages"] == json.dumps(SERIALIZATION_FAILED) and attrs["content"] == SERIALIZATION_FAILED
+    assert (
+        attrs["gen_ai.input.messages"] == json.dumps(SERIALIZATION_FAILED) and attrs["content"] == SERIALIZATION_FAILED
+    )
 
 
 def test_span_that_cannot_be_sanitized_is_exported_without_content():
@@ -177,7 +192,9 @@ def test_timing_ids_and_parenting_are_preserved():
 
 def test_trace_llm_call_extra_attributes_are_redacted(spans):
     with memtrace.trace_step_context("llm", step_type="llm"):
-        memtrace.trace_llm_call("openai", "gpt-4o", attributes={"api_key": "sk-live-1", "note": "Bearer abcdefgh12345678"})
+        memtrace.trace_llm_call(
+            "openai", "gpt-4o", attributes={"api_key": "sk-live-1", "note": "Bearer abcdefgh12345678"}
+        )
     attrs = by_name(spans, "llm").attributes
     assert attrs["api_key"] == REDACTED and "abcdefgh12345678" not in attrs["note"]
 
@@ -189,7 +206,12 @@ def test_langchain_metadata_is_redacted_even_with_capture_off(spans):
     from memtrace.adapters.inbound.langchain import MemTraceCallbackHandler
 
     handler, rid = MemTraceCallbackHandler(), uuid.uuid4()
-    handler.on_chain_start({"name": "c"}, {}, run_id=rid, metadata={"thread_id": "t1", "user_password": "hunter2", "note": "token sk-abcdefghijklmnopqrstu"})
+    handler.on_chain_start(
+        {"name": "c"},
+        {},
+        run_id=rid,
+        metadata={"thread_id": "t1", "user_password": "hunter2", "note": "token sk-abcdefghijklmnopqrstu"},
+    )
     handler.on_chain_end({}, run_id=rid)
     md = by_name(spans, "c").attributes["memtrace.metadata"]
     assert "hunter2" not in md and "sk-abcdefghij" not in md and "t1" in md

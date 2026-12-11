@@ -10,7 +10,9 @@ from app.services.weather_service import (
 )
 
 
-async def get_weather(ctx: RunContext[AssistantDeps], location: str, days: int = 1) -> dict:
+async def get_weather(
+    ctx: RunContext[AssistantDeps], location: str, days: int = 1
+) -> dict:
     """Devuelve el tiempo actual y la previsión diaria para una localidad.
 
     Args:
@@ -45,7 +47,9 @@ async def get_weather(ctx: RunContext[AssistantDeps], location: str, days: int =
                 "date": date,
                 "temperature_max_c": daily["temperature_2m_max"][i],
                 "temperature_min_c": daily["temperature_2m_min"][i],
-                "precipitation_probability_max_percent": daily["precipitation_probability_max"][i],
+                "precipitation_probability_max_percent": daily[
+                    "precipitation_probability_max"
+                ][i],
                 "condition": describe_weather_code(daily["weather_code"][i]),
             }
             for i, date in enumerate(daily["time"])

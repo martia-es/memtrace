@@ -1,4 +1,5 @@
 """Builds the OTLP exporter per protocol. Adding one = registering a function."""
+
 from typing import Callable, Dict, Mapping, Optional
 
 from memtrace.config import PROTOCOL_GRPC, PROTOCOL_HTTP
@@ -24,9 +25,7 @@ def _http(endpoint: str, headers: Optional[Mapping[str, str]], timeout_s: float)
 
     if not endpoint.rstrip("/").endswith("/v1/traces"):
         endpoint = endpoint.rstrip("/") + "/v1/traces"
-    return OTLPSpanExporter(
-        endpoint=endpoint, headers=dict(headers) if headers else None, timeout=timeout_s
-    )
+    return OTLPSpanExporter(endpoint=endpoint, headers=dict(headers) if headers else None, timeout=timeout_s)
 
 
 _BUILDERS: Dict[str, Callable] = {PROTOCOL_GRPC: _grpc, PROTOCOL_HTTP: _http}

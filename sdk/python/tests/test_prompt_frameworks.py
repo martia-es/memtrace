@@ -1,4 +1,5 @@
 """The two ways of giving a prompt handle to a framework without freezing its version (ADR-068)."""
+
 import pytest
 
 from memtrace.application.prompt_ports import Fetched
@@ -55,9 +56,9 @@ def test_langchain_runnable_resolves_the_prompt_when_it_runs(moving):
         seen.append(messages[0].content)
         return iter([AIMessage(content="ok")])
 
-    chain = RunnableLambda(lambda question: [SystemMessage(handle.compile(ciudad="Sevilla")), HumanMessage(question)]) | RunnableLambda(
-        lambda messages: GenericFakeChatModel(messages=model(messages)).invoke(messages)
-    )
+    chain = RunnableLambda(
+        lambda question: [SystemMessage(handle.compile(ciudad="Sevilla")), HumanMessage(question)]
+    ) | RunnableLambda(lambda messages: GenericFakeChatModel(messages=model(messages)).invoke(messages))
     chain.invoke("hola")
     source.n = 2
     handle.refresh()

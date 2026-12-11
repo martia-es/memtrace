@@ -27,7 +27,9 @@ def _failsafe(default: Any = None):
             try:
                 return fn(self, *args, **kwargs)
             except Exception as exc:
-                logger.warning("[MemTrace] %s failed: %s", fn.__name__, exc, exc_info=logger.isEnabledFor(logging.DEBUG))
+                logger.warning(
+                    "[MemTrace] %s failed: %s", fn.__name__, exc, exc_info=logger.isEnabledFor(logging.DEBUG)
+                )
                 return default
 
         return wrapper
@@ -204,7 +206,9 @@ class TracingService:
             return
         chunks = retrieved_chunks(documents)
         note_retrieved(chunks)
-        handle.set_attributes({sc.MEMTRACE_RETRIEVER_DOCUMENTS: len(chunks), sc.MEMTRACE_RETRIEVER_CHUNKS: self.capture(chunks)})
+        handle.set_attributes(
+            {sc.MEMTRACE_RETRIEVER_DOCUMENTS: len(chunks), sc.MEMTRACE_RETRIEVER_CHUNKS: self.capture(chunks)}
+        )
 
     # ----- maintenance -----
 

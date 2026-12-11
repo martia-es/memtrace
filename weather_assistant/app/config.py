@@ -25,14 +25,18 @@ class Settings:
         return cls(
             model=os.getenv("WEATHER_ASSISTANT_MODEL", "google:gemini-2.5-flash"),
             open_meteo_geocoding_url=os.getenv(
-                "OPEN_METEO_GEOCODING_URL", "https://geocoding-api.open-meteo.com/v1/search"
+                "OPEN_METEO_GEOCODING_URL",
+                "https://geocoding-api.open-meteo.com/v1/search",
             ),
             open_meteo_forecast_url=os.getenv(
                 "OPEN_METEO_FORECAST_URL", "https://api.open-meteo.com/v1/forecast"
             ),
             open_meteo_air_quality_url=os.getenv(
-                "OPEN_METEO_AIR_QUALITY_URL", "https://air-quality-api.open-meteo.com/v1/air-quality"
+                "OPEN_METEO_AIR_QUALITY_URL",
+                "https://air-quality-api.open-meteo.com/v1/air-quality",
             ),
             air_quality_mcp_url=os.getenv("AIR_QUALITY_MCP_URL") or None,
-            http_timeout_seconds=float(os.getenv("WEATHER_ASSISTANT_HTTP_TIMEOUT", "10")),
+            http_timeout_seconds=float(
+                os.getenv("WEATHER_ASSISTANT_HTTP_TIMEOUT", "10")
+            ),
         )

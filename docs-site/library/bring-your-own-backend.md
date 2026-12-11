@@ -18,7 +18,9 @@ from memtrace import init_tracer
 init_tracer(service_name="my-agent", endpoint="http://my-collector:4318")
 
 # Your own collector, over gRPC
-init_tracer(service_name="my-agent", protocol="grpc", endpoint="http://my-collector:4317")
+init_tracer(
+    service_name="my-agent", protocol="grpc", endpoint="http://my-collector:4317"
+)
 
 # A hosted backend that wants a token
 init_tracer(

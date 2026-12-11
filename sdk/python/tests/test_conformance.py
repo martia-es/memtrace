@@ -3,6 +3,7 @@
 Each JSON file is a scenario; the format is documented in sdk/conformance/README.md. The TypeScript SDK runs the
 same files, so a divergence in an attribute name or a request shape fails in CI instead of in the dashboard.
 """
+
 import json
 import os
 from pathlib import Path
@@ -57,10 +58,14 @@ def _run_actions(actions: List[Dict[str, Any]]) -> None:
                     raise ScenarioFailure(action["fail"])
         elif op == "llm":
             memtrace.trace_llm_call(
-                action["provider"], action["model"],
-                input_messages=action.get("inputMessages"), output_messages=action.get("outputMessages"),
-                input_tokens=action.get("inputTokens"), output_tokens=action.get("outputTokens"),
-                response_model=action.get("responseModel"), finish_reasons=action.get("finishReasons", ()),
+                action["provider"],
+                action["model"],
+                input_messages=action.get("inputMessages"),
+                output_messages=action.get("outputMessages"),
+                input_tokens=action.get("inputTokens"),
+                output_tokens=action.get("outputTokens"),
+                response_model=action.get("responseModel"),
+                finish_reasons=action.get("finishReasons", ()),
                 temperature=action.get("temperature"),
             )
         else:
@@ -120,8 +125,12 @@ def test_tracing_scenario(scenario, clean_env):
 
 def _respond(spec: Dict[str, Any]):
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(spec["status"], json=spec.get("json"), headers=spec.get("headers")) if "json" in spec \
+        return (
+            httpx.Response(spec["status"], json=spec.get("json"), headers=spec.get("headers"))
+            if "json" in spec
             else httpx.Response(spec["status"], headers=spec.get("headers"))
+        )
+
     return handler
 
 
@@ -129,12 +138,23 @@ def _call(call: Dict[str, Any], scenario: Dict[str, Any], transport) -> Any:
     base, key, op = scenario["baseUrl"], scenario["apiKey"], call["op"]
     if op == "feedback":
         return memtrace.feedback(
-            call["traceId"], call["rating"], comment=call.get("comment"), end_user_id=call.get("endUserId"),
-            external_message_id=call.get("externalMessageId"), base_url=base, api_key=key, transport=transport)
+            call["traceId"],
+            call["rating"],
+            comment=call.get("comment"),
+            end_user_id=call.get("endUserId"),
+            external_message_id=call.get("externalMessageId"),
+            base_url=base,
+            api_key=key,
+            transport=transport,
+        )
     if op == "retractFeedback":
-        return memtrace.retract_feedback(call["traceId"], end_user_id=call.get("endUserId"), base_url=base, api_key=key, transport=transport)
+        return memtrace.retract_feedback(
+            call["traceId"], end_user_id=call.get("endUserId"), base_url=base, api_key=key, transport=transport
+        )
     if op == "promptResolve":
-        fetched = HttpPromptClient(base, key, transport=transport).fetch(call["name"], call.get("tag"), call.get("version"), call.get("etag"))
+        fetched = HttpPromptClient(base, key, transport=transport).fetch(
+            call["name"], call.get("tag"), call.get("version"), call.get("etag")
+        )
         if fetched is None:
             return None
         v = fetched.version
@@ -142,16 +162,24 @@ def _call(call: Dict[str, Any], scenario: Dict[str, Any], transport) -> Any:
     if op == "evalRun":
         items = [
             EvalItemResult(
-                item=EvalItem(input=i["input"], expected_output=i.get("expectedOutput")), output=i["output"], trace_id=i.get("traceId"),
-                scores=[Score(name=s["name"], value=s["value"], data_type=s["dataType"]) for s in i.get("scores", [])])
+                item=EvalItem(input=i["input"], expected_output=i.get("expectedOutput")),
+                output=i["output"],
+                trace_id=i.get("traceId"),
+                scores=[Score(name=s["name"], value=s["value"], data_type=s["dataType"]) for s in i.get("scores", [])],
+            )
             for i in call["items"]
         ]
         repeat = call.get("repeat")
         MemTraceResultsSink(call["datasetId"], base_url=base, api_key=key, transport=transport).save(
             ExperimentResult(
-                name=call["runName"], items=items, dataset_version=call["datasetVersion"],
-                repeat=RunRepeat(group_id=repeat["groupId"], index=repeat["index"], total=repeat["total"]) if repeat else None,
-            ))
+                name=call["runName"],
+                items=items,
+                dataset_version=call["datasetVersion"],
+                repeat=RunRepeat(group_id=repeat["groupId"], index=repeat["index"], total=repeat["total"])
+                if repeat
+                else None,
+            )
+        )
         return None
     raise AssertionError(f"unknown call {op!r}")
 
@@ -238,5 +266,20 @@ def test_judge_score_scenarios():
             continue
         score = judge(**call)
         want = case["expect"]
-        assert (score.name, score.value, score.data_type, score.source, score.comment, score.judge_model, score.judge_prompt_hash) == (
-            want["name"], want["value"], want["dataType"], want["source"], want["comment"], want["judgeModel"], want["judgePromptHash"])
+        assert (
+            score.name,
+            score.value,
+            score.data_type,
+            score.source,
+            score.comment,
+            score.judge_model,
+            score.judge_prompt_hash,
+        ) == (
+            want["name"],
+            want["value"],
+            want["dataType"],
+            want["source"],
+            want["comment"],
+            want["judgeModel"],
+            want["judgePromptHash"],
+        )

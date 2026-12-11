@@ -4,6 +4,7 @@
 Estados: definicion -> en_progreso -> verificacion -> hecha
 Solo la persona aprueba (/approve), acepta (/accept) o rechaza (/reject).
 """
+
 import datetime
 import fnmatch
 import hashlib
@@ -13,10 +14,23 @@ import re
 import subprocess
 import sys
 
-LOCKED = ("estado", "aprobado_por", "aprobado_el", "huella", "aceptado_por", "aceptado_el")
-PROTECTED = (".claude/hooks/", ".claude/skills/task/", ".claude/skills/approve/",
-             ".claude/skills/accept/", ".claude/skills/reject/",
-             ".claude/settings.json", ".claude/settings.local.json")
+LOCKED = (
+    "estado",
+    "aprobado_por",
+    "aprobado_el",
+    "huella",
+    "aceptado_por",
+    "aceptado_el",
+)
+PROTECTED = (
+    ".claude/hooks/",
+    ".claude/skills/task/",
+    ".claude/skills/approve/",
+    ".claude/skills/accept/",
+    ".claude/skills/reject/",
+    ".claude/settings.json",
+    ".claude/settings.local.json",
+)
 TASK_RE = re.compile(r"^tasks/T-[\w-]+\.md$")
 
 
@@ -47,7 +61,7 @@ def read(path):
 
 
 def parse(text):
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.DOTALL)
     if not m:
         raise Denied("La tarea necesita una cabecera entre líneas '---'.")
     meta, files, key = {}, [], None
@@ -66,14 +80,18 @@ def parse(text):
 
 
 def section(body, title):
-    m = re.search(rf"^## {title}[^\n]*\n(.*?)(?=^## |\Z)", body, re.S | re.M)
+    m = re.search(
+        rf"^## {title}[^\n]*\n(.*?)(?=^## |\Z)", body, re.DOTALL | re.MULTILINE
+    )
     return m.group(1).strip() if m else ""
 
 
 def criteria(body):
     """Lista de (marcado, texto, evidencia)."""
     out = []
-    for m in re.finditer(r"^- \[([ xX])\] (.+)$", section(body, "Criterios de aceptación"), re.M):
+    for m in re.finditer(
+        r"^- \[([ xX])\] (.+)$", section(body, "Criterios de aceptación"), re.MULTILINE
+    ):
         text, _, proof = m.group(2).partition("| evidencia:")
         out.append((m.group(1) != " ", text.strip(), proof.strip()))
     return out
@@ -106,34 +124,53 @@ def check_code(root, rel):
             stale.append(meta.get("id", path))
             continue
         for pattern in files:
-            if rel == pattern or (pattern.endswith("/") and rel.startswith(pattern)) \
-                    or fnmatch.fnmatchcase(rel, pattern):
+            if (
+                rel == pattern
+                or (pattern.endswith("/") and rel.startswith(pattern))
+                or fnmatch.fnmatchcase(rel, pattern)
+            ):
                 return
     if stale:
-        raise Denied(f"{', '.join(stale)} cambió después de aprobarse. Pide a la persona /approve otra vez.")
-    raise Denied(f"No se puede tocar '{rel}': ninguna tarea aprobada y en progreso lo incluye. "
-                 "Usa la skill 'task' para definirla y pide /approve.")
+        raise Denied(
+            f"{', '.join(stale)} cambió después de aprobarse. Pide a la persona /approve otra vez."
+        )
+    raise Denied(
+        f"No se puede tocar '{rel}': ninguna tarea aprobada y en progreso lo incluye. "
+        "Usa la skill 'task' para definirla y pide /approve."
+    )
 
 
 def check_task(path, new_text):
     new, _, body = parse(new_text)
     if not os.path.exists(path):
         if new.get("estado") != "definicion" or any(new.get(k) for k in LOCKED[1:]):
-            raise Denied("Una tarea nueva empieza en 'estado: definicion' y sin aprobaciones.")
+            raise Denied(
+                "Una tarea nueva empieza en 'estado: definicion' y sin aprobaciones."
+            )
         return
     old_text = read(path)
     old, _, _ = parse(old_text)
     if old.get("estado") in ("verificacion", "hecha"):
-        raise Denied(f"La tarea está en '{old.get('estado')}': solo la persona la mueve (/accept o /reject).")
+        raise Denied(
+            f"La tarea está en '{old.get('estado')}': solo la persona la mueve (/accept o /reject)."
+        )
     changed = [k for k in LOCKED if old.get(k, "") != new.get(k, "")]
     if not changed:
         return
-    if changed == ["estado"] and old.get("estado") == "en_progreso" and new.get("estado") == "verificacion":
+    if (
+        changed == ["estado"]
+        and old.get("estado") == "en_progreso"
+        and new.get("estado") == "verificacion"
+    ):
         if old.get("huella") != fingerprint(new_text):
-            raise Denied("La definición cambió después de aprobarse. Pide /approve otra vez.")
+            raise Denied(
+                "La definición cambió después de aprobarse. Pide /approve otra vez."
+            )
         found = criteria(body)
         if not found or not all(done and proof for done, _, proof in found):
-            raise Denied("Para pasar a verificación, cada criterio va marcado [x] y con '| evidencia: ...'.")
+            raise Denied(
+                "Para pasar a verificación, cada criterio va marcado [x] y con '| evidencia: ...'."
+            )
         return
     raise Denied(f"No puedes cambiar {', '.join(changed)}: lo registra la persona.")
 
@@ -147,12 +184,21 @@ def check_tool(data, project):
     if tool == "Bash":
         # Barrera orientativa: la terminal no se puede vigilar del todo.
         cmd = args.get("command", "")
-        if re.search(r"\bclaude\b.*/(approve|accept|reject)|metodo\.py", cmd, re.S) and "test_metodo" not in cmd:
+        if (
+            re.search(
+                r"\bclaude\b.*/(approve|accept|reject)|metodo\.py", cmd, re.DOTALL
+            )
+            and "test_metodo" not in cmd
+        ):
             raise Denied("No puedes aprobar ni ejecutar el hook por tu cuenta.")
         writes = r"(>|\bsed\s+-i|\btee\b|\brm\b|\bmv\b|\bcp\b|\bpython3?\b|\bnode\b|\bperl\b)"
         guarded = r"(tasks/T-|\.claude/(hooks|skills|settings))"
         for part in re.split(r"&&|\|\||;|\n", cmd):
-            if re.search(guarded, part) and re.search(writes, part) and "test_metodo" not in part:
+            if (
+                re.search(guarded, part)
+                and re.search(writes, part)
+                and "test_metodo" not in part
+            ):
                 raise Denied("Las tareas y el método no se modifican por terminal.")
         return
     target = args.get("file_path") or args.get("notebook_path")
@@ -172,7 +218,9 @@ def check_tool(data, project):
         new_text = args.get("content", "")
     elif tool == "Edit" and os.path.exists(path):
         count = -1 if args.get("replace_all") else 1
-        new_text = read(path).replace(args.get("old_string", ""), args.get("new_string", ""), count)
+        new_text = read(path).replace(
+            args.get("old_string", ""), args.get("new_string", ""), count
+        )
     else:
         raise Denied("Edita las tareas con Write o Edit.")
     check_task(path, new_text)
@@ -183,7 +231,7 @@ def set_fields(path, values):
     head, sep, body = text[4:].partition("\n---\n")
     for key, value in values.items():
         line = f"{key}: {value}".rstrip()
-        head, n = re.subn(rf"^{key}:.*$", lambda _: line, head, flags=re.M)
+        head, n = re.subn(rf"^{key}:.*$", lambda _: line, head, flags=re.MULTILINE)
         if not n:
             head += "\n" + line
     with open(path, "w", encoding="utf-8") as f:
@@ -215,8 +263,15 @@ def decide(command, task_id, reason, cwd):
             return f"No registrado: la tarea está en '{state}'."
         if not (section(body, "Petición") and files and criteria(body)):
             return "No registrado: faltan petición, archivos o criterios."
-        set_fields(path, {"estado": "en_progreso", "aprobado_por": who,
-                          "aprobado_el": today, "huella": fingerprint(text)})
+        set_fields(
+            path,
+            {
+                "estado": "en_progreso",
+                "aprobado_por": who,
+                "aprobado_el": today,
+                "huella": fingerprint(text),
+            },
+        )
         return f"{task_id} aprobada por {who}. Ya puedes trabajar en sus archivos."
     if state != "verificacion":
         return f"No registrado: la tarea está en '{state}', no en verificación."
@@ -235,9 +290,16 @@ def main():
     data = json.load(sys.stdin)
     project = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
     if data.get("hook_event_name") == "UserPromptSubmit":
-        m = re.match(r"^\s*/(approve|accept|reject)\s+(T-[\w-]+)\s*(.*)$", data.get("prompt", ""), re.S)
+        m = re.match(
+            r"^\s*/(approve|accept|reject)\s+(T-[\w-]+)\s*(.*)$",
+            data.get("prompt", ""),
+            re.DOTALL,
+        )
         if m:
-            print("[método] " + decide(m[1], m[2], " ".join(m[3].split()), data.get("cwd", project)))
+            print(
+                "[método] "
+                + decide(m[1], m[2], " ".join(m[3].split()), data.get("cwd", project))
+            )
         return
     check_tool(data, os.path.realpath(project))
 

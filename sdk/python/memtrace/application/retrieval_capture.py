@@ -6,6 +6,7 @@ content (opt-in) and lives in the trace backend. Retrieval evaluators need them 
 call and the two ways of reporting chunks (`record_retrieved_chunks`, the LangChain callback) also `note`
 them here. Outside a scope everything is a no-op.
 """
+
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Iterator, List, Mapping, Optional

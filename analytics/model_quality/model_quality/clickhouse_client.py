@@ -10,7 +10,20 @@ from clickhouse_connect.driver.client import Client
 
 from model_quality.arena import ArenaRow
 
-COLUMNS = ["Source", "Arena", "ModelName", "Organization", "License", "Rating", "RatingLower", "RatingUpper", "VoteCount", "Rank", "PublishedAt", "UpdatedAt"]
+COLUMNS = [
+    "Source",
+    "Arena",
+    "ModelName",
+    "Organization",
+    "License",
+    "Rating",
+    "RatingLower",
+    "RatingUpper",
+    "VoteCount",
+    "Rank",
+    "PublishedAt",
+    "UpdatedAt",
+]
 
 
 class ClickHouseClient:
@@ -19,7 +32,7 @@ class ClickHouseClient:
         self._db = database
 
     @classmethod
-    def from_env(cls) -> "ClickHouseClient":
+    def from_env(cls) -> ClickHouseClient:
         client = clickhouse_connect.get_client(
             host=os.environ["CLICKHOUSE_HOST"],
             port=int(os.environ.get("CLICKHOUSE_PORT", "8123")),
@@ -29,12 +42,27 @@ class ClickHouseClient:
         )
         return cls(client, database=os.environ.get("CLICKHOUSE_DATABASE", "memtrace"))
 
-    def upsert_quality(self, rows: list[ArenaRow], source: str, arena: str, updated_at: datetime) -> None:
+    def upsert_quality(
+        self, rows: list[ArenaRow], source: str, arena: str, updated_at: datetime
+    ) -> None:
         """Inserta una versión nueva de cada entrada; ReplacingMergeTree(UpdatedAt) deja la última por (Source, Arena, ModelName)."""
         if not rows:
             return
         data = [
-            [source, arena, r.model_name, r.organization, r.license, r.rating, r.rating_lower, r.rating_upper, r.vote_count, r.rank, r.published_at, updated_at]
+            [
+                source,
+                arena,
+                r.model_name,
+                r.organization,
+                r.license,
+                r.rating,
+                r.rating_lower,
+                r.rating_upper,
+                r.vote_count,
+                r.rank,
+                r.published_at,
+                updated_at,
+            ]
             for r in rows
         ]
         self._client.insert(f"{self._db}.model_quality", data, column_names=COLUMNS)

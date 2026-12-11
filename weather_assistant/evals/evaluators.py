@@ -24,7 +24,9 @@ def _contains(text: str, needle: str | int) -> bool:
     return _norm(needle) in _norm(text)
 
 
-def check_tool_calls(calls: Sequence[Mapping[str, Any]], expected: Sequence[Mapping[str, Any]]) -> tuple[bool, str]:
+def check_tool_calls(
+    calls: Sequence[Mapping[str, Any]], expected: Sequence[Mapping[str, Any]]
+) -> tuple[bool, str]:
     """Cada llamada esperada debe aparecer (localidad y rango de `days`) y no puede haber otras."""
     remaining = list(calls)
     for want in expected:
@@ -38,7 +40,10 @@ def check_tool_calls(calls: Sequence[Mapping[str, Any]], expected: Sequence[Mapp
             None,
         )
         if match is None:
-            return False, f"falta get_weather({want['location']}, days {want['min_days']}-{want['max_days']}); hubo {list(calls)}"
+            return (
+                False,
+                f"falta get_weather({want['location']}, days {want['min_days']}-{want['max_days']}); hubo {list(calls)}",
+            )
         remaining.remove(match)
     if remaining:
         return False, f"llamadas inesperadas: {remaining}"
@@ -67,12 +72,18 @@ class ToolCalls:
     name = "tool_calls"
 
     def __init__(self, recorded_calls: Mapping[str, list[dict]]) -> None:
-        self._recorded = recorded_calls  # input -> llamadas a get_weather (las rellena la tarea)
+        self._recorded = (
+            recorded_calls  # input -> llamadas a get_weather (las rellena la tarea)
+        )
 
-    def __call__(self, *, input: str, metadata: Mapping[str, Any] | None) -> list[Score]:
+    def __call__(
+        self, *, input: str, metadata: Mapping[str, Any] | None
+    ) -> list[Score]:
         if not metadata or "expected_tools" not in metadata:
             return []  # item sin trayectoria esperada: sin score
-        ok, comment = check_tool_calls(self._recorded.get(input, []), metadata["expected_tools"])
+        ok, comment = check_tool_calls(
+            self._recorded.get(input, []), metadata["expected_tools"]
+        )
         return [Score(name=self.name, value=ok, data_type="boolean", comment=comment)]
 
 

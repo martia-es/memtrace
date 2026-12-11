@@ -7,10 +7,11 @@ Read your agent's prompts from the [MemTrace registry](../platform/prompts) inst
 ```python [Python]
 from memtrace import prompts
 
-weather = prompts.get("weather-system")        # load once: module level or your lifespan
+weather = prompts.get("weather-system")  # load once: module level or your lifespan
+
 
 def answer(city: str) -> str:
-    system = weather.compile(city=city)         # on every request: in memory, no network
+    system = weather.compile(city=city)  # on every request: in memory, no network
     return run_agent(system, ...)
 ```
 
@@ -42,8 +43,8 @@ Agents usually load their prompts once at startup. A string loaded then would be
 - **MemTrace being down does not stop the agent.** The last version it had keeps serving. When the agent *starts* and cannot reach MemTrace, it uses the [disk cache](#start-while-memtrace-is-down) or your `default=`.
 
 ```python
-weather.version    # number of the version in use now
-weather.content    # its raw text, with {{variables}}
+weather.version  # number of the version in use now
+weather.content  # its raw text, with {{variables}}
 weather.compile(city="Sevilla")
 ```
 
@@ -66,7 +67,9 @@ If you pass `compile()`'s result when you build the agent, the version is frozen
 **Pydantic AI**: `instructions` accepts a function and evaluates it on every run (tested with the real library):
 
 ```python
-agent = Agent(model, instructions=weather.as_callable(city="Sevilla"))   # built once, in the lifespan
+agent = Agent(
+    model, instructions=weather.as_callable(city="Sevilla")
+)  # built once, in the lifespan
 ```
 
 **LangChain / LangGraph** (`create_agent`, LangChain 1.x): use the middleware. It replaces the agent's system message on every model call with the version in force at that moment, so the agent is built once and still follows the tag:
@@ -78,7 +81,11 @@ from memtrace.langchain import prompt_middleware
 agent = create_agent(
     model,
     tools,
-    middleware=[prompt_middleware(weather, city=lambda request: request.runtime.context.city, tone="friendly")],
+    middleware=[
+        prompt_middleware(
+            weather, city=lambda request: request.runtime.context.city, tone="friendly"
+        )
+    ],
 )
 ```
 
@@ -87,7 +94,12 @@ A value that is a function (like `city` above) is called with LangChain's `Model
 For a hand-made chain (LCEL), resolve the prompt inside it, when it runs:
 
 ```python
-chain = RunnableLambda(lambda q: [SystemMessage(weather.compile(city="Sevilla")), HumanMessage(q)]) | model
+chain = (
+    RunnableLambda(
+        lambda q: [SystemMessage(weather.compile(city="Sevilla")), HumanMessage(q)]
+    )
+    | model
+)
 ```
 
 ## Evaluate a version before promoting it
@@ -95,13 +107,19 @@ chain = RunnableLambda(lambda q: [SystemMessage(weather.compile(city="Sevilla"))
 If the prompt has a [promotion policy](../platform/prompts#promotion-policy-evaluate-before-you-promote), `pre` and `pro` only accept a version whose offline evaluation passed. For MemTrace to know which version an evaluation used, run it **in a process where the agent reads the prompt through `memtrace.prompts`**, calling `compile()` inside the step that `run_experiment` evaluates:
 
 ```python
-weather = prompts.get("weather-system", version=7)     # the version you want to promote
+weather = prompts.get("weather-system", version=7)  # the version you want to promote
+
 
 def task(*, item):
     with memtrace.trace_step_context("turn", step_type="agent"):
-        return run_agent(weather.compile(city=item.input["city"]), item.input["question"])
+        return run_agent(
+            weather.compile(city=item.input["city"]), item.input["question"]
+        )
 
-run_experiment(data="<dataset id>", task=task, evaluators=[...], name="v7 before promoting")
+
+run_experiment(
+    data="<dataset id>", task=task, evaluators=[...], name="v7 before promoting"
+)
 ```
 
 Pinning `version=` guarantees every item of the run used that version. A run that mixes versions does not count for any of them.
@@ -118,7 +136,7 @@ MemTrace's **Try it** tab runs a version of the prompt in *your running agent* �
 from memtrace.prompts import PromptOverrideMiddleware
 
 app = FastAPI(...)
-app.add_middleware(PromptOverrideMiddleware)        # any ASGI app: FastAPI, Starlette, Quart…
+app.add_middleware(PromptOverrideMiddleware)  # any ASGI app: FastAPI, Starlette, Quart…
 ```
 
 Without ASGI (Flask, Django, a queue worker), wrap the handling of the request yourself:
@@ -136,11 +154,20 @@ When a prompt fails on real cases, you can ask a model to propose a change and s
 
 ```python
 from memtrace import prompts
-from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient   # pip install "memtrace-ai[eval]"
+from memtrace.adapters.outbound.llm.anthropic_client import (
+    AnthropicJudgeClient,
+)  # pip install "memtrace-ai[eval]"
 
 draft = prompts.propose_fix(
     "weather-system",
-    [prompts.FixCase(input="¿Lloverá en Sevilla?", error="429 Too Many Requests", output=None, trace_id="ab12…")],
+    [
+        prompts.FixCase(
+            input="¿Lloverá en Sevilla?",
+            error="429 Too Many Requests",
+            output=None,
+            trace_id="ab12…",
+        )
+    ],
     AnthropicJudgeClient(),
 )
 print(f"Draft v{draft.version} saved: review it in MemTrace")
@@ -167,7 +194,9 @@ The SDK tells MemTrace which version each prompt of the agent is using (every 5 
 Set `MEMTRACE_PROMPT_CACHE_DIR` to a directory and the SDK keeps the last version it served of every prompt there. If the agent restarts while MemTrace is unreachable, it starts from that file. Without a cache, `default=` is used:
 
 ```python
-weather = prompts.get("weather-system", default="You are a weather assistant for {{city}}.")
+weather = prompts.get(
+    "weather-system", default="You are a weather assistant for {{city}}."
+)
 ```
 
 The handle leaves the default as soon as MemTrace answers (it retries every few seconds). Without a cache and without a default, `get()` raises `PromptUnavailableError`. The default also lets you run locally with no `MEMTRACE_API_URL` at all.

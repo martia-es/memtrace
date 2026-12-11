@@ -36,11 +36,18 @@ class MetodoTest(unittest.TestCase):
 
     def hook(self, **data):
         env = {**os.environ, "CLAUDE_PROJECT_DIR": self.root}
-        return subprocess.run([sys.executable, HOOK], input=json.dumps({"cwd": self.root, **data}),
-                              capture_output=True, text=True, env=env)
+        return subprocess.run(
+            [sys.executable, HOOK],
+            input=json.dumps({"cwd": self.root, **data}),
+            capture_output=True,
+            text=True,
+            env=env,
+        )
 
     def tool(self, name, **args):
-        return self.hook(hook_event_name="PreToolUse", tool_name=name, tool_input=args).returncode
+        return self.hook(
+            hook_event_name="PreToolUse", tool_name=name, tool_input=args
+        ).returncode
 
     def say(self, prompt):
         return self.hook(hook_event_name="UserPromptSubmit", prompt=prompt).stdout
@@ -72,12 +79,20 @@ class MetodoTest(unittest.TestCase):
         self.assertIn("aprobada", self.say("/approve T-1"))
         self.assertEqual(self.write_code(), 0)
         self.assertEqual(self.write_code("other.py"), 2)
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 2)
-        self.assertEqual(self.edit_task("- [ ] funciona", "- [x] funciona | evidencia: test ok"), 0)
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 0)
+        self.assertEqual(
+            self.edit_task("estado: en_progreso", "estado: verificacion"), 2
+        )
+        self.assertEqual(
+            self.edit_task("- [ ] funciona", "- [x] funciona | evidencia: test ok"), 0
+        )
+        self.assertEqual(
+            self.edit_task("estado: en_progreso", "estado: verificacion"), 0
+        )
         self.assertEqual(self.write_code(), 2)
         self.assertIn("vuelve", self.say("/reject T-1 falta un caso"))
-        self.assertEqual(self.edit_task("estado: en_progreso", "estado: verificacion"), 0)
+        self.assertEqual(
+            self.edit_task("estado: en_progreso", "estado: verificacion"), 0
+        )
         self.assertIn("aceptada", self.say("/accept T-1"))
         self.assertIn("estado: hecha", self.read())
 
@@ -87,8 +102,12 @@ class MetodoTest(unittest.TestCase):
         self.assertEqual(self.tool("Bash", command="sed -i '' s/a/b/ tasks/T-1.md"), 2)
         self.assertEqual(self.tool("Bash", command="claude -p '/approve T-1'"), 2)
         self.assertEqual(self.tool("ScheduleWakeup", prompt="/approve T-1"), 2)
-        self.assertEqual(self.tool("Write", file_path=".claude/settings.json", content="{}"), 2)
-        self.assertEqual(self.tool("Bash", command="git add tasks/T-1.md && npm test"), 0)
+        self.assertEqual(
+            self.tool("Write", file_path=".claude/settings.json", content="{}"), 2
+        )
+        self.assertEqual(
+            self.tool("Bash", command="git add tasks/T-1.md && npm test"), 0
+        )
 
     def test_changing_the_definition_needs_new_approval(self):
         self.create()

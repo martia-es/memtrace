@@ -33,7 +33,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # lee una vez, en el lifespan; el handle sigue solo el tag que se mueva en MemTrace
         app.state.prompt = await asyncio.to_thread(load_prompt, default_instructions)
         app.state.agent = build_assistant(
-            settings.model, capabilities, app.state.prompt.as_callable() if app.state.prompt else None
+            settings.model,
+            capabilities,
+            app.state.prompt.as_callable() if app.state.prompt else None,
         )
         app.state.weather = WeatherService(
             client,
@@ -42,7 +44,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             air_quality_url=settings.open_meteo_air_quality_url,
         )
         app.state.sessions = SessionStore()
-        async with app.state.agent:  # mantiene abiertos los servidores MCP mientras el proceso vive
+        async with (
+            app.state.agent
+        ):  # mantiene abiertos los servidores MCP mientras el proceso vive
             yield
 
 
@@ -59,7 +63,9 @@ async def health(request: Request) -> JSONResponse:
     200 cuando el agente está construido; 503 mientras arranca (el lifespan aún no ha terminado).
     """
     ready = hasattr(request.app.state, "agent")
-    return JSONResponse({"status": "ok" if ready else "starting"}, status_code=200 if ready else 503)
+    return JSONResponse(
+        {"status": "ok" if ready else "starting"}, status_code=200 if ready else 503
+    )
 
 
 @app.get("/", include_in_schema=False)

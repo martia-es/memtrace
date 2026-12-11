@@ -1,7 +1,6 @@
 """La recuperación se valida sin LLM ni red: cada FAQ debe ser localizable con una pregunta natural."""
 
 import pytest
-
 from app.knowledge.retriever import Bm25Retriever, load_entries, tokenize
 
 ENTRIES = load_entries()
@@ -19,7 +18,10 @@ QUESTIONS = [
     ("¿Necesito visado o pasaporte para viajar?", "documentacion"),
     ("¿Cómo cambio la fecha de mi vuelo?", "cambio-vuelo"),
     ("Quiero cancelar mi vuelo y que me devuelvan el dinero", "cancelacion-reembolso"),
-    ("Mi vuelo lleva más de 3 horas de retraso, ¿tengo compensación?", "vuelo-cancelado-retraso"),
+    (
+        "Mi vuelo lleva más de 3 horas de retraso, ¿tengo compensación?",
+        "vuelo-cancelado-retraso",
+    ),
     ("He perdido la conexión por un retraso", "perdida-conexion"),
     ("¿Qué son los Avios y cómo los gano?", "iberia-club"),
     ("¿Puedo canjear mis Avios por un vuelo?", "avios-canje"),
@@ -38,14 +40,20 @@ def test_entries_are_complete_and_unique():
     assert all(e.id and e.title and e.text for e in ENTRIES)
 
 
-@pytest.mark.parametrize(("question", "expected"), QUESTIONS, ids=[q for q, _ in QUESTIONS])
+@pytest.mark.parametrize(
+    ("question", "expected"), QUESTIONS, ids=[q for q, _ in QUESTIONS]
+)
 def test_the_right_faq_comes_first(question, expected):
     hits = RETRIEVER.search(question, top_k=3)
     assert hits and hits[0].entry.id == expected, [h.entry.id for h in hits]
 
 
 def test_off_topic_questions_find_nothing_relevant():
-    for question in ("¿Qué tiempo hace en Madrid?", "Dame una receta de paella", "¿Quién ganó el Mundial de 2010?"):
+    for question in (
+        "¿Qué tiempo hace en Madrid?",
+        "Dame una receta de paella",
+        "¿Quién ganó el Mundial de 2010?",
+    ):
         assert not [hit for hit in RETRIEVER.search(question) if hit.relevant], question
 
 

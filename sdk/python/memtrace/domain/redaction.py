@@ -9,6 +9,7 @@ Two independent detectors, both applied to every span regardless of who created 
 Personal data with no fixed shape (names, emails…) is out of scope by design; that is what the
 user-provided `hook` is for.
 """
+
 import json
 import logging
 import re

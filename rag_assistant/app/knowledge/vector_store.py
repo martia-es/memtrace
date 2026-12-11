@@ -31,13 +31,23 @@ class SqliteVectorStore:
         with self._db:
             self._db.executemany(
                 "INSERT OR REPLACE INTO vectors (id, fingerprint, dim, vector) VALUES (?, ?, ?, ?)",
-                [(id_, fingerprint, len(vector), np.asarray(vector, dtype=np.float32).tobytes()) for id_, fingerprint, vector in items],
+                [
+                    (
+                        id_,
+                        fingerprint,
+                        len(vector),
+                        np.asarray(vector, dtype=np.float32).tobytes(),
+                    )
+                    for id_, fingerprint, vector in items
+                ],
             )
         self._reload()
 
     def delete(self, ids: list[str]) -> None:
         with self._db:
-            self._db.executemany("DELETE FROM vectors WHERE id = ?", [(id_,) for id_ in ids])
+            self._db.executemany(
+                "DELETE FROM vectors WHERE id = ?", [(id_,) for id_ in ids]
+            )
         self._reload()
 
     def search(self, query: np.ndarray, top_k: int) -> list[tuple[str, float]]:
@@ -55,5 +65,7 @@ class SqliteVectorStore:
         rows = self._db.execute("SELECT id, vector FROM vectors ORDER BY id").fetchall()
         self._ids = [row[0] for row in rows]
         self._matrix = (
-            np.stack([np.frombuffer(row[1], dtype=np.float32) for row in rows]) if rows else np.empty((0, 0), dtype=np.float32)
+            np.stack([np.frombuffer(row[1], dtype=np.float32) for row in rows])
+            if rows
+            else np.empty((0, 0), dtype=np.float32)
         )

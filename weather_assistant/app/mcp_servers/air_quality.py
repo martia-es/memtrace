@@ -1,7 +1,7 @@
 """Servidor MCP de calidad del aire (Open-Meteo). Es el servidor que consume `capabilities/air_quality.py`.
 
-    uv run python -m app.mcp_servers.air_quality                       # stdio (lo arranca el asistente)
-    uv run python -m app.mcp_servers.air_quality --http --port 8765    # HTTP, para `AIR_QUALITY_MCP_URL`
+uv run python -m app.mcp_servers.air_quality                       # stdio (lo arranca el asistente)
+uv run python -m app.mcp_servers.air_quality --http --port 8765    # HTTP, para `AIR_QUALITY_MCP_URL`
 """
 
 import argparse
@@ -13,7 +13,13 @@ from app.config import Settings
 from app.services.weather_service import LocationNotFoundError, WeatherService
 
 # Escala del índice europeo de calidad del aire (EAQI).
-EAQI_LEVELS = [(20, "buena"), (40, "aceptable"), (60, "moderada"), (80, "mala"), (100, "muy mala")]
+EAQI_LEVELS = [
+    (20, "buena"),
+    (40, "aceptable"),
+    (60, "moderada"),
+    (80, "mala"),
+    (100, "muy mala"),
+]
 
 mcp = FastMCP("air-quality")
 
@@ -21,7 +27,9 @@ mcp = FastMCP("air-quality")
 def describe_eaqi(value: float | None) -> str:
     if value is None:
         return "desconocida"
-    return next((label for limit, label in EAQI_LEVELS if value <= limit), "extremadamente mala")
+    return next(
+        (label for limit, label in EAQI_LEVELS if value <= limit), "extremadamente mala"
+    )
 
 
 @mcp.tool

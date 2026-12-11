@@ -1,4 +1,5 @@
 """Disk cache of the last known prompt versions (ADR-068): lets an agent start while MemTrace is unreachable."""
+
 import json
 import logging
 import os
@@ -40,7 +41,15 @@ class FilePromptCache:
     def store(self, name: str, tag: Optional[str], version: Optional[int], value: PromptVersion) -> None:
         try:
             os.makedirs(self._directory, exist_ok=True)
-            payload = {"name": value.name, "version": value.version, "content": value.content, "variables": list(value.variables), "content_hash": value.content_hash, "archived": value.archived, "draft": value.draft}
+            payload = {
+                "name": value.name,
+                "version": value.version,
+                "content": value.content,
+                "variables": list(value.variables),
+                "content_hash": value.content_hash,
+                "archived": value.archived,
+                "draft": value.draft,
+            }
             fd, tmp = tempfile.mkstemp(dir=self._directory, suffix=".tmp")
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
                 json.dump(payload, handle)

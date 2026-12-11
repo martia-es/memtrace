@@ -19,12 +19,12 @@ def setup_tracing() -> bool:
         logger.info("MemTrace desactivado: falta RAG_ASSISTANT_MEMTRACE_HEADERS")
         return False
 
-    headers = dict(
-        part.split("=", 1) for part in raw_headers.split(",") if "=" in part
-    )
+    headers = dict(part.split("=", 1) for part in raw_headers.split(",") if "=" in part)
     init_tracer(
         service_name=os.getenv("RAG_ASSISTANT_SERVICE_NAME", "rag-assistant"),
-        endpoint=os.getenv("RAG_ASSISTANT_MEMTRACE_ENDPOINT", "http://localhost:8080/api/v1/ingest"),
+        endpoint=os.getenv(
+            "RAG_ASSISTANT_MEMTRACE_ENDPOINT", "http://localhost:8080/api/v1/ingest"
+        ),
         protocol="http/protobuf",
         headers={k.strip(): v.strip() for k, v in headers.items()},
     )

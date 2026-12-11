@@ -6,6 +6,7 @@ request, and `handle.compile()` asks the registry for the version that token gra
 Context variables follow `await`s and the threads frameworks copy the context into, so concurrent requests never see
 each other's token.
 """
+
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Iterator, Optional

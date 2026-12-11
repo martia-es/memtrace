@@ -9,14 +9,16 @@ from memtrace import init_tracer, trace_step, trace_llm_call, shutdown
 
 init_tracer(
     service_name="my-agent",
-    protocol="http/protobuf",                          # the default, shown for clarity
+    protocol="http/protobuf",  # the default, shown for clarity
     endpoint="http://localhost:8080/api/v1/ingest",
     headers={"authorization": "Bearer mtk_..."},
 )
 
+
 @trace_step(name="search", step_type="tool")
 def search(query: str) -> str:
     return f"results for {query}"
+
 
 @trace_step(name="answer", step_type="llm")
 def answer(prompt: str, context: str) -> str:
@@ -31,9 +33,11 @@ def answer(prompt: str, context: str) -> str:
     )
     return reply
 
+
 @trace_step(name="run_agent", step_type="agent")
 def run_agent(question: str) -> str:
     return answer(question, search(question))
+
 
 run_agent("What is MemTrace?")
 shutdown()  # flush pending spans before the process exits

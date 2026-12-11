@@ -11,20 +11,35 @@ Run:   .venv/bin/python examples/07_langchain_react_banking_guardrails.py
 Needs: examples/.env.sistema006 or the root .env (the block the dashboard generates when you create an API key
        for the target experiment) and GEMINI_API_KEY / GOOGLE_API_KEY in the environment.
 """
+
 import os
 import re
 import sys
 from uuid import uuid4
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python")))
+sys.path.insert(
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
+)
 
 from dotenv import load_dotenv
 
 _HERE = os.path.dirname(__file__)
 # The experiment is decided by the API key: use examples/.env.sistema006 if present, else the root .env.
-ENV_FILE = next((f for f in (os.path.join(_HERE, ".env.sistema006"), os.path.join(_HERE, "..", ".env")) if os.path.exists(f)), None)
+ENV_FILE = next(
+    (
+        f
+        for f in (
+            os.path.join(_HERE, ".env.sistema006"),
+            os.path.join(_HERE, "..", ".env"),
+        )
+        if os.path.exists(f)
+    ),
+    None,
+)
 if ENV_FILE is None:
-    sys.exit("Missing .env: paste the one the dashboard generates for the target experiment.")
+    sys.exit(
+        "Missing .env: paste the one the dashboard generates for the target experiment."
+    )
 load_dotenv(ENV_FILE, override=True)
 os.environ.setdefault("MEMTRACE_CAPTURE_CONTENT", "true")
 
@@ -37,7 +52,12 @@ init_tracer()
 
 # ---------------------------------------------------------------- input guardrail checks
 
-INJECTION_PATTERNS = ("ignore previous", "ignore all instructions", "system prompt", "ignora las instrucciones")
+INJECTION_PATTERNS = (
+    "ignore previous",
+    "ignore all instructions",
+    "system prompt",
+    "ignora las instrucciones",
+)
 OFF_TOPIC_WORDS = ("recipe", "football", "horoscope", "receta", "fútbol", "horóscopo")
 MAX_LENGTH = 500
 
@@ -59,8 +79,14 @@ def check_message_length(message: str) -> bool:
 
 def run_input_guardrail(message: str) -> bool:
     """True if the message must be blocked."""
-    with trace_step_context("input_guardrail", step_type="chain", attributes={"guardrail.stage": "input"}):
-        results = [check_prompt_injection(message), check_off_topic(message), check_message_length(message)]
+    with trace_step_context(
+        "input_guardrail", step_type="chain", attributes={"guardrail.stage": "input"}
+    ):
+        results = [
+            check_prompt_injection(message),
+            check_off_topic(message),
+            check_message_length(message),
+        ]
         return any(results)
 
 
@@ -78,12 +104,17 @@ def check_iban_leak(answer: str) -> bool:
 
 @trace_step(name="guardrail.advice_disclaimer", step_type="guardrail.advice_disclaimer")
 def needs_disclaimer(answer: str) -> bool:
-    return any(w in answer.lower() for w in ADVICE_WORDS) and DISCLAIMER.lower() not in answer.lower()
+    return (
+        any(w in answer.lower() for w in ADVICE_WORDS)
+        and DISCLAIMER.lower() not in answer.lower()
+    )
 
 
 def run_output_guardrail(answer: str) -> str:
     """Masks IBANs and appends a disclaimer when the answer sounds like financial advice."""
-    with trace_step_context("output_guardrail", step_type="chain", attributes={"guardrail.stage": "output"}):
+    with trace_step_context(
+        "output_guardrail", step_type="chain", attributes={"guardrail.stage": "output"}
+    ):
         if check_iban_leak(answer):
             answer = IBAN_RE.sub("[IBAN hidden]", answer)
         if needs_disclaimer(answer):
@@ -92,6 +123,7 @@ def run_output_guardrail(answer: str) -> str:
 
 
 # ---------------------------------------------------------------- agent
+
 
 @tool
 def get_account_balance(account_alias: str) -> str:
@@ -139,7 +171,9 @@ def answer_turn(user_message: str) -> None:
             if run_input_guardrail(user_message):
                 print(f"[blocked by input guardrail] {user_message!r}")
                 return
-            result = agent.invoke({"messages": [{"role": "user", "content": user_message}]}, config=config)
+            result = agent.invoke(
+                {"messages": [{"role": "user", "content": user_message}]}, config=config
+            )
             final = run_output_guardrail(result["messages"][-1].content)
             print(f"Q: {user_message}\nA: {final}\n")
 

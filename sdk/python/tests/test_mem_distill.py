@@ -1,4 +1,5 @@
 """Distilling a Mem finding into a lesson, and into a prompt draft, with the team's own LLM (phase 2.2)."""
+
 import json
 from typing import List, Optional
 
@@ -38,7 +39,12 @@ class Llm:
 
 
 def lesson_json(**over) -> str:
-    base = {"title": "No repitas search_flights", "guidance": "Si search_flights falla, espera y no lo repitas con los mismos argumentos.", "situation": "Al consultar vuelos", "rationale": "Evita el bucle de reintentos."}
+    base = {
+        "title": "No repitas search_flights",
+        "guidance": "Si search_flights falla, espera y no lo repitas con los mismos argumentos.",
+        "situation": "Al consultar vuelos",
+        "rationale": "Evita el bucle de reintentos.",
+    }
     return json.dumps({**base, **over})
 
 
@@ -71,7 +77,13 @@ def test_reads_the_json_even_when_the_model_wraps_it(wrap):
 
 @pytest.mark.parametrize(
     "reply",
-    ["no puedo", json.dumps([1]), lesson_json(title=""), lesson_json(guidance="  "), lesson_json(guidance="x" * (MAX_GUIDANCE_CHARS + 1))],
+    [
+        "no puedo",
+        json.dumps([1]),
+        lesson_json(title=""),
+        lesson_json(guidance="  "),
+        lesson_json(guidance="x" * (MAX_GUIDANCE_CHARS + 1)),
+    ],
 )
 def test_an_unusable_answer_raises_instead_of_returning_a_lesson(reply):
     with pytest.raises(LessonError):
@@ -82,7 +94,13 @@ def test_the_lesson_carries_the_trigger_and_metrics_from_the_finding_not_from_th
     lesson = distill_lesson(FINDING, Llm(lesson_json(match={"tools": ["inventada"]})))
     assert lesson.match == {"tools": ("search_flights",)}
     assert lesson.failure == "search_flights | 429 Too Many Requests"
-    assert lesson.origin_metrics == {"rule": "goal_cluster=3 > 0.5", "support": 35, "failures": 32, "failureRate": 0.91, "lift": 3.5}
+    assert lesson.origin_metrics == {
+        "rule": "goal_cluster=3 > 0.5",
+        "support": 35,
+        "failures": 32,
+        "failureRate": 0.91,
+        "lift": 3.5,
+    }
 
 
 def test_a_finding_that_breaks_in_the_model_has_no_automatic_trigger():
@@ -120,7 +138,17 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
         posted.update(json.loads(request.content))
         return httpx.Response(201, json={"promptId": "pid", "version": 4})
 
-    replies = iter([lesson_json(), json.dumps({"prompt": "Eres un asistente de vuelos para {{ciudad}}. No repitas una herramienta que falla.", "rationale": "Evita bucles."})])
+    replies = iter(
+        [
+            lesson_json(),
+            json.dumps(
+                {
+                    "prompt": "Eres un asistente de vuelos para {{ciudad}}. No repitas una herramienta que falla.",
+                    "rationale": "Evita bucles.",
+                }
+            ),
+        ]
+    )
 
     class Seq:
         calls: List[str] = []
@@ -130,7 +158,9 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
             return next(replies)
 
     llm = Seq()
-    draft = mem.propose_fix(FINDING, "p", llm, base_url="http://api/v1/experiments/e1", api_key="k", transport=httpx.MockTransport(handler))
+    draft = mem.propose_fix(
+        FINDING, "p", llm, base_url="http://api/v1/experiments/e1", api_key="k", transport=httpx.MockTransport(handler)
+    )
     assert (draft.prompt_id, draft.version) == ("pid", 4)
     assert "Apply this lesson: Si search_flights falla" in llm.calls[1]
     assert posted["origin"]["traceIds"] == [FINDING.example_trace_ids[0]]
@@ -141,15 +171,23 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
 
 
 def _saving(handler, lesson, **kw):
-    return mem.save(lesson, base_url="http://api/v1/experiments/e1", api_key="k", transport=httpx.MockTransport(handler), **kw)
+    return mem.save(
+        lesson, base_url="http://api/v1/experiments/e1", api_key="k", transport=httpx.MockTransport(handler), **kw
+    )
 
 
 def test_save_proposes_the_lesson_in_memtrace_with_its_evidence():
     seen = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        seen["url"], seen["auth"], seen["body"] = str(request.url), request.headers.get("authorization"), json.loads(request.content)
-        return httpx.Response(201, json={"lesson": {"id": "L1", "status": "proposed"}, "current": {"version": 1}, "environments": []})
+        seen["url"], seen["auth"], seen["body"] = (
+            str(request.url),
+            request.headers.get("authorization"),
+            json.loads(request.content),
+        )
+        return httpx.Response(
+            201, json={"lesson": {"id": "L1", "status": "proposed"}, "current": {"version": 1}, "environments": []}
+        )
 
     saved = _saving(handler, distill_lesson(FINDING, Llm(lesson_json())))
     assert (saved.lesson_id, saved.status, saved.version) == ("L1", "proposed", 1)

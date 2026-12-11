@@ -4,6 +4,7 @@ Pydantic AI's tool span only carries `gen_ai.tool.name`, so a tool served by an 
 like a local function. The span is the *current* one while the toolset's `call_tool` runs, so
 wrapping that method is enough to stamp `memtrace.mcp_server` on it.
 """
+
 import functools
 import logging
 from typing import Any, Optional

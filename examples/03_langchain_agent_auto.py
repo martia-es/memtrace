@@ -45,7 +45,14 @@ config = {
 
 enable_langchain_instrumentation()
 initial_state = agent.invoke(
-    {"messages": [{"role": "user", "content": "Give me the balance for my account: 987654321098"}]},
+    {
+        "messages": [
+            {
+                "role": "user",
+                "content": "Give me the balance for my account: 987654321098",
+            }
+        ]
+    },
     config=config,
 )
 messages = initial_state["messages"]

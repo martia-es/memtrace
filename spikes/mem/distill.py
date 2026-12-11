@@ -12,6 +12,7 @@ Cómo se hace (y por qué):
 
 Solo se envían datos sintéticos del spike. La clave se lee del entorno y nunca se imprime.
 """
+
 import json
 import os
 import re
@@ -21,16 +22,18 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-
-from discover import CITIES, MODEL as EMBED_MODEL
+from discover import MODEL as EMBED_MODEL
 
 HERE = Path(__file__).parent
 OUT = HERE / "out"
 MODEL = os.environ.get("DISTILL_MODEL", "gemini-2.5-flash")
-PAUSE_BETWEEN_CALLS = 6  # segundos: evita el límite de peticiones por minuto de las claves gratuitas
-MIN_FAIL = 25  # fallos mínimos para considerar un grupo (como MIN_SUPPORT de discover.py)
+PAUSE_BETWEEN_CALLS = (
+    6  # segundos: evita el límite de peticiones por minuto de las claves gratuitas
+)
+MIN_FAIL = (
+    25  # fallos mínimos para considerar un grupo (como MIN_SUPPORT de discover.py)
+)
 SHOWN_FAIL, SHOWN_OK, HELD_FAIL, HELD_OK = 3, 3, 5, 5
 MIN_AVOID, MAX_HARM = 0.6, 0.2
 DUPLICATE_COSINE = 0.8
@@ -67,10 +70,17 @@ def call_llm(system: str, prompt: str) -> dict:
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.2,
+        },
     }
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(body).encode(),
+        method="POST",
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+    )
     for attempt in range(6):
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
@@ -79,12 +89,13 @@ def call_llm(system: str, prompt: str) -> dict:
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 503) or attempt == 5:
                 raise
-            time.sleep(10 * 2 ** attempt)
+            time.sleep(10 * 2**attempt)
     time.sleep(PAUSE_BETWEEN_CALLS)
     return json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
 
 
 # ---------- conversaciones legibles ----------
+
 
 def transcript(r) -> str:
     a = r.attrs
@@ -98,7 +109,11 @@ def transcript(r) -> str:
                 t += f" -> responde: «{s['answer']}»"
         else:
             t = f"{s['name']}({s['args']})"
-            t += f" -> ERROR {s['msg']}" if s["status"] == "STATUS_CODE_ERROR" else f" -> {s['result']}"
+            t += (
+                f" -> ERROR {s['msg']}"
+                if s["status"] == "STATUS_CODE_ERROR"
+                else f" -> {s['result']}"
+            )
         lines.append(t)
     collapsed, i = [], 0
     while i < len(lines):  # los bucles de reintentos se resumen: «… (×12)»
@@ -109,10 +124,15 @@ def transcript(r) -> str:
         i = j
     state = {"failed": "FALLO", "ok": "correcta", "suspect": "dudosa"}[r.outcome]
     head = f"[idioma={a.get('user.lang')}, modelo={a.get('gen_ai.request.model')}, prompt v{a.get('prompt.version')}]"
-    return "\n".join([head, f"Usuario: {r.goal}"] + [f"{n}. {t}" for n, t in enumerate(collapsed, 1)] + [f"Resultado: {state}"])
+    return "\n".join(
+        [head, f"Usuario: {r.goal}"]
+        + [f"{n}. {t}" for n, t in enumerate(collapsed, 1)]
+        + [f"Resultado: {state}"]
+    )
 
 
 # ---------- agrupar fallos por lo que ocurrió ----------
+
 
 def cause_key(r) -> str:
     return f"{r.decisive_step} | {r.decisive_error}" if r.has_error else "(sin error)"
@@ -148,6 +168,7 @@ def sample(df: pd.DataFrame, n: int, avoid: set | None = None) -> pd.DataFrame:
 
 # ---------- plantillas (sin LLM) ----------
 
+
 def safe_json(s: str) -> dict:
     try:
         v = json.loads(s)
@@ -162,19 +183,30 @@ def template(G: pd.DataFrame, P: pd.DataFrame) -> dict | None:
     err = G.decisive_error.mode().iat[0] if G.has_error.any() else ""
     tool = G.decisive_step.mode().iat[0] if G.has_error.any() else ""
 
-    empties = Counter(k for a in G.decisive_args for k, v in safe_json(a).items() if v in ("", None))
+    empties = Counter(
+        k for a in G.decisive_args for k, v in safe_json(a).items() if v in ("", None)
+    )
     if empties and sum(empties.values()) >= 0.8 * n:
         key = empties.most_common(1)[0][0]
-        return {"when": f"Antes de llamar a {tool}", "failure": f"se llama con «{key}» vacío y falla con «{err}»",
-                "guidance": f"No llames a {tool} con «{key}» vacío; si el usuario no lo ha dado, pregúntaselo antes.",
-                "evidence": f"En el {round(100 * sum(empties.values()) / n)} % de los fallos el argumento «{key}» iba vacío.",
-                "confidence": "high"}
+        return {
+            "when": f"Antes de llamar a {tool}",
+            "failure": f"se llama con «{key}» vacío y falla con «{err}»",
+            "guidance": f"No llames a {tool} con «{key}» vacío; si el usuario no lo ha dado, pregúntaselo antes.",
+            "evidence": f"En el {round(100 * sum(empties.values()) / n)} % de los fallos el argumento «{key}» iba vacío.",
+            "confidence": "high",
+        }
 
-    if re.search(r"429|quota|rate.?limit|too many requests", err, re.I) and G["loop"].mean() >= 0.5:
-        return {"when": f"Cuando {tool} devuelve «{err}»", "failure": "el agente reintenta una y otra vez sin esperar",
-                "guidance": "Si el servicio devuelve un error de cuota, espera entre intentos, para tras 2 reintentos y avisa al usuario de que lo intente más tarde.",
-                "evidence": f"El {round(100 * G['loop'].mean())} % de estos fallos son bucles de {int(G.n_chat.median())} o más llamadas al modelo.",
-                "confidence": "high"}
+    if (
+        re.search(r"429|quota|rate.?limit|too many requests", err, re.IGNORECASE)
+        and G["loop"].mean() >= 0.5
+    ):
+        return {
+            "when": f"Cuando {tool} devuelve «{err}»",
+            "failure": "el agente reintenta una y otra vez sin esperar",
+            "guidance": "Si el servicio devuelve un error de cuota, espera entre intentos, para tras 2 reintentos y avisa al usuario de que lo intente más tarde.",
+            "evidence": f"El {round(100 * G['loop'].mean())} % de estos fallos son bucles de {int(G.n_chat.median())} o más llamadas al modelo.",
+            "confidence": "high",
+        }
 
     if len(P) >= 20:
         gseq = G.tools.mode().iat[0]
@@ -185,47 +217,67 @@ def template(G: pd.DataFrame, P: pd.DataFrame) -> dict | None:
                     continue
                 ptools = pseq.split(">")
                 if sorted(ptools) == sorted(gtools):
-                    return {"when": "Cuando hay que usar varias herramientas en la misma petición",
-                            "failure": f"se usan en el orden «{gseq.replace('>', ' → ')}»",
-                            "guidance": (f"Llama siempre a {ptools[0]} antes que a {', '.join(ptools[1:])}: orden {' → '.join(ptools)}. "
-                                         f"No empieces por {gseq.split('>')[0]}, aunque otra regla lo permita."),
-                            "evidence": f"El {round(100 * share)} % de las conversaciones correctas del mismo tipo siguen «{pseq}»; las fallidas siguen «{gseq}».",
-                            "confidence": "medium"}
+                    return {
+                        "when": "Cuando hay que usar varias herramientas en la misma petición",
+                        "failure": f"se usan en el orden «{gseq.replace('>', ' → ')}»",
+                        "guidance": (
+                            f"Llama siempre a {ptools[0]} antes que a {', '.join(ptools[1:])}: orden {' → '.join(ptools)}. "
+                            f"No empieces por {gseq.split('>')[0]}, aunque otra regla lo permita."
+                        ),
+                        "evidence": f"El {round(100 * share)} % de las conversaciones correctas del mismo tipo siguen «{pseq}»; las fallidas siguen «{gseq}».",
+                        "confidence": "medium",
+                    }
                 extra = Counter(ptools) - Counter(gtools)
                 if extra and set(ptools) >= set(gtools):
                     t, m = extra.most_common(1)[0]
-                    return {"when": "Cuando la petición implica varios elementos (por ejemplo, dos ciudades)",
-                            "failure": f"se llama a {t} menos veces de las necesarias, sin dar error",
-                            "guidance": f"Llama a {t} una vez por cada elemento que pida el usuario.",
-                            "evidence": f"En las conversaciones correctas del mismo tipo se llama a {t} {Counter(ptools)[t]} veces; en las fallidas, {Counter(gtools)[t]}.",
-                            "confidence": "medium"}
+                    return {
+                        "when": "Cuando la petición implica varios elementos (por ejemplo, dos ciudades)",
+                        "failure": f"se llama a {t} menos veces de las necesarias, sin dar error",
+                        "guidance": f"Llama a {t} una vez por cada elemento que pida el usuario.",
+                        "evidence": f"En las conversaciones correctas del mismo tipo se llama a {t} {Counter(ptools)[t]} veces; en las fallidas, {Counter(gtools)[t]}.",
+                        "confidence": "medium",
+                    }
     return None
 
 
 # ---------- LLM y verificación ----------
 
+
 def block(rows: pd.DataFrame) -> str:
-    return "\n\n".join(f"--- {i}\n{transcript(r)}" for i, r in enumerate(rows.itertuples(), 1))
+    return "\n\n".join(
+        f"--- {i}\n{transcript(r)}" for i, r in enumerate(rows.itertuples(), 1)
+    )
 
 
-def write_with_llm(shown_fail: pd.DataFrame, shown_ok: pd.DataFrame, total_fail: int) -> dict:
-    prompt = (f"FAILED conversations (showing {len(shown_fail)} of {total_fail}):\n{block(shown_fail)}\n\n"
-              f"OK conversations of similar requests (showing {len(shown_ok)}):\n{block(shown_ok)}")
+def write_with_llm(
+    shown_fail: pd.DataFrame, shown_ok: pd.DataFrame, total_fail: int
+) -> dict:
+    prompt = (
+        f"FAILED conversations (showing {len(shown_fail)} of {total_fail}):\n{block(shown_fail)}\n\n"
+        f"OK conversations of similar requests (showing {len(shown_ok)}):\n{block(shown_ok)}"
+    )
     return call_llm(WRITE_SYSTEM, prompt)
 
 
 def verify(lesson: dict, held_fail: pd.DataFrame, held_ok: pd.DataFrame) -> dict:
     if held_fail.empty:
         return {"status": "sin datos"}
-    prompt = (f"LESSON: {lesson['guidance']}\n(applies when: {lesson['when']})\n\n"
-              f"FAILED conversations:\n{block(held_fail)}\n\nOK conversations:\n{block(held_ok) if len(held_ok) else '(none)'}")
+    prompt = (
+        f"LESSON: {lesson['guidance']}\n(applies when: {lesson['when']})\n\n"
+        f"FAILED conversations:\n{block(held_fail)}\n\nOK conversations:\n{block(held_ok) if len(held_ok) else '(none)'}"
+    )
     res = call_llm(JUDGE_SYSTEM, prompt)
-    avoids = [bool(x) for x in res.get("avoids", [])][:len(held_fail)]
-    harms = [bool(x) for x in res.get("harms", [])][:len(held_ok)]
+    avoids = [bool(x) for x in res.get("avoids", [])][: len(held_fail)]
+    harms = [bool(x) for x in res.get("harms", [])][: len(held_ok)]
     a = sum(avoids) / max(len(held_fail), 1)
     h = sum(harms) / len(held_ok) if len(held_ok) else 0.0
-    return {"avoids": sum(avoids), "of_fail": len(held_fail), "harms": sum(harms), "of_ok": len(held_ok),
-            "status": "verificada" if a >= MIN_AVOID and h <= MAX_HARM else "no verificada"}
+    return {
+        "avoids": sum(avoids),
+        "of_fail": len(held_fail),
+        "harms": sum(harms),
+        "of_ok": len(held_ok),
+        "status": "verificada" if a >= MIN_AVOID and h <= MAX_HARM else "no verificada",
+    }
 
 
 def drop_duplicates(lessons: list[dict]) -> list[dict]:
@@ -235,7 +287,11 @@ def drop_duplicates(lessons: list[dict]) -> list[dict]:
     live = [l for l in lessons if l.get("guidance")]
     if len(live) < 2:
         return lessons
-    emb = SentenceTransformer(EMBED_MODEL).encode([l["guidance"] for l in live], normalize_embeddings=True, show_progress_bar=False)
+    emb = SentenceTransformer(EMBED_MODEL).encode(
+        [l["guidance"] for l in live],
+        normalize_embeddings=True,
+        show_progress_bar=False,
+    )
     cos = emb @ emb.T
     dropped = set()
     for i in sorted(range(len(live)), key=lambda i: -live[i]["failures"]):
@@ -282,14 +338,22 @@ def main():
         if len(shown_ok):
             item["example_ok"] = transcript(next(shown_ok.itertuples()))
         lessons.append(item)
-        print(f"{c['cause'][:50]:50} fallos={len(G):4} {item['source']:9} -> {item.get('verification', {}).get('status', item.get('error'))}", flush=True)
+        print(
+            f"{c['cause'][:50]:50} fallos={len(G):4} {item['source']:9} -> {item.get('verification', {}).get('status', item.get('error'))}",
+            flush=True,
+        )
 
     lessons = drop_duplicates(lessons)
     (OUT / "lessons.json").write_text(json.dumps(lessons, indent=1, ensure_ascii=False))
 
-    md = ["# Lecciones para valorar", "",
-          "Pon una nota del 1 al 5 en cada criterio: **Claridad** (¿se entiende?), **Corrección** (¿parece cierta con la evidencia?) y **Aplicabilidad** (¿se la podrías dar a un agente real?).", "",
-          "«Verificada» significa que un segundo LLM, con conversaciones que no se usaron para escribirla, juzgó que la lección habría evitado al menos el 60 % de los fallos y no habría estropeado más del 20 % de las correctas. Es un juicio, no una prueba: la prueba real es repetir las conversaciones con la lección puesta.", ""]
+    md = [
+        "# Lecciones para valorar",
+        "",
+        "Pon una nota del 1 al 5 en cada criterio: **Claridad** (¿se entiende?), **Corrección** (¿parece cierta con la evidencia?) y **Aplicabilidad** (¿se la podrías dar a un agente real?).",
+        "",
+        "«Verificada» significa que un segundo LLM, con conversaciones que no se usaron para escribirla, juzgó que la lección habría evitado al menos el 60 % de los fallos y no habría estropeado más del 20 % de las correctas. Es un juicio, no una prueba: la prueba real es repetir las conversaciones con la lección puesta.",
+        "",
+    ]
     for n, l in enumerate(lessons, 1):
         md += [f"## Lección {n}", ""]
         if "error" in l:
@@ -297,21 +361,39 @@ def main():
             continue
         v = l.get("verification", {})
         if l.get("insufficient_evidence"):
-            md += [f"**Sin evidencia suficiente** ({l['failures']} fallos). El LLM dice que las conversaciones no muestran la causa: {l.get('evidence', '')}", ""]
+            md += [
+                f"**Sin evidencia suficiente** ({l['failures']} fallos). El LLM dice que las conversaciones no muestran la causa: {l.get('evidence', '')}",
+                "",
+            ]
         else:
-            check = (f"{v['status']}: evitaría {v['avoids']} de {v['of_fail']} fallos retenidos y estropearía {v['harms']} de {v['of_ok']} correctas"
-                     if "avoids" in v else v.get("status", ""))
-            md += [f"- **Cuándo**: {l['when']}", f"- **Qué falla**: {l['failure']}", f"- **Qué hacer**: {l['guidance']}",
-                   f"- **Evidencia**: {l.get('evidence', '')}", f"- **Origen**: {l['source']} · {l['failures']} conversaciones fallidas · confianza {l.get('confidence', '')}",
-                   f"- **Verificación**: {check}"]
+            check = (
+                f"{v['status']}: evitaría {v['avoids']} de {v['of_fail']} fallos retenidos y estropearía {v['harms']} de {v['of_ok']} correctas"
+                if "avoids" in v
+                else v.get("status", "")
+            )
+            md += [
+                f"- **Cuándo**: {l['when']}",
+                f"- **Qué falla**: {l['failure']}",
+                f"- **Qué hacer**: {l['guidance']}",
+                f"- **Evidencia**: {l.get('evidence', '')}",
+                f"- **Origen**: {l['source']} · {l['failures']} conversaciones fallidas · confianza {l.get('confidence', '')}",
+                f"- **Verificación**: {check}",
+            ]
             if l.get("merged"):
                 md += [f"- **Fusionada con**: {'; '.join(l['merged'])}"]
             md += [""]
         md += ["Una conversación que falló:", "```", l["example_fail"], "```"]
         if l.get("example_ok"):
             md += ["Una correcta del mismo tipo:", "```", l["example_ok"], "```"]
-        md += ["", "| Claridad | Corrección | Aplicabilidad | Comentario |", "|---|---|---|---|", "|  |  |  |  |", "",
-               f"<sub>Causa agrupada por: `{l['cause']}`</sub>", ""]
+        md += [
+            "",
+            "| Claridad | Corrección | Aplicabilidad | Comentario |",
+            "|---|---|---|---|",
+            "|  |  |  |  |",
+            "",
+            f"<sub>Causa agrupada por: `{l['cause']}`</sub>",
+            "",
+        ]
     (OUT / "lessons_for_review.md").write_text("\n".join(md))
 
 

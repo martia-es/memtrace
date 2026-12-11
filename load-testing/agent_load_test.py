@@ -60,7 +60,11 @@ class SimulatedAgent:
         output_tokens = random.randint(50, 300)
 
         trace_llm_call(
-            provider="openai" if "gpt" in model else "anthropic" if "claude" in model else "ollama",
+            provider="openai"
+            if "gpt" in model
+            else "anthropic"
+            if "claude" in model
+            else "ollama",
             model=model,
             operation="chat",
             input_tokens=input_tokens,
@@ -83,13 +87,15 @@ class SimulatedAgent:
     @trace_step(name="Agent_Execution", step_type="agent")
     async def execute(self) -> str:
         """Main agent execution flow."""
-        query = random.choice([
-            "What are the latest trends in AI?",
-            "How to implement RAG systems?",
-            "Best practices for LLM prompting",
-            "Explain distributed tracing",
-            "What is OpenTelemetry?",
-        ])
+        query = random.choice(
+            [
+                "What are the latest trends in AI?",
+                "How to implement RAG systems?",
+                "Best practices for LLM prompting",
+                "Explain distributed tracing",
+                "What is OpenTelemetry?",
+            ]
+        )
 
         # Step 1: Search
         search_result = self.search_tool(query)
@@ -138,10 +144,10 @@ class LoadTestRunner:
     async def run_batch(self, batch_num: int) -> dict:
         """Run a batch of concurrent agents."""
         print(
-            f"\n{'='*70}"
+            f"\n{'=' * 70}"
             f"\n📊 Batch {batch_num}: Launching {self.num_agents} agents"
             f"\n⏰ Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
-            f"\n{'='*70}"
+            f"\n{'=' * 70}"
         )
 
         batch_start = time.time()
@@ -239,23 +245,29 @@ class LoadTestRunner:
 
         # Print final summary
         total_time = time.time() - test_start
-        print(f"\n{'='*70}")
+        print(f"\n{'=' * 70}")
         print("📈 FINAL SUMMARY")
-        print(f"{'='*70}")
+        print(f"{'=' * 70}")
         print(f"Total Time: {total_time:.2f}s")
         print(f"Total Traces Generated: {self.total_traces}")
         print(f"Total Errors: {self.total_errors}")
-        print(f"Success Rate: {(self.total_traces/(self.total_traces+self.total_errors)*100):.1f}%")
+        print(
+            f"Success Rate: {(self.total_traces / (self.total_traces + self.total_errors) * 100):.1f}%"
+        )
         print("\nBatch Statistics:")
-        print(f"   Average batch duration: {sum(self.batch_times)/len(self.batch_times):.2f}s")
+        print(
+            f"   Average batch duration: {sum(self.batch_times) / len(self.batch_times):.2f}s"
+        )
         print(f"   Min batch duration: {min(self.batch_times):.2f}s")
         print(f"   Max batch duration: {max(self.batch_times):.2f}s")
         print("\nThroughput:")
-        print(f"   Traces/second: {self.total_traces/total_time:.2f}")
-        print(f"   Agents/second: {(self.num_agents * len(all_results))/total_time:.2f}")
+        print(f"   Traces/second: {self.total_traces / total_time:.2f}")
+        print(
+            f"   Agents/second: {(self.num_agents * len(all_results)) / total_time:.2f}"
+        )
         print("\n✨ All traces have been sent to ClickHouse via OTel Collector")
         print("   View them in the Dashboard: http://localhost:3000")
-        print(f"{'='*70}\n")
+        print(f"{'=' * 70}\n")
 
 
 async def main():

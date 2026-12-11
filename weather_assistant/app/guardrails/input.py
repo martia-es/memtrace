@@ -68,7 +68,11 @@ def check_prompt_injection(message: str) -> bool:
 
 
 # Orden: del más barato al más caro; la primera que bloquea corta, y las siguientes no se ejecutan.
-CHECKS = [("length", check_length), ("pii", check_pii), ("prompt_injection", check_prompt_injection)]
+CHECKS = [
+    ("length", check_length),
+    ("pii", check_pii),
+    ("prompt_injection", check_prompt_injection),
+]
 
 
 def run_input_guardrail(message: str) -> GuardrailResult:
@@ -78,7 +82,11 @@ def run_input_guardrail(message: str) -> GuardrailResult:
             with trace_step_context(f"guardrail.{name}", step_type=f"guardrail.{name}"):
                 blocked = check(message)
             if blocked:
-                with trace_step_context("guardrail.blocked", step_type="guardrail.blocked", attributes={"guardrail.check": name}):
+                with trace_step_context(
+                    "guardrail.blocked",
+                    step_type="guardrail.blocked",
+                    attributes={"guardrail.check": name},
+                ):
                     pass
                 return GuardrailResult(blocked=True, check=name)
     return GuardrailResult(blocked=False)

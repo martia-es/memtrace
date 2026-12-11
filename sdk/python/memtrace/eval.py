@@ -26,6 +26,7 @@ Other ways to give it data:
     pin one exact version. Results are uploaded back to that same dataset while the experiment runs,
     recorded against the exact version that was read, unless you pass your own `sink`.
 """
+
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping, Optional, Sequence, Union
@@ -142,7 +143,9 @@ def run_experiment(
     if isinstance(data, str):
         from memtrace.adapters.outbound.http.eval_api_client import MemTraceDatasetSource, MemTraceResultsSink
 
-        source: Union[DatasetSource, Iterable[Any]] = MemTraceDatasetSource(data, version=dataset_version, base_url=base_url, api_key=api_key)
+        source: Union[DatasetSource, Iterable[Any]] = MemTraceDatasetSource(
+            data, version=dataset_version, base_url=base_url, api_key=api_key
+        )
         if sink is _AUTO:
             resolved_sink = MemTraceResultsSink(data, version=dataset_version, base_url=base_url, api_key=api_key)
     elif isinstance(data, Path):

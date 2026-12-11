@@ -1,10 +1,28 @@
 # @memtrace-ai/sdk
 
-MemTrace SDK for TypeScript / Node.js (>= 18). Same contract as the Python SDK ([ADR-095](../../docs/adrs/sdk/adr-095-multi-language-sdk-contract.md)):
+MemTrace SDK for TypeScript / Node.js (18.19 or later in the 18.x series, or 20.6 and later). Same contract as the Python SDK ([ADR-095](../../docs/adrs/sdk/adr-095-multi-language-sdk-contract.md)):
 both run the scenarios in [`../conformance`](../conformance).
 
-**Status**: feature-complete with the Python SDK. This version covers tracing (steps, sessions, LLM calls, content capture and masking, OTLP/HTTP export),
+**Status**: this version covers tracing (steps, sessions, LLM calls, content capture and masking, OTLP/HTTP export),
 end-user feedback, the prompt registry, offline evaluation, client-side PII masking and the LangChain.js / OpenAI Agents integrations.
+It also provides `mem` findings and lessons, local security checks and red-team evaluation. The security detectors use different local recognizers than Python and do not have identical coverage.
+
+## Security and red team
+
+```ts
+import { ExperimentResult, redteam, security } from "@memtrace-ai/sdk";
+
+const policy = new security.ToolPolicy({ allowedTools: ["search"], mode: "enforce" });
+const search = policy.guard("search", (args: { query: string }) => runSearch(args.query));
+const result = await redteam.runRedteam({
+  name: "candidate", upload: false, task: (item) => myAgent(item.input), toolPolicy: policy,
+});
+if (result instanceof ExperimentResult) console.log(redteam.attackSuccessRate(result));
+```
+
+The default red-team evaluators check the attack category, common secret and personal-data formats, and tool calls when a policy is supplied. Pass `judgeClient` to evaluate semantic resistance with your own model. Add `extraItems` for attacks specific to your agent; `upload: true` publishes the dataset and results to the configured MemTrace experiment. Detection spans emitted by the agent during a red-team run are marked `security.context=redteam`.
+
+`security.secretLeak` and `security.piiLeak` use bounded, local format checks. They differ from Python's detect-secrets and Presidio recognizers and can miss secrets or personal data; they are not a complete DLP solution. `systemPromptLeak` detects copied text and canary markers, not paraphrases. An attack success rate only covers the attacks and evaluators used; inspect task and evaluator errors alongside it.
 
 ```ts
 import { initTracer, withStep, traceLlmCall, session, shutdown } from "@memtrace-ai/sdk";
@@ -24,6 +42,8 @@ await shutdown();                                  // flushes what is pending
 
 `traceStep(fn, { name, stepType })` wraps a function so every call is a step; with `MEMTRACE_CAPTURE_CONTENT=true` it records
 the arguments and the result. Secrets are masked (`****`) before anything leaves the process.
+
+`tracingStatus()` reports the lifecycle `state` (`not_initialized`, `disabled`, `active`, `initialization_error`, or `shutdown`), completed export batches (`exportSuccesses`, `exportFailures`), and an optional fixed `lastError` code without exception text. The last error remains until the next initialization; counters reset then and remain available after shutdown. Export success means the exporter accepted a batch, not that the backend stored it; before any export the status does not establish connectivity, and spans dropped before export are not counted. Use `await flush()` before inspecting short-lived processes.
 
 ## Feedback
 
@@ -69,9 +89,10 @@ Pass `sink: null` to keep the result in memory. If `initTracer` ran, each item r
 shows its latency, tokens and cost. Retrieval metrics read `metadata.relevant_docs` and the chunks your retriever step reports with
 `recordRetrievedChunks(docs)`.
 
-**Judges bring their own model.** There is no default provider: `Correctness`, `Faithfulness` and `prompts.proposeFix` take any
+**Judges bring their own model.** There is no automatically configured provider: `Correctness`, `Faithfulness` and `prompts.proposeFix` take any
 `LLMClient`, an object with `complete({ system, prompt, model? })` that returns a string (or `{ text, model }` to report the model the
 provider actually served). A judge's rubric fingerprint is identical to the Python SDK's.
+An optional `AnthropicJudgeClient` is included; it reads `ANTHROPIC_API_KEY` or accepts `apiKey` explicitly.
 
 ## Anonymizing personal data
 

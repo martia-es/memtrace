@@ -6,10 +6,10 @@
 
 ```python [Python]
 init_tracer(
-    service_name=None,      # service.name; defaults to MEMTRACE_SERVICE_NAME
-    endpoint=None,          # OTLP endpoint
-    protocol=None,          # "http/protobuf" (default) or "grpc" (needs memtrace-ai[grpc])
-    headers=None,           # e.g. {"authorization": "Bearer mtk_..."}
+    service_name=None,  # service.name; defaults to MEMTRACE_SERVICE_NAME
+    endpoint=None,  # OTLP endpoint
+    protocol=None,  # "http/protobuf" (default) or "grpc" (needs memtrace-ai[grpc])
+    headers=None,  # e.g. {"authorization": "Bearer mtk_..."}
     span_ttl_seconds=None,  # closes orphaned spans
 )
 ```
@@ -79,14 +79,22 @@ Records standardized GenAI attributes on the **current** span. Call it inside a 
 
 ```python [Python]
 trace_llm_call(
-    "openai", "gpt-4o",          # provider and model; everything else is keyword-only
+    "openai",
+    "gpt-4o",  # provider and model; everything else is keyword-only
     operation="chat",
-    input_messages=[...], output_messages=[...],
-    input_tokens=180, output_tokens=52,
-    response_model=None, response_id=None, finish_reasons=(),
-    temperature=None, max_tokens=None, top_p=None,
-    frequency_penalty=None, presence_penalty=None,
-    attributes=None,   # extra span attributes
+    input_messages=[...],
+    output_messages=[...],
+    input_tokens=180,
+    output_tokens=52,
+    response_model=None,
+    response_id=None,
+    finish_reasons=(),
+    temperature=None,
+    max_tokens=None,
+    top_p=None,
+    frequency_penalty=None,
+    presence_penalty=None,
+    attributes=None,  # extra span attributes
 )
 ```
 
@@ -116,7 +124,11 @@ MCPToolset("https://weather.example/mcp", id="weather-mcp")
 With any other framework, or a tool you wrap yourself, set it on the step:
 
 ```python
-@trace_step(name="get_forecast", step_type="tool", attributes={"memtrace.mcp_server": "weather-mcp"})
+@trace_step(
+    name="get_forecast",
+    step_type="tool",
+    attributes={"memtrace.mcp_server": "weather-mcp"},
+)
 def get_forecast(city: str) -> str: ...
 ```
 
@@ -129,13 +141,16 @@ Example: a LangGraph input guardrail node made of several non-generative checks,
 ```python
 from memtrace import trace_step
 
+
 @trace_step(name="guardrail.regex_pii", step_type="guardrail.regex_pii")
 def check_regex_pii(user_message: str) -> bool:
     return bool(PII_REGEX.search(user_message))
 
+
 @trace_step(name="guardrail.toxicity_rules", step_type="guardrail.toxicity_rules")
 def check_toxicity_rules(user_message: str) -> bool:
     return toxicity_classifier.predict(user_message)
+
 
 @trace_step(name="input_guardrail", step_type="chain")
 def run_input_guardrail(user_message: str) -> bool:

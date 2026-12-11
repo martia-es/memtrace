@@ -1,4 +1,5 @@
 """Builds span attributes from domain concepts. No OTel, no frameworks."""
+
 from typing import Any, Dict, Mapping, Optional, Union
 
 from memtrace.domain import semconv as sc
@@ -28,9 +29,15 @@ _PROVIDER_ALIASES = {
     "azure_openai": "azure.ai.openai",
 }
 _MODEL_PREFIX_PROVIDERS = (
-    ("gpt", "openai"), ("o1", "openai"), ("o3", "openai"), ("o4", "openai"),
-    ("claude", "anthropic"), ("gemini", "gcp.gemini"),
-    ("mistral", "mistral_ai"), ("command", "cohere"), ("llama", "meta"),
+    ("gpt", "openai"),
+    ("o1", "openai"),
+    ("o3", "openai"),
+    ("o4", "openai"),
+    ("claude", "anthropic"),
+    ("gemini", "gcp.gemini"),
+    ("mistral", "mistral_ai"),
+    ("command", "cohere"),
+    ("llama", "meta"),
 )
 
 
@@ -55,7 +62,9 @@ def infer_step_type(attributes: Mapping[str, Any]) -> Optional[str]:
     return _STEP_TYPE_BY_TRACELOOP_KIND.get(kind) if isinstance(kind, str) else None
 
 
-def step_start_attributes(step_type: Union[StepType, str], session_id: Optional[str] = None, user_id: Optional[str] = None) -> Attributes:
+def step_start_attributes(
+    step_type: Union[StepType, str], session_id: Optional[str] = None, user_id: Optional[str] = None
+) -> Attributes:
     kind = step_type_value(step_type)
     return {
         sc.MEMTRACE_STEP_TYPE: kind,

@@ -1,4 +1,5 @@
 """The prompt registry from the agent's side (ADR-068): a handle that is compiled per request without touching the network."""
+
 import logging
 import time
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -19,7 +20,9 @@ from memtrace.domain.prompt import (
 
 
 def version(n: int, content: str, name: str = "weather-system") -> PromptVersion:
-    return PromptVersion(name=name, version=n, content=content, variables=extract_variables(content), content_hash=f"h{n}")
+    return PromptVersion(
+        name=name, version=n, content=content, variables=extract_variables(content), content_hash=f"h{n}"
+    )
 
 
 class FakeClock:
@@ -81,7 +84,9 @@ def build(source: Optional[FakeSource] = None, **kwargs):
     source = source if source is not None else FakeSource()
     clock = FakeClock()
     stamps: List[dict] = []
-    options = dict(usage=source, annotate=stamps.append, environment="dev", refresh_seconds=30, usage_seconds=300, clock=clock)
+    options = dict(
+        usage=source, annotate=stamps.append, environment="dev", refresh_seconds=30, usage_seconds=300, clock=clock
+    )
     options.update(kwargs)
     registry = PromptRegistry(source, **options)
     return registry, source, clock, stamps

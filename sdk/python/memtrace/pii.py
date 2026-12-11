@@ -10,6 +10,7 @@ Plugs into `init_tracer(redact=...)`. `presidio_redactor` needs the `pii` extra
 
 Secrets (API keys, passwords…) are masked by the SDK itself, with or without this module.
 """
+
 import functools
 import logging
 import threading

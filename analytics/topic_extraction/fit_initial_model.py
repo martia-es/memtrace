@@ -19,17 +19,25 @@ logger = logging.getLogger("fit_initial_model")
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--days", type=int, default=30, help="Ventana histórica de la que muestrear")
-    parser.add_argument("--sample-size", type=int, default=5000, help="Nº de respuestas para el fit")
+    parser.add_argument(
+        "--days", type=int, default=30, help="Ventana histórica de la que muestrear"
+    )
+    parser.add_argument(
+        "--sample-size", type=int, default=5000, help="Nº de respuestas para el fit"
+    )
     parser.add_argument("--model-path", type=Path, default=Path("/model/bertopic"))
     args = parser.parse_args()
 
     ch = ClickHouseClient.from_env()
     rows = ch.fetch_historical_responses(args.days, args.sample_size)
     if len(rows) < 50:
-        raise SystemExit(f"Solo {len(rows)} respuestas disponibles: insuficiente para un fit representativo (mínimo recomendado: 50).")
+        raise SystemExit(
+            f"Solo {len(rows)} respuestas disponibles: insuficiente para un fit representativo (mínimo recomendado: 50)."
+        )
 
-    logger.info("Entrenando con %d respuestas de los últimos %d días...", len(rows), args.days)
+    logger.info(
+        "Entrenando con %d respuestas de los últimos %d días...", len(rows), args.days
+    )
     model = TopicModel.fit([r.text for r in rows])
     model.save(args.model_path)
     logger.info("Modelo guardado en %s", args.model_path)

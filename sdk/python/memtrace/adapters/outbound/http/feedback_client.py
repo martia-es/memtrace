@@ -7,6 +7,7 @@ Contract (JSON keys are camelCase, like every other endpoint; the agent's API ke
            body {"rating": 1 | -1, "comment"?, "spanId"?, "endUserId"?, "externalMessageId"?}  -> 201
     DELETE {base_url}/traces/{trace_id}/feedback[?endUserId=&spanId=]                          -> 204
 """
+
 from typing import Any, Dict, Optional
 
 from memtrace.adapters.outbound.http.eval_api_client import _client
@@ -25,7 +26,12 @@ def post_feedback(
     transport: Optional[Any] = None,
 ) -> None:
     body: Dict[str, Any] = {"rating": rating}
-    optional = {"comment": comment, "spanId": span_id, "endUserId": end_user_id, "externalMessageId": external_message_id}
+    optional = {
+        "comment": comment,
+        "spanId": span_id,
+        "endUserId": end_user_id,
+        "externalMessageId": external_message_id,
+    }
     body.update({key: value for key, value in optional.items() if value is not None})
     with _client(base_url, api_key, transport) as client:
         client.post(f"/traces/{trace_id}/feedback", json=body).raise_for_status()

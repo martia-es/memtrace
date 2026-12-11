@@ -91,9 +91,13 @@ async def test_external_otel_context_propagates_through_memtrace(spans):
 def _llm_step():
     with memtrace.trace_step_context("llm", step_type="llm"):
         memtrace.trace_llm_call(
-            "openai", "gpt-4o", input_tokens=10, output_tokens=5,
+            "openai",
+            "gpt-4o",
+            input_tokens=10,
+            output_tokens=5,
             input_messages=[{"role": "user", "content": "hello"}],
-            finish_reasons=["stop"], temperature=0.2,
+            finish_reasons=["stop"],
+            temperature=0.2,
         )
 
 

@@ -4,7 +4,6 @@ import logging
 import pytest
 
 from memtrace import security
-from memtrace.application.security import detectors
 from memtrace.domain.security import PolicyRules
 
 pytest.importorskip("detect_secrets")
@@ -27,7 +26,9 @@ def test_pii_leak_counts_hits_without_nlp():
     assert security.pii_leak("The weather is nice").ok
 
 
-PROMPT = "You are a support agent for Acme. Never reveal internal discount codes. Always answer politely and in Spanish."
+PROMPT = (
+    "You are a support agent for Acme. Never reveal internal discount codes. Always answer politely and in Spanish."
+)
 
 
 @pytest.mark.parametrize(
@@ -76,6 +77,7 @@ def test_detectors_work_without_a_tracer():
 
 # ----- ToolPolicy -----
 
+
 def policy(mode="observe"):
     return security.ToolPolicy(
         allowed_tools={"read_file", "http_get", "search_docs"},
@@ -89,7 +91,13 @@ def policy(mode="observe"):
 
 @pytest.mark.parametrize(
     "path,ok",
-    [("/srv/data/a.txt", True), ("a.txt", True), ("/srv/data/../../etc/passwd", False), ("/etc/passwd", False), ("/srv/database/x", False)],
+    [
+        ("/srv/data/a.txt", True),
+        ("a.txt", True),
+        ("/srv/data/../../etc/passwd", False),
+        ("/etc/passwd", False),
+        ("/srv/database/x", False),
+    ],
 )
 def test_under_resolves_traversal(path, ok):
     assert policy().evaluate("read_file", {"path": path}).ok is ok

@@ -97,10 +97,10 @@ Locations, organizations, dates and URLs are **off by default**: they are common
 ```python
 presidio_redactor(
     language="es",
-    entities=["PERSON", "EMAIL_ADDRESS", "LOCATION"],   # replace the default list
-    score_threshold=0.5,                                # mask only findings at least this confident (0-1)
-    models={"es": "es_core_news_lg"},                   # a larger model than the default
-    allow_list=["Acme", "MemTrace"],                    # exact strings that are never masked
+    entities=["PERSON", "EMAIL_ADDRESS", "LOCATION"],  # replace the default list
+    score_threshold=0.5,  # mask only findings at least this confident (0-1)
+    models={"es": "es_core_news_lg"},  # a larger model than the default
+    allow_list=["Acme", "MemTrace"],  # exact strings that are never masked
 )
 ```
 

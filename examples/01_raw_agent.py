@@ -1,10 +1,12 @@
 import asyncio
-import time
 import os
 import sys
+import time
 
 # Add sdk/python to the path so memtrace can be imported without pip install
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python")))
+sys.path.insert(
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
+)
 
 from memtrace import init_tracer, shutdown, trace_llm_call, trace_step
 

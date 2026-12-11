@@ -1,4 +1,5 @@
 """MCP tool spans carry the name of their server (ADR-053 §8)."""
+
 import asyncio
 import sys
 import types

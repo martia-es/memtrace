@@ -25,8 +25,10 @@ Evaluators and judges receive one object (`{ input, output, expectedOutput, meta
 ```python [Python]
 from memtrace.eval import run_experiment, exact_match
 
+
 def my_agent(*, item):
     return call_my_agent(item.input)
+
 
 result = run_experiment(
     data=[{"input": "2+2?", "expected_output": "4"}],
@@ -85,11 +87,14 @@ An evaluator is any callable with `name` set, taking keyword-only arguments:
 ```python
 from memtrace.eval import Score
 
+
 class ExactMatch:
     name = "exact_match"
 
     def __call__(self, *, output, expected_output):
-        return Score(name=self.name, value=output == expected_output, data_type="boolean")
+        return Score(
+            name=self.name, value=output == expected_output, data_type="boolean"
+        )
 ```
 
 Declare only the arguments you need: `input`, `output`, `expected_output` and `trace_id` are all available, but `run_experiment` passes only the ones your `__call__` declares (or all of them if it takes `**kwargs`). Return one `Score`, or a list of `Score`s if one evaluator computes several metrics.
@@ -112,7 +117,9 @@ Datasets in MemTrace are versioned, and each version is identified by `major.min
 `run_experiment(data=dataset_id)` reads the **latest** version at the moment it runs. To re-run exactly what you ran before, pin a version:
 
 ```python
-run_experiment(data="<dataset_id>", dataset_version="2.1", task=my_agent, evaluators=[exact_match])
+run_experiment(
+    data="<dataset_id>", dataset_version="2.1", task=my_agent, evaluators=[exact_match]
+)
 ```
 
 `dataset_version` is only valid together with a dataset id. An unknown version raises an HTTP 404 error. The run is recorded against the version the server actually served, even if someone edits the dataset while the experiment runs.
@@ -133,16 +140,27 @@ from pathlib import Path
 from memtrace.eval import contains, exact_match, run_experiment
 
 dataset = Path("toy_dataset.jsonl")
-dataset.write_text("\n".join(json.dumps(row) for row in [
-    {"input": "2+2?", "expected_output": "4"},
-    {"input": "capital of France?", "expected_output": "Paris"},
-    {"input": "capital of Spain?", "expected_output": "Madrid"},
-]))
+dataset.write_text(
+    "\n".join(
+        json.dumps(row)
+        for row in [
+            {"input": "2+2?", "expected_output": "4"},
+            {"input": "capital of France?", "expected_output": "Paris"},
+            {"input": "capital of Spain?", "expected_output": "Madrid"},
+        ]
+    )
+)
+
 
 def toy_agent(*, item):
     # Deliberately imperfect: gets Spain wrong.
-    answers = {"2+2?": "4", "capital of France?": "Paris", "capital of Spain?": "Barcelona"}
+    answers = {
+        "2+2?": "4",
+        "capital of France?": "Paris",
+        "capital of Spain?": "Barcelona",
+    }
     return answers.get(item.input, "I don't know")
+
 
 result = run_experiment(
     data=dataset,  # a pathlib.Path -> local file (a plain str would be a dataset id)
@@ -153,7 +171,9 @@ result = run_experiment(
 )
 
 for r in result.items:
-    print(f"{r.item.input!r:25} -> {r.output!r:12}", [(s.name, s.value) for s in r.scores])
+    print(
+        f"{r.item.input!r:25} -> {r.output!r:12}", [(s.name, s.value) for s in r.scores]
+    )
 print(result.dataset_version, [(s.name, s.pass_rate) for s in result.summary()])
 ```
 
@@ -190,11 +210,21 @@ Create a dataset in the platform (or with the API), note its id and pass it as `
 ```python
 from memtrace.eval import exact_match, run_experiment
 
+
 def toy_agent(*, item):
     return {"2+2?": "4", "capital of France?": "Paris"}.get(item.input, "I don't know")
 
-latest = run_experiment(data="<dataset_id>", task=toy_agent, evaluators=[exact_match], name="toy-latest")
-pinned = run_experiment(data="<dataset_id>", dataset_version="2.0", task=toy_agent, evaluators=[exact_match], name="toy-v2.0")
+
+latest = run_experiment(
+    data="<dataset_id>", task=toy_agent, evaluators=[exact_match], name="toy-latest"
+)
+pinned = run_experiment(
+    data="<dataset_id>",
+    dataset_version="2.0",
+    task=toy_agent,
+    evaluators=[exact_match],
+    name="toy-v2.0",
+)
 
 print(latest.dataset_version, pinned.dataset_version)  # the versions actually served
 ```
@@ -216,7 +246,9 @@ run_experiment(
     task=my_agent,
     evaluators=[exact_match],
     name="v2-local-data",
-    sink=MemTraceResultsSink("<dataset_id>", version="2.1"),  # reads MEMTRACE_API_URL / MEMTRACE_API_KEY
+    sink=MemTraceResultsSink(
+        "<dataset_id>", version="2.1"
+    ),  # reads MEMTRACE_API_URL / MEMTRACE_API_KEY
 )
 ```
 
@@ -227,7 +259,9 @@ Nothing leaves your process:
 
 
 ```python
-result = run_experiment(data=data, task=my_agent, evaluators=[exact_match], name="v1", sink=None)
+result = run_experiment(
+    data=data, task=my_agent, evaluators=[exact_match], name="v1", sink=None
+)
 ```
 
 ### Write a JSON file
@@ -238,6 +272,7 @@ A plain sink is any object with `.save(result)`; it is called once, at the end:
 ```python
 import json
 from pathlib import Path
+
 
 class JsonFileSink:
     def __init__(self, path):
@@ -253,9 +288,25 @@ class JsonFileSink:
             }
             for r in result.items
         ]
-        self.path.write_text(json.dumps({"name": result.name, "dataset_version": result.dataset_version, "items": rows}, indent=2))
+        self.path.write_text(
+            json.dumps(
+                {
+                    "name": result.name,
+                    "dataset_version": result.dataset_version,
+                    "items": rows,
+                },
+                indent=2,
+            )
+        )
 
-run_experiment(data=data, task=my_agent, evaluators=[exact_match], name="v1", sink=JsonFileSink("results.json"))
+
+run_experiment(
+    data=data,
+    task=my_agent,
+    evaluators=[exact_match],
+    name="v1",
+    sink=JsonFileSink("results.json"),
+)
 ```
 
 ### Stream to a JSONL file
@@ -265,6 +316,7 @@ An `IncrementalResultsSink` (`start`, `add`, `finish`) receives each item as it 
 ```python
 import json
 
+
 class JsonlStreamSink:
     def __init__(self, path):
         self.path = path
@@ -273,15 +325,26 @@ class JsonlStreamSink:
         self.file = open(self.path, "w")
 
     def add(self, index, item_result):
-        row = {"index": index, "input": item_result.item.input, "output": item_result.output,
-               "scores": {s.name: s.value for s in item_result.scores}}
+        row = {
+            "index": index,
+            "input": item_result.item.input,
+            "output": item_result.output,
+            "scores": {s.name: s.value for s in item_result.scores},
+        }
         self.file.write(json.dumps(row) + "\n")
         self.file.flush()
 
     def finish(self, result):
         self.file.close()
 
-run_experiment(data=data, task=my_agent, evaluators=[exact_match], name="v1", sink=JsonlStreamSink("results.jsonl"))
+
+run_experiment(
+    data=data,
+    task=my_agent,
+    evaluators=[exact_match],
+    name="v1",
+    sink=JsonlStreamSink("results.jsonl"),
+)
 ```
 
 ## Reading the results locally
@@ -289,9 +352,11 @@ run_experiment(data=data, task=my_agent, evaluators=[exact_match], name="v1", si
 `ExperimentResult` is usable without MemTrace:
 
 ```python
-print(result.dataset_version)   # "2.1" (MemTrace dataset), "sha256:..." (local file), None (plain list)
-print(result.error_count)       # items whose task raised
-for s in result.summary():      # one entry per evaluator
+print(
+    result.dataset_version
+)  # "2.1" (MemTrace dataset), "sha256:..." (local file), None (plain list)
+print(result.error_count)  # items whose task raised
+for s in result.summary():  # one entry per evaluator
     print(s.name, s.pass_rate, s.average, s.count)
 ```
 
@@ -305,12 +370,17 @@ An agent and an LLM judge are not deterministic: running the **same** code on th
 
 ```python [Python]
 result = run_experiment(
-    data="<dataset_id>", task=my_agent, evaluators=[exact_match], name="prompt-v7",
-    repeats=3,          # default 1: one execution, no extra cost
+    data="<dataset_id>",
+    task=my_agent,
+    evaluators=[exact_match],
+    name="prompt-v7",
+    repeats=3,  # default 1: one execution, no extra cost
 )
 
-for s in result.summary():                       # one entry per boolean or numeric evaluator
-    print(s.name, s.values, s.mean, s.noise)     # e.g. exact_match (0.88, 0.92, 0.90) 0.90 0.02
+for s in result.summary():  # one entry per boolean or numeric evaluator
+    print(
+        s.name, s.values, s.mean, s.noise
+    )  # e.g. exact_match (0.88, 0.92, 0.90) 0.90 0.02
 ```
 
 ```ts [TypeScript]
@@ -346,8 +416,18 @@ Label which documents a good retrieval must return, in the item's metadata, and 
 ```python
 from memtrace.eval import run_experiment, RecallAtK, MRR, HitRate
 
-data = [{"input": "refund policy?", "metadata": {"relevant_docs": ["policy-12", "kb/refunds.md"]}}]
-run_experiment(data=data, task=my_rag_agent, evaluators=[RecallAtK(5), MRR(), HitRate()], name="rag-v3")
+data = [
+    {
+        "input": "refund policy?",
+        "metadata": {"relevant_docs": ["policy-12", "kb/refunds.md"]},
+    }
+]
+run_experiment(
+    data=data,
+    task=my_rag_agent,
+    evaluators=[RecallAtK(5), MRR(), HitRate()],
+    name="rag-v3",
+)
 ```
 
 A retrieved chunk counts as relevant when its `id` or `source` is in `relevant_docs`:
@@ -382,7 +462,11 @@ result = run_experiment(
 - **`Correctness`**: is `output` semantically equivalent to `expected_output`, regardless of wording (unlike `exact_match`).
 - **`Faithfulness`**: is every claim in `output` grounded in a source context, with no invented facts. Needs `metadata={"context": "..."}` on the item:
   ```python
-  {"input": "When was it founded?", "expected_output": None, "metadata": {"context": "Founded in 1999."}}
+  {
+      "input": "When was it founded?",
+      "expected_output": None,
+      "metadata": {"context": "Founded in 1999."},
+  }
   ```
 
 Both are plain `Evaluator`s (`Score(source="llm_judge")`), so they go in `evaluators=[...]` alongside `exact_match` and `contains`. Each item makes a real LLM call, parallelized the same way `max_workers` parallelizes `task`, so judged runs cost money and take longer.

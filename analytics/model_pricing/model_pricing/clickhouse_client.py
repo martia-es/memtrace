@@ -30,7 +30,7 @@ class ClickHouseClient:
         self._db = database
 
     @classmethod
-    def from_env(cls) -> "ClickHouseClient":
+    def from_env(cls) -> ClickHouseClient:
         client = clickhouse_connect.get_client(
             host=os.environ["CLICKHOUSE_HOST"],
             port=int(os.environ.get("CLICKHOUSE_PORT", "8123")),
@@ -45,11 +45,25 @@ class ClickHouseClient:
         if not rows:
             return
         data = [
-            [r.model_id, r.provider, r.input_price_per_token, r.output_price_per_token, r.source, r.updated_at]
+            [
+                r.model_id,
+                r.provider,
+                r.input_price_per_token,
+                r.output_price_per_token,
+                r.source,
+                r.updated_at,
+            ]
             for r in rows
         ]
         self._client.insert(
             f"{self._db}.model_pricing",
             data,
-            column_names=["ModelId", "Provider", "InputPricePerToken", "OutputPricePerToken", "Source", "UpdatedAt"],
+            column_names=[
+                "ModelId",
+                "Provider",
+                "InputPricePerToken",
+                "OutputPricePerToken",
+                "Source",
+                "UpdatedAt",
+            ],
         )

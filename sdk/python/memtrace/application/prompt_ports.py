@@ -1,4 +1,5 @@
 """Outbound ports of the prompt registry (ADR-068)."""
+
 from dataclasses import dataclass
 from typing import Optional, Protocol, Sequence
 

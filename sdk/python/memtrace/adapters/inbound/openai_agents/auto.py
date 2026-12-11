@@ -1,4 +1,5 @@
 """One call to send every OpenAI Agents SDK run to MemTrace."""
+
 import logging
 from typing import Optional
 
@@ -10,7 +11,9 @@ _INSTALL_HINT = "pip install 'memtrace-ai[openai-agents]'"
 _installed: Optional[object] = None
 
 
-def enable_openai_agents_instrumentation(service: Optional[TracingService] = None, *, keep_openai_export: bool = True) -> None:
+def enable_openai_agents_instrumentation(
+    service: Optional[TracingService] = None, *, keep_openai_export: bool = True
+) -> None:
     """Registers a MemTrace tracing processor with the OpenAI Agents SDK, for all agents.
 
     Requires: pip install 'memtrace-ai[openai-agents]'. Raises ImportError if it is missing. Safe to call more than once.

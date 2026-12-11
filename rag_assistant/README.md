@@ -69,6 +69,8 @@ Para atender a otra empresa: un `.jsonl` nuevo (`id`, `title`, `category`, `text
 
 Con `RAG_ASSISTANT_MEMTRACE_HEADERS` (`authorization=Bearer mtk_...`) envía trazas a MemTrace; cada búsqueda es un span `retriever` con los fragmentos devueltos (el texto solo con `MEMTRACE_CAPTURE_CONTENT=true`). Con `RAG_ASSISTANT_MEMTRACE_API_URL` (con el id del experimento del RAG) y `RAG_ASSISTANT_MEMTRACE_API_KEY` (tienen prioridad sobre `MEMTRACE_API_URL`/`MEMTRACE_API_KEY`, que son de otro experimento) lee su prompt `faq-system` del [registro](../docs-site/platform/prompts.md). Para el playground añade `MEMTRACE_ALLOW_PROMPT_OVERRIDE=true` (solo en no producción).
 
+Para ver una traza completa sin servicios externos: `uv run python demo_trace.py /tmp/memtrace-rag-poc.json`. Ejecuta el endpoint con un modelo simulado, la tool real y el retriever BM25; genera una traza permitida y otra bloqueada en el JSON indicado. La demo activa la captura de contenido y usa solo datos de ejemplo; no envía las trazas a MemTrace.
+
 ```bash
 uv run pytest                                          # sin LLM ni red
 uv run python evals/run_eval.py --local                # 21 casos con el LLM real; evaluadores de código + recuperación

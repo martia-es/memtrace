@@ -1,4 +1,5 @@
 """Proposing a fix for a prompt from its failures, with the team's own LLM, saved as a draft (ADR-072)."""
+
 import json
 import logging
 from typing import List, Optional
@@ -35,7 +36,10 @@ class Llm:
         return self.reply
 
 
-def answer(content: str = "Eres breve. Ciudad: {{ciudad}}. Si la API falla, di que no lo sabes.", rationale: str = "Adds a fallback for API errors.") -> str:
+def answer(
+    content: str = "Eres breve. Ciudad: {{ciudad}}. Si la API falla, di que no lo sabes.",
+    rationale: str = "Adds a fallback for API errors.",
+) -> str:
     return json.dumps({"prompt": content, "rationale": rationale})
 
 
@@ -55,7 +59,9 @@ def test_the_request_carries_the_current_prompt_the_failures_and_marks_them_as_d
 
 
 def test_long_cases_are_clipped_and_only_the_first_ten_are_sent():
-    cases = [FixCase(input="x" * (MAX_CASE_CHARS * 3), error="boom")] + [FixCase(input=f"case {n}") for n in range(2, 30)]
+    cases = [FixCase(input="x" * (MAX_CASE_CHARS * 3), error="boom")] + [
+        FixCase(input=f"case {n}") for n in range(2, 30)
+    ]
     request = build_request(CURRENT, cases, None)
     assert "x" * (MAX_CASE_CHARS + 1) not in request and "[…]" in request
     assert f"[{MAX_CASES}]" in request and f"[{MAX_CASES + 1}]" not in request
@@ -70,7 +76,9 @@ def test_returns_the_improved_prompt_and_why():
     assert proposal.rationale == "Adds a fallback for API errors."
 
 
-@pytest.mark.parametrize("wrap", [lambda s: f"```json\n{s}\n```", lambda s: f"Here you go:\n{s}\nHope it helps", lambda s: s])
+@pytest.mark.parametrize(
+    "wrap", [lambda s: f"```json\n{s}\n```", lambda s: f"Here you go:\n{s}\nHope it helps", lambda s: s]
+)
 def test_reads_the_json_even_when_the_model_wraps_it(wrap):
     assert suggest_fix(CURRENT, CASES, Llm(wrap(answer()))).content.startswith("Eres breve")
 
@@ -119,22 +127,39 @@ def test_saves_a_draft_through_the_agent_api_key_and_nothing_else():
         return httpx.Response(201, json={"promptId": "p-1", "version": 5, "status": "draft"})
 
     saved = prompts.save_draft(
-        "weather-system", "texto nuevo", rationale="why", cause="429", trace_ids=["ab" * 16], message="Proposed fix", based_on=3,
-        base_url="http://memtrace.test/api/v1/experiments/e1", api_key="mtk_x", transport=httpx.MockTransport(handler),
+        "weather-system",
+        "texto nuevo",
+        rationale="why",
+        cause="429",
+        trace_ids=["ab" * 16],
+        message="Proposed fix",
+        based_on=3,
+        base_url="http://memtrace.test/api/v1/experiments/e1",
+        api_key="mtk_x",
+        transport=httpx.MockTransport(handler),
     )
     assert (saved.prompt_id, saved.version) == ("p-1", 5)
     (request,) = seen
     assert request.method == "POST" and request.url.path == "/api/v1/experiments/e1/prompts/drafts"
     assert request.headers["authorization"] == "Bearer mtk_x"
     assert json.loads(request.content) == {
-        "name": "weather-system", "content": "texto nuevo", "message": "Proposed fix", "basedOn": 3,
+        "name": "weather-system",
+        "content": "texto nuevo",
+        "message": "Proposed fix",
+        "basedOn": 3,
         "origin": {"traceIds": ["ab" * 16], "cause": "429", "rationale": "why"},
     }
 
 
 def test_a_rejected_draft_is_an_error_not_a_silent_success():
     with pytest.raises(PromptSourceError, match="404"):
-        prompts.save_draft("nope", "x", base_url="http://memtrace.test/api/v1/experiments/e1", api_key="k", transport=httpx.MockTransport(lambda r: httpx.Response(404, json={"detail": "Prompt not found"})))
+        prompts.save_draft(
+            "nope",
+            "x",
+            base_url="http://memtrace.test/api/v1/experiments/e1",
+            api_key="k",
+            transport=httpx.MockTransport(lambda r: httpx.Response(404, json={"detail": "Prompt not found"})),
+        )
 
 
 def test_saving_needs_an_api_url(monkeypatch):
@@ -156,10 +181,21 @@ def test_propose_fix_reads_the_current_version_asks_the_llm_and_saves_a_draft(mo
         return httpx.Response(201, json={"promptId": "p-1", "version": 4})
 
     llm = Llm(answer())
-    draft = prompts.propose_fix("weather-system", CASES, llm, base_url="http://memtrace.test/api/v1/experiments/e1", api_key="k", transport=httpx.MockTransport(handler))
+    draft = prompts.propose_fix(
+        "weather-system",
+        CASES,
+        llm,
+        base_url="http://memtrace.test/api/v1/experiments/e1",
+        api_key="k",
+        transport=httpx.MockTransport(handler),
+    )
     assert draft.version == 4
     (body,) = saved_requests
-    assert body["basedOn"] == 3 and body["origin"]["traceIds"] == ["ab" * 16] and body["origin"]["cause"] == "429 Too Many Requests"
+    assert (
+        body["basedOn"] == 3
+        and body["origin"]["traceIds"] == ["ab" * 16]
+        and body["origin"]["cause"] == "429 Too Many Requests"
+    )
     assert body["content"].startswith("Eres breve") and body["origin"]["rationale"] == "Adds a fallback for API errors."
 
 
@@ -171,7 +207,14 @@ def test_propose_fix_saves_nothing_when_the_proposal_is_unusable(monkeypatch):
     monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
     calls = []
     with pytest.raises(FixProposalError):
-        prompts.propose_fix("weather-system", CASES, Llm("not json"), base_url="http://x/api", api_key="k", transport=httpx.MockTransport(lambda r: calls.append(r) or httpx.Response(201, json={})))
+        prompts.propose_fix(
+            "weather-system",
+            CASES,
+            Llm("not json"),
+            base_url="http://x/api",
+            api_key="k",
+            transport=httpx.MockTransport(lambda r: calls.append(r) or httpx.Response(201, json={})),
+        )
     assert calls == []  # nothing reached MemTrace
 
 

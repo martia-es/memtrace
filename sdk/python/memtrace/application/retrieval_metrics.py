@@ -4,6 +4,7 @@ Relevance labels live in the dataset item: `metadata["relevant_docs"]` is a list
 chunk is relevant when its `id` or its `source` is in that list. Items without labels get no score (they are
 not counted as zeros), so a dataset can mix labelled and unlabelled items.
 """
+
 from typing import Any, Iterable, List, Mapping, Optional, Sequence, Set
 
 from memtrace.domain.evaluation import Score
@@ -52,7 +53,12 @@ class _RetrievalEvaluator:
     def _score(self, retrieved: Sequence[Mapping[str, Any]], relevant: Set[str]) -> float:
         raise NotImplementedError
 
-    def __call__(self, *, metadata: Optional[Mapping[str, Any]] = None, retrieved_chunks: Optional[Sequence[Mapping[str, Any]]] = None) -> List[Score]:
+    def __call__(
+        self,
+        *,
+        metadata: Optional[Mapping[str, Any]] = None,
+        retrieved_chunks: Optional[Sequence[Mapping[str, Any]]] = None,
+    ) -> List[Score]:
         relevant = (metadata or {}).get(self._relevant_key)
         if not relevant:
             return []  # unlabelled item: no score rather than a misleading 0

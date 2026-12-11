@@ -9,11 +9,14 @@ The file is `examples/data/toy_dataset.jsonl`: one `{"input", "expected_output"?
 JSON object per line (a `.json` file holding a list of them works too). Note the snake_case
 `expected_output`: that's the SDK's own shape; MemTrace's HTTP API uses camelCase.
 """
+
 import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python")))
+sys.path.insert(
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
+)
 
 from memtrace.eval import EvalItem, contains, exact_match, run_experiment
 
@@ -22,7 +25,11 @@ DATASET_FILE = Path(__file__).parent / "data" / "toy_dataset.jsonl"
 
 def toy_agent(*, item: EvalItem) -> str:
     # A deliberately imperfect agent: gets everything right except Spain's capital.
-    answers = {"2+2?": "4", "capital of France?": "Paris", "capital of Spain?": "Barcelona"}
+    answers = {
+        "2+2?": "4",
+        "capital of France?": "Paris",
+        "capital of Spain?": "Barcelona",
+    }
     return answers.get(item.input, "I don't know")
 
 

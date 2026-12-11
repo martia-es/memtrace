@@ -5,6 +5,7 @@ middleware reads it and, for the duration of that request only, makes `handle.co
 token grants. It does nothing unless the agent opted in with `MEMTRACE_ALLOW_PROMPT_OVERRIDE=true`, and a token MemTrace
 does not recognize changes nothing.
 """
+
 from typing import Any, Awaitable, Callable, MutableMapping
 
 from memtrace.application.prompt_override import use_override
@@ -24,7 +25,11 @@ class PromptOverrideMiddleware:
         self._header = PROMPT_OVERRIDE_HEADER.encode("latin-1")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        token = self._token(scope) if scope.get("type") in ("http", "websocket") and settings.allow_prompt_override else None
+        token = (
+            self._token(scope)
+            if scope.get("type") in ("http", "websocket") and settings.allow_prompt_override
+            else None
+        )
         if token is None:
             await self.app(scope, receive, send)
             return

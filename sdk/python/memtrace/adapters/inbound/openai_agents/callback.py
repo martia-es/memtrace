@@ -4,6 +4,7 @@ The Agents SDK has its own tracing (`agents.tracing`): every run is a *trace* ma
 response, function, handoff, guardrail, MCP). A `TracingProcessor` receives them as they start and end; this one opens and
 closes a MemTrace run for each, so they are exported with the same attributes as any other framework.
 """
+
 from __future__ import annotations
 
 import logging
@@ -25,6 +26,7 @@ FRAMEWORK = "openai-agents"
 try:
     from agents.tracing import TracingProcessor
 except ImportError:
+
     class TracingProcessor:  # type: ignore[no-redef]
         """Stand-in so importing this module never requires the Agents SDK; instantiating does."""
 
@@ -61,7 +63,7 @@ class MemTraceTracingProcessor(TracingProcessor):
         super().__init__()
         self._service = service or get_service()
         self._lock = threading.Lock()
-        self._runs: Dict[str, uuid.UUID] = {}      # Agents SDK span id / trace id -> MemTrace run id
+        self._runs: Dict[str, uuid.UUID] = {}  # Agents SDK span id / trace id -> MemTrace run id
         self._sessions: Dict[str, Optional[str]] = {}  # trace id -> group_id (the conversation)
 
     # ----- traces: the workflow is the root run -----
@@ -99,8 +101,13 @@ class MemTraceTracingProcessor(TracingProcessor):
             with self._lock:
                 self._runs[span.span_id] = run_id
                 parent = self._runs.get(span.parent_id) if span.parent_id else self._runs.get(span.trace_id)
-            self._service.start_run(name, step_type, run_id=run_id, parent_run_id=parent,
-                                    attributes={**self._common(span.trace_id), **attrs})
+            self._service.start_run(
+                name,
+                step_type,
+                run_id=run_id,
+                parent_run_id=parent,
+                attributes={**self._common(span.trace_id), **attrs},
+            )
         except Exception as exc:
             logger.warning("[MemTrace] OpenAI Agents span start failed: %s", exc)
 
@@ -112,7 +119,8 @@ class MemTraceTracingProcessor(TracingProcessor):
                 return
             error = getattr(span, "error", None)
             self._service.end_run(
-                run_id, error=RuntimeError(error.get("message", "error")) if error else None,
+                run_id,
+                error=RuntimeError(error.get("message", "error")) if error else None,
                 attributes=self._on_end(span.span_data),
             )
         except Exception as exc:
@@ -146,16 +154,23 @@ class MemTraceTracingProcessor(TracingProcessor):
             return f"turn {data.turn}", StepType.CHAIN, {}
         if kind == "function":
             mcp = getattr(data, "mcp_data", None) or {}
-            return data.name, StepType.TOOL, {
-                sc.GEN_AI_TOOL_NAME: data.name,
-                sc.MEMTRACE_MCP_SERVER: mcp.get("server") or None,
-            }
+            return (
+                data.name,
+                StepType.TOOL,
+                {
+                    sc.GEN_AI_TOOL_NAME: data.name,
+                    sc.MEMTRACE_MCP_SERVER: mcp.get("server") or None,
+                },
+            )
         if kind in ("generation", "response"):
             model = getattr(data, "model", None) or getattr(getattr(data, "response", None), "model", None)
             return (f"openai: {model}" if model else "openai"), StepType.LLM, {}
         if kind == "handoff":
-            return f"handoff: {data.from_agent} -> {data.to_agent}", StepType.CHAIN, {
-                sc.MEMTRACE_METADATA: capture({"from_agent": data.from_agent, "to_agent": data.to_agent})}
+            return (
+                f"handoff: {data.from_agent} -> {data.to_agent}",
+                StepType.CHAIN,
+                {sc.MEMTRACE_METADATA: capture({"from_agent": data.from_agent, "to_agent": data.to_agent})},
+            )
         if kind == "guardrail":
             return f"guardrail: {data.name}", StepType.CHAIN, {}
         if kind == "mcp_tools":
@@ -168,24 +183,46 @@ class MemTraceTracingProcessor(TracingProcessor):
         capture, captures = self._service.capture, self._service.captures_content
         if kind == "function":
             # `mcp_data` may be filled in after the span opened, so the server is read again here
-            return {sc.GEN_AI_TOOL_CALL_ARGUMENTS: capture(data.input), sc.GEN_AI_TOOL_CALL_RESULT: capture(data.output),
-                    sc.MEMTRACE_MCP_SERVER: (getattr(data, "mcp_data", None) or {}).get("server") or None}
+            return {
+                sc.GEN_AI_TOOL_CALL_ARGUMENTS: capture(data.input),
+                sc.GEN_AI_TOOL_CALL_RESULT: capture(data.output),
+                sc.MEMTRACE_MCP_SERVER: (getattr(data, "mcp_data", None) or {}).get("server") or None,
+            }
         if kind == "generation":
             config = data.model_config or {}
             tokens_in, tokens_out = _usage(data.usage)
-            call = LlmCall(provider="openai", model=data.model, input_tokens=tokens_in, output_tokens=tokens_out,
-                           temperature=config.get("temperature"), max_tokens=config.get("max_tokens"), top_p=config.get("top_p"))
-            return llm_attributes(call, capture(_plain(data.input)) if captures else None,
-                                  capture(_plain(data.output)) if captures else None)
+            call = LlmCall(
+                provider="openai",
+                model=data.model,
+                input_tokens=tokens_in,
+                output_tokens=tokens_out,
+                temperature=config.get("temperature"),
+                max_tokens=config.get("max_tokens"),
+                top_p=config.get("top_p"),
+            )
+            return llm_attributes(
+                call,
+                capture(_plain(data.input)) if captures else None,
+                capture(_plain(data.output)) if captures else None,
+            )
         if kind == "response":
             response = data.response
             tokens_in, tokens_out = _usage(data.usage if data.usage else getattr(response, "usage", None))
             call = LlmCall(
-                provider="openai", model=getattr(response, "model", None), response_model=getattr(response, "model", None),
-                response_id=getattr(response, "id", None), input_tokens=tokens_in, output_tokens=tokens_out,
-                temperature=getattr(response, "temperature", None), top_p=getattr(response, "top_p", None))
-            return llm_attributes(call, capture(_plain(data.input)) if captures else None,
-                                  capture(_plain(getattr(response, "output", None))) if captures else None)
+                provider="openai",
+                model=getattr(response, "model", None),
+                response_model=getattr(response, "model", None),
+                response_id=getattr(response, "id", None),
+                input_tokens=tokens_in,
+                output_tokens=tokens_out,
+                temperature=getattr(response, "temperature", None),
+                top_p=getattr(response, "top_p", None),
+            )
+            return llm_attributes(
+                call,
+                capture(_plain(data.input)) if captures else None,
+                capture(_plain(getattr(response, "output", None))) if captures else None,
+            )
         if kind == "guardrail":
             return {sc.MEMTRACE_METADATA: capture({"triggered": data.triggered})}
         if kind == "mcp_tools":

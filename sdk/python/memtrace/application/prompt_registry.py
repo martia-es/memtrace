@@ -10,6 +10,7 @@ agent calls `handle.compile(...)` on every request:
 * If MemTrace is down the last known version keeps serving; at startup, a disk cache or `default=` stand in.
 * The same thread tells MemTrace which versions this agent is using, so the dashboard shows the real one.
 """
+
 import logging
 import os
 import threading
@@ -56,7 +57,9 @@ class PromptHandle:
     Keep it (module level, `lifespan`) and call `compile()` per request.
     """
 
-    def __init__(self, registry: "PromptRegistry", key: Key, current: PromptVersion, etag: Optional[str], next_check: float) -> None:
+    def __init__(
+        self, registry: "PromptRegistry", key: Key, current: PromptVersion, etag: Optional[str], next_check: float
+    ) -> None:
         self._registry = registry
         self._key = key
         self._current = current
@@ -94,7 +97,9 @@ class PromptHandle:
         Raises `MissingVariableError` if the prompt uses a variable that is not given. Also stamps the prompt name and
         version on the current span, which is what links a trace to the version that produced it.
         """
-        current, playground = self._registry._effective(self)  # one read: a refresh in the middle cannot mix two versions
+        current, playground = self._registry._effective(
+            self
+        )  # one read: a refresh in the middle cannot mix two versions
         text = render(current, values)
         self._registry._note_use(current, playground)
         return text
@@ -157,7 +162,9 @@ class PromptRegistry:
 
     # ----- public -----
 
-    def get(self, name: str, *, tag: Optional[str] = None, version: Optional[int] = None, default: Optional[str] = None) -> PromptHandle:
+    def get(
+        self, name: str, *, tag: Optional[str] = None, version: Optional[int] = None, default: Optional[str] = None
+    ) -> PromptHandle:
         """The handle of a prompt, asking MemTrace once (a few seconds at most) so a wrong name fails at startup.
 
         `tag` or `version`, not both; with neither, it follows the tag named like `MEMTRACE_ENVIRONMENT` (`dev`, `pre`,
@@ -212,7 +219,11 @@ class PromptRegistry:
             if self._cache is not None:
                 self._cache.store(name, tag, version, fetched.version)
             if fetched.version.draft:
-                logger.warning("[MemTrace] Prompt '%s' v%s is a DRAFT (not reviewed yet). Use it to evaluate, not in production.", name, fetched.version.version)
+                logger.warning(
+                    "[MemTrace] Prompt '%s' v%s is a DRAFT (not reviewed yet). Use it to evaluate, not in production.",
+                    name,
+                    fetched.version.version,
+                )
             return PromptHandle(self, key, fetched.version, fetched.etag, now + self._refresh_seconds)
         except PromptNotFoundError:
             raise
@@ -230,7 +241,9 @@ class PromptRegistry:
         if default is not None:
             logger.warning("[MemTrace] Prompt '%s' using the local default: %s", name, reason)
             return local_default(name, default)
-        raise PromptUnavailableError(f"Could not load prompt '{name}' from MemTrace and no default= or cache is set: {reason}")
+        raise PromptUnavailableError(
+            f"Could not load prompt '{name}' from MemTrace and no default= or cache is set: {reason}"
+        )
 
     # ----- following the tag -----
 
@@ -262,12 +275,18 @@ class PromptRegistry:
         if self._cache is not None:
             self._cache.store(name, tag, version, fetched.version)
         if previous != fetched.version.version:
-            logger.info("[MemTrace] Prompt '%s' %s moved from v%s to v%s", name, f"tag '{tag}'" if tag else "", previous, fetched.version.version)
+            logger.info(
+                "[MemTrace] Prompt '%s' %s moved from v%s to v%s",
+                name,
+                f"tag '{tag}'" if tag else "",
+                previous,
+                fetched.version.version,
+            )
             self._next_usage = 0.0  # tell MemTrace soon
 
     def _failed(self, handle: PromptHandle, message: str) -> None:
         handle._failures += 1
-        backoff = min(self._refresh_seconds * (2 ** handle._failures), _MAX_BACKOFF_SECONDS)
+        backoff = min(self._refresh_seconds * (2**handle._failures), _MAX_BACKOFF_SECONDS)
         handle._next_check = self._clock() + backoff
         if not handle._warned:  # once per streak: a long outage must not flood the log
             logger.warning("[MemTrace] Could not refresh prompt '%s': %s", handle.name, message)
@@ -301,9 +320,16 @@ class PromptRegistry:
             assert self._source is not None
             granted = self._source.fetch_override(name, token)
             if granted is None:
-                logger.warning("[MemTrace] The playground override for prompt '%s' was not accepted by MemTrace; using the normal version", name)
+                logger.warning(
+                    "[MemTrace] The playground override for prompt '%s' was not accepted by MemTrace; using the normal version",
+                    name,
+                )
         except PromptSourceError as exc:
-            logger.warning("[MemTrace] Could not get the playground override of prompt '%s' (%s); using the normal version", name, exc)
+            logger.warning(
+                "[MemTrace] Could not get the playground override of prompt '%s' (%s); using the normal version",
+                name,
+                exc,
+            )
             return None  # transient: do not cache the failure
         if len(self._overrides) >= _OVERRIDE_CACHE_SIZE:
             self._overrides = {k: v for k, v in self._overrides.items() if v[0] > now}

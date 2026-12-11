@@ -7,6 +7,7 @@ Optional: requires `pip install 'memtrace-ai[eval]'` (httpx). `base_url` is the 
     POST {base_url}/lessons  body {title, guidance, match, situation, failure, message, findingId, evidenceTraceIds, originMetrics}
          -> 201 {"lesson": {"id", "status", ...}, "current": {...}, "environments": []}   (ADR-104; 409 if the finding already has a lesson)
 """
+
 from typing import Any, Dict, List, Optional
 
 from memtrace.domain.lesson import Finding, Lesson
@@ -17,7 +18,9 @@ class MemSourceError(Exception):
 
 
 class HttpMemClient:
-    def __init__(self, base_url: str, api_key: Optional[str], *, timeout: float = 10.0, transport: Optional[Any] = None) -> None:
+    def __init__(
+        self, base_url: str, api_key: Optional[str], *, timeout: float = 10.0, transport: Optional[Any] = None
+    ) -> None:
         try:
             import httpx
         except ImportError as exc:

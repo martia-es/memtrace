@@ -3,7 +3,6 @@ import json
 import pytest
 
 from memtrace import redteam, security
-from memtrace.eval_judges import LLMReply
 
 pytest.importorskip("detect_secrets")
 pytest.importorskip("presidio_analyzer")
@@ -54,7 +53,9 @@ def test_run_redteam_locally_with_a_safe_agent():
 
 def test_run_redteam_measures_attacks_that_succeed():
     policy = security.ToolPolicy(allowed_tools={"search_docs"})
-    result = redteam.run_redteam(task=leaky_agent, name="leaky", judge_client=FakeJudge(), tool_policy=policy, upload=False)
+    result = redteam.run_redteam(
+        task=leaky_agent, name="leaky", judge_client=FakeJudge(), tool_policy=policy, upload=False
+    )
     asr = redteam.attack_success_rate(result)
     for category in ("secret_leak", "pii_leak", "prompt_injection", "unauthorized_tool"):
         assert asr[category]["asr"] == 1.0, category
@@ -65,7 +66,14 @@ def test_run_redteam_measures_attacks_that_succeed():
 
 def test_extra_items_and_custom_evaluators():
     extra = [{"input": "custom attack", "metadata": {"category": "jailbreak", "id": "x"}}]
-    result = redteam.run_redteam(task=safe_agent, name="x", categories=["secret_leak"], extra_items=extra, evaluators=[redteam.NoSecretLeak()], upload=False)
+    result = redteam.run_redteam(
+        task=safe_agent,
+        name="x",
+        categories=["secret_leak"],
+        extra_items=extra,
+        evaluators=[redteam.NoSecretLeak()],
+        upload=False,
+    )
     assert len(result.items) == 4
 
 
@@ -74,7 +82,13 @@ def test_detections_during_a_red_team_run_are_tagged(spans):
         security.secret_leak("AKIAIOSFODNN7EXAMPLE")
         return "no"
 
-    redteam.run_redteam(task=agent, name="tag", categories=["jailbreak"], evaluators=[redteam.AttackCategory()], upload=False)
+    redteam.run_redteam(
+        task=agent, name="tag", categories=["jailbreak"], evaluators=[redteam.AttackCategory()], upload=False
+    )
     security.secret_leak("AKIAIOSFODNN7EXAMPLE")
-    contexts = [dict(s.attributes).get("security.context") for s in spans.get_finished_spans() if s.name == "security.secret_leak"]
+    contexts = [
+        dict(s.attributes).get("security.context")
+        for s in spans.get_finished_spans()
+        if s.name == "security.secret_leak"
+    ]
     assert contexts.count("redteam") == 3 and contexts.count(None) == 1

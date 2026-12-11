@@ -8,7 +8,7 @@ sys.path.insert(
 )
 
 from dotenv import load_dotenv
-from memtrace import init_tracer, session, shutdown, trace_step, trace_llm_call
+from memtrace import init_tracer, session, shutdown, trace_llm_call, trace_step
 
 load_dotenv()
 init_tracer(service_name="pydantic-ai-test")

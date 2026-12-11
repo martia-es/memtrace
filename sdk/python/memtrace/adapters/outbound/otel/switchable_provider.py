@@ -4,6 +4,7 @@ Third-party instrumentors (LangChain's) bind to a provider once and cannot be re
 this stable object instead; `init_tracer` / `shutdown` only move its target. While there is no
 target, spans are dropped silently instead of reaching a provider that was already shut down.
 """
+
 from typing import Any, Optional
 
 from opentelemetry.trace import NoOpTracer, Tracer, TracerProvider

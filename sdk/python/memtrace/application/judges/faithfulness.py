@@ -1,4 +1,5 @@
 """`Faithfulness`: grounding/hallucination check against a source context (see ADR-029)."""
+
 from typing import Any, Mapping, Optional
 
 from memtrace.application.judges.base import LLMJudgeEvaluator

@@ -17,7 +17,12 @@ def base_instructions(company: str) -> str:
 
 def compose_instructions(company: str, capabilities: list[Capability]) -> str:
     """El texto por defecto del prompt: el base más lo que aporta cada capability."""
-    return "\n\n".join([base_instructions(company), *(capability.instructions for capability in capabilities)])
+    return "\n\n".join(
+        [
+            base_instructions(company),
+            *(capability.instructions for capability in capabilities),
+        ]
+    )
 
 
 def build_assistant(
@@ -32,7 +37,12 @@ def build_assistant(
         model,
         deps_type=AssistantDeps,
         output_type=str,
-        instructions=instructions if instructions is not None else compose_instructions(company, capabilities),
+        instructions=instructions
+        if instructions is not None
+        else compose_instructions(company, capabilities),
         tools=[tool for capability in capabilities for tool in capability.tools],
-        toolsets=[toolset for capability in capabilities for toolset in capability.toolsets] or None,
+        toolsets=[
+            toolset for capability in capabilities for toolset in capability.toolsets
+        ]
+        or None,
     )

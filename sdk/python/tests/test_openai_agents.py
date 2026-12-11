@@ -1,4 +1,5 @@
 """The OpenAI Agents SDK tracing processor, driven by the SDK's own trace/span helpers and a real `Runner` run."""
+
 import asyncio
 from types import SimpleNamespace
 
@@ -37,11 +38,26 @@ class _FakeModel(Model):
     async def get_response(self, *args, **kwargs):
         self.calls += 1
         if self.calls == 1:
-            output = [ResponseFunctionToolCall(id="f1", call_id="c1", type="function_call", name="weather", arguments='{"city":"Madrid"}')]
+            output = [
+                ResponseFunctionToolCall(
+                    id="f1", call_id="c1", type="function_call", name="weather", arguments='{"city":"Madrid"}'
+                )
+            ]
         else:
-            output = [ResponseOutputMessage(id="m1", type="message", role="assistant", status="completed",
-                                            content=[ResponseOutputText(type="output_text", text="Sunny", annotations=[])])]
-        return ModelResponse(output=output, usage=Usage(requests=1, input_tokens=10, output_tokens=4, total_tokens=14), response_id=f"r{self.calls}")
+            output = [
+                ResponseOutputMessage(
+                    id="m1",
+                    type="message",
+                    role="assistant",
+                    status="completed",
+                    content=[ResponseOutputText(type="output_text", text="Sunny", annotations=[])],
+                )
+            ]
+        return ModelResponse(
+            output=output,
+            usage=Usage(requests=1, input_tokens=10, output_tokens=4, total_tokens=14),
+            response_id=f"r{self.calls}",
+        )
 
     def stream_response(self, *args, **kwargs):
         raise NotImplementedError
@@ -66,7 +82,10 @@ def test_a_real_run_becomes_workflow_agent_and_tool_steps(traced):
     assert _parent_name(spans["Weather agent"], spans) is not None
     tool = spans["weather"]
     assert tool.attributes["memtrace.step_type"] == "tool" and tool.attributes["gen_ai.tool.name"] == "weather"
-    assert "Madrid" in tool.attributes["gen_ai.tool.call.arguments"] and "sunny in Madrid" in tool.attributes["gen_ai.tool.call.result"]
+    assert (
+        "Madrid" in tool.attributes["gen_ai.tool.call.arguments"]
+        and "sunny in Madrid" in tool.attributes["gen_ai.tool.call.result"]
+    )
     for span in spans.values():  # the trace's group_id is the conversation of every span
         assert span.attributes["memtrace.framework"] == "openai-agents"
         assert span.attributes["gen_ai.conversation.id"] == "conv-7"
@@ -74,23 +93,44 @@ def test_a_real_run_becomes_workflow_agent_and_tool_steps(traced):
 
 def test_a_generation_span_carries_the_genai_attributes(traced):
     with trace("wf"):
-        with generation_span(input=[{"role": "user", "content": "hi"}], output=[{"role": "assistant", "content": "hello"}],
-                             model="gpt-x", model_config={"temperature": 0.3}, usage={"input_tokens": 7, "output_tokens": 3}):
+        with generation_span(
+            input=[{"role": "user", "content": "hi"}],
+            output=[{"role": "assistant", "content": "hello"}],
+            model="gpt-x",
+            model_config={"temperature": 0.3},
+            usage={"input_tokens": 7, "output_tokens": 3},
+        ):
             pass
     llm = _finished(traced)["openai: gpt-x"]
     assert llm.attributes["memtrace.step_type"] == "llm"
     assert llm.attributes["gen_ai.provider.name"] == "openai"
     assert llm.attributes["gen_ai.request.model"] == "gpt-x"
-    assert (llm.attributes["gen_ai.usage.input_tokens"], llm.attributes["gen_ai.usage.output_tokens"], llm.attributes["gen_ai.usage.total_tokens"]) == (7, 3, 10)
+    assert (
+        llm.attributes["gen_ai.usage.input_tokens"],
+        llm.attributes["gen_ai.usage.output_tokens"],
+        llm.attributes["gen_ai.usage.total_tokens"],
+    ) == (7, 3, 10)
     assert llm.attributes["gen_ai.request.temperature"] == 0.3
     assert '"hello"' in llm.attributes["gen_ai.output.messages"]
 
 
 def test_a_response_span_reads_the_response_object(traced):
     response = SimpleNamespace(
-        model="gpt-x-2025", id="resp_1", temperature=None, top_p=None, usage=SimpleNamespace(input_tokens=11, output_tokens=5),
-        output=[ResponseOutputMessage(id="m1", type="message", role="assistant", status="completed",
-                                      content=[ResponseOutputText(type="output_text", text="Sunny", annotations=[])])])
+        model="gpt-x-2025",
+        id="resp_1",
+        temperature=None,
+        top_p=None,
+        usage=SimpleNamespace(input_tokens=11, output_tokens=5),
+        output=[
+            ResponseOutputMessage(
+                id="m1",
+                type="message",
+                role="assistant",
+                status="completed",
+                content=[ResponseOutputText(type="output_text", text="Sunny", annotations=[])],
+            )
+        ],
+    )
     with trace("wf"):
         with response_span(response=response):
             pass
@@ -104,7 +144,11 @@ def test_content_is_not_recorded_by_default(spans):
     set_trace_processors([MemTraceTracingProcessor()])
     try:
         with trace("wf"):
-            with generation_span(input=[{"role": "user", "content": "secret question"}], model="gpt-x", usage={"input_tokens": 1, "output_tokens": 1}):
+            with generation_span(
+                input=[{"role": "user", "content": "secret question"}],
+                model="gpt-x",
+                usage={"input_tokens": 1, "output_tokens": 1},
+            ):
                 pass
     finally:
         set_trace_processors([])

@@ -19,7 +19,14 @@ def air_quality_capability(url: str | None = None) -> Capability:
         toolset = MCPToolset(url, id=MCP_SERVER_ID)
     else:
         toolset = MCPToolset(
-            {"mcpServers": {MCP_SERVER_ID: {"command": sys.executable, "args": ["-m", "app.mcp_servers.air_quality"]}}},
+            {
+                "mcpServers": {
+                    MCP_SERVER_ID: {
+                        "command": sys.executable,
+                        "args": ["-m", "app.mcp_servers.air_quality"],
+                    }
+                }
+            },
             id=MCP_SERVER_ID,
         )
     return Capability(

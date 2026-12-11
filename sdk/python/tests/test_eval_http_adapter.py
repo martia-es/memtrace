@@ -1,4 +1,5 @@
 """Exercises the documented query-API contract with a mocked transport (no real network/server)."""
+
 import json
 
 import httpx
@@ -12,7 +13,9 @@ from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResul
 def test_dataset_source_fetches_and_parses_items():
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/datasets/ds-1/items"
-        return httpx.Response(200, json={"items": [{"input": "2+2?", "expectedOutput": "4", "metadata": {"tag": "math"}}]})
+        return httpx.Response(
+            200, json={"items": [{"input": "2+2?", "expectedOutput": "4", "metadata": {"tag": "math"}}]}
+        )
 
     source = MemTraceDatasetSource("ds-1", base_url="http://memtrace.test", transport=httpx.MockTransport(handler))
     items = list(source.fetch())
@@ -81,6 +84,7 @@ def test_an_execution_of_a_repeated_run_opens_its_run_inside_the_group():
     api = _FakeApi()
     result = _result(1, version="2.1")
     from dataclasses import replace
+
     from memtrace.domain.evaluation import RunRepeat
 
     group = "7d9f6c44-0f5a-4d6e-9d0e-2d1c5a2b9e11"
@@ -109,7 +113,15 @@ def test_save_opens_the_run_with_its_version_then_uploads_and_completes_it():
     assert item["itemIndex"] == 0
     assert item["expectedOutput"] == "4"
     assert item["traceId"] == "abc"
-    assert item["scores"][0] == {"name": "exact_match", "value": "true", "dataType": "boolean", "source": "code", "comment": None, "judgeModel": None, "judgePromptHash": None}
+    assert item["scores"][0] == {
+        "name": "exact_match",
+        "value": "true",
+        "dataType": "boolean",
+        "source": "code",
+        "comment": None,
+        "judgeModel": None,
+        "judgePromptHash": None,
+    }
     assert sink.last_run_id == "run-1"
 
 
@@ -183,7 +195,11 @@ def test_dataset_source_pins_requested_version():
         seen["query"] = dict(request.url.params)
         return httpx.Response(200, json={"items": []})
 
-    list(MemTraceDatasetSource("ds-1", version="2.1", base_url="http://memtrace.test", transport=httpx.MockTransport(handler)).fetch())
+    list(
+        MemTraceDatasetSource(
+            "ds-1", version="2.1", base_url="http://memtrace.test", transport=httpx.MockTransport(handler)
+        ).fetch()
+    )
     assert seen["query"] == {"version": "2.1"}
 
 

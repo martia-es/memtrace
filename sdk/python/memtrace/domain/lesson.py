@@ -4,6 +4,7 @@ A `Finding` is what MemTrace's discovery worker found (`GET /mem/patterns`): a r
 `Lesson` is a short instruction a person can review, written by an LLM of the team's choice from that finding only. Pure data:
 no network, no LLM.
 """
+
 from dataclasses import dataclass, field
 from typing import Mapping, Tuple
 

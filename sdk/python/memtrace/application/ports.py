@@ -1,4 +1,5 @@
 """Outbound port: what the application needs from a tracing backend."""
+
 from typing import Any, ContextManager, Mapping, Optional, Protocol
 
 
@@ -14,9 +15,7 @@ class SpanHandle(Protocol):
 
 
 class SpanPort(Protocol):
-    def start_span(
-        self, name: str, attributes: Mapping[str, Any], parent: Optional[SpanHandle] = None
-    ) -> SpanHandle:
+    def start_span(self, name: str, attributes: Mapping[str, Any], parent: Optional[SpanHandle] = None) -> SpanHandle:
         """With `parent=None` the span hangs from the *current* span if any; otherwise it opens a trace."""
 
     def activate(self, span: SpanHandle) -> ContextManager[None]:

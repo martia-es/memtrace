@@ -57,7 +57,9 @@ def test_run_experiment_feeds_each_items_chunks_to_retrieval_evaluators():
         {"input": {"docs": ["d9"]}, "metadata": {"relevant_docs": ["d2"]}},
         {"input": {"docs": ["d1"]}},  # unlabelled: no score
     ]
-    result = run_experiment(data=data, task=task, evaluators=[RecallAtK(2), MRR()], name="rag", sink=None, max_workers=2)
+    result = run_experiment(
+        data=data, task=task, evaluators=[RecallAtK(2), MRR()], name="rag", sink=None, max_workers=2
+    )
 
     by_item = [{s.name: s.value for s in r.scores} for r in result.items]
     assert by_item == [{"recall_at_2": 1.0, "mrr": 0.5}, {"recall_at_2": 0.0, "mrr": 0.0}, {}]

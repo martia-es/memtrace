@@ -27,7 +27,9 @@ async def get_uv_and_pollen(ctx: RunContext[AssistantDeps], location: str) -> di
     uv_index = current["uv_index"]
     # Open-Meteo devuelve null para los tipos de polen sin datos en esa zona.
     pollen = {
-        field.removesuffix("_pollen"): current[field] for field in POLLEN_FIELDS if current.get(field) is not None
+        field.removesuffix("_pollen"): current[field]
+        for field in POLLEN_FIELDS
+        if current.get(field) is not None
     }
     return {
         "location": place.name,

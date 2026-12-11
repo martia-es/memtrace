@@ -38,7 +38,7 @@ from memtrace.langchain import enable_langchain_instrumentation
 
 init_tracer(service_name="my-agent")
 enable_langchain_instrumentation()
-chain.invoke(x)   # captured automatically
+chain.invoke(x)  # captured automatically
 ```
 
 Requires `pip install "memtrace-ai[langchain]"`. It is safe to call again after `shutdown()` and `init_tracer()` (notebooks, tests). Do not combine it with `MemTraceCallbackHandler`: every run would be traced twice. Prompts and completions are recorded only with [content capture](./configuration#privacy-and-content-capture) on.
@@ -54,12 +54,16 @@ from langchain.agents import create_agent
 from memtrace import prompts
 from memtrace.langchain import prompt_middleware
 
-weather = prompts.get("weather-system")     # follows the tag of MEMTRACE_ENVIRONMENT
+weather = prompts.get("weather-system")  # follows the tag of MEMTRACE_ENVIRONMENT
 
 agent = create_agent(
     model,
     tools,
-    middleware=[prompt_middleware(weather, city=lambda request: request.runtime.context.city, tone="friendly")],
+    middleware=[
+        prompt_middleware(
+            weather, city=lambda request: request.runtime.context.city, tone="friendly"
+        )
+    ],
 )
 ```
 
@@ -74,7 +78,12 @@ Requires `pip install "memtrace-ai[langchain]"` (LangChain 1.x, Python 3.10+).
 For a hand-made chain (LCEL) there is no middleware: resolve the prompt inside the chain, when it runs, never when you build it:
 
 ```python
-chain = RunnableLambda(lambda q: [SystemMessage(weather.compile(city="Sevilla")), HumanMessage(q)]) | model
+chain = (
+    RunnableLambda(
+        lambda q: [SystemMessage(weather.compile(city="Sevilla")), HumanMessage(q)]
+    )
+    | model
+)
 ```
 
 ### LangGraph graphs
@@ -90,17 +99,19 @@ from memtrace.langchain import enable_langchain_instrumentation
 init_tracer(service_name="my-agent")
 enable_langchain_instrumentation()
 
-weather = prompts.get("weather-system")           # load once, outside the graph
+weather = prompts.get("weather-system")  # load once, outside the graph
+
 
 def call_model(state: MessagesState) -> dict:
-    system = SystemMessage(weather.compile(city="Sevilla"))   # at run time, in memory
+    system = SystemMessage(weather.compile(city="Sevilla"))  # at run time, in memory
     return {"messages": [model.invoke([system, *state["messages"]])]}
+
 
 graph = StateGraph(MessagesState)
 graph.add_node("call_model", call_model)
 graph.add_edge(START, "call_model")
 graph.add_edge("call_model", END)
-app = graph.compile()                              # built once
+app = graph.compile()  # built once
 
 app.invoke({"messages": [HumanMessage("¿Lloverá mañana?")]})
 ```
@@ -134,13 +145,16 @@ from memtrace import prompts
 
 weather = prompts.get("weather-system")
 
-agent = Agent(model, instructions=weather.as_callable(city="Sevilla"))   # built once, in the lifespan
+agent = Agent(
+    model, instructions=weather.as_callable(city="Sevilla")
+)  # built once, in the lifespan
 ```
 
 `as_callable(**variables)` returns a function that calls `compile()` each time, so the values are fixed. When a variable depends on the run (the user, the language, a dependency), write the function yourself and call `compile()` inside it:
 
 ```python
 agent = Agent(model, deps_type=Deps)
+
 
 @agent.instructions
 def system(ctx: RunContext[Deps]) -> str:

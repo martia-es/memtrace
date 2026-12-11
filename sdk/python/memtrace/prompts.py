@@ -13,6 +13,7 @@ restarting it. Each `compile()` also stamps the prompt name and version on the c
 the version that produced it. Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment id) and
 `MEMTRACE_API_KEY`; the prompt must belong to that agent in MemTrace.
 """
+
 import asyncio
 from dataclasses import dataclass
 from typing import Any, ContextManager, Optional, Sequence
@@ -45,7 +46,9 @@ __all__ = [
 ]
 
 
-def get(name: str, *, tag: Optional[str] = None, version: Optional[int] = None, default: Optional[str] = None) -> PromptHandle:
+def get(
+    name: str, *, tag: Optional[str] = None, version: Optional[int] = None, default: Optional[str] = None
+) -> PromptHandle:
     """The handle of prompt `name`, loaded now so a mistake fails at startup (it waits a few seconds at most).
 
     `tag` or `version`, not both. With neither, it follows the tag named like `MEMTRACE_ENVIRONMENT`. A `version` is
@@ -58,7 +61,9 @@ def get(name: str, *, tag: Optional[str] = None, version: Optional[int] = None, 
     return get_prompt_registry().get(name, tag=tag, version=version, default=default)
 
 
-async def aget(name: str, *, tag: Optional[str] = None, version: Optional[int] = None, default: Optional[str] = None) -> PromptHandle:
+async def aget(
+    name: str, *, tag: Optional[str] = None, version: Optional[int] = None, default: Optional[str] = None
+) -> PromptHandle:
     """`get()` for async code (a FastAPI `lifespan`): the wait for MemTrace happens in a thread, not in the event loop."""
     return await asyncio.to_thread(get, name, tag=tag, version=version, default=default)
 
@@ -108,7 +113,9 @@ def save_draft(
         raise ValueError("No MemTrace API URL configured; pass base_url= or set MEMTRACE_API_URL")
     client = HttpPromptClient(url, api_key if api_key is not None else settings.api_key, transport=transport)
     try:
-        saved = client.save_draft(name, content, message=message, based_on=based_on, trace_ids=trace_ids, cause=cause, rationale=rationale)
+        saved = client.save_draft(
+            name, content, message=message, based_on=based_on, trace_ids=trace_ids, cause=cause, rationale=rationale
+        )
     finally:
         client.close()
     return Draft(prompt_id=str(saved["promptId"]), version=int(saved["version"]))

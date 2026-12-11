@@ -1,4 +1,5 @@
 """A real LangGraph graph traced through MemTraceCallbackHandler (the unit tests in test_langchain.py use synthetic runs)."""
+
 from typing import TypedDict
 
 import pytest
@@ -31,7 +32,9 @@ def _run(thread_id="T1"):
     graph.add_edge("agent", "post")
     graph.add_edge("post", END)
     app = graph.compile(checkpointer=MemorySaver())
-    app.invoke({"question": "x"}, config={"callbacks": [MemTraceCallbackHandler()], "configurable": {"thread_id": thread_id}})
+    app.invoke(
+        {"question": "x"}, config={"callbacks": [MemTraceCallbackHandler()], "configurable": {"thread_id": thread_id}}
+    )
 
 
 def test_nodes_become_steps_of_the_graph_run(spans):

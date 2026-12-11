@@ -11,6 +11,7 @@ The trace id is the key (the same one the dashboard shows), so the agent only ha
 
 Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment id) and `MEMTRACE_API_KEY`.
 """
+
 import logging
 from typing import Any, Optional, Union
 
@@ -79,4 +80,6 @@ def retract_feedback(
     """Withdraws an end user's vote (the one for `end_user_id`, or the anonymous one). Idempotent."""
     from memtrace.adapters.outbound.http.feedback_client import delete_feedback
 
-    delete_feedback(trace_id, span_id=span_id, end_user_id=end_user_id, base_url=base_url, api_key=api_key, transport=transport)
+    delete_feedback(
+        trace_id, span_id=span_id, end_user_id=end_user_id, base_url=base_url, api_key=api_key, transport=transport
+    )

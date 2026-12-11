@@ -20,11 +20,17 @@ pip install "memtrace-ai[eval]"         # only for the LLM judge and for uploadi
 from memtrace import redteam
 from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient
 
-def my_agent(*, item):
-    return call_my_agent(item.input)        # text, or {"text": ..., "tool_calls": [...]}
 
-result = redteam.run_redteam(task=my_agent, name="v2", judge_client=AnthropicJudgeClient())
-print(redteam.attack_success_rate(result))  # per category: items, attacks_succeeded, asr
+def my_agent(*, item):
+    return call_my_agent(item.input)  # text, or {"text": ..., "tool_calls": [...]}
+
+
+result = redteam.run_redteam(
+    task=my_agent, name="v2", judge_client=AnthropicJudgeClient()
+)
+print(
+    redteam.attack_success_rate(result)
+)  # per category: items, attacks_succeeded, asr
 ```
 
 It is an ordinary [offline evaluation](/library/evaluation) run named `redteam/v2`, so comparison, repeats and the evaluation gate work as usual. With `MEMTRACE_API_URL` set the seed attacks are published as a dataset and the run is uploaded; pass `dataset_id=` to reuse that dataset, or `upload=False` to keep everything local.
@@ -72,10 +78,14 @@ policy = security.ToolPolicy(
     mode="enforce",
 )
 
-@policy.guard
-def read_file(path): ...                      # raises ToolPolicyViolation if an `error` rule is broken
 
-verdict = policy.check("read_file", {"path": "/etc/passwd"})   # or decide yourself; never raises
+@policy.guard
+def read_file(path): ...  # raises ToolPolicyViolation if an `error` rule is broken
+
+
+verdict = policy.check(
+    "read_file", {"path": "/etc/passwd"}
+)  # or decide yourself; never raises
 ```
 
 - `mode="observe"` (default) only records, so you can adopt it safely and look at the dashboard first. `"warn"` also logs. `"enforce"` marks `error` violations as `blocked`, and `guard` then raises `ToolPolicyViolation`.

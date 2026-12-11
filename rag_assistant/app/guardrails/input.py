@@ -1,8 +1,7 @@
 """Guardarraíl de entrada: decide si un mensaje llega al agente (ADR-026).
 
 Son comprobaciones deterministas, sin LLM, y cada una es su propio span (`guardrail.*`) bajo
-`input_guardrail`. Los spans no guardan el mensaje (se abren con `trace_step_context`, no con
-`@trace_step`, que con `MEMTRACE_CAPTURE_CONTENT=true` registraría los argumentos): el mensaje puede
+`input_guardrail`. Las comprobaciones no capturan los argumentos, incluso con captura de contenido activada: el mensaje puede
 traer datos personales, que es justo lo que el guardarraíl evita que lleguen al modelo y a las trazas.
 
 Cuando una comprobación bloquea, además se abre un span vacío `guardrail.blocked` con el atributo
@@ -68,17 +67,21 @@ def check_prompt_injection(message: str) -> bool:
 
 
 # Orden: del más barato al más caro; la primera que bloquea corta, y las siguientes no se ejecutan.
-CHECKS = [("length", check_length), ("pii", check_pii), ("prompt_injection", check_prompt_injection)]
+CHECKS = [
+    ("length", check_length),
+    ("pii", check_pii),
+    ("prompt_injection", check_prompt_injection),
+]
 
 
 def run_input_guardrail(message: str) -> GuardrailResult:
     """Pasa las comprobaciones por orden. Llámala dentro del span del turno, junto a la llamada al agente."""
-    with trace_step_context("input_guardrail", step_type="chain"):
+    with trace_step_context("input_guardrail", "chain"):
         for name, check in CHECKS:
-            with trace_step_context(f"guardrail.{name}", step_type=f"guardrail.{name}"):
+            with trace_step_context(f"guardrail.{name}", f"guardrail.{name}"):
                 blocked = check(message)
             if blocked:
-                with trace_step_context("guardrail.blocked", step_type="guardrail.blocked", attributes={"guardrail.check": name}):
+                with trace_step_context("guardrail.blocked", "guardrail.blocked", {"guardrail.check": name}):
                     pass
                 return GuardrailResult(blocked=True, check=name)
     return GuardrailResult(blocked=False)

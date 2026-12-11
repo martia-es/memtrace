@@ -4,16 +4,17 @@ Same stance as `prompt_fix` (ADR-072): the LLM is the team's (`LLMClient` port),
 the finding only (rule, counts, decisive step, normalized error), never a trace or a user's message, so there is nothing
 personal to leak or to copy into the lesson. Pure: it builds the request and validates the answer; saving is the caller's step.
 """
+
 from typing import Optional
 
 from memtrace.application.eval_ports import LLMClient
 from memtrace.application.prompt_fix import _json_object
 from memtrace.domain.lesson import (
+    MAX_FAILURE_CHARS,
     MAX_GUIDANCE_CHARS,
     MAX_RATIONALE_CHARS,
-    MAX_TITLE_CHARS,
-    MAX_FAILURE_CHARS,
     MAX_SITUATION_CHARS,
+    MAX_TITLE_CHARS,
     Finding,
     Lesson,
     LessonError,
@@ -72,7 +73,9 @@ def _failure_of(finding: Finding) -> str:
     return text if len(text) <= MAX_FAILURE_CHARS else text[: MAX_FAILURE_CHARS - 1] + "…"
 
 
-def distill_lesson(finding: Finding, llm: LLMClient, *, instructions: Optional[str] = None, model: Optional[str] = None) -> Lesson:
+def distill_lesson(
+    finding: Finding, llm: LLMClient, *, instructions: Optional[str] = None, model: Optional[str] = None
+) -> Lesson:
     """Asks `llm` for a lesson that would avoid `finding`. Raises `LessonError` instead of returning something unusable."""
     reply = llm.complete(system=_SYSTEM, prompt=build_request(finding, instructions), model=model)
     try:
@@ -88,5 +91,11 @@ def distill_lesson(finding: Finding, llm: LLMClient, *, instructions: Optional[s
         rationale=_field(data, "rationale", MAX_RATIONALE_CHARS, required=False),
         match=match_of(finding),
         evidence_trace_ids=finding.example_trace_ids,
-        origin_metrics={"rule": finding.rule[:300], "support": finding.support, "failures": finding.failures, "failureRate": round(finding.failure_rate, 4), "lift": round(finding.lift, 3)},
+        origin_metrics={
+            "rule": finding.rule[:300],
+            "support": finding.support,
+            "failures": finding.failures,
+            "failureRate": round(finding.failure_rate, 4),
+            "lift": round(finding.lift, 3),
+        },
     )

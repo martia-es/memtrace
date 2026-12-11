@@ -5,32 +5,50 @@ import functools
 import httpx
 import memtrace
 import pytest
-from fastmcp import Client
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from pydantic_ai import models
-from pydantic_ai.mcp import MCPToolset
-from pydantic_ai.models.test import TestModel
-
 from app.agents.assistant import build_assistant
 from app.capabilities.air_quality import MCP_SERVER_ID, air_quality_capability
 from app.capabilities.base import Capability
 from app.capabilities.registry import ALL_CAPABILITIES, build_capabilities
 from app.mcp_servers import air_quality as server
+from fastmcp import Client
 from memtrace.pydantic_ai import enable_pydantic_ai_instrumentation
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from pydantic_ai import models
+from pydantic_ai.mcp import MCPToolset
+from pydantic_ai.models.test import TestModel
 
 models.ALLOW_MODEL_REQUESTS = False
 
-GEOCODING = {"results": [{"name": "Bilbao", "country": "España", "latitude": 43.26, "longitude": -2.93}]}
-AIR = {"current": {"time": "2026-10-06T12:00", "european_aqi": 35, "pm2_5": 8.1, "pm10": 14.0, "ozone": 60.0, "nitrogen_dioxide": 12.0}}
+GEOCODING = {
+    "results": [
+        {"name": "Bilbao", "country": "España", "latitude": 43.26, "longitude": -2.93}
+    ]
+}
+AIR = {
+    "current": {
+        "time": "2026-10-06T12:00",
+        "european_aqi": 35,
+        "pm2_5": 8.1,
+        "pm10": 14.0,
+        "ozone": 60.0,
+        "nitrogen_dioxide": 12.0,
+    }
+}
 
 
 @pytest.fixture
 def mock_open_meteo(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=GEOCODING if "geocoding" in request.url.host else AIR)
+        return httpx.Response(
+            200, json=GEOCODING if "geocoding" in request.url.host else AIR
+        )
 
     real = httpx.AsyncClient
-    monkeypatch.setattr(server.httpx, "AsyncClient", functools.partial(real, transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(
+        server.httpx,
+        "AsyncClient",
+        functools.partial(real, transport=httpx.MockTransport(handler)),
+    )
 
 
 @pytest.fixture
@@ -45,7 +63,13 @@ def spans():
 
 def test_air_quality_levels():
     assert [server.describe_eaqi(v) for v in (10, 35, 55, 75, 95, 120, None)] == [
-        "buena", "aceptable", "moderada", "mala", "muy mala", "extremadamente mala", "desconocida",
+        "buena",
+        "aceptable",
+        "moderada",
+        "mala",
+        "muy mala",
+        "extremadamente mala",
+        "desconocida",
     ]
 
 
@@ -71,7 +95,9 @@ def test_running_assistant_has_the_capability_but_the_eval_set_does_not():
 
 async def test_tool_span_names_the_mcp_server(mock_open_meteo, spans):
     capability = Capability(
-        name="air_quality", description="", instructions="",
+        name="air_quality",
+        description="",
+        instructions="",
         toolsets=[MCPToolset(server.mcp, id=MCP_SERVER_ID)],
     )
     agent = build_assistant("test", [capability])
@@ -80,6 +106,10 @@ async def test_tool_span_names_the_mcp_server(mock_open_meteo, spans):
         result = await agent.run("¿Qué calidad del aire hay en Bilbao?")
 
     assert "aceptable" in result.output
-    tool_spans = [s for s in spans.get_finished_spans() if s.attributes.get("gen_ai.operation.name") == "execute_tool"]
+    tool_spans = [
+        s
+        for s in spans.get_finished_spans()
+        if s.attributes.get("gen_ai.operation.name") == "execute_tool"
+    ]
     assert [s.attributes["gen_ai.tool.name"] for s in tool_spans] == ["get_air_quality"]
     assert tool_spans[0].attributes["memtrace.mcp_server"] == MCP_SERVER_ID

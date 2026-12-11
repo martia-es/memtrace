@@ -6,6 +6,7 @@ objetivos (mensajes del usuario) con embeddings multilingües locales.
 Las reglas se extraen por «cobertura secuencial»: un árbol poco profundo busca la condición
 más significativa, se retiran los fallos que explica y se repite sobre lo que queda.
 """
+
 import json
 import re
 from pathlib import Path
@@ -25,7 +26,9 @@ ALPHA = 0.01
 MAX_RULES = 12
 KMAX = 14
 MODEL = "paraphrase-multilingual-MiniLM-L12-v2"
-CITIES = r"\b(Madrid|Paris|London|Rome|Berlin|Lisbon|Girona|Bilbao|Porto|Lyon|Turin|Leeds)\b"
+CITIES = (
+    r"\b(Madrid|Paris|London|Rome|Berlin|Lisbon|Girona|Bilbao|Porto|Lyon|Turin|Leeds)\b"
+)
 
 
 def goal_clusters(goals: pd.Series, kmin=3, kmax=KMAX, seed=0):
@@ -35,7 +38,9 @@ def goal_clusters(goals: pd.Series, kmin=3, kmax=KMAX, seed=0):
     # las ciudades cambian el texto sin cambiar la intención: se enmascaran antes de embeber
     masked = [re.sub(CITIES, "<city>", g) for g in uniq]
     uniq_masked = sorted(set(masked))
-    emb = SentenceTransformer(MODEL).encode(uniq_masked, normalize_embeddings=True, show_progress_bar=False)
+    emb = SentenceTransformer(MODEL).encode(
+        uniq_masked, normalize_embeddings=True, show_progress_bar=False
+    )
     best, best_k, labels = -1, None, None
     for k in range(kmin, min(kmax, len(uniq_masked) - 1) + 1):
         km = KMeans(n_clusters=k, n_init=10, random_state=seed).fit(emb)
@@ -70,8 +75,12 @@ def features(df: pd.DataFrame, k: int) -> pd.DataFrame:
     for a in tools:
         for b in tools:
             if a != b:
-                X[f"{a}_before_{b}"] = steps.map(lambda s: int(a in s and b in s and s.index(a) < s.index(b)))
-        X[f"empty_arg:{a}"] = df["empty_arg_tools"].map(lambda e: int(a in e.split(",")))
+                X[f"{a}_before_{b}"] = steps.map(
+                    lambda s: int(a in s and b in s and s.index(a) < s.index(b))
+                )
+        X[f"empty_arg:{a}"] = df["empty_arg_tools"].map(
+            lambda e: int(a in e.split(","))
+        )
 
     def longest_run(s):
         best = run = 0
@@ -117,7 +126,9 @@ def mask_for(X, path):
 def best_rule(X, y, train_mask):
     """Hoja más significativa de un árbol sobre lo que aún no explica ninguna regla."""
     Xt, yt = X[train_mask], y[train_mask]
-    tree = DecisionTreeClassifier(max_depth=3, min_samples_leaf=MIN_SUPPORT, random_state=0).fit(Xt, yt)
+    tree = DecisionTreeClassifier(
+        max_depth=3, min_samples_leaf=MIN_SUPPORT, random_state=0
+    ).fit(Xt, yt)
     base = yt.mean()
     cands = []
     for r in leaf_rules(tree, list(X.columns)):
@@ -138,6 +149,7 @@ def best_rule(X, y, train_mask):
 
 def generalize(X, y, path):
     """Quita condiciones que no aportan: la regla más corta con casi la misma precisión explica más y se entiende mejor."""
+
     def prec(p):
         m = mask_for(X, p)
         return (y[m].mean() if m.any() else 0.0), int(m.sum())
@@ -161,7 +173,13 @@ def signature(df, f):
     step = next(iter(f["decisive_step"]), "")
     err = next(iter(f["decisive_error"]), "")
     seq = next(iter(f["tool_sequences"]), "")
-    behaviour = tuple(sorted(c[0] for c in f["path"] if not c[0].startswith(("goal_cluster", "user.lang="))))
+    behaviour = tuple(
+        sorted(
+            c[0]
+            for c in f["path"]
+            if not c[0].startswith(("goal_cluster", "user.lang="))
+        )
+    )
     return (step, err, seq, behaviour)
 
 
@@ -194,7 +212,10 @@ def merge_overlapping(findings):
         mine = set(f["fail_ids"])
         for k_ in kept:
             theirs = set(k_["fail_ids"])
-            if k_["cause"] == f["cause"] and len(mine & theirs) / max(len(mine | theirs), 1) >= 0.5:
+            if (
+                k_["cause"] == f["cause"]
+                and len(mine & theirs) / max(len(mine | theirs), 1) >= 0.5
+            ):
                 k_.setdefault("also_matches", []).append(f["rule"])
                 break
         else:
@@ -213,8 +234,21 @@ def main():
     # Primero se separan los fallos por lo que muestran (paso que falla y mensaje de error); los silenciosos van
     # juntos. Así dos causas distintas no se mezclan en una regla solo porque terminen igual de corta la conversación.
     failed_all = (df["outcome"] == "failed").values
-    cause = pd.Series(np.where(failed_all, df.apply(
-        lambda r: f"{r.decisive_step} | {r.decisive_error}" if r.has_error else "(sin error)", axis=1), ""), index=df.index)
+    cause = pd.Series(
+        np.where(
+            failed_all,
+            df.apply(
+                lambda r: (
+                    f"{r.decisive_step} | {r.decisive_error}"
+                    if r.has_error
+                    else "(sin error)"
+                ),
+                axis=1,
+            ),
+            "",
+        ),
+        index=df.index,
+    )
     sizes = cause[cause != ""].value_counts()
     groups = [c for c, n in sizes.items() if n >= MIN_SUPPORT]
     print("Causas con soporte suficiente:", {g: int(sizes[g]) for g in groups})
@@ -222,7 +256,9 @@ def main():
     findings = []
     for g in groups:
         y = (cause == g).astype(int)
-        train = ~(failed_all & (cause != g).values)  # los fallos de otras causas no cuentan como «no fallo»
+        train = ~(
+            failed_all & (cause != g).values
+        )  # los fallos de otras causas no cuentan como «no fallo»
         for _ in range(MAX_RULES):
             found = best_rule(X, y, train)
             if not found:
@@ -234,32 +270,62 @@ def main():
             m = mask_for(X, path)
             members = df[m]
             fail_members = members[cause[m] == g]
-            if len(fail_members) < MIN_SUPPORT:  # pocos fallos reales: una coincidencia, no un patrón
+            if (
+                len(fail_members) < MIN_SUPPORT
+            ):  # pocos fallos reales: una coincidencia, no un patrón
                 break
             no_pv = [c_ for c_ in path if c_[0] != "prompt.version=2"]
             pop = df[mask_for(X, no_pv)]
-            rate = {v: float((cause[pop.index][pop.prompt_version == v] == g).mean()) for v in ("1", "2")}
-            findings.append({
-                "path": path,
-                "cause": g,
-                "fail_ids": fail_members["trace_id"].tolist(),
-                "rule": describe(path),
-                "support": int(m.sum()),
-                "failures": int(len(fail_members)),
-                "failure_rate": round(float(y[m].mean()), 3),
-                "lift": round(lift, 2),
-                "p_value": p,
-                "members": members["trace_id"].tolist(),
-                "decisive_step": fail_members["decisive_step"].replace("", "(sin error)").value_counts().head(2).to_dict(),
-                "decisive_error": fail_members["decisive_error"].replace("", "(sin error)").value_counts().head(2).to_dict(),
-                "decisive_args": fail_members["decisive_args"].replace("", "(sin error)").value_counts().head(2).to_dict(),
-                "tool_sequences": fail_members["tools"].value_counts().head(2).to_dict(),
-                "failure_rate_by_prompt_version": {v: round(x, 3) for v, x in rate.items()},
-                "occurrence_per_100_traces_by_prompt_version": {
-                    v: round(100 * float((members.prompt_version == v).sum()) / max(int((df.prompt_version == v).sum()), 1), 2)
-                    for v in ("1", "2")},
-                "examples": fail_members["trace_id"].head(3).tolist(),
-            })
+            rate = {
+                v: float((cause[pop.index][pop.prompt_version == v] == g).mean())
+                for v in ("1", "2")
+            }
+            findings.append(
+                {
+                    "path": path,
+                    "cause": g,
+                    "fail_ids": fail_members["trace_id"].tolist(),
+                    "rule": describe(path),
+                    "support": int(m.sum()),
+                    "failures": len(fail_members),
+                    "failure_rate": round(float(y[m].mean()), 3),
+                    "lift": round(lift, 2),
+                    "p_value": p,
+                    "members": members["trace_id"].tolist(),
+                    "decisive_step": fail_members["decisive_step"]
+                    .replace("", "(sin error)")
+                    .value_counts()
+                    .head(2)
+                    .to_dict(),
+                    "decisive_error": fail_members["decisive_error"]
+                    .replace("", "(sin error)")
+                    .value_counts()
+                    .head(2)
+                    .to_dict(),
+                    "decisive_args": fail_members["decisive_args"]
+                    .replace("", "(sin error)")
+                    .value_counts()
+                    .head(2)
+                    .to_dict(),
+                    "tool_sequences": fail_members["tools"]
+                    .value_counts()
+                    .head(2)
+                    .to_dict(),
+                    "failure_rate_by_prompt_version": {
+                        v: round(x, 3) for v, x in rate.items()
+                    },
+                    "occurrence_per_100_traces_by_prompt_version": {
+                        v: round(
+                            100
+                            * float((members.prompt_version == v).sum())
+                            / max(int((df.prompt_version == v).sum()), 1),
+                            2,
+                        )
+                        for v in ("1", "2")
+                    },
+                    "examples": fail_members["trace_id"].head(3).tolist(),
+                }
+            )
             train &= ~(m & (y.values == 1))  # se retiran los fallos ya explicados
 
     findings = merge_overlapping(findings)
@@ -273,17 +339,30 @@ def main():
         covered |= df["trace_id"].isin(f["members"]).values
     resid = df[(df.outcome == "failed") & ~covered]
     unexplained = {
-        "failures": int(len(resid)),
-        "top_errors": resid["decisive_error"].replace("", "(sin error)").value_counts().head(3).to_dict(),
+        "failures": len(resid),
+        "top_errors": resid["decisive_error"]
+        .replace("", "(sin error)")
+        .value_counts()
+        .head(3)
+        .to_dict(),
     }
-    result = {"goal_clusters": k, "base_failure_rate": round(float(base), 3), "findings": findings, "unexplained": unexplained}
+    result = {
+        "goal_clusters": k,
+        "base_failure_rate": round(float(base), 3),
+        "findings": findings,
+        "unexplained": unexplained,
+    }
     (OUT / "findings.json").write_text(json.dumps(result, indent=1, default=str))
     df.to_pickle(OUT / "episodes_clustered.pkl")
 
     for f in findings:
-        print(f"\n- {f['rule']}\n  soporte={f['support']}  fallos={f['failures']}  tasa={f['failure_rate']}  lift={f['lift']}  p={f['p_value']:.1e}")
+        print(
+            f"\n- {f['rule']}\n  soporte={f['support']}  fallos={f['failures']}  tasa={f['failure_rate']}  lift={f['lift']}  p={f['p_value']:.1e}"
+        )
         print(f"  paso={f['decisive_step']}  error={f['decisive_error']}")
-        print(f"  tasa de fallo por versión de prompt={f['failure_rate_by_prompt_version']}")
+        print(
+            f"  tasa de fallo por versión de prompt={f['failure_rate_by_prompt_version']}"
+        )
     print("\nSin explicar:", unexplained)
 
 

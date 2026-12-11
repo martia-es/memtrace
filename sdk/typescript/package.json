@@ -46,7 +46,7 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=18"
+    "node": "^18.19.0 || >=20.6.0"
   },
   "scripts": {
     "build": "tsup src/index.ts src/langchain.ts src/openai-agents.ts --format esm,cjs --dts --clean --external @memtrace-ai/sdk --external @langchain/core --external @openai/agents",

@@ -1,4 +1,5 @@
 """Playground overrides in the agent (ADR-071): MemTrace tests a prompt version in the real agent for one request."""
+
 import asyncio
 import threading
 from typing import Dict, List, Optional, Tuple
@@ -158,7 +159,11 @@ def test_the_span_says_it_is_a_playground_run_of_that_version_and_a_normal_compi
     with use_override(TOKEN):
         handle.compile()
     assert stamps[0] == {"memtrace.prompt.name": "weather-system", "memtrace.prompt.version": 1}
-    assert stamps[1] == {"memtrace.prompt.name": "weather-system", "memtrace.prompt.version": 7, "memtrace.playground": True}
+    assert stamps[1] == {
+        "memtrace.prompt.name": "weather-system",
+        "memtrace.prompt.version": 7,
+        "memtrace.playground": True,
+    }
 
 
 def test_the_usage_report_keeps_telling_the_truth_about_the_tag():
@@ -169,7 +174,9 @@ def test_the_usage_report_keeps_telling_the_truth_about_the_tag():
     with use_override(TOKEN):
         handle.compile()
     registry.run_once()
-    assert [(i.name, i.version) for r in source_usage.reports for i in r] == [("weather-system", 1)]  # v7 was an experiment
+    assert [(i.name, i.version) for r in source_usage.reports for i in r] == [
+        ("weather-system", 1)
+    ]  # v7 was an experiment
 
 
 class _Usage:
@@ -231,7 +238,9 @@ async def call(app, headers: List[Tuple[bytes, bytes]], scope_type: str = "http"
 async def test_middleware_hands_the_token_of_the_request_to_the_prompts(monkeypatch):
     monkeypatch.setenv("MEMTRACE_ALLOW_PROMPT_OVERRIDE", "true")
     assert await call(None, [(b"x-memtrace-prompt-override", TOKEN.encode())]) == TOKEN
-    assert await call(None, [(b"X-MemTrace-Prompt-Override", TOKEN.encode())]) == TOKEN  # header names are case-insensitive
+    assert (
+        await call(None, [(b"X-MemTrace-Prompt-Override", TOKEN.encode())]) == TOKEN
+    )  # header names are case-insensitive
 
 
 @pytest.mark.asyncio
@@ -260,7 +269,9 @@ async def test_a_real_http_request_through_the_middleware_runs_the_granted_versi
         await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"text/plain")]})
         await send({"type": "http.response.body", "body": body})
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=PromptOverrideMiddleware(agent)), base_url="http://agent") as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=PromptOverrideMiddleware(agent)), base_url="http://agent"
+    ) as client:
         playground = await client.post("/chat", headers={"x-memtrace-prompt-override": TOKEN})
         normal = await client.post("/chat")
     assert (playground.text, normal.text) == ("del override", "del tag")
@@ -270,7 +281,9 @@ async def test_a_real_http_request_through_the_middleware_runs_the_granted_versi
 
 
 def client(handler) -> HttpPromptClient:
-    return HttpPromptClient("http://memtrace.test/api/v1/experiments/e1", "mtk_x", transport=httpx.MockTransport(handler))
+    return HttpPromptClient(
+        "http://memtrace.test/api/v1/experiments/e1", "mtk_x", transport=httpx.MockTransport(handler)
+    )
 
 
 def test_the_client_asks_memtrace_for_the_version_a_token_grants():
@@ -278,17 +291,34 @@ def test_the_client_asks_memtrace_for_the_version_a_token_grants():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(200, json={"name": "weather-system", "version": 7, "tag": None, "content": "Hola {{c}}", "variables": ["c"], "contentHash": "h", "archived": False, "playground": True})
+        return httpx.Response(
+            200,
+            json={
+                "name": "weather-system",
+                "version": 7,
+                "tag": None,
+                "content": "Hola {{c}}",
+                "variables": ["c"],
+                "contentHash": "h",
+                "archived": False,
+                "playground": True,
+            },
+        )
 
     granted = client(handler).fetch_override("weather-system", TOKEN)
     assert granted == PromptVersion("weather-system", 7, "Hola {{c}}", ("c",), "h")
     (request,) = seen
     assert dict(request.url.params) == {"name": "weather-system", "override": TOKEN}
-    assert request.headers["authorization"] == "Bearer mtk_x"  # the agent proves who it is; the token proves MemTrace asked
+    assert (
+        request.headers["authorization"] == "Bearer mtk_x"
+    )  # the agent proves who it is; the token proves MemTrace asked
 
 
 def test_the_client_tells_a_rejected_token_from_an_outage():
-    assert client(lambda r: httpx.Response(404, json={"title": "Not Found"})).fetch_override("weather-system", TOKEN) is None
+    assert (
+        client(lambda r: httpx.Response(404, json={"title": "Not Found"})).fetch_override("weather-system", TOKEN)
+        is None
+    )
     with pytest.raises(PromptSourceError):
         client(lambda r: httpx.Response(503, json={})).fetch_override("weather-system", TOKEN)
 

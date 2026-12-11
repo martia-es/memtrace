@@ -1,4 +1,5 @@
 """Hexagonal dependency rule: the core knows neither technologies nor adapters."""
+
 import ast
 from pathlib import Path
 
@@ -6,7 +7,13 @@ import memtrace
 
 ROOT = Path(memtrace.__file__).parent
 FORBIDDEN = {
-    "domain": ("opentelemetry", "langchain_core", "memtrace.application", "memtrace.adapters", "memtrace.dependency_container"),
+    "domain": (
+        "opentelemetry",
+        "langchain_core",
+        "memtrace.application",
+        "memtrace.adapters",
+        "memtrace.dependency_container",
+    ),
     "application": ("opentelemetry", "langchain_core", "memtrace.adapters", "memtrace.dependency_container"),
     "adapters/inbound": ("opentelemetry", "memtrace.adapters.outbound"),
 }

@@ -8,13 +8,11 @@ on:
   pull_request:
     paths:
       - "weather_assistant/**"
-      - "sdk/python/**"
       - ".github/workflows/weather-assistant-eval.yml"
   push:
     branches: [main, develop]
     paths:
       - "weather_assistant/**"
-      - "sdk/python/**"
       - ".github/workflows/weather-assistant-eval.yml"
 
 permissions:

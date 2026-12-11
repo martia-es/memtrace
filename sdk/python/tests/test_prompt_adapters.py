@@ -1,4 +1,5 @@
 """HTTP and disk adapters of the prompt registry, and the wiring with the tracer (ADR-068)."""
+
 import json
 import os
 import statistics
@@ -17,7 +18,15 @@ from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.domain.prompt import PromptNotFoundError, PromptUnavailableError, PromptVersion
 
 BASE = "http://memtrace.test/api/v1/experiments/e1"
-BODY = {"name": "weather-system", "version": 3, "tag": "pro", "content": "Hola {{ciudad}}", "variables": ["ciudad"], "contentHash": "abc", "archived": False}
+BODY = {
+    "name": "weather-system",
+    "version": 3,
+    "tag": "pro",
+    "content": "Hola {{ciudad}}",
+    "variables": ["ciudad"],
+    "contentHash": "abc",
+    "archived": False,
+}
 
 
 def client(handler) -> HttpPromptClient:
@@ -42,7 +51,9 @@ def test_asks_for_a_tag_with_the_agent_api_key_and_parses_the_version():
     assert request.headers["authorization"] == "Bearer mtk_x"
     assert "if-none-match" not in request.headers
     assert fetched.etag == '"v3-abc"'
-    assert fetched.version == PromptVersion(name="weather-system", version=3, content="Hola {{ciudad}}", variables=("ciudad",), content_hash="abc")
+    assert fetched.version == PromptVersion(
+        name="weather-system", version=3, content="Hola {{ciudad}}", variables=("ciudad",), content_hash="abc"
+    )
 
 
 def test_asks_for_a_version_and_sends_the_etag_it_already_has():
@@ -58,7 +69,9 @@ def test_asks_for_a_version_and_sends_the_etag_it_already_has():
 
 
 def test_a_404_is_a_not_found_error_with_the_server_explanation():
-    handler = lambda request: httpx.Response(404, json={"title": "Not Found", "detail": "Tag \"pro\" of \"weather-system\" not found"})  # noqa: E731
+    handler = lambda request: httpx.Response(
+        404, json={"title": "Not Found", "detail": 'Tag "pro" of "weather-system" not found'}
+    )  # noqa: E731
     with pytest.raises(PromptNotFoundError, match='Tag "pro"'):
         client(handler).fetch("weather-system", "pro", None, None)
 
@@ -87,7 +100,10 @@ def test_reports_usage_with_the_environment_and_every_item():
     client(handler).report("pro", [UsedPrompt("a", "pro", 2), UsedPrompt("b", None, 5)])
     (request,) = seen
     assert request.method == "POST" and request.url.path.endswith("/prompts/usage")
-    assert json.loads(request.content) == {"environment": "pro", "items": [{"name": "a", "tag": "pro", "version": 2}, {"name": "b", "tag": None, "version": 5}]}
+    assert json.loads(request.content) == {
+        "environment": "pro",
+        "items": [{"name": "a", "tag": "pro", "version": 2}, {"name": "b", "tag": None, "version": 5}],
+    }
 
 
 def test_a_rejected_report_is_a_source_error():
@@ -118,7 +134,9 @@ def test_a_corrupt_cache_file_is_just_a_miss(tmp_path):
 def test_an_unwritable_cache_directory_never_raises(tmp_path):
     blocker = tmp_path / "file"
     blocker.write_text("x")
-    FilePromptCache(str(blocker / "sub")).store("weather-system", "pro", None, PromptVersion("weather-system", 1, "uno"))
+    FilePromptCache(str(blocker / "sub")).store(
+        "weather-system", "pro", None, PromptVersion("weather-system", 1, "uno")
+    )
 
 
 def test_names_cannot_escape_the_cache_directory(tmp_path):
@@ -225,7 +243,12 @@ def test_compile_has_no_network_and_stays_within_the_latency_budget(exporter):
     class Source:
         def fetch(self, name, tag, version, etag):
             calls.append(1)
-            return Fetched(PromptVersion("weather-system", 1, "Eres un asistente del tiempo para {{ciudad}}. " * 40, ("ciudad",), "h"), '"v1"')
+            return Fetched(
+                PromptVersion(
+                    "weather-system", 1, "Eres un asistente del tiempo para {{ciudad}}. " * 40, ("ciudad",), "h"
+                ),
+                '"v1"',
+            )
 
     registry = PromptRegistry(Source(), annotate=_annotate_current_span, environment="dev")
     handle = registry.get("weather-system")

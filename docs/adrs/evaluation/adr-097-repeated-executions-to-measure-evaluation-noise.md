@@ -19,8 +19,10 @@ The noise of an evaluation depends on the dataset, the agent and the judge, so i
 ### 1. Repetitions are a parameter of `run_experiment`
 
 ```python
-run_experiment(..., repeats=1)   # default: one execution, same cost as today
-run_experiment(..., repeats=3)   # three executions of the same run, under identical conditions
+run_experiment(..., repeats=1)  # default: one execution, same cost as today
+run_experiment(
+    ..., repeats=3
+)  # three executions of the same run, under identical conditions
 ```
 
 * `repeats` is an integer from 1 to 10; the default of 1 changes nothing for existing users and costs nothing extra. Measuring noise is opt-in and the user decides how much to spend.

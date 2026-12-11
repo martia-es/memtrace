@@ -27,7 +27,7 @@ class ClickHouseClient:
         self._db = database
 
     @classmethod
-    def from_env(cls) -> "ClickHouseClient":
+    def from_env(cls) -> ClickHouseClient:
         client = clickhouse_connect.get_client(
             host=os.environ["CLICKHOUSE_HOST"],
             port=int(os.environ.get("CLICKHOUSE_PORT", "8123")),
@@ -51,9 +51,14 @@ class ClickHouseClient:
             LIMIT {{limit:UInt32}}
         """
         result = self._client.query(query, parameters={"limit": limit})
-        return [ResponseRow(trace_id=r[0], span_id=r[1], text=r[2]) for r in result.result_rows]
+        return [
+            ResponseRow(trace_id=r[0], span_id=r[1], text=r[2])
+            for r in result.result_rows
+        ]
 
-    def fetch_historical_responses(self, days: int, sample_size: int) -> list[ResponseRow]:
+    def fetch_historical_responses(
+        self, days: int, sample_size: int
+    ) -> list[ResponseRow]:
         """Muestra para el fit inicial del modelo (ver README: ciclo fit/transform)."""
         query = f"""
             SELECT TraceId, SpanId, SpanAttributes['gen_ai.output.messages'] AS Text
@@ -64,17 +69,32 @@ class ClickHouseClient:
             ORDER BY rand()
             LIMIT {{sample_size:UInt32}}
         """
-        result = self._client.query(query, parameters={"days": days, "sample_size": sample_size})
-        return [ResponseRow(trace_id=r[0], span_id=r[1], text=r[2]) for r in result.result_rows]
+        result = self._client.query(
+            query, parameters={"days": days, "sample_size": sample_size}
+        )
+        return [
+            ResponseRow(trace_id=r[0], span_id=r[1], text=r[2])
+            for r in result.result_rows
+        ]
 
     def insert_topics(self, rows: list[tuple[str, str, str, float, str]]) -> None:
         """Cada fila: (trace_id, span_id, topic, confidence, model_version)."""
         if not rows:
             return
         now = datetime.now(timezone.utc)
-        data = [[trace_id, span_id, topic, confidence, model_version, now] for trace_id, span_id, topic, confidence, model_version in rows]
+        data = [
+            [trace_id, span_id, topic, confidence, model_version, now]
+            for trace_id, span_id, topic, confidence, model_version in rows
+        ]
         self._client.insert(
             f"{self._db}.span_topics",
             data,
-            column_names=["TraceId", "SpanId", "Topic", "Confidence", "ModelVersion", "ExtractedAt"],
+            column_names=[
+                "TraceId",
+                "SpanId",
+                "Topic",
+                "Confidence",
+                "ModelVersion",
+                "ExtractedAt",
+            ],
         )

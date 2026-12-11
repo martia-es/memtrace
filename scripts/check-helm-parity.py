@@ -9,11 +9,20 @@ copiadas dentro del chart coinciden con las de la raíz del repositorio.
 Uso: python3 scripts/check-helm-parity.py [--helm RUTA] [--kubectl RUTA]
 Necesita `helm` y `kubectl` (o `kustomize`) y, para Kustomize, los ficheros k8s/secrets/*.env (vacíos sirven).
 """
-import argparse, filecmp, glob, os, re, subprocess, sys
+
+import argparse
+import filecmp
+import os
+import re
+import subprocess
+import sys
+
 import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HASHED = re.compile(r"\b(identity-oauth-credentials|resend-credentials|clickhouse-config|prometheus-config|prometheus-rules|grafana-provisioning|grafana-dashboards)-[a-z0-9]{10}\b")
+HASHED = re.compile(
+    r"\b(identity-oauth-credentials|resend-credentials|clickhouse-config|prometheus-config|prometheus-rules|grafana-provisioning|grafana-dashboards)-[a-z0-9]{10}\b"
+)
 # El chart no incluye estos recursos a propósito (ver deploy/helm/memtrace/README.md)
 NOT_IN_CHART = {("Namespace", "memtrace"), ("Job", "backfill-experiment-id")}
 # Los Secret los crea el chart con valores propios: solo se comprueba que existen
@@ -21,7 +30,9 @@ SECRETS_ONLY_NAME = True
 
 
 def run(cmd):
-    return subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(
+        cmd, cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout
 
 
 def load(text):
@@ -29,15 +40,23 @@ def load(text):
     for d in yaml.safe_load_all(HASHED.sub(lambda m: m.group(1), text)):
         if d:
             if d["kind"] == "Job":
-                d["metadata"]["name"] = re.sub(r"^((?:clickhouse|postgres)-migrate|kafka-topics|dedupe-otel-traces)-\d+$", r"\1", d["metadata"]["name"])
+                d["metadata"]["name"] = re.sub(
+                    r"^((?:clickhouse|postgres)-migrate|kafka-topics|dedupe-otel-traces)-\d+$",
+                    r"\1",
+                    d["metadata"]["name"],
+                )
             docs[(d["kind"], d["metadata"]["name"])] = d
     return docs
 
 
 def normalise(d):
     d = yaml.safe_load(yaml.safe_dump(d))
-    if d["kind"] == "Job" and d["metadata"]["name"].startswith(("clickhouse-migrate", "postgres-migrate", "kafka-topics", "dedupe-otel-traces")):
-        d["spec"].pop("ttlSecondsAfterFinished", None)   # el chart lanza un Job nuevo por revisión y lo caduca solo
+    if d["kind"] == "Job" and d["metadata"]["name"].startswith(
+        ("clickhouse-migrate", "postgres-migrate", "kafka-topics", "dedupe-otel-traces")
+    ):
+        d["spec"].pop(
+            "ttlSecondsAfterFinished", None
+        )  # el chart lanza un Job nuevo por revisión y lo caduca solo
     d["metadata"].pop("namespace", None)
     ann = d["metadata"].get("annotations")
     if ann:
@@ -65,9 +84,17 @@ def compare(kust, helm, bad, not_in_chart):
             continue
         x, y = normalise(kust[k]), normalise(helm[k])
         if x != y:
-            ax, ay = yaml.safe_dump(x, sort_keys=True).splitlines(), yaml.safe_dump(y, sort_keys=True).splitlines()
+            ax, ay = (
+                yaml.safe_dump(x, sort_keys=True).splitlines(),
+                yaml.safe_dump(y, sort_keys=True).splitlines(),
+            )
             import difflib
-            diff = "\n".join(list(difflib.unified_diff(ax, ay, "kustomize", "helm", lineterm="", n=1))[:30])
+
+            diff = "\n".join(
+                list(
+                    difflib.unified_diff(ax, ay, "kustomize", "helm", lineterm="", n=1)
+                )[:30]
+            )
             bad.append(f"{k[0]}/{k[1]} difiere:\n{diff}")
 
 
@@ -78,40 +105,95 @@ def main():
     a = ap.parse_args()
     bad = []
 
-    for src, dst in (("migrations/clickhouse", "deploy/helm/memtrace/migrations/clickhouse"),
-                     ("migrations/postgres", "deploy/helm/memtrace/migrations/postgres"),
-                     ("k8s/config", "deploy/helm/memtrace/files"),
-                     ("k8s/monitoring/config", "deploy/helm/memtrace/files/monitoring")):
+    for src, dst in (
+        ("migrations/clickhouse", "deploy/helm/memtrace/migrations/clickhouse"),
+        ("migrations/postgres", "deploy/helm/memtrace/migrations/postgres"),
+        ("k8s/config", "deploy/helm/memtrace/files"),
+        ("k8s/monitoring/config", "deploy/helm/memtrace/files/monitoring"),
+    ):
         # solo ficheros: `files/` también contiene la carpeta `monitoring/`, que se compara en su propia pareja
-        s = sorted(f for f in os.listdir(f"{ROOT}/{src}") if os.path.isfile(f"{ROOT}/{src}/{f}"))
-        d = sorted(f for f in os.listdir(f"{ROOT}/{dst}") if os.path.isfile(f"{ROOT}/{dst}/{f}"))
+        s = sorted(
+            f
+            for f in os.listdir(f"{ROOT}/{src}")
+            if os.path.isfile(f"{ROOT}/{src}/{f}")
+        )
+        d = sorted(
+            f
+            for f in os.listdir(f"{ROOT}/{dst}")
+            if os.path.isfile(f"{ROOT}/{dst}/{f}")
+        )
         s = [f for f in s if not f.startswith(".")]
         if s != d:
-            bad.append(f"{dst}: faltan o sobran ficheros respecto a {src} (ejecuta scripts/sync-helm-chart.sh): {set(s) ^ set(d)}")
+            bad.append(
+                f"{dst}: faltan o sobran ficheros respecto a {src} (ejecuta scripts/sync-helm-chart.sh): {set(s) ^ set(d)}"
+            )
             continue
         for f in s:
             if not filecmp.cmp(f"{ROOT}/{src}/{f}", f"{ROOT}/{dst}/{f}", shallow=False):
-                bad.append(f"{dst}/{f} difiere de {src}/{f} (ejecuta scripts/sync-helm-chart.sh)")
+                bad.append(
+                    f"{dst}/{f} difiere de {src}/{f} (ejecuta scripts/sync-helm-chart.sh)"
+                )
 
     kust = load(run([a.kubectl, "kustomize", "."]))
-    helm = load(run([a.helm, "template", "memtrace", "deploy/helm/memtrace", "--namespace", "memtrace"]))
+    helm = load(
+        run(
+            [
+                a.helm,
+                "template",
+                "memtrace",
+                "deploy/helm/memtrace",
+                "--namespace",
+                "memtrace",
+            ]
+        )
+    )
     compare(kust, helm, bad, NOT_IN_CHART)
 
     # Monitoring opcional (ADR-098): `k8s/monitoring` frente a lo que el chart añade con `monitoring.enabled=true`
     mon_kust = load(run([a.kubectl, "kustomize", "k8s/monitoring"]))
-    helm_on = load(run([a.helm, "template", "memtrace", "deploy/helm/memtrace", "--namespace", "memtrace", "--set", "monitoring.enabled=true"]))
+    helm_on = load(
+        run(
+            [
+                a.helm,
+                "template",
+                "memtrace",
+                "deploy/helm/memtrace",
+                "--namespace",
+                "memtrace",
+                "--set",
+                "monitoring.enabled=true",
+            ]
+        )
+    )
     compare(mon_kust, {k: v for k, v in helm_on.items() if k not in helm}, bad, set())
     # Autoescalado opcional (ADR-098): `k8s/autoscaling` frente a lo que el chart añade con `autoscaling.enabled=true`
     auto_kust = load(run([a.kubectl, "kustomize", "k8s/autoscaling"]))
-    helm_auto = load(run([a.helm, "template", "memtrace", "deploy/helm/memtrace", "--namespace", "memtrace", "--set", "autoscaling.enabled=true"]))
-    compare(auto_kust, {k: v for k, v in helm_auto.items() if k not in helm}, bad, set())
+    helm_auto = load(
+        run(
+            [
+                a.helm,
+                "template",
+                "memtrace",
+                "deploy/helm/memtrace",
+                "--namespace",
+                "memtrace",
+                "--set",
+                "autoscaling.enabled=true",
+            ]
+        )
+    )
+    compare(
+        auto_kust, {k: v for k, v in helm_auto.items() if k not in helm}, bad, set()
+    )
     kust = {**kust, **mon_kust, **auto_kust}
     helm = {**helm_on, **helm_auto}
 
     if bad:
         print("\n\n".join(bad))
         sys.exit(1)
-    print(f"OK: el chart coincide con Kustomize ({len(kust)} objetos de Kustomize, {len(helm)} del chart)")
+    print(
+        f"OK: el chart coincide con Kustomize ({len(kust)} objetos de Kustomize, {len(helm)} del chart)"
+    )
 
 
 if __name__ == "__main__":

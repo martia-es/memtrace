@@ -7,11 +7,13 @@ Let the people who use your agent say whether an answer was good. The vote is sa
 ```python [Python]
 import memtrace
 
+
 def answer(message: str) -> dict:
     with memtrace.trace_step_context("conversation_turn", step_type="chain"):
         reply = run_agent(message)
-        trace_id = memtrace.current_trace_id()   # return it to your UI with the answer
+        trace_id = memtrace.current_trace_id()  # return it to your UI with the answer
     return {"reply": reply, "trace_id": trace_id}
+
 
 # when the person votes (from your server)
 memtrace.feedback(trace_id, "down", end_user_id="user-42", comment="Wrong city")

@@ -4,6 +4,7 @@ Every protocol here is keyword-only and sees only plain values (`Any`, `Optional
 `Optional[str]`) — never a MemTrace-specific type. An `Evaluator` written against this
 protocol works unchanged against another dataset source, and vice versa (see ADR-027).
 """
+
 import hashlib
 import json
 from pathlib import Path

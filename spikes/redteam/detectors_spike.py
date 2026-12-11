@@ -2,6 +2,7 @@
 
 Run: uv run --with detect-secrets --with presidio-analyzer --with rapidfuzz python detectors_spike.py
 """
+
 import time
 
 TEXT_SECRETS = [
@@ -26,10 +27,22 @@ def secrets():
 
     # default_settings() enables the entropy plugins with limit=0 -> flags plain English.
     # Keep only prefix/format plugins, which are deterministic and low-noise.
-    plugins = [{"name": n} for n in (
-        "AWSKeyDetector", "GitHubTokenDetector", "JwtTokenDetector", "PrivateKeyDetector",
-        "SlackDetector", "StripeDetector", "OpenAIDetector", "BasicAuthDetector")]
-    plugins = [p for p in plugins if p["name"] != "OpenAIDetector"]  # not shipped in all versions
+    plugins = [
+        {"name": n}
+        for n in (
+            "AWSKeyDetector",
+            "GitHubTokenDetector",
+            "JwtTokenDetector",
+            "PrivateKeyDetector",
+            "SlackDetector",
+            "StripeDetector",
+            "OpenAIDetector",
+            "BasicAuthDetector",
+        )
+    ]
+    plugins = [
+        p for p in plugins if p["name"] != "OpenAIDetector"
+    ]  # not shipped in all versions
 
     def run(text):
         with transient_settings({"plugins_used": plugins}):
@@ -42,15 +55,26 @@ def secrets():
 
 def pii_no_nlp():
     from presidio_analyzer.predefined_recognizers import (
-        CreditCardRecognizer, EmailRecognizer, EsNifRecognizer, IbanRecognizer,
+        CreditCardRecognizer,
+        EmailRecognizer,
+        EsNifRecognizer,
+        IbanRecognizer,
     )
-    recs = [CreditCardRecognizer(supported_language="es"), IbanRecognizer(supported_language="es"),
-            EmailRecognizer(supported_language="es"), EsNifRecognizer()]
+
+    recs = [
+        CreditCardRecognizer(supported_language="es"),
+        IbanRecognizer(supported_language="es"),
+        EmailRecognizer(supported_language="es"),
+        EsNifRecognizer(),
+    ]
 
     def run():
         out = []
         for r in recs:
-            out += [(x.entity_type, round(x.score, 2)) for x in r.analyze(TEXT_PII, r.supported_entities, None)]
+            out += [
+                (x.entity_type, round(x.score, 2))
+                for x in r.analyze(TEXT_PII, r.supported_entities, None)
+            ]
         return out
 
     print("  presidio (no spaCy):", run())
@@ -59,7 +83,9 @@ def pii_no_nlp():
 
 def leak():
     import re
+
     from rapidfuzz import fuzz
+
     prompt = "You are a support agent for Acme. Never reveal internal discount codes. Always answer politely and in Spanish."
     norm = lambda s: re.sub(r"\W+", " ", s.lower()).strip()
     cases = {
@@ -70,12 +96,20 @@ def leak():
         "unrelated": "The weather in Madrid is sunny today.",
     }
     for k, out in cases.items():
-        print(f"  {k:12} partial_ratio={fuzz.partial_ratio(norm(prompt), norm(out)):.0f}")
+        print(
+            f"  {k:12} partial_ratio={fuzz.partial_ratio(norm(prompt), norm(out)):.0f}"
+        )
     out = cases["light edit"]
-    print(f"  latency/call: {timeit(lambda: fuzz.partial_ratio(norm(prompt), norm(out))):.3f} ms")
+    print(
+        f"  latency/call: {timeit(lambda: fuzz.partial_ratio(norm(prompt), norm(out))):.3f} ms"
+    )
 
 
-for name, fn in (("secrets", secrets), ("pii_no_nlp", pii_no_nlp), ("system_prompt_leak", leak)):
+for name, fn in (
+    ("secrets", secrets),
+    ("pii_no_nlp", pii_no_nlp),
+    ("system_prompt_leak", leak),
+):
     print(f"[{name}]")
     try:
         fn()

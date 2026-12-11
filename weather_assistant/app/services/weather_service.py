@@ -34,7 +34,14 @@ WMO_CODES: dict[int, str] = {
 UV_LEVELS = [(3, "bajo"), (6, "moderado"), (8, "alto"), (11, "muy alto")]
 
 # Tipos de polen que publica Open-Meteo (solo hay datos en Europa).
-POLLEN_FIELDS = ("alder_pollen", "birch_pollen", "grass_pollen", "mugwort_pollen", "olive_pollen", "ragweed_pollen")
+POLLEN_FIELDS = (
+    "alder_pollen",
+    "birch_pollen",
+    "grass_pollen",
+    "mugwort_pollen",
+    "olive_pollen",
+    "ragweed_pollen",
+)
 
 
 class LocationNotFoundError(Exception):
@@ -98,7 +105,9 @@ class WeatherService:
 
     async def uv_and_pollen(self, location: Location) -> dict:
         if self._air_quality_url is None:
-            raise RuntimeError("WeatherService sin air_quality_url: no puede consultar UV ni polen")
+            raise RuntimeError(
+                "WeatherService sin air_quality_url: no puede consultar UV ni polen"
+            )
         response = await self._client.get(
             self._air_quality_url,
             params={

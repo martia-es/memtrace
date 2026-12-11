@@ -9,10 +9,19 @@ import pytest
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 sys.path.insert(0, str(EVALS))
 
-from evaluators import ToolCalls, check_response, check_tool_calls, mentions_number  # noqa: E402
-from fakes import CITIES, FakeWeatherService  # noqa: E402
+from evaluators import (
+    ToolCalls,
+    check_response,
+    check_tool_calls,
+    mentions_number,
+)
+from fakes import CITIES, FakeWeatherService
 
-ROWS = [json.loads(line) for line in (EVALS / "dataset.jsonl").read_text().splitlines() if line.strip()]
+ROWS = [
+    json.loads(line)
+    for line in (EVALS / "dataset.jsonl").read_text().splitlines()
+    if line.strip()
+]
 
 
 def test_inputs_are_unique():
@@ -43,8 +52,14 @@ def test_number_matching():
 
 
 def test_tool_call_checks():
-    assert check_tool_calls([{"location": "Madrid", "days": 2}], [{"location": "madrid", "min_days": 2, "max_days": 7}])[0]
-    assert not check_tool_calls([{"location": "Madrid", "days": 1}], [{"location": "Madrid", "min_days": 2, "max_days": 7}])[0]
+    assert check_tool_calls(
+        [{"location": "Madrid", "days": 2}],
+        [{"location": "madrid", "min_days": 2, "max_days": 7}],
+    )[0]
+    assert not check_tool_calls(
+        [{"location": "Madrid", "days": 1}],
+        [{"location": "Madrid", "min_days": 2, "max_days": 7}],
+    )[0]
     assert not check_tool_calls([{"location": "Madrid"}], [])[0]  # llamada de más
     assert ToolCalls({})(input="x", metadata={}) == []
     assert len(CITIES) >= 7

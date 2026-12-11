@@ -1,4 +1,5 @@
 """Automatic LangChain / LangGraph instrumentation through OpenTelemetry's instrumentor."""
+
 import logging
 import os
 from typing import Optional

@@ -1,4 +1,5 @@
 """`ToolPolicy`: the domain rules plus recording, logging and the `guard` decorator (see ADR-103)."""
+
 import functools
 import inspect
 import logging

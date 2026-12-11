@@ -15,6 +15,7 @@ Contract of the query API (ADR-028, ADR-034; JSON keys are camelCase, like every
          -> body {"complete": bool, "items": [{"itemIndex", "input", "expectedOutput", "output",
                                               "traceId", "error", "scores": [...]}]}
 """
+
 import logging
 import re
 from typing import Any, Dict, Iterable, List, Optional
@@ -162,14 +163,14 @@ class MemTraceResultsSink:
     def _flush(self, *, complete: bool) -> None:
         if not self._pending and not complete:
             return
-        batch = self._pending[: 1000]  # the API caps a batch at 1000 items
+        batch = self._pending[:1000]  # the API caps a batch at 1000 items
         with _client(self._base_url, self._api_key, self._transport) as client:
             response = client.post(
                 f"/datasets/{self._dataset_id}/runs/{self.last_run_id}/items",
                 json={"items": batch, "complete": complete and len(batch) == len(self._pending)},
             )
             response.raise_for_status()
-        self._pending = self._pending[len(batch):]
+        self._pending = self._pending[len(batch) :]
         if self._pending:
             self._flush(complete=complete)
 

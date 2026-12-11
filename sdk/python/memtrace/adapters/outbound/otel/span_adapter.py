@@ -49,9 +49,7 @@ class OtelSpanAdapter:
 
     def activate(self, span: SpanHandle) -> ContextManager[Any]:
         assert isinstance(span, OtelSpanHandle)
-        return trace.use_span(
-            span.span, end_on_exit=False, record_exception=False, set_status_on_exception=False
-        )
+        return trace.use_span(span.span, end_on_exit=False, record_exception=False, set_status_on_exception=False)
 
     def current(self) -> Optional[SpanHandle]:
         span = trace.get_current_span()

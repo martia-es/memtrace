@@ -7,6 +7,7 @@ Wrap each request in `user(...)` and the dashboard can show what each end user c
 ```python [Python]
 import memtrace
 
+
 def handle_message(user_id: str, conversation_id: str, text: str) -> str:
     with memtrace.user(user_id), memtrace.session(conversation_id):
         return run_agent(text)

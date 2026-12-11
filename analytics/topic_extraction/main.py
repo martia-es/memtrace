@@ -22,7 +22,10 @@ BATCH_SIZE = int(os.environ.get("TOPIC_BATCH_SIZE", "500"))
 
 def run() -> None:
     if not MODEL_PATH.exists():
-        logger.warning("No hay modelo entrenado en %s — ejecuta el fit inicial antes de programar este job.", MODEL_PATH)
+        logger.warning(
+            "No hay modelo entrenado en %s — ejecuta el fit inicial antes de programar este job.",
+            MODEL_PATH,
+        )
         return
 
     ch = ClickHouseClient.from_env()

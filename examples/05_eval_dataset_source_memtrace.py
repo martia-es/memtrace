@@ -21,15 +21,17 @@ Both variables are read from `.env` (or the environment); to pass them inline in
 
 Requires the `eval` extra: pip install -e "sdk/python[eval]"
 """
+
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python")))
+sys.path.insert(
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
+)
 
 import httpx
-from dotenv import load_dotenv
-
 import memtrace
+from dotenv import load_dotenv
 from memtrace.eval import EvalItem, exact_match, run_experiment
 
 load_dotenv()
@@ -54,8 +56,12 @@ def create_dataset_with_two_versions() -> str:
         dataset = client.post("/datasets", json={"name": "toy-agent-versioned"})
         dataset.raise_for_status()
         dataset_id = dataset.json()["id"]
-        client.post(f"/datasets/{dataset_id}/items", json={"items": FIRST_ITEMS}).raise_for_status()  # -> 2.0 (2 items)
-        client.post(f"/datasets/{dataset_id}/items", json={"items": EXTRA_ITEMS}).raise_for_status()  # -> 3.0 (3 items)
+        client.post(
+            f"/datasets/{dataset_id}/items", json={"items": FIRST_ITEMS}
+        ).raise_for_status()  # -> 2.0 (2 items)
+        client.post(
+            f"/datasets/{dataset_id}/items", json={"items": EXTRA_ITEMS}
+        ).raise_for_status()  # -> 3.0 (3 items)
     return dataset_id
 
 
@@ -65,23 +71,41 @@ memtrace.init_tracer(service_name=os.environ.get("MEMTRACE_SERVICE_NAME", "toy-a
 
 @memtrace.trace_step(name="toy_agent", step_type="agent")
 def toy_agent(*, item: EvalItem) -> str:
-    answers = {"2+2?": "4", "capital of France?": "Paris", "capital of Spain?": "Barcelona"}
+    answers = {
+        "2+2?": "4",
+        "capital of France?": "Paris",
+        "capital of Spain?": "Barcelona",
+    }
     return answers.get(item.input, "I don't know")
 
 
 if __name__ == "__main__":
     dataset_id = create_dataset_with_two_versions()
-    print(f"Dataset created: {dataset_id} (versions 2.0 with 2 items, 3.0 with 3 items)\n")
+    print(
+        f"Dataset created: {dataset_id} (versions 2.0 with 2 items, 3.0 with 3 items)\n"
+    )
 
-    common = dict(task=toy_agent, evaluators=[exact_match], base_url=API_URL, api_key=API_KEY)
+    common = dict(
+        task=toy_agent, evaluators=[exact_match], base_url=API_URL, api_key=API_KEY
+    )
 
     latest = run_experiment(data=dataset_id, name="toy-agent-latest", **common)
-    pinned = run_experiment(data=dataset_id, dataset_version="2.0", name="toy-agent-v2.0", **common)
+    pinned = run_experiment(
+        data=dataset_id, dataset_version="2.0", name="toy-agent-v2.0", **common
+    )
     memtrace.flush()
 
     # `dataset_version` is the version the server actually served, and the one the run is recorded against.
-    print(f"latest version ({latest.dataset_version}): {len(latest.items)} items, exact_match pass rate {latest.summary()[0].pass_rate:.2f}")
-    print(f"pinned version ({pinned.dataset_version}): {len(pinned.items)} items, exact_match pass rate {pinned.summary()[0].pass_rate:.2f}  <- before 'Spain' was added")
+    print(
+        f"latest version ({latest.dataset_version}): {len(latest.items)} items, exact_match pass rate {latest.summary()[0].pass_rate:.2f}"
+    )
+    print(
+        f"pinned version ({pinned.dataset_version}): {len(pinned.items)} items, exact_match pass rate {pinned.summary()[0].pass_rate:.2f}  <- before 'Spain' was added"
+    )
     traced = sum(1 for r in latest.items if r.trace_id)
-    print(f"items linked to a trace (latency/tokens/cost in the dashboard): {traced}/{len(latest.items)}")
-    print(f"\nSee both runs, with the version each used: {DASHBOARD_URL}/e/{EXPERIMENT_ID}/datasets/{dataset_id}")
+    print(
+        f"items linked to a trace (latency/tokens/cost in the dashboard): {traced}/{len(latest.items)}"
+    )
+    print(
+        f"\nSee both runs, with the version each used: {DASHBOARD_URL}/e/{EXPERIMENT_ID}/datasets/{dataset_id}"
+    )

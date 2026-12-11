@@ -23,14 +23,39 @@ EPISODE_VERSION = 2  # 2: añade Attributes y EmptyArgTools (migración 019)
 # Peso de cada señal en el valor del episodio. Las positivas empujan hacia «fallo», las negativas hacia «bien».
 W_ERROR, W_LOOP, W_EVAL, W_DOWN = 1.0, 0.8, 0.7, 0.6
 W_UP, W_EVAL_OK = -0.3, -0.2
-FAILED, SUSPECT = 0.6, 0.3  # umbrales: valor >= FAILED → «failed»; >= SUSPECT → «suspect»
-LOOP_MIN_REPEATS = 3  # la misma llamada (o el mismo error del modelo) tres veces seguidas es un bucle
+FAILED, SUSPECT = (
+    0.6,
+    0.3,
+)  # umbrales: valor >= FAILED → «failed»; >= SUSPECT → «suspect»
+LOOP_MIN_REPEATS = (
+    3  # la misma llamada (o el mismo error del modelo) tres veces seguidas es un bucle
+)
 
 # Atributos de la traza que se guardan para que el descubrimiento pueda cruzar fallos con el contexto (idioma, canal...).
 # Solo valores cortos y sin pinta de identificar a nadie: es una lista de exclusión, así que se revisa si aparecen claves nuevas.
 ATTR_VALUE_MAX = 64
-ATTR_KEY_DENY_PREFIXES = ("gen_ai.", "memtrace.input", "memtrace.output", "memtrace.metadata", "enduser.", "http.", "url.")
-ATTR_KEY_DENY_PARTS = ("id", "email", "phone", "name", "token", "key", "secret", "password", "address", "ip", "message")
+ATTR_KEY_DENY_PREFIXES = (
+    "gen_ai.",
+    "memtrace.input",
+    "memtrace.output",
+    "memtrace.metadata",
+    "enduser.",
+    "http.",
+    "url.",
+)
+ATTR_KEY_DENY_PARTS = (
+    "id",
+    "email",
+    "phone",
+    "name",
+    "token",
+    "key",
+    "secret",
+    "password",
+    "address",
+    "ip",
+    "message",
+)
 GOAL_MAX = 500
 ERROR_MAX = 120
 STATUS_ERROR = "STATUS_CODE_ERROR"
@@ -53,7 +78,9 @@ class SpanRow:
     exception_type: str
     input_messages: str
     output_messages: str
-    attributes: dict[str, str] = field(default_factory=dict)  # atributos de la traza; solo se rellena en el span raíz
+    attributes: dict[str, str] = field(
+        default_factory=dict
+    )  # atributos de la traza; solo se rellena en el span raíz
 
 
 @dataclass(frozen=True)
@@ -131,7 +158,11 @@ def _message_text(msg: object) -> str:
         return content
     parts = msg.get("parts", content)
     if isinstance(parts, list):
-        texts = [p.get("content") or p.get("text") or "" for p in parts if isinstance(p, dict)]
+        texts = [
+            p.get("content") or p.get("text") or ""
+            for p in parts
+            if isinstance(p, dict)
+        ]
         return " ".join(t for t in texts if isinstance(t, str) and t)
     return ""
 
@@ -196,7 +227,9 @@ def _eval_signal(scores: tuple[float, ...]) -> tuple[float | None, bool, bool]:
     return low, low == 0, low == 1
 
 
-def score_outcome(*, has_error: bool, loop: bool, thumbs: int, eval_failed: bool, eval_ok: bool) -> tuple[float, str, list[str]]:
+def score_outcome(
+    *, has_error: bool, loop: bool, thumbs: int, eval_failed: bool, eval_ok: bool
+) -> tuple[float, str, list[str]]:
     value, reasons = 0.0, []
     if has_error:
         value += W_ERROR
@@ -218,9 +251,19 @@ def score_outcome(*, has_error: bool, loop: bool, thumbs: int, eval_failed: bool
     return round(value, 2), outcome, reasons
 
 
-def build_episode(trace_id: str, service_name: str, experiment_id: str, spans: list[SpanRow], signals: TraceSignals, *,
-                  conversation_id: str = "", revision: str = "", prompt_name: str = "", prompt_version: int = 0,
-                  model: str = "") -> Episode | None:
+def build_episode(
+    trace_id: str,
+    service_name: str,
+    experiment_id: str,
+    spans: list[SpanRow],
+    signals: TraceSignals,
+    *,
+    conversation_id: str = "",
+    revision: str = "",
+    prompt_name: str = "",
+    prompt_version: int = 0,
+    model: str = "",
+) -> Episode | None:
     """Devuelve el episodio de una traza, o None si no tiene ningún paso (ni modelo ni herramienta)."""
     spans = sorted(spans, key=lambda s: s.timestamp)
     steps = [s for s in spans if _is_step(s)]
@@ -228,28 +271,78 @@ def build_episode(trace_id: str, service_name: str, experiment_id: str, spans: l
         return None
 
     chats = [s for s in steps if s.operation == "chat"]
-    goal = next((t for t in (messages_text(s.input_messages, "user") for s in chats) if t), "")
-    answer = next((t for t in (messages_text(s.output_messages, "assistant") for s in reversed(chats)) if t), "")
+    goal = next(
+        (t for t in (messages_text(s.input_messages, "user") for s in chats) if t), ""
+    )
+    answer = next(
+        (
+            t
+            for t in (
+                messages_text(s.output_messages, "assistant") for s in reversed(chats)
+            )
+            if t
+        ),
+        "",
+    )
 
     decisive = decisive_span(spans)
-    thumbs = 1 if signals.thumbs_up and not signals.thumbs_down else -1 if signals.thumbs_down and not signals.thumbs_up else 0
+    thumbs = (
+        1
+        if signals.thumbs_up and not signals.thumbs_down
+        else -1
+        if signals.thumbs_down and not signals.thumbs_up
+        else 0
+    )
     eval_score, eval_failed, eval_ok = _eval_signal(signals.eval_scores)
     has_error, loop = decisive is not None, has_loop(steps)
-    value, outcome, reasons = score_outcome(has_error=has_error, loop=loop, thumbs=thumbs, eval_failed=eval_failed, eval_ok=eval_ok)
+    value, outcome, reasons = score_outcome(
+        has_error=has_error,
+        loop=loop,
+        thumbs=thumbs,
+        eval_failed=eval_failed,
+        eval_ok=eval_ok,
+    )
     if signals.thumbs_down and signals.thumbs_up:
         reasons.append("thumbs_mixed")
 
     return Episode(
-        trace_id=trace_id, service_name=service_name, experiment_id=experiment_id, conversation_id=conversation_id, started_at=spans[0].timestamp,
-        revision=revision, prompt_name=prompt_name, prompt_version=prompt_version, model=model,
-        goal=goal[:GOAL_MAX], answer=answer[:GOAL_MAX], steps=[_step_name(s) for s in steps],
-        n_chat=len(chats), n_tools=len(steps) - len(chats),
+        trace_id=trace_id,
+        service_name=service_name,
+        experiment_id=experiment_id,
+        conversation_id=conversation_id,
+        started_at=spans[0].timestamp,
+        revision=revision,
+        prompt_name=prompt_name,
+        prompt_version=prompt_version,
+        model=model,
+        goal=goal[:GOAL_MAX],
+        answer=answer[:GOAL_MAX],
+        steps=[_step_name(s) for s in steps],
+        n_chat=len(chats),
+        n_tools=len(steps) - len(chats),
         decisive_span_id=decisive.span_id if decisive else "",
-        decisive_step=(_step_name(decisive) if decisive and _is_step(decisive) else decisive.name) if decisive else "",
+        decisive_step=(
+            _step_name(decisive) if decisive and _is_step(decisive) else decisive.name
+        )
+        if decisive
+        else "",
         decisive_error=normalise_error(decisive.status_message) if decisive else "",
         decisive_exception=decisive.exception_type if decisive else "",
-        has_error=has_error, loop=loop, thumbs=thumbs, eval_score=eval_score,
-        value=value, outcome=outcome, reasons=reasons,
-        attributes=safe_attributes(next((s.attributes for s in spans if s.attributes), {})),
-        empty_arg_tools=sorted({_step_name(s) for s in steps if s.operation == "execute_tool" and has_empty_argument(s.tool_args)}),
+        has_error=has_error,
+        loop=loop,
+        thumbs=thumbs,
+        eval_score=eval_score,
+        value=value,
+        outcome=outcome,
+        reasons=reasons,
+        attributes=safe_attributes(
+            next((s.attributes for s in spans if s.attributes), {})
+        ),
+        empty_arg_tools=sorted(
+            {
+                _step_name(s)
+                for s in steps
+                if s.operation == "execute_tool" and has_empty_argument(s.tool_args)
+            }
+        ),
     )

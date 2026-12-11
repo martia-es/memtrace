@@ -30,22 +30,32 @@ def normalize(vectors: np.ndarray) -> np.ndarray:
 class GeminiEmbedder:
     """Embeddings de Gemini con tipo de tarea distinto para documentos y consultas (mejora la recuperación)."""
 
-    def __init__(self, api_key: str | None = None, model: str = DEFAULT_EMBEDDING_MODEL) -> None:
+    def __init__(
+        self, api_key: str | None = None, model: str = DEFAULT_EMBEDDING_MODEL
+    ) -> None:
         from google import genai
 
         # con GOOGLE_API_KEY y GEMINI_API_KEY a la vez el SDK avisa: se elige una explícitamente
-        self._client = genai.Client(api_key=api_key or os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"))
+        self._client = genai.Client(
+            api_key=api_key
+            or os.getenv("GOOGLE_API_KEY")
+            or os.getenv("GEMINI_API_KEY")
+        )
         self.model = model
 
     def _embed(self, texts: list[str], task_type: str) -> np.ndarray:
         from google.genai import types
 
         vectors: list[list[float]] = []
-        for start in range(0, len(texts), 100):  # el límite de la API es 100 textos por llamada
+        for start in range(
+            0, len(texts), 100
+        ):  # el límite de la API es 100 textos por llamada
             response = self._client.models.embed_content(
                 model=self.model,
                 contents=texts[start : start + 100],
-                config=types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS),
+                config=types.EmbedContentConfig(
+                    task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS
+                ),
             )
             vectors.extend(embedding.values for embedding in response.embeddings)
         return normalize(np.array(vectors, dtype=np.float32))

@@ -1,4 +1,5 @@
 """`prompt_middleware`: a registry prompt as the system prompt of a LangChain `create_agent` agent (ADR-068)."""
+
 import sys
 from dataclasses import dataclass
 from typing import List
@@ -60,7 +61,9 @@ def ask(agent, **kwargs):
 def test_the_agent_uses_the_version_in_force_on_every_call_without_being_rebuilt(prompt):
     source, handle = prompt
     llm = model()
-    agent = create_agent(llm, [], middleware=[prompt_middleware(handle, ciudad="Sevilla")])  # built once, like in a lifespan
+    agent = create_agent(
+        llm, [], middleware=[prompt_middleware(handle, ciudad="Sevilla")]
+    )  # built once, like in a lifespan
     ask(agent)
     source.n = 2
     assert handle.refresh() is True
@@ -88,7 +91,12 @@ def test_a_variable_that_is_a_function_receives_the_request_on_every_call(prompt
         city: str
 
     llm = model()
-    agent = create_agent(llm, [], middleware=[prompt_middleware(handle, ciudad=lambda request: request.runtime.context.city)], context_schema=Context)
+    agent = create_agent(
+        llm,
+        [],
+        middleware=[prompt_middleware(handle, ciudad=lambda request: request.runtime.context.city)],
+        context_schema=Context,
+    )
     ask(agent, context=Context(city="Sevilla"))
     ask(agent, context=Context(city="Bilbao"))
     assert llm.seen == ["texto 1 para Sevilla", "texto 1 para Bilbao"]
@@ -107,7 +115,9 @@ def test_the_trace_is_linked_to_the_version_the_agent_used():
     memtrace.init_tracer(service_name="lc-prompt", span_exporter=exporter)
     registry = PromptRegistry(Moving(), annotate=_annotate_current_span, environment="dev")
     try:
-        agent = create_agent(model(), [], middleware=[prompt_middleware(registry.get("weather-system"), ciudad="Sevilla")])
+        agent = create_agent(
+            model(), [], middleware=[prompt_middleware(registry.get("weather-system"), ciudad="Sevilla")]
+        )
         with memtrace.trace_step_context("turn", step_type="agent"):
             ask(agent)
         memtrace.flush()

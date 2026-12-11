@@ -7,6 +7,7 @@ Wrap each turn of a chat in `session(...)` and the dashboard groups the traces i
 ```python [Python]
 import memtrace
 
+
 def handle_message(conversation_id: str, text: str) -> str:
     with memtrace.session(conversation_id):
         return run_agent(text)

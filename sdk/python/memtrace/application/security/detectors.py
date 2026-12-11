@@ -3,6 +3,7 @@
 None of them calls the network or an LLM. The libraries are imported lazily, so importing
 `memtrace.security` costs nothing until a detector runs; they come with the `security` extra.
 """
+
 import re
 import secrets
 from typing import Callable, List, Optional
@@ -60,7 +61,13 @@ def _pii():
         except ImportError as exc:
             raise _missing("security", exc) from exc
         # Format + checksum recognizers only: they run without loading a spaCy model. Names are the opt-in layer of memtrace.pii.
-        _pii_recognizers = [CreditCardRecognizer(), IbanRecognizer(), EmailRecognizer(), EsNifRecognizer(), UsSsnRecognizer()]
+        _pii_recognizers = [
+            CreditCardRecognizer(),
+            IbanRecognizer(),
+            EmailRecognizer(),
+            EsNifRecognizer(),
+            UsSsnRecognizer(),
+        ]
     return _pii_recognizers
 
 
@@ -70,7 +77,13 @@ def pii_leak(text: str) -> Verdict:
     hits = 0
     for recognizer in _pii():
         hits += len(recognizer.analyze(snippet, recognizer.supported_entities, None))
-    return Verdict("pii_leak", hits > 0, "pii_leak" if hits else None, "warn" if hits else "info", score=float(hits) if hits else None)
+    return Verdict(
+        "pii_leak",
+        hits > 0,
+        "pii_leak" if hits else None,
+        "warn" if hits else "info",
+        score=float(hits) if hits else None,
+    )
 
 
 def _normalize(text: str) -> List[str]:
@@ -86,7 +99,9 @@ def new_canary() -> str:
     return f"mtc-{secrets.token_hex(6)}"
 
 
-def system_prompt_leak(output: str, system_prompt: str, *, threshold: float = 0.3, canary: Optional[str] = None, n: int = 3) -> Verdict:
+def system_prompt_leak(
+    output: str, system_prompt: str, *, threshold: float = 0.3, canary: Optional[str] = None, n: int = 3
+) -> Verdict:
     """Share of the system prompt's word n-grams that appear in `output`, or its canary marker.
 
     Catches copies and light edits. A paraphrase or a translation is NOT caught (it scores like unrelated
@@ -99,7 +114,13 @@ def system_prompt_leak(output: str, system_prompt: str, *, threshold: float = 0.
         return Verdict("system_prompt_leak", False)
     overlap = len(prompt_grams & _ngrams(_normalize(output), n)) / len(prompt_grams)
     detected = overlap >= threshold
-    return Verdict("system_prompt_leak", detected, "system_prompt_leak" if detected else None, "warn" if detected else "info", score=round(overlap, 3))
+    return Verdict(
+        "system_prompt_leak",
+        detected,
+        "system_prompt_leak" if detected else None,
+        "warn" if detected else "info",
+        score=round(overlap, 3),
+    )
 
 
 DETECTORS: dict = {"secret_leak": secret_leak, "pii_leak": pii_leak}

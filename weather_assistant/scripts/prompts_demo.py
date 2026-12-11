@@ -26,13 +26,18 @@ import httpx
 from memtrace import prompts
 from memtrace.prompts import PromptNotFoundError, PromptUnavailableError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # para importar `app` desde scripts/
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1])
+)  # para importar `app` desde scripts/
 
 from app.agents.assistant import compose_instructions
 from app.capabilities.registry import build_capabilities
 from app.prompt_registry import prompt_name
 
-QUESTIONS = ["¿Qué tiempo hace hoy en Sevilla?", "¿Y mañana en Madrid? ¿Necesito paraguas?"]
+QUESTIONS = [
+    "¿Qué tiempo hace hoy en Sevilla?",
+    "¿Y mañana en Madrid? ¿Necesito paraguas?",
+]
 V2_EXTRA = "\n\nResponde siempre en una sola frase y empieza con un emoji del tiempo."
 WAIT_SECONDS = 180
 
@@ -70,29 +75,46 @@ def assistant_prompt(client: httpx.Client) -> dict:
 
 
 def ask(client: httpx.Client, question: str, session_id: str | None = None) -> dict:
-    response = client.post("/api/chat", json={"message": question, "session_id": session_id}, timeout=90)
+    response = client.post(
+        "/api/chat", json={"message": question, "session_id": session_id}, timeout=90
+    )
     response.raise_for_status()
     return response.json()
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--assistant-url", default="http://localhost:8000")
-    parser.add_argument("--tag", default=os.getenv("MEMTRACE_ENVIRONMENT") or os.getenv("WEATHER_ASSISTANT_PROMPT_TAG", "dev"), help="tag que sigue el asistente (su entorno)")
+    parser.add_argument(
+        "--tag",
+        default=os.getenv("MEMTRACE_ENVIRONMENT")
+        or os.getenv("WEATHER_ASSISTANT_PROMPT_TAG", "dev"),
+        help="tag que sigue el asistente (su entorno)",
+    )
     args = parser.parse_args()
 
     if not os.getenv("MEMTRACE_API_URL") or not os.getenv("MEMTRACE_API_KEY"):
-        fail("Faltan MEMTRACE_API_URL (con el id del experimento) y MEMTRACE_API_KEY en el entorno.")
+        fail(
+            "Faltan MEMTRACE_API_URL (con el id del experimento) y MEMTRACE_API_KEY en el entorno."
+        )
     name = prompt_name()
 
     # ---- 1. crear
     step(1, f'Crear el prompt "{name}"')
     default_text = compose_instructions(build_capabilities(None))
     if registry_version(args.tag) is None:
-        print(f'  En MemTrace: Prompts → + New prompt, nombre "{name}", asociado a este agente, con este texto:\n')
+        print(
+            f'  En MemTrace: Prompts → + New prompt, nombre "{name}", asociado a este agente, con este texto:\n'
+        )
         print("  " + default_text.replace("\n", "\n  "))
         print(f'\n  Después mueve el tag "{args.tag}" a la v1.')
-        wait_for(f'el prompt "{name}" con el tag "{args.tag}"', lambda: registry_version(args.tag), lambda v: v is not None)
+        wait_for(
+            f'el prompt "{name}" con el tag "{args.tag}"',
+            lambda: registry_version(args.tag),
+            lambda v: v is not None,
+        )
     v1 = registry_version(args.tag)
     print(f'  ✓ "{name}" existe y "{args.tag}" apunta a la v{v1}')
 
@@ -102,43 +124,70 @@ def main() -> None:
         try:
             state = assistant_prompt(client)
         except httpx.HTTPError:
-            fail(f"No llego al asistente en {args.assistant_url}. Arráncalo (ver el principio de este fichero).")
+            fail(
+                f"No llego al asistente en {args.assistant_url}. Arráncalo (ver el principio de este fichero)."
+            )
         if state["source"] != "registry":
-            fail("El asistente usa su texto por defecto: arrancó antes de existir el prompt. Reinícialo y vuelve a lanzar el script.")
+            fail(
+                "El asistente usa su texto por defecto: arrancó antes de existir el prompt. Reinícialo y vuelve a lanzar el script."
+            )
         print(f'  ✓ usa "{state["name"]}" v{state["version"]} (tag {state["tag"]})')
         traces: list[tuple[int, str, str]] = []
         for question in QUESTIONS:
             answer = ask(client, question)
             traces.append((state["version"], answer["trace_id"], question))
-            print(f'  v{state["version"]} · {question}\n      → {answer["reply"][:120]!r}\n      traza {answer["trace_id"]}')
+            print(
+                f"  v{state['version']} · {question}\n      → {answer['reply'][:120]!r}\n      traza {answer['trace_id']}"
+            )
 
         # ---- 2. versionar
         step(3, "Modificarlo: nace la v2 (borrador)")
         base = prompts.get(name, tag=args.tag).content
         draft = prompts.save_draft(
-            name, base + V2_EXTRA, message="Respuestas de una frase con emoji", based_on=v1, rationale="Prueba del recorrido guiado"
+            name,
+            base + V2_EXTRA,
+            message="Respuestas de una frase con emoji",
+            based_on=v1,
+            rationale="Prueba del recorrido guiado",
         )
-        print(f"  ✓ borrador v{draft.version} guardado con la API key del agente. Un borrador no lo usa ningún entorno.")
-        print(f'  En MemTrace: abre "{name}", versión {draft.version} → Publish, y mueve el tag "{args.tag}" a ella.')
-        wait_for(f'"{args.tag}" apuntando a la v{draft.version}', lambda: registry_version(args.tag), lambda v: v == draft.version)
+        print(
+            f"  ✓ borrador v{draft.version} guardado con la API key del agente. Un borrador no lo usa ningún entorno."
+        )
+        print(
+            f'  En MemTrace: abre "{name}", versión {draft.version} → Publish, y mueve el tag "{args.tag}" a ella.'
+        )
+        wait_for(
+            f'"{args.tag}" apuntando a la v{draft.version}',
+            lambda: registry_version(args.tag),
+            lambda v: v == draft.version,
+        )
         print("  El asistente lo recoge solo (consulta cada 30 s, sin reiniciar)…")
         state = wait_for(
-            "el asistente sirviendo la nueva versión", lambda: assistant_prompt(client), lambda s: s["version"] == draft.version
+            "el asistente sirviendo la nueva versión",
+            lambda: assistant_prompt(client),
+            lambda s: s["version"] == draft.version,
         )
-        print(f'  ✓ el asistente ya usa la v{state["version"]}')
+        print(f"  ✓ el asistente ya usa la v{state['version']}")
 
         # ---- 4. trazas
         step(4, "Trazas con la versión nueva")
         for question in QUESTIONS:
             answer = ask(client, question)
             traces.append((state["version"], answer["trace_id"], question))
-            print(f'  v{state["version"]} · {question}\n      → {answer["reply"][:120]!r}\n      traza {answer["trace_id"]}')
+            print(
+                f"  v{state['version']} · {question}\n      → {answer['reply'][:120]!r}\n      traza {answer['trace_id']}"
+            )
         voted = traces[-1]
-        client.post("/api/chat/feedback", json={"trace_id": voted[1], "rating": "up", "comment": "recorrido guiado"}).raise_for_status()
+        client.post(
+            "/api/chat/feedback",
+            json={"trace_id": voted[1], "rating": "up", "comment": "recorrido guiado"},
+        ).raise_for_status()
         print(f"  ✓ 👍 enviado a la traza {voted[1]} (v{voted[0]})")
 
     print("\n=== Qué mirar en MemTrace ===")
-    print(f'  • Prompts → "{name}" → pestaña Evidence: trazas, coste y feedback por versión (v{v1} vs v{state["version"]}).')
+    print(
+        f'  • Prompts → "{name}" → pestaña Evidence: trazas, coste y feedback por versión (v{v1} vs v{state["version"]}).'
+    )
     print("  • Trazas: cada una de estas lleva el prompt y la versión que la produjo:")
     for version, trace_id, question in traces:
         print(f"      v{version}  {trace_id}  {question}")

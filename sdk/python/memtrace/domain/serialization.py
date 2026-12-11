@@ -1,4 +1,5 @@
 """JSON serialization of captured payloads: bounded, redacted and never raising."""
+
 import json
 import logging
 from typing import Any, Iterable, Optional
@@ -73,7 +74,9 @@ def _prune(value: Any, limit: int, sensitive: Iterable[str], depth: int = 0) -> 
             if index >= _MAX_ITEMS:
                 pruned["…"] = f"[{len(value) - _MAX_ITEMS} more items]"
                 break
-            pruned[str(key)] = REDACTED if is_sensitive_key(key, sensitive) else _prune(item, limit, sensitive, depth + 1)
+            pruned[str(key)] = (
+                REDACTED if is_sensitive_key(key, sensitive) else _prune(item, limit, sensitive, depth + 1)
+            )
         return pruned
     if isinstance(value, (list, tuple, set, frozenset)):
         items = list(value) if len(value) <= _MAX_ITEMS else list(value)[:_MAX_ITEMS]

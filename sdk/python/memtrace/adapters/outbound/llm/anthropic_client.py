@@ -4,6 +4,7 @@ Optional: requires `pip install 'memtrace-ai[eval]'` (the `anthropic` SDK). Only
 imported when a caller actually instantiates `AnthropicJudgeClient` — nothing else in
 `memtrace.eval_judges` depends on a specific LLM vendor (see ADR-029).
 """
+
 import os
 from typing import Optional
 

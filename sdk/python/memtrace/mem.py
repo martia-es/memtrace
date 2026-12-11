@@ -11,18 +11,29 @@ MemTrace never sees your provider key: `llm` is anything with ``complete(system=
 receives the finding only (rule, counts, decisive step, normalized error), never a trace. Nothing is applied or published.
 Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment id) and `MEMTRACE_API_KEY`.
 """
+
 from dataclasses import dataclass, replace
 from typing import Any, List, Mapping, Optional, Sequence
 
+from memtrace.adapters.outbound.http.mem_client import MemSourceError
 from memtrace.application.eval_ports import LLMClient
 from memtrace.application.mem_distill import distill_lesson
 from memtrace.application.prompt_fix import FixCase
-from memtrace.adapters.outbound.http.mem_client import MemSourceError
 from memtrace.domain.lesson import Finding, Lesson, LessonError
 from memtrace.prompts import Draft
 from memtrace.prompts import propose_fix as _propose_prompt_fix
 
-__all__ = ["findings", "distill", "save", "propose_fix", "Finding", "Lesson", "LessonError", "MemSourceError", "SavedLesson"]
+__all__ = [
+    "findings",
+    "distill",
+    "save",
+    "propose_fix",
+    "Finding",
+    "Lesson",
+    "LessonError",
+    "MemSourceError",
+    "SavedLesson",
+]
 
 
 @dataclass(frozen=True)
@@ -56,7 +67,9 @@ def findings(
         client.close()
 
 
-def distill(finding: Finding, llm: LLMClient, *, instructions: Optional[str] = None, model: Optional[str] = None) -> Lesson:
+def distill(
+    finding: Finding, llm: LLMClient, *, instructions: Optional[str] = None, model: Optional[str] = None
+) -> Lesson:
     """Asks your `llm` for a short, reviewable lesson that would avoid `finding`. Raises `LessonError` if the answer is unusable."""
     return distill_lesson(finding, llm, instructions=instructions, model=model)
 
@@ -80,7 +93,9 @@ def save(
 
     trigger = {key: tuple(values) for key, values in (match if match is not None else lesson.match).items() if values}
     if not trigger:
-        raise LessonError("This lesson has no trigger: pass match={'tools': [...]} (or 'errorCategories' / 'intents') to say when it applies")
+        raise LessonError(
+            "This lesson has no trigger: pass match={'tools': [...]} (or 'errorCategories' / 'intents') to say when it applies"
+        )
     url = base_url or settings.api_url
     if not url:
         raise ValueError("No MemTrace API URL configured; pass base_url= or set MEMTRACE_API_URL")
@@ -89,7 +104,11 @@ def save(
         saved = client.save_lesson(replace(lesson, match=trigger))
     finally:
         client.close()
-    return SavedLesson(lesson_id=str(saved["lesson"]["id"]), status=str(saved["lesson"]["status"]), version=int(saved["current"]["version"]))
+    return SavedLesson(
+        lesson_id=str(saved["lesson"]["id"]),
+        status=str(saved["lesson"]["status"]),
+        version=int(saved["current"]["version"]),
+    )
 
 
 def propose_fix(

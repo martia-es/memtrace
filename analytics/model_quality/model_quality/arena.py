@@ -58,12 +58,22 @@ class ArenaRow:
 def latest_file(tree: list[dict], board: str) -> str:
     """El fichero `<board>/latest-…parquet` del listado del repositorio."""
     pattern = re.compile(rf"^{re.escape(board)}/latest-\d+-of-\d+\.parquet$")
-    found = [e for e in tree if isinstance(e, dict) and e.get("type") == "file" and pattern.match(str(e.get("path", "")))]
+    found = [
+        e
+        for e in tree
+        if isinstance(e, dict)
+        and e.get("type") == "file"
+        and pattern.match(str(e.get("path", "")))
+    ]
     if len(found) != 1:
-        raise ArenaError(f"Expected one latest parquet for '{board}', found {len(found)}")
+        raise ArenaError(
+            f"Expected one latest parquet for '{board}', found {len(found)}"
+        )
     size = found[0].get("size")
     if isinstance(size, int) and size > MAX_PARQUET_BYTES:
-        raise ArenaError(f"The leaderboard file is {size} bytes, more than the {MAX_PARQUET_BYTES} allowed")
+        raise ArenaError(
+            f"The leaderboard file is {size} bytes, more than the {MAX_PARQUET_BYTES} allowed"
+        )
     return str(found[0]["path"])
 
 
@@ -75,7 +85,9 @@ def _published_at(value: object) -> datetime | None:
             return datetime.fromisoformat(value[:10]).replace(tzinfo=timezone.utc)
         except ValueError:
             return None
-    if hasattr(value, "year") and hasattr(value, "month") and hasattr(value, "day"):  # datetime.date
+    if (
+        hasattr(value, "year") and hasattr(value, "month") and hasattr(value, "day")
+    ):  # datetime.date
         return datetime(value.year, value.month, value.day, tzinfo=timezone.utc)  # type: ignore[attr-defined]
     return None
 
@@ -92,7 +104,9 @@ def parse_leaderboard(data: bytes, category: str = "overall") -> list[ArenaRow]:
         raise ArenaError("The leaderboard file is too large")
     try:
         table = pq.read_table(io.BytesIO(data), columns=list(REQUIRED_COLUMNS))
-    except Exception as error:  # pyarrow lanza varios tipos según qué falte o esté corrupto
+    except (
+        Exception
+    ) as error:  # pyarrow lanza varios tipos según qué falte o esté corrupto
         raise ArenaError(f"The leaderboard file cannot be read: {error}") from error
 
     rows: list[ArenaRow] = []
@@ -101,7 +115,11 @@ def parse_leaderboard(data: bytes, category: str = "overall") -> list[ArenaRow]:
         if record.get("category") != category:
             continue
         name = record.get("model_name")
-        rating, lower, upper = _number(record.get("rating")), _number(record.get("rating_lower")), _number(record.get("rating_upper"))
+        rating, lower, upper = (
+            _number(record.get("rating")),
+            _number(record.get("rating_lower")),
+            _number(record.get("rating_upper")),
+        )
         votes, rank = _number(record.get("vote_count")), _number(record.get("rank"))
         published = _published_at(record.get("leaderboard_publish_date"))
         if (
@@ -130,20 +148,29 @@ def parse_leaderboard(data: bytes, category: str = "overall") -> list[ArenaRow]:
             )
         )
     if len(rows) < MIN_ROWS:
-        raise ArenaError(f"Only {len(rows)} usable rows for '{category}' ({skipped} skipped); expected at least {MIN_ROWS}")
+        raise ArenaError(
+            f"Only {len(rows)} usable rows for '{category}' ({skipped} skipped); expected at least {MIN_ROWS}"
+        )
     # el mismo modelo dos veces en un leaderboard no debería pasar; si pasa, vale la fila con más votos
     best: dict[str, ArenaRow] = {}
     for row in rows:
-        if row.model_name not in best or row.vote_count > best[row.model_name].vote_count:
+        if (
+            row.model_name not in best
+            or row.vote_count > best[row.model_name].vote_count
+        ):
             best[row.model_name] = row
     return list(best.values())
 
 
-def fetch_latest(client: httpx.Client, dataset: str, board: str, category: str) -> list[ArenaRow]:
+def fetch_latest(
+    client: httpx.Client, dataset: str, board: str, category: str
+) -> list[ArenaRow]:
     """Descarga el último leaderboard de un tablero (p. ej. `text`) y devuelve sus filas validadas."""
     tree = client.get(f"{HF}/api/datasets/{dataset}/tree/main/{board}")
     tree.raise_for_status()
     path = latest_file(tree.json(), board)
-    response = client.get(f"{HF}/datasets/{dataset}/resolve/main/{path}", follow_redirects=True)
+    response = client.get(
+        f"{HF}/datasets/{dataset}/resolve/main/{path}", follow_redirects=True
+    )
     response.raise_for_status()
     return parse_leaderboard(response.content, category)

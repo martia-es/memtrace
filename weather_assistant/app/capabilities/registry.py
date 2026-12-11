@@ -13,4 +13,8 @@ def build_capabilities(air_quality_mcp_url: str | None) -> list[Capability]:
     from app.capabilities.air_quality import air_quality_capability
     from app.capabilities.uv_pollen import uv_pollen_capability
 
-    return [*ALL_CAPABILITIES, uv_pollen_capability, air_quality_capability(air_quality_mcp_url)]
+    return [
+        *ALL_CAPABILITIES,
+        uv_pollen_capability,
+        air_quality_capability(air_quality_mcp_url),
+    ]

@@ -12,13 +12,16 @@ pip install -e sdk/python          # from the repository root; PyPI publication 
 ```python
 from memtrace import init_tracer, trace_step, trace_llm_call, shutdown
 
-init_tracer(service_name="my-agent")   # or MEMTRACE_* environment variables
+init_tracer(service_name="my-agent")  # or MEMTRACE_* environment variables
+
 
 @trace_step(name="search", step_type="tool")
 def search(q: str) -> str: ...
 
+
 # LangChain / LangGraph - Option 1: manual callback handler
 from memtrace.langchain import MemTraceCallbackHandler
+
 chain.invoke(x, config={"callbacks": [MemTraceCallbackHandler()]})
 
 # LangChain / LangGraph - Option 2: automatic (pip install 'memtrace-ai[langchain]')
@@ -32,7 +35,26 @@ chain.invoke(x, config={"callbacks": [MemTraceCallbackHandler()]})
 shutdown()  # optional: the OTel SDK also flushes at exit; use flush() in short scripts / serverless
 ```
 
+For a conversation with explicit input checks and retrieval, the SDK also provides small context managers:
+
+```python
+from memtrace import guardrail, retrieval, turn
+
+with turn(session_id) as current_turn:
+    with guardrail() as checks:
+        if checks.check("pii", contains_pii, message):  # True means blocked; arguments are never captured
+            return {"blocked": True, "trace_id": current_turn.trace_id}
+    with retrieval("search_docs") as search:
+        documents = find_documents(message)
+        search.record(documents)  # count always; document text only when content capture is enabled
+    return {"answer": answer(documents), "trace_id": current_turn.trace_id}
+```
+
+Use `await checks.acheck(...)` for async checks. These contexts preserve exceptions and the current OpenTelemetry parent; they do not capture the arguments passed to checks. The application owns the session ID and what to do when a check blocks.
+
 **Error policy**: the tracing calls never raise into your code. The only exceptions are the `enable_*_instrumentation()` functions, which raise `ImportError` if their extra is not installed.
+
+**Diagnostics**: `memtrace.tracing_status()` returns `state` (`not_initialized`, `disabled`, `active`, `initialization_error`, or `shutdown`), `export_successes`, `export_failures`, and `last_error`. The counters count completed export batches; `last_error` is a fixed code without exception text and remains until the next initialization. A successful export means the exporter accepted the batch, not that the backend stored it. No export yet does not prove connectivity, and dropped spans before export are not counted. Call `flush()` before inspecting short-lived processes; it returns whether the flush completed, not an end-to-end delivery guarantee. Counters reset on initialization and remain available after shutdown.
 
 **Conversations**: wrap each turn with `with memtrace.session("conversation-id"):` (or pass `thread_id` / `session_id` / `conversation_id` in LangChain's `metadata`) and the dashboard groups the traces into one conversation. The id must be stable across turns, unique per conversation and free of personal data (it shows up in URLs). Without it, every turn is a standalone trace. `session()` also applies to spans emitted by auto-instrumented libraries.
 

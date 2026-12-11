@@ -23,7 +23,13 @@ nada, tantas veces como se repita. Hay que borrar el registro por su nombre real
 Uso: python3 scripts/prune-kind-images.py [--cluster memtrace-cluster] [--namespace memtrace] [--dry-run]
 Variables: CLUSTER, NS, CONTAINER_CLI (docker o podman; por defecto el que encuentre).
 """
-import argparse, json, os, shutil, subprocess, sys
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
 
 KINDS = "pods,deployments,statefulsets,daemonsets,jobs,cronjobs"
 
@@ -31,15 +37,16 @@ KINDS = "pods,deployments,statefulsets,daemonsets,jobs,cronjobs"
 def run(cmd, check=True):
     r = subprocess.run(cmd, capture_output=True, text=True)
     if check and r.returncode != 0:
-        sys.exit(f"FALLO ejecutando {' '.join(cmd[:4])}...: {r.stderr.strip() or r.stdout.strip()}")
+        sys.exit(
+            f"FALLO ejecutando {' '.join(cmd[:4])}...: {r.stderr.strip() or r.stdout.strip()}"
+        )
     return r.stdout
 
 
 def normalise(name):
     """`docker.io/library/busybox:1.36`, `docker.io/busybox:1.36` y `busybox:1.36` son la misma imagen."""
     for prefix in ("docker.io/", "library/"):
-        if name.startswith(prefix):
-            name = name[len(prefix):]
+        name = name.removeprefix(prefix)
     return name
 
 
@@ -47,10 +54,17 @@ def pod_specs(item):
     spec = item.get("spec", {})
     if item["kind"] == "Pod":
         yield spec
-        for c in item.get("status", {}).get("containerStatuses", []) + item.get("status", {}).get("initContainerStatuses", []):
+        for c in item.get("status", {}).get("containerStatuses", []) + item.get(
+            "status", {}
+        ).get("initContainerStatuses", []):
             yield {"containers": [{"image": c.get("image", "")}]}
     elif item["kind"] == "CronJob":
-        yield spec.get("jobTemplate", {}).get("spec", {}).get("template", {}).get("spec", {})
+        yield (
+            spec.get("jobTemplate", {})
+            .get("spec", {})
+            .get("template", {})
+            .get("spec", {})
+        )
     else:
         yield spec.get("template", {}).get("spec", {})
 
@@ -60,7 +74,11 @@ def referenced_images(kubectl):
     names = set()
     for item in data["items"]:
         for spec in pod_specs(item):
-            for c in spec.get("containers", []) + spec.get("initContainers", []) + spec.get("ephemeralContainers", []):
+            for c in (
+                spec.get("containers", [])
+                + spec.get("initContainers", [])
+                + spec.get("ephemeralContainers", [])
+            ):
                 if c.get("image"):
                     names.add(normalise(c["image"]))
     return names
@@ -74,13 +92,19 @@ def human(n):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--cluster", default=os.environ.get("CLUSTER", "memtrace-cluster"))
     ap.add_argument("--namespace", default=os.environ.get("NS", "memtrace"))
-    ap.add_argument("--dry-run", action="store_true", help="solo muestra qué se borraría")
+    ap.add_argument(
+        "--dry-run", action="store_true", help="solo muestra qué se borraría"
+    )
     a = ap.parse_args()
 
-    cli = os.environ.get("CONTAINER_CLI") or next((c for c in ("docker", "podman") if shutil.which(c)), None)
+    cli = os.environ.get("CONTAINER_CLI") or next(
+        (c for c in ("docker", "podman") if shutil.which(c)), None
+    )
     if not cli:
         sys.exit("Falta docker o podman")
     node = f"{a.cluster}-control-plane"
@@ -88,15 +112,23 @@ def main():
         print(f"El nodo {node} no está en marcha: nada que limpiar")
         return
     kubectl = ["kubectl", "--context", f"kind-{a.cluster}"]
-    if not run([*kubectl, "-n", a.namespace, "get", "deployments", "-o", "name"], check=False).strip():
-        print(f"Nada desplegado todavía en {a.namespace}: no se borra nada (las imágenes recién cargadas aún no las referencia ningún manifiesto)")
+    if not run(
+        [*kubectl, "-n", a.namespace, "get", "deployments", "-o", "name"], check=False
+    ).strip():
+        print(
+            f"Nada desplegado todavía en {a.namespace}: no se borra nada (las imágenes recién cargadas aún no las referencia ningún manifiesto)"
+        )
         return
 
     crictl = [cli, "exec", node, "crictl"]
     wanted = referenced_images(kubectl)
     images = json.loads(run([*crictl, "images", "-o", "json"]))["images"]
     # solo contenedores vivos: uno parado (el pod que se acaba de sustituir, un Job terminado) no necesita que su imagen siga en el nodo
-    used = {c["image"]["image"] for c in json.loads(run([*crictl, "ps", "-a", "-o", "json"]))["containers"] if c.get("state") in ("CONTAINER_RUNNING", "CONTAINER_CREATED")}
+    used = {
+        c["image"]["image"]
+        for c in json.loads(run([*crictl, "ps", "-a", "-o", "json"]))["containers"]
+        if c.get("state") in ("CONTAINER_RUNNING", "CONTAINER_CREATED")
+    }
 
     ctr = [cli, "exec", node, "ctr", "-n", "k8s.io"]
     stored = set(run([*ctr, "images", "ls", "-q"]).split())
@@ -105,7 +137,11 @@ def main():
         """Nombres reales de containerd (ver arriba) de una imagen de CRI: etiquetas, referencias por digest y el id."""
         found = set()
         for n in [*img.get("repoTags", []), *img.get("repoDigests", []), img["id"]]:
-            for candidate in (n, n.removeprefix("docker.io/library/"), n.removeprefix("docker.io/")):
+            for candidate in (
+                n,
+                n.removeprefix("docker.io/library/"),
+                n.removeprefix("docker.io/"),
+            ):
                 if candidate in stored:
                     found.add(candidate)
         return found
@@ -115,7 +151,9 @@ def main():
 
     drop, keep_size = [], 0
     for img in images:
-        names = {normalise(n) for n in img.get("repoTags", [])} | {normalise(n) for n in img.get("repoDigests", [])}
+        names = {normalise(n) for n in img.get("repoTags", [])} | {
+            normalise(n) for n in img.get("repoDigests", [])
+        }
         protected = (
             img["id"] in used
             or bool(names & wanted)
@@ -129,7 +167,9 @@ def main():
             drop.append((size, img))
 
     total = sum(s for s, _ in drop)
-    print(f"{len(images)} imágenes en el nodo; se conservan {len(images) - len(drop)} ({human(keep_size)}) y sobran {len(drop)} ({human(total)} sumando tamaños; las capas compartidas se liberan una sola vez)")
+    print(
+        f"{len(images)} imágenes en el nodo; se conservan {len(images) - len(drop)} ({human(keep_size)}) y sobran {len(drop)} ({human(total)} sumando tamaños; las capas compartidas se liberan una sola vez)"
+    )
     for size, img in sorted(drop, key=lambda x: -x[0])[:8]:
         label = (img.get("repoTags") or img.get("repoDigests") or ["<sin nombre>"])[0]
         print(f"  {human(size):>9}  {label[:90]}")
@@ -138,18 +178,54 @@ def main():
             print("(--dry-run: no se ha borrado nada)")
         return
 
-    free_before = int(run([cli, "exec", node, "sh", "-c", "df -Pk /var/lib/containerd | tail -1 | tr -s ' ' | cut -d' ' -f4"]).strip() or 0) * 1024
+    free_before = (
+        int(
+            run(
+                [
+                    cli,
+                    "exec",
+                    node,
+                    "sh",
+                    "-c",
+                    "df -Pk /var/lib/containerd | tail -1 | tr -s ' ' | cut -d' ' -f4",
+                ]
+            ).strip()
+            or 0
+        )
+        * 1024
+    )
     names = sorted(set().union(*(names_of(img) for _, img in drop)))
     removed = 0
     for i in range(0, len(names), 50):
-        r = subprocess.run([*ctr, "images", "rm", *names[i:i + 50]], capture_output=True, text=True)
+        r = subprocess.run(
+            [*ctr, "images", "rm", *names[i : i + 50]], capture_output=True, text=True
+        )
         removed += len([l for l in r.stdout.split("\n") if l.strip()])
     # containerd recoge las capas huérfanas en segundo plano: se espera un momento a que termine para medir
     import time
+
     time.sleep(8)
-    free_after = int(run([cli, "exec", node, "sh", "-c", "df -Pk /var/lib/containerd | tail -1 | tr -s ' ' | cut -d' ' -f4"]).strip() or 0) * 1024
+    free_after = (
+        int(
+            run(
+                [
+                    cli,
+                    "exec",
+                    node,
+                    "sh",
+                    "-c",
+                    "df -Pk /var/lib/containerd | tail -1 | tr -s ' ' | cut -d' ' -f4",
+                ]
+            ).strip()
+            or 0
+        )
+        * 1024
+    )
     left = len(run([*ctr, "images", "ls", "-q"]).split())
-    print(f"Borrados {removed} registros de imagen; quedan {left} en el nodo. Espacio liberado en su disco: {human(max(free_after - free_before, 0))}")
+    print(
+        f"Borrados {removed} registros de imagen; quedan {left} en el nodo. Espacio liberado en su disco: {human(max(free_after - free_before, 0))}"
+    )
+
 
 if __name__ == "__main__":
     main()

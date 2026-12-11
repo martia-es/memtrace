@@ -17,8 +17,8 @@ from __future__ import annotations
 import hashlib
 import re
 import zlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -34,8 +34,12 @@ class Config:
     min_lift: float = 1.5
     alpha: float = 0.01
     max_rules: int = 12
-    max_attr_values: int = 20  # un atributo con más valores distintos no es contexto, es un identificador
-    min_episodes: int = 200  # por debajo no hay muestra para que un test estadístico signifique algo
+    max_attr_values: int = (
+        20  # un atributo con más valores distintos no es contexto, es un identificador
+    )
+    min_episodes: int = (
+        200  # por debajo no hay muestra para que un test estadístico signifique algo
+    )
     tree_depth: int = 3
     # Mitigaciones del ruido residual, evaluadas en docs/research/mem-paper. Solo `family_correction` está activa: las otras
     # dos (apagadas) bajaron el recall en semillas no vistas (tope de soporte) o rechazarían patrones silenciosos legítimos.
@@ -61,7 +65,9 @@ class Finding:
     decisive_error: str
     tool_sequence: str
     occurrence_by_prompt: dict[str, float]
-    members: list[str] = field(repr=False, default_factory=list)  # trazas que cumplen la regla
+    members: list[str] = field(
+        repr=False, default_factory=list
+    )  # trazas que cumplen la regla
     example_trace_ids: list[str] = field(default_factory=list)
     merged_rules: list[str] = field(default_factory=list)
     validated: bool = False  # lift y p_value medidos en episodios reservados (False: sobre los de la búsqueda, exploratorio)
@@ -83,10 +89,13 @@ class Discovery:
     unexplained: int
     unexplained_top: dict[str, int]
     goal_clusters: int
-    rejected_on_validation: int = 0  # reglas que no se confirmaron en los episodios reservados
+    rejected_on_validation: int = (
+        0  # reglas que no se confirmaron en los episodios reservados
+    )
 
 
 # ---------- rasgos ----------
+
 
 def _longest_run(steps: list[str]) -> int:
     best = run = 0
@@ -118,17 +127,26 @@ def build_features(df: pd.DataFrame, k: int, cfg: Config = Config()) -> pd.DataF
     for a in tools:
         for b in tools:
             if a != b:
-                features[f"{a}_before_{b}"] = steps.map(lambda s, a=a, b=b: int(a in s and b in s and s.index(a) < s.index(b)))
-        features[f"empty_arg:{a}"] = df["empty_arg_tools"].map(lambda e, a=a: int(a in e.split(",")))
+                features[f"{a}_before_{b}"] = steps.map(
+                    lambda s, a=a, b=b: int(
+                        a in s and b in s and s.index(a) < s.index(b)
+                    )
+                )
+        features[f"empty_arg:{a}"] = df["empty_arg_tools"].map(
+            lambda e, a=a: int(a in e.split(","))
+        )
     features["max_repeat_of_a_step"] = steps.map(_longest_run)
     features["n_steps"] = steps.map(len)
     if "goal" in df:
         # cuántas entidades (nombres propios, cifras) menciona la petición: «compara A y B» pide dos, y no depende de la agrupación
-        features["goal_entities"] = df["goal"].map(lambda g: mask_goal(g).count("<name>") + mask_goal(g).count("<n>"))
+        features["goal_entities"] = df["goal"].map(
+            lambda g: mask_goal(g).count("<name>") + mask_goal(g).count("<n>")
+        )
     return pd.DataFrame(features, index=df.index)
 
 
 # ---------- reglas ----------
+
 
 def describe(path: list[tuple[str, str, float]]) -> str:
     return " AND ".join(f"{n} {op} {thr:g}" for n, op, thr in path)
@@ -160,7 +178,9 @@ def _mask(X: pd.DataFrame, path: list) -> np.ndarray:
 def _best_rule(X: pd.DataFrame, y: pd.Series, train: np.ndarray, cfg: Config):
     """Hoja más significativa de un árbol sobre lo que aún no explica ninguna regla."""
     Xt, yt = X[train], y[train]
-    tree = DecisionTreeClassifier(max_depth=cfg.tree_depth, min_samples_leaf=cfg.min_support, random_state=0).fit(Xt, yt)
+    tree = DecisionTreeClassifier(
+        max_depth=cfg.tree_depth, min_samples_leaf=cfg.min_support, random_state=0
+    ).fit(Xt, yt)
     base = yt.mean()
     cands = []
     for r in _leaf_rules(tree, list(X.columns)):
@@ -179,7 +199,13 @@ def _best_rule(X: pd.DataFrame, y: pd.Series, train: np.ndarray, cfg: Config):
     return cands[0], len(cands)
 
 
-def _generalize(X: pd.DataFrame, y: pd.Series, path: list, cfg: Config, train: np.ndarray | None = None) -> list:
+def _generalize(
+    X: pd.DataFrame,
+    y: pd.Series,
+    path: list,
+    cfg: Config,
+    train: np.ndarray | None = None,
+) -> list:
     """Quita condiciones que no aportan: la regla más corta con casi la misma precisión explica más y se entiende mejor.
 
     La precisión y el lift se miden sobre `train`, el mismo conjunto con el que se encontró la regla: en él no están los
@@ -193,7 +219,11 @@ def _generalize(X: pd.DataFrame, y: pd.Series, path: list, cfg: Config, train: n
     def prec(p: list) -> tuple[float, int, float]:
         m = _mask(X, p)
         mt = m & train
-        return (float(y[mt].mean()) if mt.any() else 0.0), int(m.sum()), (float(y[mt].mean()) / base_rate if mt.any() and base_rate else 0.0)
+        return (
+            (float(y[mt].mean()) if mt.any() else 0.0),
+            int(m.sum()),
+            (float(y[mt].mean()) / base_rate if mt.any() and base_rate else 0.0),
+        )
 
     base_p, _, _ = prec(path)
     path = list(path)
@@ -241,7 +271,10 @@ def _merge_overlapping(findings: list[dict]) -> list[dict]:
         mine = set(f["fail_ids"])
         for k in kept:
             theirs = set(k["fail_ids"])
-            if k["cause"] == f["cause"] and len(mine & theirs) / max(len(mine | theirs), 1) >= 0.5:
+            if (
+                k["cause"] == f["cause"]
+                and len(mine & theirs) / max(len(mine | theirs), 1) >= 0.5
+            ):
                 k["merged_rules"].append(f["rule"])
                 break
         else:
@@ -251,7 +284,13 @@ def _merge_overlapping(findings: list[dict]) -> list[dict]:
 
 def _signature(f: dict) -> tuple:
     """Dos reglas describen el mismo fallo si se rompen en el mismo paso, con el mismo error y la misma secuencia."""
-    behaviour = tuple(sorted(c[0] for c in f["path"] if not c[0].startswith(("goal_cluster", "user.lang="))))
+    behaviour = tuple(
+        sorted(
+            c[0]
+            for c in f["path"]
+            if not c[0].startswith(("goal_cluster", "user.lang="))
+        )
+    )
     return (f["decisive_step"], f["decisive_error"], f["tool_sequence"], behaviour)
 
 
@@ -270,16 +309,26 @@ def _merge_duplicates(df: pd.DataFrame, findings: list[dict]) -> list[dict]:
             main["support"] = len(ids)
             main["failures"] = int((sub.outcome == "failed").sum())
             main["failure_rate"] = round(float((sub.outcome == "failed").mean()), 3)
-            main["merged_rules"] = sorted({r for f in fs for r in [f["rule"], *f["merged_rules"]]} - {main["rule"]})
+            main["merged_rules"] = sorted(
+                {r for f in fs for r in [f["rule"], *f["merged_rules"]]}
+                - {main["rule"]}
+            )
         merged.append(main)
     return merged
 
 
-def discover(df: pd.DataFrame, cfg: Config = Config(), goal_labels: pd.Series | None = None, goal_k: int = 0) -> Discovery:
+def discover(
+    df: pd.DataFrame,
+    cfg: Config = Config(),
+    goal_labels: pd.Series | None = None,
+    goal_k: int = 0,
+) -> Discovery:
     """Busca reglas sobre los episodios de un agente. `df` necesita: trace_id, outcome, has_error, decisive_step,
     decisive_error, steps, tools, attrs, empty_arg_tools y prompt_version. `goal_labels` es opcional."""
     df = df.reset_index(drop=True)
-    df["goal_cluster"] = goal_labels.reset_index(drop=True) if goal_labels is not None else 0
+    df["goal_cluster"] = (
+        goal_labels.reset_index(drop=True) if goal_labels is not None else 0
+    )
     failed_all = (df["outcome"] == "failed").values
     n_failed = int(failed_all.sum())
     if len(df) < cfg.min_episodes or n_failed < cfg.min_support:
@@ -289,8 +338,21 @@ def discover(df: pd.DataFrame, cfg: Config = Config(), goal_labels: pd.Series | 
     val = _validation_mask(df["trace_id"], cfg.validation_split)
     disc = ~val  # episodios que la búsqueda puede ver
     # los fallos con error se separan por lo que muestran; los silenciosos van juntos
-    cause = pd.Series(np.where(failed_all, df.apply(
-        lambda r: f"{r.decisive_step} | {r.decisive_error}" if r.has_error else "(sin error)", axis=1), ""), index=df.index)
+    cause = pd.Series(
+        np.where(
+            failed_all,
+            df.apply(
+                lambda r: (
+                    f"{r.decisive_step} | {r.decisive_error}"
+                    if r.has_error
+                    else "(sin error)"
+                ),
+                axis=1,
+            ),
+            "",
+        ),
+        index=df.index,
+    )
     sizes = cause[cause != ""].value_counts()
     versions = sorted(df["prompt_version"].astype(str).unique())
 
@@ -298,7 +360,9 @@ def discover(df: pd.DataFrame, cfg: Config = Config(), goal_labels: pd.Series | 
     tested = 0  # candidatos probados en toda la pasada (para `family_correction`)
     for g in [c for c, n in sizes.items() if n >= cfg.min_support]:
         y = (cause == g).astype(int)
-        others = ~(failed_all & (cause != g).values)  # los fallos de otras causas no cuentan como «no fallo»
+        others = ~(
+            failed_all & (cause != g).values
+        )  # los fallos de otras causas no cuentan como «no fallo»
         train = others & disc
         for _ in range(cfg.max_rules):
             found = _best_rule(X, y, train, cfg)
@@ -306,14 +370,22 @@ def discover(df: pd.DataFrame, cfg: Config = Config(), goal_labels: pd.Series | 
                 break
             (p, r, lift), n_candidates = found
             tested += n_candidates
-            if p * (tested if cfg.family_correction else n_candidates) > cfg.alpha:  # Bonferroni dentro de la ronda (o de la pasada)
+            if (
+                p * (tested if cfg.family_correction else n_candidates) > cfg.alpha
+            ):  # Bonferroni dentro de la ronda (o de la pasada)
                 break
             path = _generalize(X, y, r["path"], cfg, train)
             m = _mask(X, path)
-            if m.mean() > cfg.max_support_share or (m & train).any() and float(y[m & train].mean()) < cfg.min_precision:
+            if (
+                m.mean() > cfg.max_support_share
+                or (m & train).any()
+                and float(y[m & train].mean()) < cfg.min_precision
+            ):
                 break  # demasiado amplia o con muy pocos fallos dentro: no es un patrón recurrente
             members, fail_members = df[m], df[m][cause[m] == g]
-            if int((m & disc & (cause == g).values).sum()) < cfg.min_support:  # pocos fallos reales: una coincidencia, no un patrón
+            if (
+                int((m & disc & (cause == g).values).sum()) < cfg.min_support
+            ):  # pocos fallos reales: una coincidencia, no un patrón
                 break
             # estadísticos de la regla FINAL (la generalizada), no de la que propuso el árbol
             p_final, lift_final = _rule_stats(y.values, train, m)
@@ -322,26 +394,49 @@ def discover(df: pd.DataFrame, cfg: Config = Config(), goal_labels: pd.Series | 
                 p_pre, _ = _rule_stats(y.values, others & val, _mask(X, r["path"]))
             else:
                 p_rep, lift_rep, p_pre = p_final, lift_final, float(p)
-            raw.append({
-                "path": path, "cause": g, "rule": describe(path), "support": int(m.sum()), "failures": int(len(fail_members)),
-                "failure_rate": round(float(y[m].mean()), 3), "lift": round(lift_rep, 2), "p_value": float(p_rep),
-                "validated": cfg.validation_split > 0, "discovery_lift": round(lift_final, 2), "discovery_p_value": float(p_final),
-                "p_value_before_generalisation": float(p_pre),
-                "decisive_step": _top(fail_members["decisive_step"]), "decisive_error": _top(fail_members["decisive_error"]),
-                "tool_sequence": _top(fail_members["tools"]), "members": members["trace_id"].tolist(),
-                "fail_ids": fail_members["trace_id"].tolist(), "merged_rules": [],
-                "occurrence_by_prompt": {
-                    v: round(100 * float((members.prompt_version.astype(str) == v).sum()) / max(int((df.prompt_version.astype(str) == v).sum()), 1), 2)
-                    for v in versions},
-                "example_trace_ids": fail_members["trace_id"].head(3).tolist(),
-            })
+            raw.append(
+                {
+                    "path": path,
+                    "cause": g,
+                    "rule": describe(path),
+                    "support": int(m.sum()),
+                    "failures": len(fail_members),
+                    "failure_rate": round(float(y[m].mean()), 3),
+                    "lift": round(lift_rep, 2),
+                    "p_value": float(p_rep),
+                    "validated": cfg.validation_split > 0,
+                    "discovery_lift": round(lift_final, 2),
+                    "discovery_p_value": float(p_final),
+                    "p_value_before_generalisation": float(p_pre),
+                    "decisive_step": _top(fail_members["decisive_step"]),
+                    "decisive_error": _top(fail_members["decisive_error"]),
+                    "tool_sequence": _top(fail_members["tools"]),
+                    "members": members["trace_id"].tolist(),
+                    "fail_ids": fail_members["trace_id"].tolist(),
+                    "merged_rules": [],
+                    "occurrence_by_prompt": {
+                        v: round(
+                            100
+                            * float((members.prompt_version.astype(str) == v).sum())
+                            / max(int((df.prompt_version.astype(str) == v).sum()), 1),
+                            2,
+                        )
+                        for v in versions
+                    },
+                    "example_trace_ids": fail_members["trace_id"].head(3).tolist(),
+                }
+            )
             train &= ~(m & (y.values == 1))  # se retiran los fallos ya explicados
 
     rejected = 0
     if cfg.validation_split > 0:
         # la familia son las reglas que se proponen a validar: su tamaño se conoce antes de mirar los episodios reservados
         n_family = len(raw)
-        confirmed = [f for f in raw if f["lift"] >= cfg.min_lift and f["p_value"] * n_family <= cfg.alpha]
+        confirmed = [
+            f
+            for f in raw
+            if f["lift"] >= cfg.min_lift and f["p_value"] * n_family <= cfg.alpha
+        ]
         rejected, raw = n_family - len(confirmed), confirmed
     raw = _merge_duplicates(df, _merge_overlapping(raw))
     covered = np.zeros(len(df), dtype=bool)
@@ -349,8 +444,19 @@ def discover(df: pd.DataFrame, cfg: Config = Config(), goal_labels: pd.Series | 
         covered |= df["trace_id"].isin(f["members"]).values
     resid = df[(df.outcome == "failed") & ~covered]
     top = resid["decisive_error"].replace("", "(sin error)").value_counts().head(3)
-    findings = [Finding(**{k: v for k, v in f.items() if k not in ("path", "fail_ids")}) for f in raw]
-    return Discovery(findings, len(df), n_failed, int(len(resid)), {str(k): int(v) for k, v in top.items()}, goal_k, rejected)
+    findings = [
+        Finding(**{k: v for k, v in f.items() if k not in ("path", "fail_ids")})
+        for f in raw
+    ]
+    return Discovery(
+        findings,
+        len(df),
+        n_failed,
+        len(resid),
+        {str(k): int(v) for k, v in top.items()},
+        goal_k,
+        rejected,
+    )
 
 
 # ---------- agrupación de objetivos (opcional) ----------
@@ -365,7 +471,9 @@ def mask_goal(text: str) -> str:
     return re.sub(r"(?<=[\wáéíóúñü,;] )[A-ZÁÉÍÓÚÑ][\wáéíóúñü]+", "<name>", text)
 
 
-def cluster_goals(goals: pd.Series, embed: Embedder, kmin: int = 3, kmax: int = 14, seed: int = 0) -> tuple[pd.Series, int, float]:
+def cluster_goals(
+    goals: pd.Series, embed: Embedder, kmin: int = 3, kmax: int = 14, seed: int = 0
+) -> tuple[pd.Series, int, float]:
     """Agrupa los objetivos por significado: el grupo con mejor silueta entre kmin y kmax. Devuelve (etiquetas, k, silueta)."""
     from sklearn.cluster import KMeans
     from sklearn.metrics import silhouette_score
@@ -387,9 +495,13 @@ def cluster_goals(goals: pd.Series, embed: Embedder, kmin: int = 3, kmax: int = 
     return goals.map(mapping), best_k, float(best)
 
 
-def sentence_transformers_embedder(model: str = "paraphrase-multilingual-MiniLM-L12-v2") -> Embedder:
+def sentence_transformers_embedder(
+    model: str = "paraphrase-multilingual-MiniLM-L12-v2",
+) -> Embedder:
     """Embeddings locales y multilingües (sin llamar a ningún proveedor). Importa tarde: es la dependencia pesada."""
     from sentence_transformers import SentenceTransformer
 
     encoder = SentenceTransformer(model)
-    return lambda texts: encoder.encode(texts, normalize_embeddings=True, show_progress_bar=False)
+    return lambda texts: encoder.encode(
+        texts, normalize_embeddings=True, show_progress_bar=False
+    )

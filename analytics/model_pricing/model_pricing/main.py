@@ -53,7 +53,9 @@ def run() -> None:
     response.raise_for_status()
     rows = _parse(response.json())
     if not rows:
-        logger.warning("El catálogo descargado no tiene filas válidas — no se sincroniza nada.")
+        logger.warning(
+            "El catálogo descargado no tiene filas válidas — no se sincroniza nada."
+        )
         return
 
     ch = ClickHouseClient.from_env()

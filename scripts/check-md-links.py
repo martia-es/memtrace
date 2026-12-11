@@ -6,17 +6,22 @@ External links (http, https, mailto), pure anchors and absolute site paths
 (VitePress routes such as /library/tracing) are not checked. Anchors after
 `#` are not validated, only the file.
 """
+
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
+ROOT = Path(
+    subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
+)
 LINK = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 IMAGE = re.compile(r"\!\[[^\]]*\]\(([^)\s]+)")
 FENCE = re.compile(r"^\s*(```|~~~)")
 
-files = subprocess.check_output(["git", "ls-files", "*.md"], cwd=ROOT, text=True).split()
+files = subprocess.check_output(
+    ["git", "ls-files", "*.md"], cwd=ROOT, text=True
+).split()
 broken = []
 for rel in files:
     path = ROOT / rel
@@ -38,7 +43,11 @@ for rel in files:
                 continue
             dest = (path.parent / file_part).resolve()
             # VitePress links omit the extension (./tracing, ../platform/api)
-            if not (dest.exists() or dest.with_name(dest.name + ".md").exists() or (dest / "index.md").exists()):
+            if not (
+                dest.exists()
+                or dest.with_name(dest.name + ".md").exists()
+                or (dest / "index.md").exists()
+            ):
                 broken.append(f"{rel}:{lineno}: {target}")
 
 if broken:

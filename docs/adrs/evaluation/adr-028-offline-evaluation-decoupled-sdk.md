@@ -23,8 +23,15 @@ We need this same evaluation vertical, but the user has an explicit constraint: 
 3. **Two protocols, agnostic of MemTrace, define the pipeline the user implements:**
    ```python
    class Evaluator(Protocol):
-       def __call__(self, *, input: Any, output: Any,
-                     expected_output: Any | None, trace: Trace | None) -> Score: ...
+       def __call__(
+           self,
+           *,
+           input: Any,
+           output: Any,
+           expected_output: Any | None,
+           trace: Trace | None,
+       ) -> Score: ...
+
 
    class TaskFunction(Protocol):
        def __call__(self, *, item: dict[str, Any]) -> Any: ...

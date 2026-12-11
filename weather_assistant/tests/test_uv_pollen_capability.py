@@ -1,18 +1,21 @@
 import httpx
 import pytest
-from pydantic_ai import models
-from pydantic_ai.messages import ToolReturnPart
-from pydantic_ai.models.test import TestModel
-
 from app.agents.assistant import build_assistant
 from app.agents.deps import AssistantDeps
 from app.capabilities.registry import build_capabilities
 from app.capabilities.uv_pollen import get_uv_and_pollen
 from app.services.weather_service import WeatherService, describe_uv_index
+from pydantic_ai import models
+from pydantic_ai.messages import ToolReturnPart
+from pydantic_ai.models.test import TestModel
 
 models.ALLOW_MODEL_REQUESTS = False
 
-GEOCODING = {"results": [{"name": "Sevilla", "country": "España", "latitude": 37.39, "longitude": -5.99}]}
+GEOCODING = {
+    "results": [
+        {"name": "Sevilla", "country": "España", "latitude": 37.39, "longitude": -5.99}
+    ]
+}
 AIR = {
     "current": {
         "time": "2026-10-06T12:00",
@@ -29,7 +32,9 @@ AIR = {
 
 def make_service(geocoding: dict = GEOCODING) -> WeatherService:
     def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=geocoding if "geocoding" in request.url.host else AIR)
+        return httpx.Response(
+            200, json=geocoding if "geocoding" in request.url.host else AIR
+        )
 
     return WeatherService(
         httpx.AsyncClient(transport=httpx.MockTransport(handler)),
@@ -49,26 +54,46 @@ async def test_tool_returns_uv_and_pollen_without_missing_types():
     assert result["location"] == "Sevilla"
     assert result["uv_index"] == 6.4
     assert result["uv_level"] == "alto"
-    assert result["pollen_grains_per_m3"] == {"birch": 0.0, "grass": 12.5, "mugwort": 3.0, "olive": 40.0}
+    assert result["pollen_grains_per_m3"] == {
+        "birch": 0.0,
+        "grass": 12.5,
+        "mugwort": 3.0,
+        "olive": 40.0,
+    }
 
 
 async def test_tool_reports_unknown_location():
-    result = await get_uv_and_pollen(Ctx(make_service({"generationtime_ms": 1})), location="Nowhere")
+    result = await get_uv_and_pollen(
+        Ctx(make_service({"generationtime_ms": 1})), location="Nowhere"
+    )
     assert "error" in result
 
 
 @pytest.mark.parametrize(
     ("value", "level"),
-    [(0, "bajo"), (2.9, "bajo"), (3, "moderado"), (5.9, "moderado"), (6, "alto"), (8, "muy alto"), (11, "extremo"), (None, "desconocido")],
+    [
+        (0, "bajo"),
+        (2.9, "bajo"),
+        (3, "moderado"),
+        (5.9, "moderado"),
+        (6, "alto"),
+        (8, "muy alto"),
+        (11, "extremo"),
+        (None, "desconocido"),
+    ],
 )
 def test_describe_uv_index(value, level):
     assert describe_uv_index(value) == level
 
 
 async def test_agent_calls_tool_when_capability_is_registered():
-    agent = build_assistant("test", [c for c in build_capabilities(None) if c.name == "uv_pollen"])
+    agent = build_assistant(
+        "test", [c for c in build_capabilities(None) if c.name == "uv_pollen"]
+    )
     with agent.override(model=TestModel(call_tools=["get_uv_and_pollen"])):
-        result = await agent.run("¿Qué polen hay en Sevilla?", deps=AssistantDeps(weather=make_service()))
+        result = await agent.run(
+            "¿Qué polen hay en Sevilla?", deps=AssistantDeps(weather=make_service())
+        )
     returned = [
         part.content
         for message in result.all_messages()

@@ -16,6 +16,7 @@ import { CapturePolicy } from "./serialization.js";
 import { SanitizingSpanExporter } from "./sanitizingExporter.js";
 import { sc, type StepType } from "./semconv.js";
 import { noteRetrieved } from "./eval/retrievalScope.js";
+import { TracingDiagnostics, type TracingStatus } from "./diagnostics.js";
 
 const TRACER_NAME = "memtrace";
 const DEFAULT_ENDPOINT = "http://localhost:4318";
@@ -42,8 +43,10 @@ interface Active {
   provider: BasicTracerProvider;
   tracer: Tracer;
   capture: CapturePolicy;
+  diagnostics: TracingDiagnostics;
 }
 let active: Active | undefined;
+let diagnostics = new TracingDiagnostics();
 
 /** Tags spans made by third-party instrumentation with the active `session()` and `user()` ids. */
 class SessionSpanProcessor implements SpanProcessor {
@@ -81,13 +84,15 @@ function otlpExporter(endpoint: string | undefined, headers: Record<string, stri
 /** Initializes MemTrace. Idempotent and never throws: a second call returns without changing anything. */
 export function initTracer(options: InitOptions = {}): void {
   try {
-    if (active || !settings.enabled) return;
+    if (active) return;
+    diagnostics = new TracingDiagnostics();
+    if (!settings.enabled) { diagnostics.state = "disabled"; return; }
     // Keep an application's existing manager; install a Node manager only when none is registered.
     const manager = new AsyncLocalStorageContextManager().enable();
     if (!context.setGlobalContextManager(manager)) manager.disable();
     const keys = [...new Set([...settings.redactKeys, ...DEFAULT_SENSITIVE_KEYS])];
     const redactor = new Redactor(keys, options.redact);
-    const sanitizing = new SanitizingSpanExporter(options.spanExporter ?? otlpExporter(options.endpoint, options.headers), redactor);
+    const sanitizing = new SanitizingSpanExporter(options.spanExporter ?? otlpExporter(options.endpoint, options.headers), redactor, diagnostics);
     const processor = options.spanExporter
       ? new SimpleSpanProcessor(sanitizing)
       : new BatchSpanProcessor(sanitizing, {
@@ -107,8 +112,12 @@ export function initTracer(options: InitOptions = {}): void {
       provider,
       tracer: provider.getTracer(TRACER_NAME),
       capture: new CapturePolicy(settings.captureContent, settings.maxContentLength, keys),
+      diagnostics,
     };
+    diagnostics.state = "active";
   } catch (error) {
+    diagnostics.state = "initialization_error";
+    diagnostics.lastError = "initialization_failed";
     console.warn("[MemTrace] Could not initialize tracing:", error);
   }
 }
@@ -118,15 +127,23 @@ export function isTracing(): boolean {
   return active !== undefined;
 }
 
+/** Local lifecycle and export-batch diagnostics; never starts tracing. */
+export function tracingStatus(): TracingStatus { return diagnostics.snapshot(); }
+
 /** Sends what is pending and keeps tracing. */
 export async function flush(): Promise<void> {
-  try { await active?.provider.forceFlush(); } catch { /* never throws */ }
+  const current = active;
+  const failures = current?.diagnostics.exportFailures;
+  try { await current?.provider.forceFlush(); } catch {
+    if (current && current.diagnostics.exportFailures === failures) current.diagnostics.lastError = "flush_failed";
+  }
 }
 
 /** Flushes and stops tracing; `initTracer` can be called again afterwards. */
 export async function shutdown(): Promise<void> {
   const current = active;
   active = undefined;
+  if (current) current.diagnostics.state = "shutdown";
   if (current?.sweeper) clearInterval(current.sweeper);
   runs.clear();
   for (const hook of shutdownHooks.splice(0)) {

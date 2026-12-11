@@ -6,6 +6,7 @@ and an optional `ResultsSink`, never imports a concrete adapter itself. The publ
 MemTrace-convenienced facade (`memtrace.eval.run_experiment`) wires the default HTTP
 adapters on top of this.
 """
+
 import inspect
 import logging
 import uuid
@@ -22,7 +23,14 @@ from memtrace.application.eval_ports import (
     TaskFunction,
 )
 from memtrace.application.retrieval_capture import retrieval_scope
-from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RepeatedExperimentResult, RunRepeat, Score
+from memtrace.domain.evaluation import (
+    EvalItem,
+    EvalItemResult,
+    ExperimentResult,
+    RepeatedExperimentResult,
+    RunRepeat,
+    Score,
+)
 
 logger = logging.getLogger("memtrace")
 
@@ -53,7 +61,9 @@ def _call_evaluator(evaluator: Evaluator, **available: Any) -> Any:
     return evaluator(**{k: v for k, v in available.items() if k in params})
 
 
-def _run_item(item: EvalItem, task: TaskFunction, evaluators: Sequence[Evaluator], item_scope: Optional[ItemScope] = None) -> EvalItemResult:
+def _run_item(
+    item: EvalItem, task: TaskFunction, evaluators: Sequence[Evaluator], item_scope: Optional[ItemScope] = None
+) -> EvalItemResult:
     trace_id: Optional[str] = None
     try:
         with retrieval_scope() as retrieved:
@@ -80,7 +90,9 @@ def _run_item(item: EvalItem, task: TaskFunction, evaluators: Sequence[Evaluator
         except Exception as exc:
             name = getattr(evaluator, "name", evaluator.__class__.__name__)
             logger.warning("[MemTrace] evaluator %r raised, recording as error score: %s", name, exc)
-            scores.append(Score(name=name, value=str(exc), data_type="categorical", source="code", comment="evaluator raised"))
+            scores.append(
+                Score(name=name, value=str(exc), data_type="categorical", source="code", comment="evaluator raised")
+            )
 
     return EvalItemResult(item=item, output=output, trace_id=trace_id, scores=scores)
 
@@ -138,8 +150,18 @@ def run_experiment(
 
     group_id = str(uuid.uuid4())
     executions = [
-        _execute_once(items, dataset_version, task, evaluators, name, sink, incremental, max_workers, item_scope,
-                      RunRepeat(group_id=group_id, index=i, total=repeats) if repeats > 1 else None)
+        _execute_once(
+            items,
+            dataset_version,
+            task,
+            evaluators,
+            name,
+            sink,
+            incremental,
+            max_workers,
+            item_scope,
+            RunRepeat(group_id=group_id, index=i, total=repeats) if repeats > 1 else None,
+        )
         for i in range(1, repeats + 1)
     ]
     if repeats == 1:
@@ -167,7 +189,9 @@ def _execute_once(
 
     results: list = [None] * len(items)
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        futures = {pool.submit(_run_item, item, task, evaluators, item_scope): index for index, item in enumerate(items)}
+        futures = {
+            pool.submit(_run_item, item, task, evaluators, item_scope): index for index, item in enumerate(items)
+        }
         for future in as_completed(futures):
             index = futures[future]
             results[index] = future.result()
@@ -184,5 +208,7 @@ def _execute_once(
         elif sink is not None:
             sink.save(result)
     except Exception as exc:
-        raise ResultsUploadError(f"experiment {name!r} finished but its results could not be saved: {exc}", result) from exc
+        raise ResultsUploadError(
+            f"experiment {name!r} finished but its results could not be saved: {exc}", result
+        ) from exc
     return result

@@ -1,4 +1,5 @@
 """Regression: auto-instrumentors must export through MemTrace's tracer, not a global provider."""
+
 import contextvars
 
 import pytest

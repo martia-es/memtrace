@@ -65,7 +65,9 @@ def test_expire_stale_ends_orphans(service, port):
 def test_record_llm_call_on_current_span_and_capture_gating(port):
     off = TracingService(port, CapturePolicy(enabled=False))
     with off.step("llm", "llm"):
-        off.record_llm_call(LlmCall(provider="openai", model="gpt-4o"), input_messages=[{"role": "user", "content": "x"}])
+        off.record_llm_call(
+            LlmCall(provider="openai", model="gpt-4o"), input_messages=[{"role": "user", "content": "x"}]
+        )
     assert port.spans[0].attributes.get("gen_ai.input.messages") is None
     assert port.spans[0].attributes["gen_ai.request.model"] == "gpt-4o"
 

@@ -5,12 +5,15 @@ With MEMTRACE_CAPTURE_CONTENT=true prompts, responses and arguments are stored t
 
     MEMTRACE_CAPTURE_CONTENT=true python examples/02_multi_step_agent.py
 """
+
 import os
 import random
 import sys
 import time
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python")))
+sys.path.insert(
+    0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
+)
 
 import memtrace
 from memtrace import session, trace_llm_call, trace_step
@@ -40,7 +43,10 @@ def think(question: str, model: str, tokens_in: int, order: dict = None) -> str:
     else:
         answer = f"Tu pedido está {order['estado']}."
     messages = [
-        {"role": "system", "content": "Eres un asistente de soporte de una tienda online."},
+        {
+            "role": "system",
+            "content": "Eres un asistente de soporte de una tienda online.",
+        },
         {"role": "user", "content": question},
     ]
     if order is not None:
@@ -85,7 +91,9 @@ if __name__ == "__main__":
             ("Quiero devolver un producto", "A-1002", "claude-sonnet-5"),
             ("Cambiar dirección de envío", "A-1004", "claude-sonnet-5"),
         ],
-        "cliente-eva": [("¿Tenéis stock del modelo azul?", "A-1005", "claude-sonnet-5")],
+        "cliente-eva": [
+            ("¿Tenéis stock del modelo azul?", "A-1005", "claude-sonnet-5")
+        ],
     }
     for conversation_id, turns in conversations.items():
         with session(conversation_id):

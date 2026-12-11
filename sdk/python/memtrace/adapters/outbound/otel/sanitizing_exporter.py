@@ -1,11 +1,12 @@
 import logging
-from typing import Any, Sequence
+from typing import Any, Optional, Sequence
 
 from opentelemetry.sdk.trace import Event, ReadableSpan
 from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.trace import Status
 
 from memtrace.application.span_normalization import active_span_normalizers
+from memtrace.diagnostics import TracingDiagnostics
 from memtrace.domain import semconv as sc
 from memtrace.domain.attributes import infer_step_type
 from memtrace.domain.redaction import Redactor
@@ -26,12 +27,23 @@ class SanitizingSpanExporter(SpanExporter):
     If sanitizing a span fails, it is exported without attributes or events rather than raw.
     """
 
-    def __init__(self, inner: SpanExporter, redactor: Redactor) -> None:
+    def __init__(
+        self, inner: SpanExporter, redactor: Redactor, diagnostics: Optional[TracingDiagnostics] = None
+    ) -> None:
         self._inner = inner
         self._redactor = redactor
+        self._diagnostics = diagnostics
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-        return self._inner.export([self._sanitize(span) for span in spans])
+        try:
+            result = self._inner.export([self._sanitize(span) for span in spans])
+        except Exception:
+            if self._diagnostics is not None:
+                self._diagnostics.record_export(False, "export_exception")
+            raise
+        if self._diagnostics is not None:
+            self._diagnostics.record_export(result == SpanExportResult.SUCCESS)
+        return result
 
     def shutdown(self) -> None:
         self._inner.shutdown()
@@ -56,7 +68,9 @@ class SanitizingSpanExporter(SpanExporter):
             ]
             status = span.status
             if status.description:
-                status = Status(status.status_code, self._redactor.string_attribute("exception.message", status.description))
+                status = Status(
+                    status.status_code, self._redactor.string_attribute("exception.message", status.description)
+                )
             return self._copy(span, attributes, events, status)
         except Exception as exc:
             logger.warning("[MemTrace] Could not sanitize span %r; exporting it without content: %s", span.name, exc)

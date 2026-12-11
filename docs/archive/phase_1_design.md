@@ -495,12 +495,18 @@ def init_tracer(
             logger.info("[MemTrace] Desactivado (MEMTRACE_ENABLED=false).")
             return
         try:
-            service_name = service_name or os.getenv("MEMTRACE_SERVICE_NAME", "default-agent")
-            endpoint = endpoint or os.getenv("MEMTRACE_OTLP_ENDPOINT", "http://localhost:4317")
+            service_name = service_name or os.getenv(
+                "MEMTRACE_SERVICE_NAME", "default-agent"
+            )
+            endpoint = endpoint or os.getenv(
+                "MEMTRACE_OTLP_ENDPOINT", "http://localhost:4317"
+            )
             if insecure is None:
                 insecure = not endpoint.startswith("https://")
 
-            provider = TracerProvider(resource=Resource.create({SERVICE_NAME: service_name}))
+            provider = TracerProvider(
+                resource=Resource.create({SERVICE_NAME: service_name})
+            )
             # La creación del exporter no abre conexión: los fallos de red ocurren
             # en el hilo de fondo del BatchSpanProcessor y solo se registran en logs.
             exporter = OTLPSpanExporter(endpoint=endpoint, insecure=insecure, timeout=5)
@@ -588,16 +594,19 @@ def trace_step(name: Optional[str] = None, step_type: str = "chain"):
         span_name = name or func.__name__
 
         if inspect.iscoroutinefunction(func):
+
             @functools.wraps(func)
             async def async_wrapper(*args, **kwargs):
                 with _step_span(span_name, step_type):
                     return await func(*args, **kwargs)
+
             return async_wrapper
 
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
             with _step_span(span_name, step_type):
                 return func(*args, **kwargs)
+
         return wrapper
 
     return decorator
@@ -626,9 +635,13 @@ def trace_llm_call(
             span.set_attribute("gen_ai.usage.output_tokens", output_tokens)
         if capture_content():
             if input_messages is not None:
-                span.set_attribute("gen_ai.input.messages", json.dumps(input_messages, default=str))
+                span.set_attribute(
+                    "gen_ai.input.messages", json.dumps(input_messages, default=str)
+                )
             if output_messages is not None:
-                span.set_attribute("gen_ai.output.messages", json.dumps(output_messages, default=str))
+                span.set_attribute(
+                    "gen_ai.output.messages", json.dumps(output_messages, default=str)
+                )
     except Exception as exc:
         logger.warning("[MemTrace] trace_llm_call falló: %s", exc)
 ```
@@ -647,7 +660,10 @@ __all__ = ["init_tracer", "shutdown", "trace_step", "trace_llm_call"]
 ```python
 from memtrace import init_tracer, shutdown, trace_step, trace_llm_call
 
-init_tracer(service_name="research-agent")  # MEMTRACE_CAPTURE_CONTENT=true para guardar prompts
+init_tracer(
+    service_name="research-agent"
+)  # MEMTRACE_CAPTURE_CONTENT=true para guardar prompts
+
 
 @trace_step(name="Analizar_Consulta", step_type="agent_step")
 async def process_user_query(query: str):
@@ -663,6 +679,7 @@ async def process_user_query(query: str):
         output_tokens=45,
     )
     return answer
+
 
 # En scripts cortos: shutdown() antes de salir para vaciar la cola
 ```

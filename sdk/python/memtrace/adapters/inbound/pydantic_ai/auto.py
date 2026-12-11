@@ -3,6 +3,7 @@
 Pydantic AI emits OpenTelemetry spans by itself, without callbacks. This module points it at
 the tracer configured by `init_tracer`.
 """
+
 import logging
 from typing import Optional
 
@@ -26,17 +27,13 @@ def enable_pydantic_ai_instrumentation(service: Optional[TracingService] = None)
     try:
         from pydantic_ai import Agent, InstrumentationSettings
     except ImportError as exc:
-        raise ImportError(
-            "Pydantic AI instrumentation requires: pip install 'memtrace-ai[pydantic-ai]'"
-        ) from exc
+        raise ImportError("Pydantic AI instrumentation requires: pip install 'memtrace-ai[pydantic-ai]'") from exc
 
     service, provider = resolve_tracer_provider("Pydantic AI", service)
     if provider is None:
         return
 
     register_span_normalizer(PydanticAiSpanNormalizer())
-    Agent.instrument_all(
-        InstrumentationSettings(tracer_provider=provider, include_content=service.captures_content)
-    )
+    Agent.instrument_all(InstrumentationSettings(tracer_provider=provider, include_content=service.captures_content))
     instrument_mcp_toolsets()
     logger.info("[MemTrace] Pydantic AI auto-instrumentation enabled")

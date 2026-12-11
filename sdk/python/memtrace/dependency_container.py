@@ -1,4 +1,5 @@
 """Composition root: the only place that chooses which concrete adapters get wired."""
+
 import logging
 import threading
 from collections.abc import Mapping
@@ -8,6 +9,7 @@ from memtrace.application.ports import SpanPort
 from memtrace.application.prompt_registry import PromptRegistry
 from memtrace.application.tracing_service import TracingService
 from memtrace.config import default_endpoint, settings
+from memtrace.diagnostics import TracingDiagnostics, TracingStatus
 from memtrace.domain.model import CapturePolicy
 from memtrace.domain.redaction import Redactor
 from memtrace.domain.serialization import DEFAULT_SENSITIVE_KEYS
@@ -18,6 +20,7 @@ _lock = threading.Lock()
 _service: Optional[TracingService] = None
 _init_args: Dict[str, Any] = {}
 _prompt_registry: Optional[PromptRegistry] = None
+_diagnostics = TracingDiagnostics()
 
 
 def _build_port(
@@ -27,10 +30,12 @@ def _build_port(
     headers: Optional[Mapping[str, str]],
     span_exporter: Any,
     redactor: Redactor,
+    diagnostics: TracingDiagnostics,
 ) -> SpanPort:
     from memtrace.adapters.outbound.noop import NoopSpanPort
 
     if not settings.enabled:
+        diagnostics.set_state("disabled")
         logger.info("[MemTrace] Disabled (MEMTRACE_ENABLED=false).")
         return NoopSpanPort()
     try:
@@ -56,11 +61,13 @@ def _build_port(
             batch_schedule_delay_ms=settings.batch_schedule_delay_ms,
             batch_max_export_size=settings.batch_max_export_size,
         )
-        port = create_otel_adapter(config, span_exporter, redactor, SHARED_PROVIDER)
+        port = create_otel_adapter(config, span_exporter, redactor, SHARED_PROVIDER, diagnostics)
+        diagnostics.set_state("active")
         if span_exporter is None:
             logger.info("[MemTrace] Exporting traces to %s (%s)", config.endpoint, proto)
         return port
     except Exception as exc:  # includes the ImportError of OpenTelemetry
+        diagnostics.set_state("initialization_error", "initialization_failed")
         logger.warning("[MemTrace] OTel backend unavailable (%s). Running as no-op.", exc)
         return NoopSpanPort()
 
@@ -95,7 +102,7 @@ def init_tracer(
     Calling it again while already initialized returns the existing service; arguments that
     differ from the first call are ignored with a warning.
     """
-    global _service, _init_args
+    global _service, _init_args, _diagnostics
     explicit = {
         k: v
         for k, v in dict(
@@ -112,10 +119,17 @@ def init_tracer(
     redact_keys = DEFAULT_SENSITIVE_KEYS + settings.redact_keys
     with _lock:
         if _service is None:
+            _diagnostics = TracingDiagnostics()
             _init_args = explicit
             _service = TracingService(
                 port=_build_port(
-                    service_name, endpoint, protocol, headers, span_exporter, Redactor(redact_keys, redact)
+                    service_name,
+                    endpoint,
+                    protocol,
+                    headers,
+                    span_exporter,
+                    Redactor(redact_keys, redact),
+                    _diagnostics,
                 ),
                 capture=CapturePolicy(
                     enabled=settings.capture_content,
@@ -133,6 +147,11 @@ def init_tracer(
 def active_service() -> Optional[TracingService]:
     """The tracer only if `init_tracer` already ran: never initializes anything as a side effect."""
     return _service
+
+
+def tracing_status() -> TracingStatus:
+    """Return local lifecycle and export-batch diagnostics without initializing tracing."""
+    return _diagnostics.snapshot()
 
 
 def get_service() -> TracingService:
@@ -192,3 +211,4 @@ def shutdown() -> None:
             _service.shutdown()
             _service = None
             _init_args = {}
+            _diagnostics.set_state("shutdown")

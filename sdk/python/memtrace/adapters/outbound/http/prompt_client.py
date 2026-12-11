@@ -13,6 +13,7 @@ Contract (JSON keys are camelCase):
     POST {base_url}/prompts/drafts  body {name, content, message?, basedOn?, origin?: {traceIds, cause, rationale}}  -> 201 (ADR-072)
     POST {base_url}/prompts/usage   body {"environment": str | null, "items": [{"name", "tag", "version"}]}  -> 200
 """
+
 import threading
 from typing import Any, Dict, Optional, Sequence
 
@@ -23,7 +24,9 @@ from memtrace.domain.prompt import PromptNotFoundError, PromptVersion
 class HttpPromptClient:
     """Implements `PromptSource` and `UsageSink`. Short timeouts: it must never hold an agent back."""
 
-    def __init__(self, base_url: str, api_key: Optional[str], *, timeout: float = 3.0, transport: Optional[Any] = None) -> None:
+    def __init__(
+        self, base_url: str, api_key: Optional[str], *, timeout: float = 3.0, transport: Optional[Any] = None
+    ) -> None:
         self._base_url = base_url
         self._api_key = api_key
         self._timeout = timeout
@@ -38,9 +41,13 @@ class HttpPromptClient:
                     try:
                         import httpx
                     except ImportError as exc:
-                        raise ImportError("Using the prompt registry requires: pip install 'memtrace-ai[eval]'") from exc
+                        raise ImportError(
+                            "Using the prompt registry requires: pip install 'memtrace-ai[eval]'"
+                        ) from exc
                     headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
-                    self._client = httpx.Client(base_url=self._base_url, headers=headers, timeout=self._timeout, transport=self._transport)
+                    self._client = httpx.Client(
+                        base_url=self._base_url, headers=headers, timeout=self._timeout, transport=self._transport
+                    )
         return self._client
 
     def fetch(self, name: str, tag: Optional[str], version: Optional[int], etag: Optional[str]) -> Optional[Fetched]:
@@ -112,7 +119,10 @@ class HttpPromptClient:
         return dict(response.json())
 
     def report(self, environment: Optional[str], items: Sequence[UsedPrompt]) -> None:
-        body = {"environment": environment, "items": [{"name": i.name, "tag": i.tag, "version": i.version} for i in items]}
+        body = {
+            "environment": environment,
+            "items": [{"name": i.name, "tag": i.tag, "version": i.version} for i in items],
+        }
         response = self._send("POST", "/prompts/usage", json=body)
         if response.status_code >= 400:
             raise PromptSourceError(f"MemTrace answered {response.status_code}: {_detail(response)}")

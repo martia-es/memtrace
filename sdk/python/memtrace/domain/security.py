@@ -3,6 +3,7 @@
 Nothing here touches OpenTelemetry or a third-party library: a `Verdict` is what any detector or
 policy returns, and `PolicyRules` is plain comparison of values the developer declared.
 """
+
 import posixpath
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping, Optional

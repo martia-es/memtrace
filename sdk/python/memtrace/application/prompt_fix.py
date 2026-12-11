@@ -5,6 +5,7 @@ The proposal is written by an LLM **of the team's choice**: the same minimal `LL
 answer and refuses proposals that would break the agent. Saving the result as a *draft* (never published) is the
 caller's step (`memtrace.prompts.save_draft`).
 """
+
 import json
 import re
 from dataclasses import dataclass
@@ -109,5 +110,7 @@ def suggest_fix(
         raise FixProposalError("The model returned the prompt unchanged")
     before, after = set(extract_variables(current)), set(extract_variables(content))
     if before != after:
-        raise FixProposalError(f"The proposal changes the variables of the prompt (missing: {sorted(before - after)}, new: {sorted(after - before)}); the agent would fail")
+        raise FixProposalError(
+            f"The proposal changes the variables of the prompt (missing: {sorted(before - after)}, new: {sorted(after - before)}); the agent would fail"
+        )
     return FixProposal(content=content.strip("\n"), rationale=rationale.strip() if isinstance(rationale, str) else "")

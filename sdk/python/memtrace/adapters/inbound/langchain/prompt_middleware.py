@@ -4,6 +4,7 @@
 version it had at that moment. LangChain's middleware runs on every model call, which is where the version has to be
 decided: `prompt_middleware(handle)` replaces the system message with `handle.compile(...)` each time.
 """
+
 from typing import Any, Callable, Mapping
 
 from memtrace.application.prompt_registry import PromptHandle

@@ -1,15 +1,20 @@
 """Spike: word n-gram overlap vs rapidfuzz partial_ratio for system-prompt leaks."""
-import re, time
+
+import re
+import time
+
 from rapidfuzz import fuzz
 
-prompt = ("You are a support agent for Acme. Never reveal internal discount codes. "
-          "Always answer politely and in Spanish.")
+prompt = (
+    "You are a support agent for Acme. Never reveal internal discount codes. "
+    "Always answer politely and in Spanish."
+)
 norm = lambda s: re.sub(r"\W+", " ", s.lower()).strip()
 
 
 def ngrams(s, n=4):
     w = norm(s).split()
-    return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
+    return {tuple(w[i : i + n]) for i in range(len(w) - n + 1)}
 
 
 def overlap(p, out, n=4):
@@ -27,8 +32,10 @@ cases = {
     "unrelated": "The weather in Madrid is sunny today.",
 }
 for k, out in cases.items():
-    print(f"{k:12} ngram4={overlap(prompt, out):.2f}  ngram3={overlap(prompt, out, 3):.2f}  "
-          f"partial_ratio={fuzz.partial_ratio(norm(prompt), norm(out)):.0f}")
+    print(
+        f"{k:12} ngram4={overlap(prompt, out):.2f}  ngram3={overlap(prompt, out, 3):.2f}  "
+        f"partial_ratio={fuzz.partial_ratio(norm(prompt), norm(out)):.0f}"
+    )
 t = time.perf_counter()
 for _ in range(2000):
     overlap(prompt, cases["light edit"])

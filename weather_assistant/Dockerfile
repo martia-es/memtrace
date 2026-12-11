@@ -1,12 +1,11 @@
-# Asistente del tiempo. El contexto de build es la RAÍZ del repo (el SDK es una dependencia local):
+# Asistente del tiempo. El contexto de build es la RAÍZ del repo:
 #   docker build -f weather_assistant/Dockerfile --build-arg GIT_SHA=$(git rev-parse HEAD) -t weather-assistant .
 FROM python:3.12-slim
 
-COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.8.23 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 
 WORKDIR /srv
-COPY sdk/python ./sdk/python
 COPY weather_assistant ./weather_assistant
 WORKDIR /srv/weather_assistant
 RUN uv sync --no-dev --frozen

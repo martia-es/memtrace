@@ -1,4 +1,5 @@
 """Exercises the end-user feedback contract with a mocked transport (no real network/server)."""
+
 import json
 
 import httpx
@@ -19,7 +20,14 @@ class _Recorder:
 
 
 def _send(recorder, rating, **kwargs):
-    memtrace.feedback("t" * 32, rating, base_url="http://memtrace.test/api/v1/experiments/e1", api_key="mtk_x", transport=httpx.MockTransport(recorder), **kwargs)
+    memtrace.feedback(
+        "t" * 32,
+        rating,
+        base_url="http://memtrace.test/api/v1/experiments/e1",
+        api_key="mtk_x",
+        transport=httpx.MockTransport(recorder),
+        **kwargs,
+    )
 
 
 def test_posts_the_vote_to_the_trace_with_the_agent_api_key():
@@ -30,7 +38,12 @@ def test_posts_the_vote_to_the_trace_with_the_agent_api_key():
     assert request.method == "POST"
     assert request.url.path == f"/api/v1/experiments/e1/traces/{'t' * 32}/feedback"
     assert request.headers["authorization"] == "Bearer mtk_x"
-    assert json.loads(request.content) == {"rating": 1, "comment": "great", "endUserId": "u-9", "externalMessageId": "msg-1"}
+    assert json.loads(request.content) == {
+        "rating": 1,
+        "comment": "great",
+        "endUserId": "u-9",
+        "externalMessageId": "msg-1",
+    }
 
 
 def test_accepts_words_and_numbers_and_omits_unset_fields():
@@ -54,7 +67,12 @@ def test_surfaces_http_errors():
 
 def test_retract_sends_a_delete_with_the_end_user():
     recorder = _Recorder(status=204)
-    memtrace.retract_feedback("t" * 32, end_user_id="u-9", base_url="http://memtrace.test/api/v1/experiments/e1", transport=httpx.MockTransport(recorder))
+    memtrace.retract_feedback(
+        "t" * 32,
+        end_user_id="u-9",
+        base_url="http://memtrace.test/api/v1/experiments/e1",
+        transport=httpx.MockTransport(recorder),
+    )
     (request,) = recorder.requests
     assert request.method == "DELETE" and request.url.params["endUserId"] == "u-9"
 

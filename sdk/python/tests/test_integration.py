@@ -1,4 +1,5 @@
 """End-to-end through the real OTLP path against an in-process gRPC/HTTP-less fake collector."""
+
 import http.server
 import threading
 

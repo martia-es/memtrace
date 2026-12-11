@@ -111,7 +111,9 @@ def test_run_experiment_reads_local_jsonl_and_json_files(tmp_path):
     as_json.write_text('[{"input": "a", "expected_output": "a"}]')
 
     for path, expected_items in ((jsonl, 2), (as_json, 1)):
-        result = run_experiment(data=path, task=lambda *, item: item.input, evaluators=[exact_match], name="local", sink=None)
+        result = run_experiment(
+            data=path, task=lambda *, item: item.input, evaluators=[exact_match], name="local", sink=None
+        )
         assert len(result.items) == expected_items
 
 
@@ -121,12 +123,21 @@ def test_run_experiment_rejects_dataset_version_without_dataset_id():
     from memtrace.eval import exact_match, run_experiment
 
     with pytest.raises(ValueError, match="dataset_version"):
-        run_experiment(data=[{"input": "a"}], task=lambda *, item: "a", evaluators=[exact_match], name="x", dataset_version="1.0", sink=None)
+        run_experiment(
+            data=[{"input": "a"}],
+            task=lambda *, item: "a",
+            evaluators=[exact_match],
+            name="x",
+            dataset_version="1.0",
+            sink=None,
+        )
 
 
 def test_incremental_sink_gets_start_then_each_item_with_its_index_then_finish():
     sink = FakeIncrementalSink()
-    result = run_experiment(data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="inc", sink=sink, max_workers=2)
+    result = run_experiment(
+        data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="inc", sink=sink, max_workers=2
+    )
 
     assert sink.events[0] == "start" and sink.events[-1] == "finish" and sink.events.count("add") == 2
     assert {index: r.item.input for index, r in sink.added} == {i: item.input for i, item in enumerate(ITEMS)}
@@ -171,7 +182,9 @@ def test_incremental_start_failure_aborts_before_any_agent_call():
 
 
 def test_incremental_add_failure_does_not_stop_the_experiment():
-    result = run_experiment(data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="x", sink=FakeIncrementalSink(fail_add=True))
+    result = run_experiment(
+        data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="x", sink=FakeIncrementalSink(fail_add=True)
+    )
     assert len(result.items) == 2
 
 
@@ -275,12 +288,13 @@ def test_without_item_scope_trace_id_is_none():
 
 # --- repeats (ADR-097) -------------------------------------------------------------------------------------------
 
+
 def _flaky_every_other_call():
     calls = {"n": 0}
 
     def task(*, item: EvalItem):
         calls["n"] += 1
-        return item.expected_output if calls["n"] % 3 else "wrong"   # now and then the agent gets one wrong
+        return item.expected_output if calls["n"] % 3 else "wrong"  # now and then the agent gets one wrong
 
     return task, calls
 
@@ -332,7 +346,9 @@ def test_a_custom_sink_that_cannot_take_repeat_is_refused_before_spending_any_ca
 
     calls = []
     with pytest.raises(ValueError, match="repeat"):
-        run_experiment(data=ITEMS, task=lambda *, item: calls.append(1), evaluators=[], name="x", sink=OldSink(), repeats=2)
+        run_experiment(
+            data=ITEMS, task=lambda *, item: calls.append(1), evaluators=[], name="x", sink=OldSink(), repeats=2
+        )
     assert calls == []
     # the same sink still works for a single execution
     run_experiment(data=ITEMS, task=_echo_task, evaluators=[], name="x", sink=OldSink())
@@ -347,14 +363,18 @@ def test_repeats_outside_1_to_10_is_rejected(bad):
 def test_summary_gives_each_evaluators_mean_and_noise_across_executions():
     # execution 1: both right (1.0) · execution 2: one wrong (0.5) · execution 3: both right (1.0)
     outputs = iter(["4", "Paris", "wrong", "Paris", "4", "Paris"])
-    result = run_experiment(data=ITEMS, task=lambda *, item: next(outputs), evaluators=[_ExactMatch()], name="n", repeats=3, max_workers=1)
+    result = run_experiment(
+        data=ITEMS, task=lambda *, item: next(outputs), evaluators=[_ExactMatch()], name="n", repeats=3, max_workers=1
+    )
     [summary] = result.summary()
     assert summary.name == "exact_match"
     assert summary.values == (1.0, 0.5, 1.0)
     assert summary.mean == pytest.approx(5 / 6)
-    assert summary.noise == pytest.approx(0.28867513, rel=1e-5)   # sample standard deviation of (1, .5, 1)
+    assert summary.noise == pytest.approx(0.28867513, rel=1e-5)  # sample standard deviation of (1, .5, 1)
 
 
 def test_noise_is_none_when_it_cannot_be_estimated():
-    one = RepeatedExperimentResult(name="n", executions=[run_experiment(data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="n")])
+    one = RepeatedExperimentResult(
+        name="n", executions=[run_experiment(data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="n")]
+    )
     assert one.summary()[0].noise is None

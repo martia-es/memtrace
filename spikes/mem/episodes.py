@@ -3,6 +3,7 @@
 Solo lee spans, feedback y puntuaciones. No lee ground_truth.json ni el atributo `intent`
 (en datos reales no existe: la intención se deduce agrupando objetivos, ver discover.py).
 """
+
 import json
 import re
 from pathlib import Path
@@ -39,8 +40,14 @@ def load_jsonl(name):
 
 def build():
     spans = pd.DataFrame(load_jsonl("spans.jsonl"))
-    feedback = pd.DataFrame(load_jsonl("feedback.jsonl")).drop_duplicates("TraceId").set_index("TraceId")["thumbs"]
-    scores = pd.DataFrame(load_jsonl("eval_scores.jsonl")).groupby("TraceId")["score"].min()
+    feedback = (
+        pd.DataFrame(load_jsonl("feedback.jsonl"))
+        .drop_duplicates("TraceId")
+        .set_index("TraceId")["thumbs"]
+    )
+    scores = (
+        pd.DataFrame(load_jsonl("eval_scores.jsonl")).groupby("TraceId")["score"].min()
+    )
 
     episodes = []
     for trace_id, g in spans.groupby("TraceId", sort=False):
@@ -52,11 +59,17 @@ def build():
             if r["SpanName"] in ("conversation_turn", "invoke_agent agent"):
                 continue
             tool = r["SpanAttributes"].get("tool.name", "")
-            steps.append({"name": "chat" if r["SpanName"].startswith("chat ") else tool, "status": r["StatusCode"],
-                          "msg": r["StatusMessage"], "exc": r["ExceptionType"],
-                          "args": r["SpanAttributes"].get("tool.args", ""),
-                          "result": r["SpanAttributes"].get("tool.result", ""),
-                          "answer": r["SpanAttributes"].get("gen_ai.completion", "")})
+            steps.append(
+                {
+                    "name": "chat" if r["SpanName"].startswith("chat ") else tool,
+                    "status": r["StatusCode"],
+                    "msg": r["StatusMessage"],
+                    "exc": r["ExceptionType"],
+                    "args": r["SpanAttributes"].get("tool.args", ""),
+                    "result": r["SpanAttributes"].get("tool.result", ""),
+                    "answer": r["SpanAttributes"].get("gen_ai.completion", ""),
+                }
+            )
         # paso decisivo: el span fallido más profundo (los padres heredan el error y se ignoran)
         failing = [s for s in steps if s["status"] == "STATUS_CODE_ERROR"]
         decisive = failing[0] if failing else None
@@ -71,49 +84,71 @@ def build():
 
         value, reasons = 0.0, []
         if has_error:
-            value += W_ERROR; reasons.append("error_span")
+            value += W_ERROR
+            reasons.append("error_span")
         if loop:
-            value += W_LOOP; reasons.append("retry_loop")
+            value += W_LOOP
+            reasons.append("retry_loop")
         if eval_fail:
-            value += W_EVAL; reasons.append("eval_failed")
+            value += W_EVAL
+            reasons.append("eval_failed")
         if thumbs == "down":
-            value += W_DOWN; reasons.append("thumbs_down")
+            value += W_DOWN
+            reasons.append("thumbs_down")
         if thumbs == "up":
             value += W_UP
         if score is not None and score == 1:
             value += W_EVAL_OK
-        outcome = "failed" if value >= FAILED else "suspect" if value >= SUSPECT else "ok"
+        outcome = (
+            "failed" if value >= FAILED else "suspect" if value >= SUSPECT else "ok"
+        )
 
-        episodes.append({
-            "trace_id": trace_id,
-            "ts": root["Timestamp"],
-            "goal": attrs.get("user.message", ""),
-            "lang": attrs.get("user.lang", ""),
-            "model": attrs.get("gen_ai.request.model", ""),
-            "prompt_version": attrs.get("prompt.version", ""),
-            "tools": ">".join(tool_names),
-            # insumos para los rasgos automáticos de discover.py: todos los pasos en orden, herramientas con
-            # algún argumento vacío, y los atributos de la traza (sin el texto libre ni el id de usuario)
-            "steps": ">".join(s["name"] for s in steps),
-            "empty_arg_tools": ",".join(sorted({s["name"] for s in steps if s["name"] != "chat" and has_empty_arg(s["args"])})),
-            "attrs": {k: v for k, v in attrs.items() if k not in ("user.message", "enduser.id")},
-            # lo que ve una persona (o un LLM) al leer la conversación: pasos con argumentos, resultado y respuesta
-            "step_log": steps,
-            "answer": next((s["answer"] for s in reversed(steps) if s["answer"]), ""),
-            "n_chat": n_chat,
-            "n_tools": len(tool_names),
-            "decisive_step": decisive["name"] if decisive else "",
-            "decisive_error": normalise(decisive["msg"]) if decisive else "",
-            "decisive_exc": decisive["exc"] if decisive else "",
-            "decisive_args": decisive["args"] if decisive else "",
-            "has_error": has_error,
-            "loop": loop,
-            "thumbs": thumbs or "",
-            "eval_score": score if score is not None else -1,
-            "value": round(value, 2),
-            "outcome": outcome,
-            "reasons": ",".join(reasons),
-        })
+        episodes.append(
+            {
+                "trace_id": trace_id,
+                "ts": root["Timestamp"],
+                "goal": attrs.get("user.message", ""),
+                "lang": attrs.get("user.lang", ""),
+                "model": attrs.get("gen_ai.request.model", ""),
+                "prompt_version": attrs.get("prompt.version", ""),
+                "tools": ">".join(tool_names),
+                # insumos para los rasgos automáticos de discover.py: todos los pasos en orden, herramientas con
+                # algún argumento vacío, y los atributos de la traza (sin el texto libre ni el id de usuario)
+                "steps": ">".join(s["name"] for s in steps),
+                "empty_arg_tools": ",".join(
+                    sorted(
+                        {
+                            s["name"]
+                            for s in steps
+                            if s["name"] != "chat" and has_empty_arg(s["args"])
+                        }
+                    )
+                ),
+                "attrs": {
+                    k: v
+                    for k, v in attrs.items()
+                    if k not in ("user.message", "enduser.id")
+                },
+                # lo que ve una persona (o un LLM) al leer la conversación: pasos con argumentos, resultado y respuesta
+                "step_log": steps,
+                "answer": next(
+                    (s["answer"] for s in reversed(steps) if s["answer"]), ""
+                ),
+                "n_chat": n_chat,
+                "n_tools": len(tool_names),
+                "decisive_step": decisive["name"] if decisive else "",
+                "decisive_error": normalise(decisive["msg"]) if decisive else "",
+                "decisive_exc": decisive["exc"] if decisive else "",
+                "decisive_args": decisive["args"] if decisive else "",
+                "has_error": has_error,
+                "loop": loop,
+                "thumbs": thumbs or "",
+                "eval_score": score if score is not None else -1,
+                "value": round(value, 2),
+                "outcome": outcome,
+                "reasons": ",".join(reasons),
+            }
+        )
     df = pd.DataFrame(episodes)
     OUT.mkdir(exist_ok=True)
     df.to_pickle(OUT / "episodes.pkl")
