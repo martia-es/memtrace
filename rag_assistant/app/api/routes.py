@@ -45,8 +45,8 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
 
     # Un solo span para el turno: el guardarraíl y el agente cuelgan de la misma traza (ADR-026).
     # `session` agrupa los turnos de esta sesión en una conversación de MemTrace (sin ella cada turno queda aislado).
-    with memtrace.session(session_id), memtrace.trace_step_context("conversation_turn", "chain"):
-        trace_id = memtrace.current_trace_id()
+    with memtrace.turn(session_id) as turn:
+        trace_id = turn.trace_id
         verdict = run_input_guardrail(payload.message)
         if verdict.blocked:
             # el mensaje bloqueado no llega al agente ni se guarda en el historial

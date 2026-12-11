@@ -12,7 +12,7 @@ Cuando una comprobación bloquea, además se abre un span vacío `guardrail.bloc
 import re
 from dataclasses import dataclass
 
-from memtrace import trace_step_context
+from memtrace import trace
 
 MAX_MESSAGE_CHARS = 1000
 
@@ -54,14 +54,17 @@ class GuardrailResult:
         return REPLIES[self.check] if self.check else None
 
 
+@trace(name="guardrail.length", type="guardrail.length")
 def check_length(message: str) -> bool:
     return len(message) > MAX_MESSAGE_CHARS
 
 
+@trace(name="guardrail.pii", type="guardrail.pii")
 def check_pii(message: str) -> bool:
     return any(pattern.search(message) for pattern in PII_PATTERNS)
 
 
+@trace(name="guardrail.prompt_injection", type="guardrail.prompt_injection")
 def check_prompt_injection(message: str) -> bool:
     return any(pattern.search(message) for pattern in INJECTION_PATTERNS)
 
@@ -74,14 +77,10 @@ CHECKS = [
 ]
 
 
+@trace(name="input_guardrail", type="guardrail", result=lambda outcome: {"blocked": outcome.blocked, "reason": outcome.check})
 def run_input_guardrail(message: str) -> GuardrailResult:
     """Pasa las comprobaciones por orden. Llámala dentro del span del turno, junto a la llamada al agente."""
-    with trace_step_context("input_guardrail", "chain"):
-        for name, check in CHECKS:
-            with trace_step_context(f"guardrail.{name}", f"guardrail.{name}"):
-                blocked = check(message)
-            if blocked:
-                with trace_step_context("guardrail.blocked", "guardrail.blocked", {"guardrail.check": name}):
-                    pass
-                return GuardrailResult(blocked=True, check=name)
+    for name, check in CHECKS:
+        if check(message):
+            return GuardrailResult(blocked=True, check=name)
     return GuardrailResult(blocked=False)
