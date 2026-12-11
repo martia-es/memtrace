@@ -52,9 +52,9 @@ Or declare it as a dependency in your `pyproject.toml` with the same URL.
 
 ```python [Python]
 from memtrace import init_tracer
-from memtrace.pii import presidio_redactor
+from memtrace import pii
 
-init_tracer(redact=presidio_redactor(language="es"))
+init_tracer(redact=pii.presidio_redactor(language="es"))
 ```
 
 ```ts [TypeScript]
@@ -126,10 +126,10 @@ presidio_redactor(
 ```python
 import re
 from memtrace import init_tracer
-from memtrace.pii import text_hook
+from memtrace import pii
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-init_tracer(redact=text_hook(lambda text: EMAIL.sub("<email>", text)))
+init_tracer(redact=pii.text_hook(lambda text: EMAIL.sub("<email>", text)))
 ```
 
 If your function raises, MemTrace exports a placeholder instead of the original content: a bug in a redactor never leaks data. See [Configuration](./configuration#redaction) for how the built-in secret masking and the hook fit together.

@@ -23,17 +23,17 @@ Evaluators and judges receive one object (`{ input, output, expectedOutput, meta
 ::: code-group
 
 ```python [Python]
-from memtrace.evaluation import run_experiment, exact_match
+from memtrace import evaluation
 
 
 def my_agent(*, item):
     return call_my_agent(item.input)
 
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=[{"input": "2+2?", "expected_output": "4"}],
     task=my_agent,
-    evaluators=[exact_match],
+    evaluators=[evaluation.exact_match],
     name="smoke-test",
     sink=None,  # keep the result in memory
 )
@@ -85,14 +85,14 @@ They need the context retrieved by the agent, which only exists inside the agent
 An evaluator is any callable with `name` set, taking keyword-only arguments:
 
 ```python
-from memtrace.evaluation import Score
+from memtrace import evaluation
 
 
 class ExactMatch:
     name = "exact_match"
 
     def __call__(self, *, output, expected_output):
-        return Score(
+        return evaluation.Score(
             name=self.name, value=output == expected_output, data_type="boolean"
         )
 ```
@@ -137,7 +137,7 @@ run_experiment(
 import json
 from pathlib import Path
 
-from memtrace.evaluation import contains, exact_match, run_experiment
+from memtrace import evaluation
 
 dataset = Path("toy_dataset.jsonl")
 dataset.write_text(
@@ -162,10 +162,10 @@ def toy_agent(*, item):
     return answers.get(item.input, "I don't know")
 
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=dataset,  # a pathlib.Path -> local file (a plain str would be a dataset id)
     task=toy_agent,
-    evaluators=[exact_match, contains],
+    evaluators=[evaluation.exact_match, evaluation.contains],
     name="toy-agent-local",
     sink=None,  # keep the result in memory; nothing is uploaded
 )
@@ -208,21 +208,21 @@ export MEMTRACE_API_KEY=mtk_...
 Create a dataset in the platform (or with the API), note its id and pass it as `data`. There is no `sink=` because uploading is the default for this case:
 
 ```python
-from memtrace.evaluation import exact_match, run_experiment
+from memtrace import evaluation
 
 
 def toy_agent(*, item):
     return {"2+2?": "4", "capital of France?": "Paris"}.get(item.input, "I don't know")
 
 
-latest = run_experiment(
-    data="<dataset_id>", task=toy_agent, evaluators=[exact_match], name="toy-latest"
+latest = evaluation.run_experiment(
+    data="<dataset_id>", task=toy_agent, evaluators=[evaluation.exact_match], name="toy-latest"
 )
-pinned = run_experiment(
+pinned = evaluation.run_experiment(
     data="<dataset_id>",
     dataset_version="2.0",
     task=toy_agent,
-    evaluators=[exact_match],
+    evaluators=[evaluation.exact_match],
     name="toy-v2.0",
 )
 
@@ -414,7 +414,7 @@ Call `memtrace.init_tracer()` before `run_experiment`. Every item then runs insi
 Label which documents a good retrieval must return, in the item's metadata, and add the evaluators:
 
 ```python
-from memtrace.evaluation import run_experiment, RecallAtK, MRR, HitRate
+from memtrace import evaluation
 
 data = [
     {
@@ -422,10 +422,10 @@ data = [
         "metadata": {"relevant_docs": ["policy-12", "kb/refunds.md"]},
     }
 ]
-run_experiment(
+evaluation.run_experiment(
     data=data,
     task=my_rag_agent,
-    evaluators=[RecallAtK(5), MRR(), HitRate()],
+    evaluators=[evaluation.RecallAtK(5), evaluation.MRR(), evaluation.HitRate()],
     name="rag-v3",
 )
 ```
@@ -445,13 +445,12 @@ The chunks are read from your retriever calls while the item runs: LangChain ret
 `exact_match` and `contains` only work when the expected output matches the actual output as a string. For open-ended agent output, `memtrace.evaluation.judges` ships evaluators that ask an LLM to judge the result instead:
 
 ```python
-from memtrace.evaluation import run_experiment
-from memtrace.evaluation.judges import Correctness
+from memtrace import evaluation
 from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient
 
-correctness = Correctness(client=AnthropicJudgeClient())
+correctness = evaluation.judges.Correctness(client=AnthropicJudgeClient())
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=[{"input": "capital of France?", "expected_output": "Paris"}],
     task=my_agent,
     evaluators=[correctness],

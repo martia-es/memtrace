@@ -12,7 +12,7 @@ Two options. Pick one.
 
 ```python [Python]
 from memtrace import init_tracer
-from memtrace.langchain import MemTraceCallbackHandler
+from memtrace import MemTraceCallbackHandler
 
 init_tracer(service_name="my-agent")
 chain.invoke(x, config={"callbacks": [MemTraceCallbackHandler()]})
@@ -34,7 +34,7 @@ Requires `pip install "memtrace-ai[langchain]"` (Python) or `npm install @langch
 
 ```python
 from memtrace import init_tracer
-from memtrace.langchain import enable_langchain_instrumentation
+from memtrace import enable_langchain_instrumentation
 
 init_tracer(service_name="my-agent")
 enable_langchain_instrumentation()
@@ -52,7 +52,7 @@ Load the prompt once (module level or your lifespan) and give the agent the midd
 ```python
 from langchain.agents import create_agent
 from memtrace import prompts
-from memtrace.langchain import prompt_middleware
+from memtrace import prompt_middleware
 
 weather = prompts.get("weather-system")  # follows the tag of MEMTRACE_ENVIRONMENT
 
@@ -94,7 +94,7 @@ A graph you build with `StateGraph` is traced like any other LangChain run, and 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 from memtrace import init_tracer, prompts
-from memtrace.langchain import enable_langchain_instrumentation
+from memtrace import enable_langchain_instrumentation
 
 init_tracer(service_name="my-agent")
 enable_langchain_instrumentation()
@@ -127,7 +127,7 @@ app.invoke({"messages": [HumanMessage("¿Lloverá mañana?")]})
 
 ```python
 from memtrace import init_tracer
-from memtrace.pydantic_ai import enable_pydantic_ai_instrumentation
+from memtrace import enable_pydantic_ai_instrumentation
 
 init_tracer(service_name="my-agent")
 enable_pydantic_ai_instrumentation()
@@ -177,7 +177,7 @@ The Agents SDK has its own tracing: each run is a trace made of agent, model, to
 
 ```python [Python]
 import memtrace
-from memtrace.openai_agents import enable_openai_agents_instrumentation
+from memtrace import enable_openai_agents_instrumentation
 
 memtrace.init_tracer(service_name="my-agent")
 enable_openai_agents_instrumentation()

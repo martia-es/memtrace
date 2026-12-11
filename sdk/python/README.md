@@ -81,7 +81,7 @@ Spans created inside a `@trace_step` (or inside `with memtrace.session("id")`) h
 | `MEMTRACE_MAX_ACTIVE_RUNS` | `10000` | cap on in-flight spans |
 | `MEMTRACE_EXPORT_TIMEOUT_MS`, `MEMTRACE_BATCH_MAX_QUEUE_SIZE`, `MEMTRACE_BATCH_SCHEDULE_DELAY_MS`, `MEMTRACE_BATCH_MAX_EXPORT_SIZE` | 5000 / 2048 / 5000 / 512 | `BatchSpanProcessor` |
 
-**Redaction**: secrets are masked in every exported span, by key name (`api_key`, `password`, …) and by shape (`sk-…`, JWTs, `Bearer …`, URL credentials). Personal data (emails, names, IDs) is anonymized only if you opt in with the `pii` extra: `init_tracer(redact=presidio_redactor(language="es"))` (`from memtrace.pii import presidio_redactor`; also `python -m spacy download <model>`), or with your own `init_tracer(redact=fn)`.
+**Redaction**: secrets are masked in every exported span, by key name (`api_key`, `password`, …) and by shape (`sk-…`, JWTs, `Bearer …`, URL credentials). Personal data (emails, names, IDs) is anonymized only if you opt in with the `pii` extra: `init_tracer(redact=pii.presidio_redactor(language="es"))` (`from memtrace import pii`; also `python -m spacy download <model>`), or with your own `init_tracer(redact=fn)`.
 
 The PII hook covers captured content and exception messages, including the span status. It does not cover span names or arbitrary custom attributes: use fixed span names and avoid putting personal data in custom attributes unless you anonymize it first. Resource attributes and span links can also contain application-provided data; do not put personal data there.
 

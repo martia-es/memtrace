@@ -76,7 +76,7 @@ agent = Agent(
 
 ```python
 from langchain.agents import create_agent
-from memtrace.langchain import prompt_middleware
+from memtrace import prompt_middleware
 
 agent = create_agent(
     model,
@@ -133,10 +133,10 @@ MemTrace's **Try it** tab runs a version of the prompt in *your running agent* �
 3. Install the middleware, so the token MemTrace sends reaches your prompts:
 
 ```python
-from memtrace.prompts import PromptOverrideMiddleware
+from memtrace import prompts
 
 app = FastAPI(...)
-app.add_middleware(PromptOverrideMiddleware)  # any ASGI app: FastAPI, Starlette, Quart…
+app.add_middleware(prompts.PromptOverrideMiddleware)  # any ASGI app: FastAPI, Starlette, Quart…
 ```
 
 Without ASGI (Flask, Django, a queue worker), wrap the handling of the request yourself:
