@@ -15,7 +15,7 @@ With `MEMTRACE_API_URL` set the run is uploaded (as `redteam/v2`) and shows up i
 The seed set is a starting point: add your own attacks with `extra_items=`.
 """
 
-from memtrace.redteam.api import (
+from memtrace.adapters.inbound.sdk.redteam.api import (
     CATEGORIES,
     AttackCategory,
     AttackResisted,

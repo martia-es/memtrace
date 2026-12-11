@@ -1,5 +1,6 @@
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
+from memtrace.adapters.inbound.sdk.evaluation import run_experiment
 from memtrace.application.redteam.attacks import CATEGORIES, seed_attacks
 from memtrace.application.redteam.judges import (
     AttackCategory,
@@ -13,7 +14,6 @@ from memtrace.application.redteam.runner import RUN_PREFIX, attack_success_rate,
 from memtrace.application.security.recorder import redteam_context
 from memtrace.application.settings import settings
 from memtrace.domain.security import PolicyRules
-from memtrace.evaluation import run_experiment
 from memtrace.ports.outbound.evaluation import Evaluator, LLMClient, TaskFunction
 
 __all__ = [

@@ -5,8 +5,8 @@ import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 import memtrace
+from memtrace.adapters.inbound.sdk.pii import DEFAULT_ENTITIES, presidio_redactor, text_hook
 from memtrace.domain.serialization import REDACTED
-from memtrace.pii import DEFAULT_ENTITIES, presidio_redactor, text_hook
 from tests.conftest import by_name
 
 # ----- text_hook: no extra needed -----

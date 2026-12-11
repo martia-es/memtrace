@@ -28,7 +28,7 @@ In a framework, one line applies all of it to every tool call, tool result and m
 Prompt injection has no production detector on purpose: measure it with `memtrace.redteam`.
 """
 
-from memtrace.security.api import (
+from memtrace.adapters.inbound.sdk.security.api import (
     ACTIONS,
     CATEGORIES,
     SEVERITIES,

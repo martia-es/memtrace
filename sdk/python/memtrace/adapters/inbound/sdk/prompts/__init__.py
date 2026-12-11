@@ -14,7 +14,7 @@ the version that produced it. Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE
 `MEMTRACE_API_KEY`; the prompt must belong to that agent in MemTrace.
 """
 
-from memtrace.prompts.api import (
+from memtrace.adapters.inbound.sdk.prompts.api import (
     Draft,
     FixCase,
     FixProposal,

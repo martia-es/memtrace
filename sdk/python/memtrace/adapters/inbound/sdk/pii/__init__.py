@@ -4,7 +4,7 @@ Plugs into `init_tracer(redact=...)`. `presidio_redactor` needs the `pii` extra
 (`pip install 'memtrace-ai[pii]'`) plus a spaCy model; `text_hook` needs nothing.
 
     from memtrace import init_tracer
-    from memtrace.pii import presidio_redactor
+    from memtrace.adapters.inbound.sdk.pii import presidio_redactor
 
     init_tracer(redact=presidio_redactor(language="es"))
 

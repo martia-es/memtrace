@@ -14,10 +14,10 @@ from langchain_core.messages import AIMessage  # noqa: E402
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter  # noqa: E402
 
 import memtrace  # noqa: E402
+from memtrace.adapters.inbound.langchain import prompt_middleware  # noqa: E402
 from memtrace.application.prompts.registry import PromptRegistry  # noqa: E402
 from memtrace.dependency_container import _annotate_current_span  # noqa: E402
 from memtrace.domain.prompt import MissingVariableError, PromptVersion  # noqa: E402
-from memtrace.langchain import prompt_middleware  # noqa: E402
 from memtrace.ports.outbound.prompts import Fetched  # noqa: E402
 
 

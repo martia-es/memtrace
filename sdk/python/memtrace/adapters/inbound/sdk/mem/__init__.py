@@ -12,7 +12,7 @@ receives the finding only (rule, counts, decisive step, normalized error), never
 Needs `pip install 'memtrace-ai[eval]'`, `MEMTRACE_API_URL` (with the experiment id) and `MEMTRACE_API_KEY`.
 """
 
-from memtrace.mem.api import (
+from memtrace.adapters.inbound.sdk.mem.api import (
     Finding,
     Lesson,
     LessonError,

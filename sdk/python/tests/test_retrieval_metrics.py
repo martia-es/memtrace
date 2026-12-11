@@ -1,8 +1,8 @@
 import pytest
 
+from memtrace.adapters.inbound.sdk.evaluation import MRR, HitRate, RecallAtK, run_experiment
 from memtrace.application.retrieval_capture import note_retrieved, retrieval_scope
 from memtrace.application.retrieval_metrics import recall_at_k, reciprocal_rank
-from memtrace.evaluation import MRR, HitRate, RecallAtK, run_experiment
 
 CHUNKS = [{"text": "a", "id": "d1"}, {"text": "b", "source": "kb/x.md"}, {"text": "c", "id": "d3"}]
 
