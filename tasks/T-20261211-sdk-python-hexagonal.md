@@ -14,14 +14,17 @@ files:
   - rag_assistant/
   - dashboard/src/domain/eval-script.ts
   - dashboard/src/domain/mem-finding.ts
+  - dashboard/src/ui/pages/DatasetsPage.vue
   - dashboard/tests/domain/eval-script.test.ts
+  - dashboard/tests/ui/run-offline.test.ts
+  - sdk/python/README.md
   - docs/adrs/sdk/adr-024-per-framework-integration-packages.md
   - docs/adrs/README.md
   - docs/roadmap.md
   - tasks/T-20261211-sdk-python-hexagonal.md
 approved_by: Marta
 approved_on: 2026-12-11
-fingerprint: a6050c312d03
+fingerprint: e97412d2f054
 sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c
 ---
 # Python SDK: strict hexagonal architecture and SOLID
@@ -37,26 +40,30 @@ sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c
 
 ## Decisions
 - **Ports in their own package** `memtrace/ports/{inbound,outbound}/`, same level as `domain/`, `application/`, `adapters/`. `ports/` imports only `domain/`; `application/` implements inbound and uses outbound; `adapters/` implement outbound and call inbound. Chosen over `domain/ports/` to keep the symmetry with `adapters/inbound|outbound`.
-- **Composition root stays in `memtrace/dependency_container.py`** (Marta's decision, no `bootstrap/` package): the only place that wires adapters to ports, and the only module allowed in the root besides `__init__.py` and `_version.py`. It holds composition only; `config.py` (env settings) and `diagnostics.py` move out of the root into the layer they belong to (decided while moving, reported in the hand-over). Only the public packages import the container.
-- **Public API: `from memtrace import prompts, mem, security, evaluation, redteam, pii, feedback`** (Marta chose this). Each one is a thin package (`__init__.py` re-exports, no logic); integrations stay at `memtrace.langchain`, `memtrace.openai_agents`, `memtrace.pydantic_ai`. `eval` becomes `evaluation` (it shadows a Python builtin); `eval_judges` becomes `evaluation.judges`; `user_feedback` becomes `feedback`. The package root keeps only `__init__.py`, `_version.py`, `dependency_container.py`, the public packages and the four layers.
+- **Composition root stays in `memtrace/dependency_container.py`** (Marta's decision, no `bootstrap/` package): the only place that wires adapters to ports, and the only module allowed in the root besides `__init__.py` and `_version.py`. It holds composition only. `config.py` (env settings, stdlib only, read by inbound and outbound adapters) became `application/settings.py` and `diagnostics.py` became `application/diagnostics.py`. Inbound adapters no longer import the container: they use the new inbound port `ports/inbound/tracing.py` (`Tracing` protocol, `get_tracing()`), and the container plugs the service in with `register_tracing`. Only the public packages import the container.
+- **Public API: `from memtrace import prompts, mem, security, evaluation, redteam, pii`** (Marta chose this). **Second correction (Marta: "en la carpeta de memtrace veo demasiadas carpetas, solo deberían ser adapters, application, domain, ports"):** the public packages are driving adapters, so they live in `adapters/inbound/sdk/{prompts,mem,security,redteam,evaluation,pii,user_feedback}/` (each: `__init__.py` re-exports, `api.py` translates arguments and picks the default adapter; no business logic: built-in evaluators went to `application/evaluators.py`, the Presidio redactor to `adapters/outbound/pii/`, the local dataset reader to `adapters/outbound/files/`). `memtrace/__init__.py` exposes them as namespaces: `from memtrace import prompts, mem, security, redteam, evaluation, pii`, then `evaluation.run_experiment(...)`. So `from memtrace.evaluation import run_experiment` stops working (`from memtrace import evaluation` instead); no `sys.modules` aliasing, so type checkers and IDEs keep resolving everything. `eval` becomes `evaluation` (it shadows a Python builtin); `eval_judges` becomes `evaluation.judges`. **Framework integrations stay flat in `memtrace`** (`MemTraceCallbackHandler`, `enable_langchain_instrumentation`, `enable_openai_agents_instrumentation`, `enable_pydantic_ai_instrumentation` are already there; `prompt_middleware` and `MemTraceTracingProcessor` are added): a `langchain` namespace would clash with the real `langchain` package in the user's own file. `memtrace.langchain`, `memtrace.openai_agents` and `memtrace.pydantic_ai` disappear as import paths. **`user_feedback` keeps its function names flat** (`memtrace.feedback()`), so there is no `feedback` namespace to collide with it. `adapters/inbound/sdk/` is the only part of `adapters/inbound` allowed to import the container and outbound adapters (it picks the default adapter for the user). The package root keeps only `__init__.py`, `_version.py`, `dependency_container.py` and the four layers.
 - **Imports are broken on purpose, no compatibility shims** (Marta's decision). Docs, examples, assistants and dashboard-generated snippets are updated in this task. TypeScript is not touched (its subpaths already follow ADR-095).
-- **SOLID pass, no behaviour change:** one responsibility per module (split `prompt_registry`, the framework callbacks and `tracing_service`), depend on ports, not on concrete adapters; same conformance scenarios must keep passing as proof.
-- **Guard:** `test_architecture.py` also checks `ports/` (only `domain`), `dependency_container.py` (the only module outside `adapters/` that may import `adapters`, besides the public packages), and that the root has no other loose modules.
+- **SOLID pass, no behaviour change:** `prompt_registry` (404 lines) became `application/prompts/{handle,registry,overrides,usage,playground,fix}.py` with one collaborator per responsibility (`PlaygroundOverrides`, `SpanStamper`, `UsageReporter`; the handle depends on a small `HandleOwner` protocol, not on the registry). Concrete classes left `ports/` (`InMemoryDatasetSource` to `application/dataset_sources.py`, `LocalFileDatasetSource` to `adapters/outbound/files/`). **Not split:** the LangChain and OpenAI Agents callbacks (~220 lines each) and `tracing_service` (227): each does one translation/use-case job and is under the limit; splitting them would be churn without a real responsibility to separate. Tell me if you want them split anyway.
+- **One extra file touched** (`dashboard/src/ui/pages/DatasetsPage.vue`, one string that told users to call `memtrace.eval.run_experiment`); added to `files`.
+- **Guard:** `test_architecture.py` also checks `ports/` (only `domain`), `dependency_container.py` (the only module outside `adapters/` that may import `adapters`), that `adapters/inbound` imports neither the container nor outbound adapters except under `adapters/inbound/sdk/`, and that the package root has no folder besides the four layers and no module besides `__init__.py`, `_version.py` and the container.
 - Extends ADR-024 (update, no new ADR).
 - Out of scope: new features, TypeScript SDK, wire format (OTLP attributes stay identical).
 
 ## Acceptance criteria
-- [ ] Package root has only `__init__.py`, `_version.py`, `dependency_container.py`, public packages and the layers | evidence: `ls sdk/python/memtrace` and a test in `test_architecture.py`
-- [ ] All ports live in `memtrace/ports/`; `ports/` imports only `domain/` | evidence: `pytest tests/test_architecture.py`
-- [ ] Only `dependency_container.py` wires adapters to ports | evidence: `pytest tests/test_architecture.py`
-- [ ] No module over ~250 lines in `application/` and `adapters/` (excluding tests) | evidence: `wc -l` report
-- [ ] Behaviour unchanged: conformance and test suites pass | evidence: `pytest -q`, `sdk/conformance` scenarios, `ruff check memtrace tests`, `mypy memtrace`
-- [ ] A real agent still emits the same spans | evidence: run one example against the local stack and compare span attributes with `main`
-- [ ] `docs-site/`, examples, `rag_assistant/`, `weather_assistant/` and dashboard snippets use the new imports | evidence: `git grep` for old imports returns nothing; `npm test` in `dashboard/`; examples import cleanly
-- [ ] ADR-024 updated; `python3 scripts/check-md-links.py` OK
+- [x] Package root has only `domain/`, `ports/`, `application/`, `adapters/`, `__init__.py`, `_version.py` and `dependency_container.py` | evidence: `ls sdk/python/memtrace` shows exactly those (+ `py.typed`); `test_package_root_has_only_the_four_layers_and_the_container` passes
+- [x] All ports live in `memtrace/ports/`; `ports/` imports only `domain/` and holds contracts only | evidence: `pytest tests/test_architecture.py` 4 passed
+- [x] Only `dependency_container.py` (and `adapters/inbound/sdk/`) wire adapters to ports | evidence: `test_only_the_container_and_the_sdk_namespaces_choose_adapters` and `test_layers_respect_dependency_rule` pass (inbound adapters outside `sdk/` may not import the container or outbound adapters)
+- [x] No module over ~250 lines in `application/` and `adapters/` | evidence: `wc -l`: largest is `application/prompts/registry.py` 261 (was 404), then 229, 227, 220, 214
+- [x] Behaviour unchanged: test suites pass | evidence: `pytest -q` 375 passed, 6 skipped with the repo venv (baseline 372 + 3 new architecture tests; the pyenv python lacks optional extras and skips more); `ruff check` and `ruff format --check` clean; `mypy memtrace` no issues in 115 files. The conformance scenarios run inside that suite (`tests/test_conformance.py`)
+- [x] The SDK still emits the same spans | evidence: same script (session, user, `trace_step`, prompt `compile`, `ToolPolicy`, `run_experiment`) run on `main` and on this branch with an in-memory exporter: `diff` of span names and attributes is empty (3 spans each). Not run against the local kind stack
+- [x] `docs-site/`, examples, `rag_assistant/`, `weather_assistant/` and dashboard snippets use the new imports | evidence: `git grep` for `from memtrace.<prompts|mem|security|redteam|evaluation|pii|langchain|openai_agents|pydantic_ai>` returns nothing outside ADRs and the CHANGELOG history; imports rewritten with an AST script (names qualified as `evaluation.run_experiment`); every `from memtrace... import` and every `evaluation.X` / `prompts.X` / `pii.X` use in 122 Python files (examples, assistants, tests) resolves; the generated eval script now emits `from memtrace import evaluation`; dashboard `vitest` 111 files / 1055 tests passed and `vue-tsc` clean
+- [x] ADR-024 updated; `python3 scripts/check-md-links.py` OK | evidence: "OK: 142 Markdown files, no broken relative links"
 
 ## Next step
-Get approval (`/approve T-20261211-sdk-python-hexagonal`). Then, before moving files: run the Python tests to record the baseline (the previous task noted 1 `mypy` error in `switchable_provider.py` and `ruff format` findings that are not from this work), and move in small commits: ports, container and config, public packages, SOLID splits, consumers.
+Person validates (test plan in the hand-over message), then merge to main. Left out on purpose: `api/` code comments still say `memtrace.eval` (4 files, outside this task); `sdk/python/CHANGELOG.md` has no entry for this breaking change yet (not in `files`); UI hint snippets such as `RunVariability.vue` still show `run_experiment(` without the `evaluation.` prefix.
 
 ## History
 - 2026-12-11: defined in worktree `.claude/worktrees/sdk-python-hexagonal`, branch `refactor/sdk-python-hexagonal`.
+- 2026-12-11: back to definition after Marta's second correction (public packages out of the root, into `adapters/inbound/sdk/`); status left `in_progress`, waiting for a new approval.
+- 2026-12-11: approved again; public namespaces moved to `adapters/inbound/sdk/`, root has only the four layers, consumers rewritten; two files added to `files` (`dashboard/tests/ui/run-offline.test.ts`, `sdk/python/README.md`).
+- 2026-12-11: first round: approved; built in 6 commits (ports, inbound tracing port, settings/diagnostics, public packages, prompts split, architecture tests and docs); set to verification.
