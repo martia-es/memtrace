@@ -1,6 +1,6 @@
 ---
 id: T-20261211-sdk-security-hooks
-status: verification
+status: done
 phase: SDK security (ADR-103, ADR-095)
 review: human
 files:
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-11
 fingerprint: da4aa579f540
 sessions: cd3d5d02-d96d-4ca7-a62b-174a2540b055
+accepted_by: Marta
+accepted_on: 2026-12-11
 ---
 # SDK security: one-line activation in every framework, parity and docs
 
