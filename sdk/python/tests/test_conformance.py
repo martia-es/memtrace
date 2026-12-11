@@ -17,6 +17,7 @@ import memtrace
 from memtrace.adapters.outbound.http.eval_api_client import MemTraceResultsSink
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
+from memtrace.ports.outbound.evaluation import LLMClient
 
 ROOT = Path(__file__).resolve().parents[2] / "conformance"
 
@@ -227,7 +228,7 @@ def _judge(name, client):
     return {"correctness": Correctness, "faithfulness": Faithfulness}[name](client=client)
 
 
-class _Client:
+class _Client(LLMClient):
     def __init__(self, spec):
         self.model = spec["model"]
         self._reply = spec["reply"]

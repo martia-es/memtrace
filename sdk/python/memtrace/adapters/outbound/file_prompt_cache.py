@@ -7,11 +7,12 @@ import tempfile
 from typing import Optional
 
 from memtrace.domain.prompt import PromptVersion
+from memtrace.ports.outbound.prompts import PromptCache
 
 logger = logging.getLogger("memtrace")
 
 
-class FilePromptCache:
+class FilePromptCache(PromptCache):
     """One small JSON file per (prompt, tag or version). Every failure is swallowed: the cache is a convenience."""
 
     def __init__(self, directory: str) -> None:

@@ -16,7 +16,7 @@ from memtrace.domain.prompt import (
     local_default,
     render,
 )
-from memtrace.ports.outbound.prompts import Fetched, PromptSourceError, UsedPrompt
+from memtrace.ports.outbound.prompts import Fetched, PromptCache, PromptSource, PromptSourceError, UsageSink, UsedPrompt
 
 
 def version(n: int, content: str, name: str = "weather-system") -> PromptVersion:
@@ -36,7 +36,7 @@ class FakeClock:
         self.now += seconds
 
 
-class FakeSource:
+class FakeSource(PromptSource, UsageSink):
     """In-memory registry: tags point to versions; ETags make an unchanged answer a 304 like the real API."""
 
     def __init__(self) -> None:
@@ -63,13 +63,16 @@ class FakeSource:
         current = f'"v{found.version}"'
         return None if etag == current else Fetched(found, current)
 
+    def fetch_override(self, name, token):
+        return None
+
     def report(self, environment, items):
         if self.report_fails:
             raise PromptSourceError("down")
         self.reports.append((environment, list(items)))
 
 
-class MemoryCache:
+class MemoryCache(PromptCache):
     def __init__(self) -> None:
         self.data: Dict[Tuple[str, Optional[str], Optional[int]], PromptVersion] = {}
 

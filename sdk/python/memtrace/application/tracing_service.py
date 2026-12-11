@@ -13,6 +13,7 @@ from memtrace.application.run_registry import RunRegistry
 from memtrace.domain import semconv as sc
 from memtrace.domain.attributes import llm_attributes, retrieved_chunks, step_start_attributes
 from memtrace.domain.model import CapturePolicy, LlmCall, StepType
+from memtrace.ports.inbound.tracing import Tracing
 from memtrace.ports.outbound.tracing import SpanPort
 
 logger = logging.getLogger("memtrace")
@@ -37,7 +38,7 @@ def _failsafe(default: Any = None):
     return decorator
 
 
-class TracingService:
+class TracingService(Tracing):
     """Tracing use cases. Inbound adapters (decorators, LangChain…) only talk to this."""
 
     def __init__(

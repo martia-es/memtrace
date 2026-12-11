@@ -1,19 +1,23 @@
 """The prompt a agent keeps and compiles per request (ADR-068)."""
 
-from typing import Any, Callable, Optional, Protocol, Tuple
+from abc import ABC, abstractmethod
+from typing import Any, Callable, Optional, Tuple
 
 from memtrace.domain.prompt import PromptVersion, render
 
 Key = Tuple[str, Optional[str], Optional[int]]  # (name, tag, pinned version)
 
 
-class HandleOwner(Protocol):
+class HandleOwner(ABC):
     """What a handle needs from the registry that created it."""
 
+    @abstractmethod
     def effective_version(self, handle: "PromptHandle") -> Tuple[PromptVersion, bool]: ...
 
+    @abstractmethod
     def note_use(self, version: PromptVersion, playground: bool = False) -> None: ...
 
+    @abstractmethod
     def refresh_handle(self, handle: "PromptHandle", force: bool = False) -> None: ...
 
 

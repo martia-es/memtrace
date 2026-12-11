@@ -18,10 +18,10 @@ import threading
 from typing import Any, Dict, Optional, Sequence
 
 from memtrace.domain.prompt import PromptNotFoundError, PromptVersion
-from memtrace.ports.outbound.prompts import Fetched, PromptSourceError, UsedPrompt
+from memtrace.ports.outbound.prompts import Fetched, PromptSource, PromptSourceError, UsageSink, UsedPrompt
 
 
-class HttpPromptClient:
+class HttpPromptClient(PromptSource, UsageSink):
     """Implements `PromptSource` and `UsageSink`. Short timeouts: it must never hold an agent back."""
 
     def __init__(

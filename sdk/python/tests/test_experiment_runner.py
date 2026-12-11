@@ -2,6 +2,7 @@ import pytest
 
 from memtrace.application.experiment_runner import ResultsUploadError, run_experiment
 from memtrace.domain.evaluation import EvalItem, ExperimentResult, RepeatedExperimentResult, Score
+from memtrace.ports.outbound.evaluation import IncrementalResultsSink
 from tests.fakes import FakeDatasetSource, FakeIncrementalSink, FakeResultsSink
 
 ITEMS = [
@@ -339,7 +340,7 @@ def test_a_single_execution_does_not_pass_repeat_to_the_sink():
 
 
 def test_a_custom_sink_that_cannot_take_repeat_is_refused_before_spending_any_call():
-    class OldSink:
+    class OldSink(IncrementalResultsSink):
         def start(self, *, name, dataset_version): ...
         def add(self, index, item_result): ...
         def finish(self, result): ...

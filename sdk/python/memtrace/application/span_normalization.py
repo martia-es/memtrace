@@ -6,10 +6,12 @@ an attribute that is already present.
 """
 
 import threading
-from typing import Any, Dict, List, Mapping, Protocol
+from abc import ABC, abstractmethod
+from typing import Any, Dict, List, Mapping
 
 
-class SpanNormalizer(Protocol):
+class SpanNormalizer(ABC):
+    @abstractmethod
     def normalize(self, attributes: Mapping[str, Any]) -> Dict[str, Any]:
         """Returns the standard attributes it can derive. Keys already in `attributes` are ignored."""
         ...

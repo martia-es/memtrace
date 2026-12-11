@@ -1,10 +1,10 @@
 from contextlib import nullcontext
 from typing import Any, ContextManager, Mapping, Optional
 
-from memtrace.ports.outbound.tracing import SpanHandle
+from memtrace.ports.outbound.tracing import SpanHandle, SpanPort
 
 
-class NoopSpanHandle:
+class NoopSpanHandle(SpanHandle):
     trace_id: Optional[str] = None
 
     def set_attributes(self, attributes: Mapping[str, Any]) -> None:
@@ -14,7 +14,7 @@ class NoopSpanHandle:
         pass
 
 
-class NoopSpanPort:
+class NoopSpanPort(SpanPort):
     """Null Object: injected when MemTrace is disabled or the backend is unavailable."""
 
     def start_span(self, name: str, attributes: Mapping[str, Any], parent: Optional[SpanHandle] = None) -> SpanHandle:

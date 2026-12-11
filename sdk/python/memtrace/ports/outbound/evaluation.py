@@ -1,11 +1,14 @@
 """Outbound ports for offline evaluation: what `run_experiment` needs, agnostic of MemTrace.
 
-Every protocol here is keyword-only and sees only plain values (`Any`, `Optional[Any]`,
-`Optional[str]`) — never a MemTrace-specific type. An `Evaluator` written against this
-protocol works unchanged against another dataset source, and vice versa (see ADR-027).
+Every port here is keyword-only and sees only plain values (`Any`, `Optional[Any]`,
+`Optional[str]`) — never a MemTrace-specific type. Dataset sources, sinks and LLM clients are
+abstract classes the implementer inherits; `TaskFunction` and `Evaluator` stay protocols because
+users write them as plain functions. An `Evaluator` works unchanged against another dataset
+source, and vice versa (see ADR-027).
 """
 
-from typing import Any, Iterable, List, Mapping, Optional, Protocol, Union, runtime_checkable
+from abc import ABC, abstractmethod
+from typing import Any, Iterable, List, Mapping, Optional, Protocol, Union
 
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, Score
 
@@ -34,8 +37,8 @@ class Evaluator(Protocol):
     ) -> Union[Score, List[Score]]: ...
 
 
-@runtime_checkable
-class DatasetSource(Protocol):
+class DatasetSource(ABC):
+    @abstractmethod
     def fetch(self) -> Iterable[EvalItem]:
         """Returns the items to evaluate. Called once per `run_experiment` call.
 
@@ -46,19 +49,20 @@ class DatasetSource(Protocol):
         ...
 
 
-class ResultsSink(Protocol):
+class ResultsSink(ABC):
+    @abstractmethod
     def save(self, result: ExperimentResult) -> None:
         """Persists a finished experiment result in one go. Never called if `sink=None`."""
         ...
 
 
-@runtime_checkable
-class IncrementalResultsSink(Protocol):
+class IncrementalResultsSink(ABC):
     """A sink that receives results while the experiment runs, so a crash mid-run loses nothing
     already computed (ADR-034). When a sink has these three methods, `run_experiment` uses them
     instead of `save()`. Items arrive as soon as they finish — NOT in dataset order — each with
     its position in the dataset, so the sink must not assume contiguity."""
 
+    @abstractmethod
     def start(self, *, name: str, dataset_version: Optional[str]) -> None:
         """Called once, before the first item runs. May raise: the experiment then aborts
         without spending a single agent call.
@@ -68,11 +72,13 @@ class IncrementalResultsSink(Protocol):
         start otherwise. Sinks never used with repetitions need no change."""
         ...
 
+    @abstractmethod
     def add(self, index: int, item_result: EvalItemResult) -> None:
         """Called once per finished item, `index` being its position in the dataset. Should not
         raise on transient failures — buffer and retry."""
         ...
 
+    @abstractmethod
     def finish(self, result: ExperimentResult) -> None:
         """Called once after the last item; must flush whatever is still pending."""
         ...
@@ -95,7 +101,7 @@ class LLMReply(str):
         return reply
 
 
-class LLMClient(Protocol):
+class LLMClient(ABC):
     """What an LLM-as-judge evaluator needs to ask a model something (see ADR-029).
 
     Deliberately the smallest possible shape (one text in, one text out) so a judge
@@ -109,6 +115,7 @@ class LLMClient(Protocol):
     the requested name on the `Score`.
     """
 
+    @abstractmethod
     def complete(self, *, system: str, prompt: str, model: Optional[str] = None) -> str:
         """Sends one request and returns the model's raw text reply (optionally an `LLMReply`)."""
         ...

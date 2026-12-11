@@ -55,20 +55,60 @@ def test_layers_respect_dependency_rule():
     assert not violations, "\n".join(violations)
 
 
-def test_ports_hold_contracts_only():
-    """A port package declares protocols and plain values; the implementations live in adapters or application."""
-    concrete = []
-    for file in (ROOT / "ports").rglob("*.py"):
+CALLABLE_PROTOCOLS = {"TaskFunction", "Evaluator"}  # users write these as plain functions: they cannot inherit
+
+
+def _classes(folder):
+    for file in (ROOT / folder).rglob("*.py"):
         for node in ast.walk(ast.parse(file.read_text())):
-            if isinstance(node, ast.ClassDef) and not _is_contract(node):
-                concrete.append(f"{file.relative_to(ROOT)}: {node.name}")
-    assert not concrete, "\n".join(concrete)
+            if isinstance(node, ast.ClassDef):
+                yield file, node
 
 
-def _is_contract(node: ast.ClassDef) -> bool:
-    bases = {getattr(b, "id", getattr(b, "attr", "")) for b in node.bases}
-    decorators = {getattr(d, "id", getattr(getattr(d, "func", None), "id", "")) for d in node.decorator_list}
-    return bool(bases & {"Protocol", "Exception", "str"}) or "dataclass" in decorators
+def _base_names(node):
+    return {getattr(b, "id", getattr(b, "attr", "")) for b in node.bases}
+
+
+def _methods(node):
+    return {n.name for n in node.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
+def _abstract_methods(node):
+    return {
+        n.name
+        for n in node.body
+        if isinstance(n, ast.FunctionDef)
+        and any(getattr(d, "id", getattr(d, "attr", "")) == "abstractmethod" for d in n.decorator_list)
+    }
+
+
+def test_ports_are_abstract_base_classes():
+    """A port is an ABC (or a plain value / exception); only the callables users write as functions are Protocols."""
+    offenders = []
+    for file, node in _classes("ports"):
+        bases = _base_names(node)
+        decorators = {getattr(d, "id", getattr(getattr(d, "func", None), "id", "")) for d in node.decorator_list}
+        if "Protocol" in bases:
+            if node.name not in CALLABLE_PROTOCOLS:
+                offenders.append(f"{file.relative_to(ROOT)}: {node.name} is a Protocol, make it an ABC")
+        elif not (bases & {"ABC", "Exception", "str"} or "dataclass" in decorators):
+            offenders.append(f"{file.relative_to(ROOT)}: {node.name} is not a contract")
+    assert not offenders, "\n".join(offenders)
+
+
+def test_adapters_name_the_port_they_implement():
+    """A class that defines every abstract method of a port must inherit that port explicitly."""
+    ports = {node.name: _abstract_methods(node) for _, node in _classes("ports") if _abstract_methods(node)}
+    ports["SpanNormalizer"] = {"normalize"}
+    offenders = []
+    for folder in ("adapters", "application"):
+        for file, node in _classes(folder):
+            if node.name in ports or "ABC" in _base_names(node):
+                continue
+            for port, required in ports.items():
+                if len(required) >= 2 and required <= _methods(node) and port not in _base_names(node):
+                    offenders.append(f"{file.relative_to(ROOT)}: {node.name} implements {port} without inheriting it")
+    assert not offenders, "\n".join(offenders)
 
 
 def test_package_root_has_only_the_four_layers_and_the_container():

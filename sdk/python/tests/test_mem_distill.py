@@ -9,6 +9,7 @@ import pytest
 from memtrace import mem, prompts
 from memtrace.application.mem_distill import build_request, distill_lesson
 from memtrace.domain.lesson import MAX_GUIDANCE_CHARS, Finding, LessonError
+from memtrace.ports.outbound.evaluation import LLMClient
 
 API_FINDING = {
     "findingId": "f1",
@@ -28,7 +29,7 @@ API_FINDING = {
 FINDING = Finding.from_api(API_FINDING)
 
 
-class Llm:
+class Llm(LLMClient):
     def __init__(self, reply) -> None:
         self.reply = reply
         self.calls: List[dict] = []
@@ -150,7 +151,7 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
         ]
     )
 
-    class Seq:
+    class Seq(LLMClient):
         calls: List[str] = []
 
         def complete(self, *, system, prompt, model=None):

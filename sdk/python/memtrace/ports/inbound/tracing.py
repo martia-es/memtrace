@@ -5,23 +5,29 @@ The composition root plugs the real implementation in with `register_tracing`.
 """
 
 import uuid
-from typing import Any, Callable, ContextManager, Mapping, Optional, Protocol, Sequence, Union
+from abc import ABC, abstractmethod
+from typing import Any, Callable, ContextManager, Mapping, Optional, Sequence, Union
 
 from memtrace.domain.model import LlmCall, StepType
 
 
-class Tracing(Protocol):
+class Tracing(ABC):
     @property
+    @abstractmethod
     def tracer_provider(self) -> Any: ...
 
     @property
+    @abstractmethod
     def captures_content(self) -> bool: ...
 
     @property
+    @abstractmethod
     def max_content_length(self) -> int: ...
 
+    @abstractmethod
     def capture(self, payload: Any) -> Optional[str]: ...
 
+    @abstractmethod
     def start_run(
         self,
         name: str,
@@ -31,6 +37,7 @@ class Tracing(Protocol):
         attributes: Optional[Mapping[str, Any]] = None,
     ) -> uuid.UUID: ...
 
+    @abstractmethod
     def end_run(
         self,
         run_id: uuid.UUID,
@@ -38,12 +45,16 @@ class Tracing(Protocol):
         attributes: Optional[Mapping[str, Any]] = None,
     ) -> None: ...
 
+    @abstractmethod
     def annotate_run(self, run_id: Optional[uuid.UUID], attributes: Mapping[str, Any]) -> None: ...
 
+    @abstractmethod
     def annotate_current(self, attributes: Mapping[str, Any]) -> None: ...
 
+    @abstractmethod
     def current_trace_id(self) -> Optional[str]: ...
 
+    @abstractmethod
     def step(
         self,
         name: str,
@@ -51,6 +62,7 @@ class Tracing(Protocol):
         attributes: Optional[Mapping[str, Any]] = None,
     ) -> ContextManager[Optional[uuid.UUID]]: ...
 
+    @abstractmethod
     def record_llm_call(
         self,
         call: LlmCall,
@@ -59,10 +71,13 @@ class Tracing(Protocol):
         extra_attributes: Optional[Mapping[str, Any]] = None,
     ) -> None: ...
 
+    @abstractmethod
     def record_retrieved_chunks(self, documents: Sequence[Any]) -> None: ...
 
+    @abstractmethod
     def flush(self, timeout_millis: int = 30000) -> bool: ...
 
+    @abstractmethod
     def shutdown(self) -> None: ...
 
 

@@ -6,10 +6,10 @@ from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
 from memtrace.adapters.outbound.otel.attribute_sanitizer import sanitize
-from memtrace.ports.outbound.tracing import SpanHandle
+from memtrace.ports.outbound.tracing import SpanHandle, SpanPort
 
 
-class OtelSpanHandle:
+class OtelSpanHandle(SpanHandle):
     def __init__(self, span: Any) -> None:
         self.span = span
 
@@ -33,7 +33,7 @@ class OtelSpanHandle:
             self.span.end()
 
 
-class OtelSpanAdapter:
+class OtelSpanAdapter(SpanPort):
     """Implements `SpanPort` on top of the OpenTelemetry SDK."""
 
     def __init__(self, tracer: Any, provider: Any, shared_provider: Any = None) -> None:

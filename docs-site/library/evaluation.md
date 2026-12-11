@@ -107,7 +107,7 @@ Two built-ins are included to get started: `memtrace.evaluation.exact_match` and
 
 - **A list you already have**: `[{"input": ..., "expected_output": ...}, ...]`, or a list of `EvalItem`.
 - **A local file**: `data=Path("examples.jsonl")`, one `{"input", "expected_output"?, "metadata"?}` JSON object per line, or a `.json` file holding a list of them. It must be a `pathlib.Path`: a plain string is always treated as a dataset id. The result's `dataset_version` is a content fingerprint (`sha256:...`), so two runs over an edited file are told apart.
-- **Your own `DatasetSource`**: anything with a `.fetch() -> Iterable[EvalItem]` method, if you want to pull examples from your own store.
+- **Your own `DatasetSource`**: subclass `evaluation.DatasetSource` and implement `fetch() -> Iterable[EvalItem]`, if you want to pull examples from your own store. It has to inherit the class: `run_experiment` recognizes a source by its type.
 - **A dataset id string**: fetched from the MemTrace query API. Needs `pip install "memtrace-ai[eval]"`, `MEMTRACE_API_URL` and `MEMTRACE_API_KEY` (see [Where the results go](#send-them-to-memtrace-dataset-id)). Datasets are created and edited in the platform.
 
 ### Dataset versions
@@ -136,6 +136,8 @@ run_experiment(
 ```python
 import json
 from pathlib import Path
+
+from memtrace import evaluation
 
 from memtrace import evaluation
 
@@ -266,7 +268,7 @@ result = run_experiment(
 
 ### Write a JSON file
 
-A plain sink is any object with `.save(result)`; it is called once, at the end:
+A plain sink is a subclass of `evaluation.ResultsSink` with `save(result)`; it is called once, at the end:
 
 
 ```python
@@ -274,7 +276,7 @@ import json
 from pathlib import Path
 
 
-class JsonFileSink:
+class JsonFileSink(evaluation.ResultsSink):
     def __init__(self, path):
         self.path = Path(path)
 
@@ -311,7 +313,7 @@ run_experiment(
 
 ### Stream to a JSONL file
 
-An `IncrementalResultsSink` (`start`, `add`, `finish`) receives each item as it finishes, like MemTrace's own sink. Items arrive in completion order, so each line carries its dataset `index`; a crash keeps everything written so far:
+A subclass of `evaluation.IncrementalResultsSink` (`start`, `add`, `finish`) receives each item as it finishes, like MemTrace's own sink. Items arrive in completion order, so each line carries its dataset `index`; a crash keeps everything written so far:
 
 ```python
 import json
@@ -478,5 +480,5 @@ If the client returns `memtrace.evaluation.judges.LLMReply(text, model=...)` ins
 
 Changing the model or editing a judge's prompt changes the hash, so you can tell which runs are comparable.
 
-`AnthropicJudgeClient` is a default, optional client. To use another provider, write your own against the `LLMClient` protocol: `complete(*, system, prompt, model=None) -> str`.
+`AnthropicJudgeClient` is a default, optional client. To use another provider, write your own by subclassing `evaluation.LLMClient` and implementing `complete(*, system, prompt, model=None) -> str`.
 

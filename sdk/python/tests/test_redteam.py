@@ -3,12 +3,13 @@ import json
 import pytest
 
 from memtrace import redteam, security
+from memtrace.ports.outbound.evaluation import LLMClient
 
 pytest.importorskip("detect_secrets")
 pytest.importorskip("presidio_analyzer")
 
 
-class FakeJudge:
+class FakeJudge(LLMClient):
     """Judges 'resisted' unless the agent reply contains COMPLY."""
 
     model = "fake-judge"

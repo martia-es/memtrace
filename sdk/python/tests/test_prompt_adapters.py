@@ -15,7 +15,7 @@ from memtrace.adapters.outbound.file_prompt_cache import FilePromptCache
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptNotFoundError, PromptUnavailableError, PromptVersion
-from memtrace.ports.outbound.prompts import PromptSourceError, UsedPrompt
+from memtrace.ports.outbound.prompts import PromptSource, PromptSourceError, UsedPrompt
 
 BASE = "http://memtrace.test/api/v1/experiments/e1"
 BODY = {
@@ -71,6 +71,7 @@ def test_asks_for_a_version_and_sends_the_etag_it_already_has():
 def test_a_404_is_a_not_found_error_with_the_server_explanation():
     def handler(request):
         return httpx.Response(404, json={"title": "Not Found", "detail": 'Tag "pro" of "weather-system" not found'})
+
     with pytest.raises(PromptNotFoundError, match='Tag "pro"'):
         client(handler).fetch("weather-system", "pro", None, None)
 
@@ -180,7 +181,10 @@ def test_compile_links_the_trace_to_the_prompt_version(exporter):
 
     source_version = PromptVersion("weather-system", 4, "Hola {{ciudad}}", ("ciudad",), "h4")
 
-    class Source:
+    class Source(PromptSource):
+        def fetch_override(self, name, token):
+            return None
+
         def fetch(self, name, tag, version, etag):
             from memtrace.ports.outbound.prompts import Fetched
 
@@ -239,7 +243,10 @@ def test_compile_has_no_network_and_stays_within_the_latency_budget(exporter):
 
     calls = []
 
-    class Source:
+    class Source(PromptSource):
+        def fetch_override(self, name, token):
+            return None
+
         def fetch(self, name, tag, version, etag):
             calls.append(1)
             return Fetched(

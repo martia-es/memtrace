@@ -12,7 +12,7 @@ from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.application.prompts.playground import current_override, use_override
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion, is_override_token
-from memtrace.ports.outbound.prompts import Fetched, PromptSourceError
+from memtrace.ports.outbound.prompts import Fetched, PromptSource, PromptSourceError
 
 TOKEN = "mto_" + "a" * 43
 OTHER = "mto_" + "b" * 43
@@ -22,7 +22,7 @@ def version(n: int, content: str, name: str = "weather-system") -> PromptVersion
     return PromptVersion(name=name, version=n, content=content)
 
 
-class Source:
+class Source(PromptSource):
     """The tag is on v1; tokens grant other versions, like MemTrace would."""
 
     def __init__(self) -> None:

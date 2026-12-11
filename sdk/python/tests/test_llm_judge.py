@@ -3,9 +3,10 @@ import json
 import pytest
 
 from memtrace.adapters.inbound.sdk.evaluation.judges import Correctness, Faithfulness, LLMReply
+from memtrace.ports.outbound.evaluation import LLMClient
 
 
-class FakeLLMClient:
+class FakeLLMClient(LLMClient):
     """Records the last prompt it was asked and returns a canned JSON reply."""
 
     def __init__(self, reply):

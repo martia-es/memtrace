@@ -74,7 +74,7 @@ def create_memtrace_dataset(api_url: str, api_key: str, name: str) -> str:
     return dataset_id
 
 
-class PydanticAIJudgeClient:
+class PydanticAIJudgeClient(evaluation.LLMClient):
     """`LLMClient` del juez sobre el mismo proveedor que el asistente (sin otra API key)."""
 
     def __init__(self, model: str) -> None:

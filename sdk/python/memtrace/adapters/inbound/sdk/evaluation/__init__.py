@@ -51,8 +51,11 @@ from memtrace.adapters.inbound.sdk.evaluation.api import (
     exact_match,
     run_experiment,
 )
+from memtrace.adapters.inbound.sdk.evaluation.judges import LLMClient, LLMReply
 
 __all__ = [
+    "LLMClient",
+    "LLMReply",
     "judges",
     "run_experiment",
     "exact_match",

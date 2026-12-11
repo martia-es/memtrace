@@ -8,12 +8,12 @@ imported when a caller actually instantiates `AnthropicJudgeClient` — nothing 
 import os
 from typing import Optional
 
-from memtrace.ports.outbound.evaluation import LLMReply
+from memtrace.ports.outbound.evaluation import LLMClient, LLMReply
 
 _DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 
 
-class AnthropicJudgeClient:
+class AnthropicJudgeClient(LLMClient):
     """`LLMClient` backed by `anthropic.Anthropic`.
 
     Reads `ANTHROPIC_API_KEY` from the environment if `api_key` is not passed explicitly.

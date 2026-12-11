@@ -22,6 +22,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from memtrace.application.settings import settings
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
+from memtrace.ports.outbound.evaluation import DatasetSource, IncrementalResultsSink, ResultsSink
 
 logger = logging.getLogger("memtrace")
 
@@ -42,7 +43,7 @@ def _client(base_url: Optional[str], api_key: Optional[str], transport: Optional
     return httpx.Client(base_url=url, headers=headers, timeout=30.0, transport=transport)
 
 
-class MemTraceDatasetSource:
+class MemTraceDatasetSource(DatasetSource):
     """Fetches a dataset's items from MemTrace's query API by `dataset_id`.
 
     `version`: a "major.minor" string (e.g. `"2.1"`, as shown in the dashboard) to read that exact
@@ -85,7 +86,7 @@ class MemTraceDatasetSource:
         ]
 
 
-class MemTraceResultsSink:
+class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
     """Uploads an experiment to MemTrace as a `dataset_run` on `dataset_id`, batch by batch while it runs.
 
     It is an `IncrementalResultsSink`: `start()` opens the run (`running`), every `batch_size`

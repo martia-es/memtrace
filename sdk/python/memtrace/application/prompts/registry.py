@@ -18,7 +18,7 @@ import time
 import weakref
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 
-from memtrace.application.prompts.handle import Key, PromptHandle
+from memtrace.application.prompts.handle import HandleOwner, Key, PromptHandle
 from memtrace.application.prompts.overrides import PlaygroundOverrides
 from memtrace.application.prompts.usage import SpanStamper, UsageReporter
 from memtrace.domain.prompt import (
@@ -43,7 +43,7 @@ _MAX_BACKOFF_SECONDS = 300.0
 _TICK_SECONDS = 1.0
 
 
-class PromptRegistry:
+class PromptRegistry(HandleOwner):
     def __init__(
         self,
         source: Optional[PromptSource],

@@ -7,7 +7,7 @@ Pydantic AI already emits `gen_ai.*` on its model-call (`chat`) spans. Its agent
 import json
 from typing import Any, Dict, Mapping
 
-from memtrace.application.span_normalization import fill_missing
+from memtrace.application.span_normalization import SpanNormalizer, fill_missing
 
 ALL_MESSAGES = "pydantic_ai.all_messages"
 FINAL_RESULT = "final_result"
@@ -18,7 +18,7 @@ USAGE_RENAMES = {
 }
 
 
-class PydanticAiSpanNormalizer:
+class PydanticAiSpanNormalizer(SpanNormalizer):
     def normalize(self, attributes: Mapping[str, Any]) -> Dict[str, Any]:
         derived: Dict[str, Any] = {}
         derived.update(self._messages(attributes))

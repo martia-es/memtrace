@@ -7,9 +7,10 @@ from typing import Iterable, Optional, Union
 
 from memtrace.application.dataset_sources import InMemoryDatasetSource
 from memtrace.domain.evaluation import EvalItem
+from memtrace.ports.outbound.evaluation import DatasetSource
 
 
-class LocalFileDatasetSource:
+class LocalFileDatasetSource(DatasetSource):
     """Reads a dataset from a local `.json` (list of rows) or `.jsonl` (one row per line) file.
 
     Each row is `{"input": ..., "expected_output"?: ..., "metadata"?: ...}` — no MemTrace
