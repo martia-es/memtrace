@@ -1,6 +1,6 @@
 """Red team your agent offline: run attacks against it and measure how many succeed (see ADR-103).
 
-Runs in your own process like any `memtrace.eval` experiment; MemTrace never calls your agent.
+Runs in your own process like any `memtrace.evaluation` experiment; MemTrace never calls your agent.
 
     from memtrace import redteam
     from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient

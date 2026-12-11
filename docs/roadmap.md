@@ -199,7 +199,7 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 
 | Pieza | Tecnología candidata | Por qué |
 |---|---|---|
-| 11-14. SDK de evaluación | Python, dentro del paquete `memtrace` existente (`sdk/python/memtrace/application` para los protocolos, `sdk/python/memtrace/adapters/outbound` para el adaptador HTTP por defecto) | Reutiliza la estructura hexagonal ya presente en el SDK (ver ADR-006, ADR-024) |
+| 11-14. SDK de evaluación | Python, dentro del paquete `memtrace` existente (`sdk/python/memtrace/ports` para los puertos (protocolos), `sdk/python/memtrace/adapters/outbound` para el adaptador HTTP por defecto) | Reutiliza la estructura hexagonal ya presente en el SDK (ver ADR-006, ADR-024) |
 | 15. Almacén de datasets | PostgreSQL (misma instancia de la pieza 8, Fase 1.5) | Datos transaccionales de bajo volumen, ya tienes el motor |
 | 16. Almacén de scores | ClickHouse (mismo almacén de la pieza 3) | Mismo perfil de volumen/consulta que las trazas |
 

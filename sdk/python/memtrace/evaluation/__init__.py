@@ -4,7 +4,7 @@ Runs entirely in your own process (script, notebook, CI job) — MemTrace hosts 
 this (see ADR-027, roadmap Fase 1.75). `Evaluator` and the dataset items are plain values,
 so nothing here requires MemTrace's API:
 
-    from memtrace.eval import run_experiment, exact_match
+    from memtrace.evaluation import run_experiment, exact_match
 
     def my_agent(*, item):
         return call_my_agent(item.input)
