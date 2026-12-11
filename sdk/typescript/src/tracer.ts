@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { context, SpanStatusCode, trace, type Span, type Tracer } from "@opentelemetry/api";
+import { context, SpanStatusCode, trace as otelTrace, type Span, type Tracer } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
@@ -233,7 +233,7 @@ export function withStep<T>(name: string, stepType: StepType, fn: (step: Step) =
   const step: Step = { setAttributes: (attrs) => setAttributes(opened, attrs) };
   let result: T;
   try {
-    result = context.with(trace.setSpan(context.active(), opened), () =>
+    result = context.with(otelTrace.setSpan(context.active(), opened), () =>
       storage.run({ ...store, span: opened }, () => fn(step)));
   } catch (error) {
     endSpan(opened, error);
@@ -271,6 +271,48 @@ export function traceStep<A extends unknown[], R>(
       if (capture?.enabled) step.setAttributes(stepOutputAttributes(stepType, capture.apply(result)));
       return result;
     });
+}
+
+const documentAdapters: Array<{ matches: (value: unknown) => boolean; convert: (value: any) => unknown }> = [];
+/** Register a converter once for a custom document type. */
+export function registerDocumentAdapter<T>(matches: (value: unknown) => value is T, convert: (value: T) => unknown): void {
+  documentAdapters.push({ matches, convert });
+}
+
+/** Wrap a function with a semantic span, keeping its arguments, return value and errors unchanged. */
+export function trace<A extends unknown[], R>(
+  fn: (...args: A) => R,
+  options: { name?: string; type?: StepType; result?: (value: Awaited<R>) => unknown } = {},
+): (...args: A) => R {
+  const name = options.name ?? (fn.name || "step"), kind = options.type ?? "chain";
+  return (...args: A): R => withStep(name, kind, (step) => {
+    const policy = active?.capture;
+    try { if (kind !== "guardrail" && policy?.enabled) step.setAttributes(stepInputAttributes(kind, name, policy.apply(args))); } catch { /* tracing is best effort */ }
+    const finish = (value: Awaited<R>): Awaited<R> => {
+      try {
+        const semantic = options.result ? options.result(value) : kind === "guardrail" ? {} : value;
+        if (kind === "guardrail") {
+          if (semantic && typeof semantic === "object" && "blocked" in semantic && typeof semantic.blocked === "boolean") {
+            step.setAttributes({ "guardrail.blocked": semantic.blocked });
+            if (semantic.blocked) {
+              const reason = "reason" in semantic && typeof semantic.reason === "string" ? semantic.reason : undefined;
+              withStep("guardrail.blocked", "guardrail.blocked", () => {}, reason ? { "guardrail.check": reason } : {});
+            }
+          }
+        } else if (kind === "retriever") {
+          const raw = semantic && typeof semantic === "object" && "documents" in semantic ? semantic.documents : semantic;
+          if (Array.isArray(raw)) {
+            const docs = raw.map((item) => { const adapter = documentAdapters.find((a) => a.matches(item)); return adapter ? adapter.convert(item) : item; });
+            if (docs.every((item) => typeof item === "string" || (item && typeof item === "object" && ["text", "content", "pageContent", "page_content"].some((key) => key in item)))) recordRetrievedChunks(docs);
+            else step.setAttributes({ [sc.MEMTRACE_RETRIEVER_DOCUMENTS]: raw.length });
+          }
+        } else if (policy?.enabled) step.setAttributes(stepOutputAttributes(kind, policy.apply(value)));
+      } catch { console.warn(`[MemTrace] Could not record trace result for ${name}`); }
+      return value;
+    };
+    const value = fn(...args);
+    return value instanceof Promise ? value.then(finish) as R : finish(value as Awaited<R>) as R;
+  });
 }
 
 export interface LlmCallOptions extends Omit<LlmCall, "provider" | "model"> {
@@ -332,8 +374,8 @@ export function startRun(name: string, stepType: StepType = "chain", options: St
     if (!current || runs.size >= settings.maxActiveRuns) return runId;
     const store = storage.getStore();
     const parent = (options.parentRunId ? runs.get(options.parentRunId)?.span : undefined)
-      ?? trace.getSpan(context.active()) ?? store?.span;
-    const parentContext = parent ? trace.setSpan(context.active(), parent) : context.active();
+      ?? otelTrace.getSpan(context.active()) ?? store?.span;
+    const parentContext = parent ? otelTrace.setSpan(context.active(), parent) : context.active();
     const span = current.tracer.startSpan(name, {}, parentContext);
     setAttributes(span, { ...stepStartAttributes(stepType, store?.sessionId, store?.userId), ...options.attributes });
     runs.set(runId, { span, startedAt: Date.now() });

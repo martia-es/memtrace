@@ -43,6 +43,19 @@ await shutdown();                                  // flushes what is pending
 `traceStep(fn, { name, stepType })` wraps a function so every call is a step; with `MEMTRACE_CAPTURE_CONTENT=true` it records
 the arguments and the result. Secrets are masked (`****`) before anything leaves the process.
 
+`trace` uses the same wrapper for typed observations. Retrievers automatically record their returned documents; guardrails can provide a result extractor without capturing their inputs:
+
+```ts
+import { trace } from "@memtrace-ai/sdk";
+
+const search = trace(findDocuments, { type: "retriever" });
+const check = trace(containsPii, {
+  type: "guardrail", result: (blocked) => ({ blocked, reason: "pii" }),
+});
+```
+
+Arrays of strings and supported document objects are recognized. Register a converter once with `registerDocumentAdapter` for a custom document type. Unknown documents only contribute a count. Document content is captured only when enabled; the functions' own return values and errors are unchanged.
+
 `tracingStatus()` reports the lifecycle `state` (`not_initialized`, `disabled`, `active`, `initialization_error`, or `shutdown`), completed export batches (`exportSuccesses`, `exportFailures`), and an optional fixed `lastError` code without exception text. The last error remains until the next initialization; counters reset then and remain available after shutdown. Export success means the exporter accepted a batch, not that the backend stored it; before any export the status does not establish connectivity, and spans dropped before export are not counted. Use `await flush()` before inspecting short-lived processes.
 
 ## Feedback

@@ -35,22 +35,24 @@ chain.invoke(x, config={"callbacks": [MemTraceCallbackHandler()]})
 shutdown()  # optional: the OTel SDK also flushes at exit; use flush() in short scripts / serverless
 ```
 
-For a conversation with explicit input checks and retrieval, the SDK also provides small context managers:
+Use the same decorator to trace application functions, including guardrails and retrievers:
 
 ```python
-from memtrace import guardrail, retrieval, turn
+from memtrace import trace, turn
+
+@trace(type="guardrail", result=lambda blocked: {"blocked": blocked, "reason": "pii"})
+def contains_pii(message): ...
+
+@trace(type="retriever")
+def find_documents(query): ...  # returns a list of supported documents
 
 with turn(session_id) as current_turn:
-    with guardrail() as checks:
-        if checks.check("pii", contains_pii, message):  # True means blocked; arguments are never captured
-            return {"blocked": True, "trace_id": current_turn.trace_id}
-    with retrieval("search_docs") as search:
-        documents = find_documents(message)
-        search.record(documents)  # count always; document text only when content capture is enabled
-    return {"answer": answer(documents), "trace_id": current_turn.trace_id}
+    if contains_pii(message):
+        return {"blocked": True, "trace_id": current_turn.trace_id}
+    return {"answer": answer(find_documents(message)), "trace_id": current_turn.trace_id}
 ```
 
-Use `await checks.acheck(...)` for async checks. These contexts preserve exceptions and the current OpenTelemetry parent; they do not capture the arguments passed to checks. The application owns the session ID and what to do when a check blocks.
+`trace` supports synchronous and async functions and preserves their results and exceptions. Guardrail arguments are not captured. Retrievers record returned strings, document dictionaries and LangChain-style documents automatically; use `register_document_adapter(MyDocument, converter)` once for a custom type. Unknown documents contribute a count without fabricated content. Chunks are included only when content capture is enabled. The application owns the session ID and its guardrail decisions.
 
 **Error policy**: the tracing calls never raise into your code. The only exceptions are the `enable_*_instrumentation()` functions, which raise `ImportError` if their extra is not installed.
 

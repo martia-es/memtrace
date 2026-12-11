@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-11
 
 ### Added
+- `trace` decorates sync and async functions with semantic spans. Guardrails report blocking outcomes without capturing their inputs; retrievers capture returned documents according to the content policy. `register_document_adapter` supports custom document types.
+- `turn` groups a conversation turn and provides its trace ID.
 - `memtrace.mem` (Mem phase 2.2): `mem.findings()` reads the recurring-failure findings of the agent's last discovery run; `mem.distill(finding, llm)` turns one into a short reviewable `Lesson` with **your** LLM; `mem.propose_fix(finding, name, llm)` applies it to a prompt as a draft (ADR-072 flow). The model sees the finding only, never a trace. `mem.save(lesson)` proposes the lesson in MemTrace (`proposed`, with the finding's metrics and example traces; `match` defaults to the tool where it breaks); a person reviews and approves it, and nothing reaches the agent yet.
 
 ## 0.3.0 - 2026-12-11

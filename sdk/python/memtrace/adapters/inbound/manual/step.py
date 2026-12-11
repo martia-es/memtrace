@@ -1,12 +1,111 @@
 import functools
 import inspect
+import logging
+from collections.abc import Mapping
 from contextlib import AbstractContextManager
-from typing import Any, Dict, Optional, Union
+from typing import Any, Callable, Dict, Optional, Union
 
 from memtrace.application.tracing_service import TracingService
 from memtrace.dependency_container import get_service
 from memtrace.domain.attributes import step_input_attributes, step_output_attributes
 from memtrace.domain.model import StepType
+
+logger = logging.getLogger("memtrace")
+_document_adapters: Dict[type, Callable[[Any], Any]] = {}
+
+
+def register_document_adapter(document_type: type, adapter: Callable[[Any], Any]) -> None:
+    """Register a converter for a custom document type, returning a supported document mapping."""
+    _document_adapters[document_type] = adapter
+
+
+def _documents(value: Any) -> Optional[list]:
+    # Never consume generators or reinterpret an arbitrary object as a collection of documents.
+    if not isinstance(value, (list, tuple)):
+        return None
+    docs = []
+    for item in value:
+        adapter = next((fn for cls, fn in _document_adapters.items() if isinstance(item, cls)), None)
+        if adapter is not None:
+            item = adapter(item)
+        if isinstance(item, Mapping) and not any(key in item for key in ("text", "content", "page_content")):
+            return None
+        if not (isinstance(item, (str, Mapping)) or hasattr(item, "page_content")):
+            return None
+        docs.append(item)
+    return docs
+
+
+def trace(_func=None, *, type: str = "chain", name: Optional[str] = None, result: Optional[Callable[[Any], Any]] = None,
+          service: Optional[TracingService] = None, _legacy: bool = False):
+    """Trace a function. Retriever returns are recorded automatically; guardrail results can be interpreted with `result`.
+
+    The extractor and document adapters affect observability only: their errors never alter the function's return value.
+    Guardrail inputs and outputs are never captured automatically.
+    """
+    def decorate(func):
+        span_name = name or func.__name__
+
+        def finish(svc, run_id, value):
+            try:
+                if _legacy:
+                    svc.annotate_run(run_id, step_output_attributes(type, svc.capture(value)))
+                    return
+                semantic = result(value) if result is not None else ({} if type == "guardrail" else value)
+                if type == "guardrail":
+                    if not isinstance(semantic, dict):
+                        raise ValueError("guardrail result extractor must return a mapping")
+                    blocked = semantic.get("blocked")
+                    if isinstance(blocked, bool):
+                        svc.annotate_run(run_id, {"guardrail.blocked": blocked})
+                        if blocked:
+                            reason = semantic.get("reason")
+                            attrs = {"guardrail.check": reason} if isinstance(reason, str) else {}
+                            with svc.step("guardrail.blocked", "guardrail.blocked", attrs):
+                                pass
+                elif type.startswith("guardrail."):
+                    pass
+                elif type == "retriever":
+                    raw = semantic.get("documents") if isinstance(semantic, dict) and "documents" in semantic else semantic
+                    docs = _documents(raw)
+                    if docs is not None:
+                        svc.record_retrieved_chunks(docs)
+                    elif isinstance(raw, (list, tuple)):
+                        svc.annotate_run(run_id, {"memtrace.retriever.documents": len(raw)})
+                else:
+                    svc.annotate_run(run_id, step_output_attributes(type, svc.capture(value)))
+            except Exception:
+                logger.warning("[MemTrace] Could not record trace result for %s", span_name)
+
+        def begin(svc, run_id, args, kwargs):
+            if _legacy or not (type == "guardrail" or type.startswith("guardrail.")):
+                try:
+                    payload = _describe_call(func, args, kwargs) if svc.captures_content else None
+                    svc.annotate_run(run_id, step_input_attributes(type, span_name, svc.capture(payload)))
+                except Exception:
+                    logger.warning("[MemTrace] Could not record trace input for %s", span_name)
+
+        if inspect.iscoroutinefunction(func):
+            @functools.wraps(func)
+            async def async_wrapper(*args, **kwargs):
+                svc = service or get_service()
+                with svc.step(span_name, type) as run_id:
+                    begin(svc, run_id, args, kwargs)
+                    value = await func(*args, **kwargs)
+                    finish(svc, run_id, value)
+                    return value
+            return async_wrapper
+
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            svc = service or get_service()
+            with svc.step(span_name, type) as run_id:
+                begin(svc, run_id, args, kwargs)
+                value = func(*args, **kwargs)
+                finish(svc, run_id, value)
+                return value
+        return wrapper
+    return decorate(_func) if _func is not None else decorate
 
 
 def trace_step_context(
@@ -44,38 +143,4 @@ def trace_step(
     `service` selects an explicit tracer; by default the global one is used.
     """
 
-    def decorator(func):
-        span_name = name or func.__name__
-
-        def record_input(svc, run_id, args, kwargs) -> None:
-            payload = _describe_call(func, args, kwargs) if svc.captures_content else None
-            svc.annotate_run(run_id, step_input_attributes(step_type, span_name, svc.capture(payload)))
-
-        def record_output(svc, run_id, result) -> None:
-            svc.annotate_run(run_id, step_output_attributes(step_type, svc.capture(result)))
-
-        if inspect.iscoroutinefunction(func):
-
-            @functools.wraps(func)
-            async def async_wrapper(*args, **kwargs):
-                svc = service or get_service()
-                with svc.step(span_name, step_type) as run_id:
-                    record_input(svc, run_id, args, kwargs)
-                    result = await func(*args, **kwargs)
-                    record_output(svc, run_id, result)
-                    return result
-
-            return async_wrapper
-
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            svc = service or get_service()
-            with svc.step(span_name, step_type) as run_id:
-                record_input(svc, run_id, args, kwargs)
-                result = func(*args, **kwargs)
-                record_output(svc, run_id, result)
-                return result
-
-        return wrapper
-
-    return decorator
+    return trace(type=step_type, name=name, service=service, _legacy=True)
