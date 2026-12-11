@@ -69,9 +69,8 @@ def test_asks_for_a_version_and_sends_the_etag_it_already_has():
 
 
 def test_a_404_is_a_not_found_error_with_the_server_explanation():
-    handler = lambda request: httpx.Response(
-        404, json={"title": "Not Found", "detail": 'Tag "pro" of "weather-system" not found'}
-    )  # noqa: E731
+    def handler(request):
+        return httpx.Response(404, json={"title": "Not Found", "detail": 'Tag "pro" of "weather-system" not found'})
     with pytest.raises(PromptNotFoundError, match='Tag "pro"'):
         client(handler).fetch("weather-system", "pro", None, None)
 
