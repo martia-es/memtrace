@@ -111,10 +111,57 @@ El flujo es el de la sección 4 del [diseño](../../docs/archive/phase_2_design.
 - **Q7:** soporte mínimo de un patrón (30 trazas, a afinar con datos).
 - **Q10:** taxonomía de causas para un solo agente (partir de ADR-066 y MAST).
 - **Cuánto cuesta** diagnosticar cada episodio fallido con un LLM; hay que medirlo antes de fijar un límite de gasto.
+- **Umbrales de las puertas** (sección 9):
+  - Kappa mínimo entre anotadores (propuesta: 0,6).
+  - Mejora mínima del brazo 3 sobre el brazo 2 que justifique su coste.
+  - Reducción mínima de fallo frente al placebo y regresión máxima admisible en el control.
+  - Coste máximo por episodio diagnosticado.
 
 ## 9. Siguientes pasos
 
-1. Cerrar `apply.py`: reintento con backoff y pausa entre llamadas, y ejecutar `--n 12` completo.
-2. Spike 2: diagnóstico por episodio con LLM y agrupación semántica, sobre trazas reales (RAG o asistente del tiempo).
-3. Compararlo con el árbol en dos cosas: qué causas encuentra que el árbol no ve y cuánto corrigen las lecciones en `apply.py`.
-4. Con el resultado, actualizar la sección 4 del diseño y el roadmap, y anotar en el ADR-100 la postura sobre el grafo.
+El spike actual demuestra que recuperamos lo que sembramos; no demuestra que descubramos causas reales ni que una lección corrija el fallo. El plan siguiente son cuatro etapas, cada una con una puerta de decisión: si no se supera, no se pasa a la siguiente ni se construye el producto.
+
+### Etapa A: banco de pruebas con verdad no sembrada
+
+- Reunir trazas públicas anotadas (MAST/MAD, TRAIL). Verificar antes que existen, su formato y su licencia: no se han comprobado.
+- Etiquetar a mano 150-200 trazas de nuestros agentes (causa del fallo o «sin fallo»), por **dos personas** independientes. Medir el acuerdo (kappa).
+- Fijar una partición: una parte para descubrir y otra, no vista, para validar. Fisher y Benjamini-Hochberg solo se aplican sobre la parte de validación.
+- **Puerta A→B:** acuerdo entre anotadores aceptable (propuesta: kappa ≥ 0,6). Si es menor, la taxonomía de causas (Q10) no está bien definida y hay que arreglarla antes.
+
+### Etapa B: descubrimiento con tres brazos
+
+| Brazo | Qué es |
+|---|---|
+| 1 | Árbol de decisión actual del spike |
+| 2 | Base barata: un LLM lee N trazas fallidas y resume los patrones |
+| 3 | Pipeline completo: diagnóstico por episodio, embeddings locales, UMAP y HDBSCAN |
+
+Métricas por brazo: cobertura de las causas anotadas, pureza de los clusters, estabilidad entre ejecuciones (varias semillas), recall en fallos silenciosos y coste por episodio. Además, validar el juez LLM de resultado (paso 3) contra las etiquetas humanas.
+
+**Puerta B→C:** el brazo 3 supera al brazo 2 en cobertura de causas a un coste asumible. Si no, la Fase 2 se queda con la base barata y se descartan Reflector/Curador, HDBSCAN y MAST hasta que haya motivo.
+
+### Etapa C: efecto causal (`apply.py` rehecho)
+
+- Cerrar primero lo pendiente: reintento con backoff y pausa entre llamadas.
+- Usar fallos reales del asistente del tiempo o del RAG, no reglas malas puestas a propósito en el prompt.
+- Cuatro condiciones, con n ≥ 30 por celda e intervalos de confianza:
+  1. Sin lección.
+  2. Con la lección.
+  3. **Placebo**: una lección irrelevante, para medir cuánto del efecto es solo «tener más texto».
+  4. **Techo humano**: el arreglo que haría una persona experta.
+- Quitar del marco la frase «tienen prioridad sobre las reglas anteriores» o medir el efecto con y sin ella.
+- Control de regresión: peticiones que ya funcionaban, para detectar daños.
+- Investigar por qué la lección de «orden de herramientas» no corrigió las 2 primeras filas.
+- **Puerta C→producto:** la lección reduce el fallo de forma significativa frente al placebo, sin regresión en el control. Si el techo humano tampoco lo corrige, el fallo no es de prompt y la lección no es el vehículo adecuado (paso 8: clasificar dónde se arregla).
+
+### Etapa D: ciclo cerrado en pequeño
+
+- Calcular la potencia antes de fijar el control del 10 % (Q6): con tasas de fallo bajas puede hacer falta mucho tráfico.
+- Probar la caducidad: al cambiar el prompt, la lección se marca para revisar.
+- Definir la política de PII para las trazas que se envían al LLM (ADR-084) y un límite de gasto a partir del coste medido en la etapa B.
+
+### Cierre
+
+Con el resultado de las puertas: actualizar la sección 4 del diseño y el roadmap, y anotar en el ADR-100 la postura sobre el grafo.
+
+Los umbrales de las puertas están en la sección 8.
