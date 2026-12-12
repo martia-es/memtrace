@@ -1,6 +1,6 @@
 ---
 id: T-20261212-readme-pypi
-status: verification
+status: done
 phase: Docs
 files:
   - README.md
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 07ec5592c3f8
 sessions: 8f39ca86-ea35-4f53-bbd0-8570c8461091
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # README: the Python SDK is published on PyPI
 
