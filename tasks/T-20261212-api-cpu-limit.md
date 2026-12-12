@@ -40,7 +40,7 @@ Medida de partida (F5 en overview, ventana de 23 s): 43 de 79 periodos frenados 
 - [ ] `python3 scripts/check-helm-parity.py` pasa
 - [x] El pod `api` desplegado tiene límite de CPU 2 y está `Ready` | evidence: `kubectl get deploy api` → limits cpu 2; rollout completado, 1/1 Running
 - [x] Tras un F5 en overview, los periodos frenados de la API bajan de forma clara respecto al 54 % | evidence: tras F5 (20:49 UTC, 48 peticiones en 60 s): nr_throttled 0 de 114 periodos
-- [ ] Marta nota si la recarga va más rápida
+- [x] Marta nota si la recarga va más rápida | evidence: Marta: «la sigo viendo un poco lenta»; la causa restante es el cálculo de `/model-quality/pending` (otra tarea). Marta dio el ok a fusionar
 
 ## Assumptions
 - [ ] No se actualiza `docs-site/`: es un ajuste de recursos que no cambia el uso de la librería ni de la herramienta
