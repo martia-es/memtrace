@@ -1,5 +1,5 @@
 import { permissionsOf } from "./permissions";
-import type { AgentSecurityDto, AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, MonthCostDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto } from "@contract";
+import type { AgentSecurityDto, AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, MonthCostDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto } from "@contract";
 import type {
   AddQueueItemsResponse,
   BreakdownResponse,
@@ -192,6 +192,10 @@ export class FakeIdentityApi implements IdentityApi {
   modelQualityPending: ModelQualityPendingResponse = { total: 0, items: [] };
   modelQualityCalls: Array<{ op: string; experimentId?: string; modelKey?: string; scope?: string; body?: ModelMatchBody }> = [];
   modelQualityError: Error | null = null;
+  modelUsage: ModelUsageResponse = { models: [], totals: { costUsd: 0, savingUsd: 0, withoutScore: 0 } };
+  async getModelUsage(): Promise<ModelUsageResponse> {
+    return this.modelUsage;
+  }
   async getModelQuality(experimentId: string): Promise<ModelQualityResponse> {
     this.modelQualityCalls.push({ op: "overview", experimentId });
     if (this.modelQualityError) throw this.modelQualityError;

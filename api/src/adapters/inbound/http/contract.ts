@@ -350,6 +350,26 @@ export interface ModelQualityResponse {
   counts: { needsReview: number; pending: number; inUse: number };
 }
 
+/** Gasto por modelo en uso (últimos 30 días) y la alternativa más barata de calidad parecida, si la hay. */
+export interface ModelUsageItemDto {
+  model: string;
+  modelKey: string;
+  provider: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number | null;
+  inputPricePerToken: number | null;
+  outputPricePerToken: number | null;
+  elo: number | null;
+  state: ModelQualityState;
+  alternative: { modelId: string; provider: string; inputPricePerToken: number; outputPricePerToken: number; elo: number; costUsd: number } | null;
+}
+
+export interface ModelUsageResponse {
+  models: ModelUsageItemDto[];
+  totals: { costUsd: number; savingUsd: number; withoutScore: number };
+}
+
 export interface ModelQualityCandidatesResponse {
   items: { modelKey: string; model: string; inUse: boolean; candidates: ModelQualityCandidateDto[] }[];
 }

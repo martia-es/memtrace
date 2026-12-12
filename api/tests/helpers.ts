@@ -1,3 +1,4 @@
+import type { TokenUsage } from "@/domain/model-savings";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { UserFeedbackRepository } from "@/application/ports/user-feedback-repository";
 import type { UserFeedback } from "@/domain/user-feedback";
@@ -173,6 +174,13 @@ export class FakeTraceRepository implements TraceRepository {
   async getModelQuality() {
     this.check();
     return this.modelQuality;
+  }
+  modelUsage: TokenUsage[] = [];
+  lastModelUsageScopes: TenantScope[] = [];
+  async getModelUsage(scopes: TenantScope[]) {
+    this.check();
+    this.lastModelUsageScopes = scopes;
+    return this.modelUsage;
   }
   async listModelsInUse(scopes: TenantScope[]) {
     this.check();

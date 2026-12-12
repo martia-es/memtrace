@@ -2,6 +2,7 @@ import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { AttributeKeyCount, AttributeValueCount, CustomMetricQuery, CustomMetricResult, MetricsOverview, MetricsQuery, ServiceUsage, StepKindCount } from "@/domain/metrics";
 import type { ArenaModel } from "@/domain/model-quality";
+import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
 import type { ChatSpanRecord } from "@/domain/transcript";
 import type { Span } from "@/domain/span";
@@ -138,6 +139,8 @@ export interface TraceRepository {
   /** puntuaciones de calidad vigentes (ADR-025, ampliación): catálogo público de Arena, una entrada por fila */
   getModelQuality(): Promise<ArenaModel[]>;
   /** `gen_ai.request.model` distintos con alguna llamada en el rango, **solo** de los experimentos dados (los que la persona gestiona) */
+  /** Tokens de entrada y salida de las llamadas de chat por modelo pedido, en el rango y solo de esos experimentos. */
+  getModelUsage(scopes: TenantScope[], range: TimeRange): Promise<TokenUsage[]>;
   listModelsInUse(scopes: TenantScope[], range: TimeRange): Promise<string[]>;
 
   /** `memtrace.step_type` distintos vistos en el rango, con conteo — alimenta el selector de tipo de paso (ADR-027) */

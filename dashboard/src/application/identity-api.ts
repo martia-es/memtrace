@@ -10,6 +10,7 @@ import type {
   ModelQualityCandidatesResponse,
   ModelQualityPendingResponse,
   ModelQualityResponse,
+  ModelUsageResponse,
   NotificationsDto,
   OpenAlertsDto,
   PartnerClientDto,
@@ -255,6 +256,7 @@ export interface IdentityApi {
   markNotificationsRead(signal?: AbortSignal): Promise<void>;
 
   /** Calidad (Arena) de cada modelo del catálogo de precios para este agente, con los candidatos pendientes y cuáles usa el agente (ADR-025). Basta `experiment:read`. */
+  getModelUsage(experimentId: string, signal?: AbortSignal): Promise<ModelUsageResponse>;
   getModelQuality(experimentId: string, signal?: AbortSignal): Promise<ModelQualityResponse>;
   /** Los modelos con candidatos sin decidir y todos sus candidatos. Exige `pricing:manage`. */
   listModelQualityCandidates(experimentId: string, scope: "in_use" | "all", signal?: AbortSignal): Promise<ModelQualityCandidatesResponse>;
