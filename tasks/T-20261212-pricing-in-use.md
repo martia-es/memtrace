@@ -1,6 +1,6 @@
 ---
 id: T-20261212-pricing-in-use
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -25,6 +25,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: b5b1a6011610
 sessions: 626ed13a-7dd3-4684-8c27-0fa1ce49013b
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Model pricing opens on the models you use
 
@@ -66,11 +68,11 @@ cost, provider, prices, Elo and the suggested alternative (or null); plus totals
 - [x] User guide and API page in docs-site updated | evidence: `model-pricing.md` and `api.md` edited; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] A score that left the Arena leaderboard is never suggested as alternative
-- [ ] The provider of a model in use is the one in the price catalog for its name
-- [ ] With no calls in 30 days, «In use» shows an empty state that points to Full catalog
-- [ ] A model without Elo or without price gets no suggestion and does not add to the saving
-- [ ] Old links `?show=in_use` open the «In use» tab
+- [x] A score that left the Arena leaderboard is never suggested as alternative | confirmed: Marta 2026-12-12
+- [x] The provider of a model in use is the one in the price catalog for its name | confirmed: Marta 2026-12-12
+- [x] With no calls in 30 days, «In use» shows an empty state that points to Full catalog | confirmed: Marta 2026-12-12
+- [x] A model without Elo or without price gets no suggestion and does not add to the saving | confirmed: Marta 2026-12-12
+- [x] Old links `?show=in_use` open the «In use» tab | confirmed: Marta 2026-12-12
 
 ## Next step
 Marta checks it in the browser (`make api && make dashboard`), then `/confirm` and `/accept`; merge after that.
