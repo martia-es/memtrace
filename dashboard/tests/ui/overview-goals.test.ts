@@ -138,6 +138,15 @@ describe("Overview goals", () => {
     expect(business.wrapper.find('[data-testid="cost-set-budget"]').exists()).toBe(false);
   });
 
+  it("shows the figures without a chart while the month has no spend", async () => {
+    const identity = new FakeIdentityApi();
+    identity.alerts = { rules: [], events: [], budget: { ...budget, spentUsd: 0, percent: 0, projectedUsd: null }, monthCost: { month: "2026-10-01", spentUsd: 0, projectedUsd: null, daily: [] } };
+    const { wrapper } = await open(identity);
+    expect(wrapper.get('[data-testid="cost-state"]').text()).toContain("No spend yet");
+    expect(wrapper.find('[data-testid="cost-no-spend"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="cost-chart"]').exists()).toBe(false);
+  });
+
   it("shows nothing when there is neither a budget nor any spend this month", async () => {
     const identity = new FakeIdentityApi();
     const { wrapper } = await open(identity);

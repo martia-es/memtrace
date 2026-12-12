@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useQuasar } from "quasar";
+import type { EChartsCoreOption } from "echarts/core";
 import type { BreakdownResponse, MonthCostDto } from "@contract";
 import { costTrendOf, type CostTrendState } from "@/domain/cost-trend";
 import { formatCostUsd } from "@/domain/format";
 import { useAsync } from "../composables/useAsync";
 import { useTraceApi } from "../composables/useTraceApi";
+import { chartColors } from "../chart-theme";
 import Card from "./Card.vue";
+import EChart from "./EChart.vue";
 import Pill from "./Pill.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import { t, tp } from "../i18n";
@@ -22,30 +26,8 @@ defineEmits<{ setBudget: [] }>();
 const route = useRoute();
 const router = useRouter();
 const api = useTraceApi();
+const $q = useQuasar();
 const trend = computed(() => costTrendOf(props.cost, props.budgetUsd === null ? null : { monthlyUsd: props.budgetUsd }, props.now));
-
-// ---- gráfica: x en días desde el inicio del mes, y en USD
-const W = 700, H = 300, LEFT = 44, RIGHT = 684, TOP = 16, BOTTOM = 272;
-const yMax = computed(() => {
-  const t = trend.value;
-  const top = Math.max(t.monthlyUsd ?? 0, t.projectedUsd ?? 0, t.spentUsd) * 1.1 || 1;
-  const step = 10 ** Math.floor(Math.log10(top / 4));
-  const nice = [1, 2, 2.5, 5, 10].map((m) => m * step).find((s) => top / s <= 5) ?? step * 10;
-  return Math.ceil(top / nice) * nice;
-});
-const X = (d: number) => LEFT + (d / trend.value.daysInMonth) * (RIGHT - LEFT);
-const Y = (v: number) => BOTTOM - (v / yMax.value) * (BOTTOM - TOP);
-const points = (a: Array<{ x: number; y: number }>) => a.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ");
-const ticks = computed(() => Array.from({ length: 5 }, (_, i) => (yMax.value / 4) * i).map((v) => ({ y: Y(v), label: `$${Math.round(v)}` })));
-const maxDaily = computed(() => Math.max(0, ...trend.value.bars.map((b) => b.costUsd)));
-const bars = computed(() => trend.value.bars.map((b) => {
-  const h = maxDaily.value > 0 ? (b.costUsd / maxDaily.value) * 48 : 0;
-  return { key: b.day, x: X(b.day - 0.5) - 7, y: BOTTOM - h, h };
-}));
-const xLabels = computed(() => [1, 5, 10, 15, 20, 25, trend.value.daysInMonth].filter((d, i, a) => a.indexOf(d) === i).map((d) => ({ x: X(d - 0.5), label: `${trend.value.monthLabel} ${d}` })));
-const today = computed(() => ({ x: X(trend.value.elapsedDays), y: Y(trend.value.spentUsd) }));
-const end = computed(() => (trend.value.projectedUsd === null ? null : { x: X(trend.value.daysInMonth), y: Y(trend.value.projectedUsd) }));
-const cross = computed(() => (trend.value.crossDay === null ? null : X(trend.value.crossDay - 0.5)));
 
 const usd = (v: number | null) => formatCostUsd(v) ?? "$0";
 const budgetOf = computed(() => trend.value.monthlyUsd);
@@ -72,6 +54,53 @@ const chartLabel = computed(() =>
     budget: budgetOf.value === null ? tr("costTrendCard.with_no_budget_set") : tr("costTrendCard.against_a_amount_budget", { amount: usd(budgetOf.value) }),
   }),
 );
+
+// ---- gráfica: un punto por día del mes; sin gasto no se dibuja
+const hasSpend = computed(() => trend.value.spentUsd > 0);
+const chartOption = computed<EChartsCoreOption>(() => {
+  const d = trend.value;
+  const c = chartColors($q.dark.isActive);
+  const days = Array.from({ length: d.daysInMonth }, (_, i) => i + 1);
+  const today = Math.min(d.daysInMonth, Math.max(1, Math.ceil(d.elapsedDays)));
+  const perDay = new Map(d.bars.map((b) => [b.day, b.costUsd]));
+  // spent[0] es el origen; spent[n] es el acumulado al acabar el día n
+  const total = days.map((day) => (day <= today ? (d.spent[day]?.y ?? d.spentUsd) : null));
+  const projected = days.map((day) => {
+    if (!d.projection.length || d.projectedUsd === null || day < today) return null;
+    return day === today ? d.spentUsd : d.spentUsd + ((d.projectedUsd - d.spentUsd) * (day - today)) / (d.daysInMonth - today);
+  });
+  const top = Math.max(d.monthlyUsd ?? 0, d.projectedUsd ?? 0, d.spentUsd) * 1.2;
+  const axis = { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.muted, fontSize: 11 } };
+  const marks = [
+    ...(d.monthlyUsd === null ? [] : [{ yAxis: d.monthlyUsd, lineStyle: { color: c.danger, type: "dashed" }, label: { formatter: t("costTrendCard.budget_amount", { amount: usd(d.monthlyUsd) }), position: "insideEndTop", color: c.danger } }]),
+    ...(d.projection.length ? [{ xAxis: today - 1, lineStyle: { color: c.muted, type: "dotted" }, label: { formatter: t("costTrendCard.today"), color: c.muted } }] : []),
+  ];
+  return {
+    grid: { left: 6, right: 12, top: 20, bottom: 6, containLabel: true },
+    tooltip: {
+      trigger: "axis",
+      confine: true,
+      backgroundColor: $q.dark.isActive ? "#16221a" : "#ffffff",
+      borderColor: c.grid,
+      textStyle: { color: c.text, fontSize: 12 },
+      formatter: (params: Array<{ dataIndex: number }>) => {
+        const i = params[0]!.dataIndex;
+        const value = total[i] ?? projected[i];
+        const lines = [`<b>${d.monthLabel} ${i + 1}</b>`];
+        if (total[i] !== null) lines.push(`${t("costTrendCard.per_day")}: ${usd(perDay.get(i + 1) ?? 0)}`);
+        if (value !== null && value !== undefined) lines.push(`${t(total[i] === null ? "costTrendCard.projected" : "costTrendCard.spent")}: ${usd(value)}`);
+        return lines.join("<br>");
+      },
+    },
+    xAxis: { type: "category", data: days.map((day) => `${d.monthLabel} ${day}`), ...axis, axisLine: { lineStyle: { color: c.grid } } },
+    yAxis: { type: "value", min: 0, max: top, interval: top / 4, ...axis, axisLabel: { ...axis.axisLabel, formatter: (v: number) => usd(v) }, splitLine: { lineStyle: { color: c.grid } } },
+    series: [
+      { type: "bar", barMaxWidth: 14, data: days.map((day) => perDay.get(day) ?? null), itemStyle: { color: c.primary, opacity: 0.25 } },
+      { type: "line", data: total, showSymbol: false, lineStyle: { width: 2, color: c.primary }, itemStyle: { color: c.primary }, markLine: { symbol: "none", silent: true, data: marks } },
+      { type: "line", data: projected, showSymbol: false, lineStyle: { width: 2, type: "dotted", color: c.warn }, itemStyle: { color: c.warn } },
+    ],
+  };
+});
 
 // ---- en qué se va: el mismo reparto que Overview › Breakdown, del día 1 a hoy
 type Group = BreakdownResponse["groupBy"];
@@ -110,7 +139,7 @@ const groupLabel = computed(() => GROUPS.find((g) => g.value === groupBy.value)!
         <h2>{{ t("costTrendCard.spend_this_month") }}</h2>
         <span class="note">{{ t("costTrendCard.month_1_days_estimate_from_the", { month: trend.monthLabel, days: trend.daysInMonth }) }}</span>
         <span class="spacer" />
-        <Pill :tone="state.tone" dot data-testid="cost-state">{{ state.label }}</Pill>
+        <Pill :tone="hasSpend ? state.tone : 'neutral'" dot data-testid="cost-state">{{ hasSpend ? state.label : t("costTrendCard.no_spend_yet") }}</Pill>
       </div>
 
       <div class="stats">
@@ -118,35 +147,16 @@ const groupLabel = computed(() => GROUPS.find((g) => g.value === groupBy.value)!
         <div class="stat" :class="trend.state"><span class="label">{{ t("costTrendCard.projected_at_month_end") }}</span><strong data-testid="cost-projected">{{ trend.projectedUsd === null ? "–" : usd(trend.projectedUsd) }}</strong></div>
         <div class="stat"><span class="label">{{ t("costTrendCard.budget") }}</span><strong v-if="budgetOf !== null">{{ usd(budgetOf) }}</strong><strong v-else class="none">{{ t("costTrendCard.none") }}</strong><a v-if="budgetOf === null && canSetBudget" class="link" data-testid="cost-set-budget" @click="$emit('setBudget')">{{ t("costTrendCard.set_a_budget") }}</a></div>
       </div>
-      <p class="summary" data-testid="cost-summary">{{ summary }}</p>
-
-      <svg :viewBox="`0 0 ${W} ${H}`" width="100%" role="img" :aria-label="chartLabel" class="chart">
-        <g v-for="t in ticks" :key="t.y">
-          <line :x1="LEFT" :y1="t.y" :x2="RIGHT" :y2="t.y" class="grid" />
-          <text :x="LEFT - 6" :y="t.y + 3.5" text-anchor="end" class="axis">{{ t.label }}</text>
-        </g>
-        <rect v-for="b in bars" :key="b.key" :x="b.x" :y="b.y" width="14" :height="b.h" rx="2" class="bar" />
-        <rect v-if="trend.projection.length" :x="today.x" :y="TOP" :width="RIGHT - today.x" :height="BOTTOM - TOP" class="future" />
-        <template v-if="budgetOf !== null">
-          <line :x1="LEFT" :y1="Y(budgetOf)" :x2="RIGHT" :y2="Y(budgetOf)" class="budget" />
-          <text :x="LEFT + 6" :y="Y(budgetOf) - 6" class="budget-label">{{ t("costTrendCard.budget_amount", { amount: usd(budgetOf) }) }}</text>
-        </template>
-        <polyline v-if="trend.projection.length" :points="points(trend.projection)" class="projection" />
-        <polyline :points="points(trend.spent)" class="spent" />
-        <template v-if="trend.projection.length">
-          <line :x1="today.x" :y1="TOP" :x2="today.x" :y2="BOTTOM" class="today-line" />
-          <text :x="today.x + 6" :y="TOP + 14" class="today-label">{{ t("costTrendCard.today") }}</text>
-        </template>
-        <circle :cx="today.x" :cy="today.y" r="4.5" class="today-dot" />
-        <template v-if="end">
-          <circle :cx="end.x" :cy="end.y" r="5" class="end-dot" />
-          <text :x="end.x - 10" :y="end.y - 12" text-anchor="end" class="end-label">{{ t("costTrendCard.amount_projected", { amount: usd(trend.projectedUsd) }) }}</text>
-        </template>
-        <circle v-if="cross !== null && budgetOf !== null" :cx="cross" :cy="Y(budgetOf)" r="4" class="cross-dot" />
-        <text v-for="x in xLabels" :key="x.label" :x="x.x" :y="H - 8" text-anchor="middle" class="axis">{{ x.label }}</text>
-      </svg>
-      <div class="legend" aria-hidden="true">
-        <span><i class="key spent-key" />{{ t("costTrendCard.spent") }}</span><span><i class="key proj-key" />{{ t("costTrendCard.projected") }}</span><span v-if="budgetOf !== null"><i class="key budget-key" />{{ t("costTrendCard.budget2") }}</span><span><i class="key bar-key" />{{ t("costTrendCard.per_day") }}</span>
+      <template v-if="hasSpend">
+        <p class="summary" data-testid="cost-summary">{{ summary }}</p>
+        <EChart :option="chartOption" height="220px" :label="chartLabel" data-testid="cost-chart" />
+        <div class="legend" aria-hidden="true">
+          <span><i class="key spent-key" />{{ t("costTrendCard.spent") }}</span><span v-if="trend.projection.length"><i class="key proj-key" />{{ t("costTrendCard.projected") }}</span><span v-if="budgetOf !== null"><i class="key budget-key" />{{ t("costTrendCard.budget2") }}</span><span><i class="key bar-key" />{{ t("costTrendCard.per_day") }}</span>
+        </div>
+      </template>
+      <div v-else class="no-spend" data-testid="cost-no-spend">
+        <strong>{{ t("costTrendCard.no_spend_this_month") }}</strong>
+        <span>{{ t("costTrendCard.the_chart_appears_with_the_first") }}</span>
       </div>
     </Card>
 
@@ -183,21 +193,8 @@ const groupLabel = computed(() => GROUPS.find((g) => g.value === groupBy.value)!
 .stat.exceeded { background: var(--mt-err-bg); }
 .stat.exceeded .label, .stat.exceeded strong { color: var(--mt-err-ink); }
 .summary { margin: 0; font-size: 12.5px; color: var(--mt-muted); }
-.chart { display: block; }
-.grid { stroke: var(--mt-line-2); stroke-width: 1; }
-.axis { font: 400 10.5px var(--mt-mono); fill: var(--mt-muted); }
-.bar { fill: var(--mt-accent-soft); }
-.future { fill: var(--mt-soft-2); opacity: 0.55; }
-.budget { stroke: var(--mt-err); stroke-width: 1.6; stroke-dasharray: 6 4; }
-.budget-label { font: 700 11px var(--mt-sans); fill: var(--mt-err-ink); }
-.spent { fill: none; stroke: var(--mt-accent); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
-.projection { fill: none; stroke: var(--mt-warn); stroke-width: 2.6; stroke-dasharray: 2 5; stroke-linecap: round; }
-.today-line { stroke: var(--mt-muted); stroke-width: 1; stroke-dasharray: 3 3; }
-.today-label { font: 700 11px var(--mt-sans); fill: var(--mt-muted); }
-.today-dot { fill: var(--mt-accent); stroke: var(--mt-card); stroke-width: 2; }
-.end-dot { fill: var(--mt-warn); stroke: var(--mt-card); stroke-width: 2; }
-.end-label { font: 800 11.5px var(--mt-sans); fill: var(--mt-warn-ink); }
-.cross-dot { fill: var(--mt-card); stroke: var(--mt-err); stroke-width: 2; }
+.no-spend { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px; text-align: center; font-size: 12px; color: var(--mt-muted); border: 1px dashed var(--mt-line-2); border-radius: var(--mt-radius-sm); }
+.no-spend strong { font-size: 13px; color: var(--mt-ink); }
 .legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--mt-muted); }
 .legend span { display: flex; align-items: center; gap: 5px; }
 .key { display: inline-block; width: 14px; height: 0; border-top: 3px solid; }
