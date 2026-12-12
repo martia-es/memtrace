@@ -1,6 +1,6 @@
 ---
 id: T-20261212-model-quality-precompute
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -21,6 +21,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 524ed3889bc8
 sessions: 22e5400e-2646-4c21-a1a4-20cecf08720d
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Precompute the model quality matching once a day
 
@@ -59,8 +61,8 @@ Las pantallas y respuestas de la API no cambian.
 - [x] En local, `/model-quality/pending` responde en menos de 500 ms | evidence: captura de Marta: `pending` 56 ms (antes 1,66 s), todas las peticiones por debajo de 150 ms; «va infinitamente mas rapido»
 
 ## Assumptions
-- [ ] Si la tabla está vacía (instalación nueva), no se muestran candidatos hasta que corra el job
-- [ ] Pedir los pendientes solo al abrir la campana y unificar peticiones repetidas quedan para otra tarea
+- [x] Si la tabla está vacía (instalación nueva), no se muestran candidatos hasta que corra el job | confirmed: Marta 2026-12-12
+- [x] Pedir los pendientes solo al abrir la campana y unificar peticiones repetidas quedan para otra tarea | confirmed: Marta 2026-12-12
 
 ## Next step
 Código, tests y ADR hechos (commit 1078c2f). Desplegado en local (job: 2044 claves en 53 ms). Medido y validado; fusionado. Falta que la persona confirme las suposiciones y acepte la tarea. Hecho antes: a `api_writer` sobre la tabla nueva en `k8s/30-clickhouse-migrations.yaml` y su plantilla Helm (fichero añadido a la tarea, pendiente de la persona), desplegar en local y medir.
