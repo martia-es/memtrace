@@ -24,8 +24,8 @@ files:
   - tasks/T-20261211-sdk-python-hexagonal.md
 approved_by: Marta
 approved_on: 2026-12-12
-fingerprint: 39c03239c613
-sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c
+fingerprint: fb216af18ca1
+sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c, 74cb7a9a-2530-4843-9ecd-cf0b71c256e7
 accepted_by:
 accepted_on:
 ---
@@ -46,8 +46,32 @@ accepted_on:
 - Q: Public functions do work (HTTP calls, drafts, repeated URL checks). Move it? | A: Yes, to use cases and ports | by: Marta
 - Q: Evaluators live in four places. Put them together? | A: One `evaluators/` package | by: Marta
 - Q: What else does "super clean" include? (several allowed) | A: No private or duplicated imports; no loose files; architecture tests. Splitting the large modules was not chosen | by: Marta
+- Q: (round 6) ¿Apruebas este árbol plano de `adapters/inbound/` para actualizar la tarea y empezar? | A: "me gusta!" | by: Marta
+- Q: (round 6) ¿Limpiamos también el código por dentro o solo movemos? | A: Mover y limpiar | by: Marta
 
 ## Target shape
+**Round 6** replaces the `adapters/inbound/` part of the older tree below. Every `__init__.py` only re-exports.
+```
+adapters/inbound/
+├── asgi/           prompt_override.py
+├── langchain/      auto.py, callback.py, mapping.py, prompt_middleware.py, security_middleware.py
+├── openai_agents/  auto.py, callback.py, security_tools.py
+├── pydantic_ai/    auto.py, mcp.py, normalization.py
+├── shared/         auto_instrumentation.py
+├── tracing/        decorators.py (trace, trace_step, trace_step_context), turns.py (turn),
+│                   documents.py (document adapters, retrieved chunks), llm_calls.py (trace_llm_call)
+├── evaluation/     experiment.py (run_experiment), judges/__init__.py
+├── mem/            findings.py (findings), lessons.py (distill, save), prompt_fix.py (propose_fix)
+├── prompts/        loading.py (get, aget), override.py (override), drafts.py (save_draft, propose_fix)
+├── security/       leak_checks.py (secret_leak, pii_leak, system_prompt_leak), tool_policy.py (ToolPolicy),
+│                   middlewares.py (LangChain and OpenAI Agents)
+├── redteam/        attack_run.py (run_redteam), seed_dataset.py (publish_seed_dataset)
+├── feedback/       votes.py (feedback, retract_feedback), trace_id.py (current_trace_id)
+└── pii/            __init__.py
+```
+`from memtrace import prompts, mem, security, redteam, evaluation, pii` and the flat names in `memtrace` do not change.
+
+Older tree (rounds 1-5):
 ```
 memtrace/
 ├── __init__.py, _version.py, dependency_container.py
@@ -73,6 +97,7 @@ For the user of the SDK nothing public changes: `evaluation.judges.Correctness(.
 `prompts.save_draft(...)`, `redteam.run_redteam(...)` keep their names and arguments.
 
 ## Decisions
+- **Round 6 (supersedes every mention of `adapters/inbound/sdk/` and `manual/` below).** `adapters/inbound/` is flat like `adapters/outbound/`: one folder per framework or per topic the user calls, one clear job per file, `__init__.py` files only re-export. `user_feedback/` becomes `feedback/`, `manual/` becomes `tracing/`. Frameworks stay in `inbound` because they call the SDK. The convoluted code inside `inbound` is simplified too (e.g. the `trace` decorator, the repeated HTTP client setup), with the same behaviour and spans. The architecture tests move to the new paths: only the topic folders may import the container and outbound adapters, and a new test checks that no `__init__.py` in `inbound` defines functions or classes. Deep import paths under `adapters.inbound` may break.
 - **Round 5 (cleanliness), supersedes the `__init__.py` + `api.py` layout below.** Public namespaces are one `__init__.py` each, holding the docstring, the re-exports and thin functions that pick an adapter and delegate. Logic moves to `application/` (red team run and seed publishing, prompt drafts and fix proposals, the evaluation item scope). New ports `PromptDrafts` (`HttpPromptClient`) and `DatasetPublisher` (HTTP). The repeated "no API URL" check lives only in the HTTP adapters.
 - Evaluators (built-in, LLM judges, retrieval metrics, red team checks) live in `application/evaluators/`.
 - No module imports another's private name; `_json_object` becomes public in `application/evaluation/llm_json.py`. Modules of 10-30 lines that belong together are merged; `outbound/noop.py`, `outbound/file_prompt_cache.py` and `inbound/auto_instrumentation.py` move into folders.
@@ -108,6 +133,10 @@ For the user of the SDK nothing public changes: `evaluation.judges.Correctness(.
 - [x] No cross-module private import; the only modules directly in `application/`, `adapters/inbound/` and `adapters/outbound/` are `settings.py` and `__init__.py` files | evidence: `test_no_module_imports_a_private_name_from_another` and `test_layer_roots_have_no_loose_modules` pass
 - [x] `test_architecture.py` enforces the three rules above | evidence: four new tests, 9 architecture tests in total, all pass
 - [x] Tests, `ruff`, `mypy` pass and the spans are identical to `main` | evidence: `pytest -q` 382 passed, 6 skipped; `ruff check` and `ruff format --check` clean; `mypy memtrace` no issues in 130 files; span script diff against `main` empty; `check-md-links.py` OK
+- [x] (round 6) `adapters/inbound/` matches the round 6 tree; `sdk/` and `manual/` are gone | evidence: `find memtrace/adapters/inbound -name '*.py'` shows the tree plus `mem/source.py` (see Assumptions)
+- [x] (round 6) No `__init__.py` under `adapters/inbound/` defines functions or classes (architecture test; replaces the round 5 "only an init file" rule) | evidence: `test_inbound_init_files_only_re_export` passes
+- [x] (round 6) Public names are unchanged; `pytest -q`, `ruff`, `mypy` pass and the spans are identical to `main` | evidence: HEAD before this round was already identical to `main`; `pytest -q` 382 passed, 6 skipped (same as before the change); `ruff check` clean; `mypy memtrace` no issues in 146 files; span script (turn, trace, trace_step, guardrail, retriever, LLM call, ToolPolicy, run_experiment) before and after: `diff` empty, 11 spans; `check-md-links.py` OK
+- [x] (round 6) The `trace` decorator is split into small functions and no inbound module repeats the HTTP client setup | evidence: `tracing/decorators.py` has `_traced`, `_record_result`, `_record_guardrail`, `_record_retrieval`; one helper each: `mem/source.py:open_source`, `prompts/drafts.py:_open_drafts`, `redteam/seed_dataset.py:dataset_publisher`, `feedback/votes.py:_sink_or_api`
 
 ## Assumptions
 - [ ] Folder and module names are the ones in Target shape.
@@ -116,11 +145,13 @@ For the user of the SDK nothing public changes: `evaluation.judges.Correctness(.
 - [ ] Only `sdk/python` changes; `sdk/python/CHANGELOG.md`, the `api/` comments and the dashboard `RunVariability.vue` snippet stay as they are.
 - [ ] Deep imports shown in docs-site (`memtrace.adapters.outbound.llm.anthropic_client`, `...http.evaluation_api.MemTraceResultsSink`) keep their paths.
 - [ ] `Draft` moved to `domain/prompt.py`, and the vote rating rule to a new `domain/feedback.py`.
-- [ ] `trace_step`, `turn` and `record_retrieved_chunks` share `adapters/inbound/manual/step.py`; the public names in `memtrace` do not change.
+- [ ] (round 6) One file not in the approved tree: `mem/source.py`, shared by `findings` and `save` to open and close the HTTP client.
+- [ ] (round 6) `trace()` lost its private `_legacy` argument; `trace_step` now builds on the same internal wrapper.
+- [ ] (round 6) Two tests that replaced `prompts.get` now replace it in `prompts.drafts`, where it is used.
 - [ ] `HttpMemSource` and `HttpPromptClient` accept no URL and take it from the settings, and both build their client with the shared `http_client()`, so a missing `httpx` now says "Talking to the MemTrace API requires: pip install 'memtrace-ai[eval]'".
 
 ## Next step
-Person validates round 5 (test plan in the hand-over message), then merge to main. Earlier rounds, assumptions made without asking: the PII port is named `PiiRedactor` (not `Redactor`) because `domain/redaction.py` already has a `Redactor` for secrets; `mem.findings/save` and `feedback/retract_feedback` got a `source=`/`sink=` argument so the local adapters are usable; `HttpMemClient` is now `HttpMemSource` and its `save_lesson` returns `SavedLesson` (moved to `domain/lesson.py`); `docs/adrs/sdk/adr-021` still names `presidio_redactor` (outside `files`, left as history). Left out on purpose: `api/` code comments still say `memtrace.eval` (4 files, outside this task); `sdk/python/CHANGELOG.md` has no entry for this breaking change yet (not in `files`); UI hint snippets such as `RunVariability.vue` still show `run_experiment(` without the `evaluation.` prefix.
+Round 6 built: person validates it (test plan in the hand-over message), `/confirm`, `/accept`, then merge to main. Earlier rounds, assumptions made without asking: the PII port is named `PiiRedactor` (not `Redactor`) because `domain/redaction.py` already has a `Redactor` for secrets; `mem.findings/save` and `feedback/retract_feedback` got a `source=`/`sink=` argument so the local adapters are usable; `HttpMemClient` is now `HttpMemSource` and its `save_lesson` returns `SavedLesson` (moved to `domain/lesson.py`); `docs/adrs/sdk/adr-021` still names `presidio_redactor` (outside `files`, left as history). Left out on purpose: `api/` code comments still say `memtrace.eval` (4 files, outside this task); `sdk/python/CHANGELOG.md` has no entry for this breaking change yet (not in `files`); UI hint snippets such as `RunVariability.vue` still show `run_experiment(` without the `evaluation.` prefix.
 
 ## History
 - 2026-12-11: defined in worktree `.claude/worktrees/sdk-python-hexagonal`, branch `refactor/sdk-python-hexagonal`.
@@ -133,3 +164,5 @@ Person validates round 5 (test plan in the hand-over message), then merge to mai
 - 2026-12-11, Marta rejected: con el motivo «ampliar: puertos Mem, Feedback y Redactor, reorganizar otel».
 
 - 2026-12-12, Marta rejected: sigo viendo cosas un poco sin sentido, por ejemplo vamos a fijarnos en /Users/marta/Proyectos/MemTrace/.claude/worktrees/sdk-python-hexagonal/sdk/python/memtrace/adapters/inbound/sdk/evaluation/judges.py ¿Por que tiene solo importaciones? Quiero un proyecto mucho mas limpio aunque implique breaking changes. por favor revisa todos los ficheros para que todo este super limpio
+
+- 2026-12-12, Marta rejected: inbound desordenado: estructura plana (ronda 6), mover y limpiar

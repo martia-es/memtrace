@@ -223,7 +223,7 @@ def _eval(name):
 
 
 def _judge(name, client):
-    from memtrace.adapters.inbound.sdk.evaluation.judges import Correctness, Faithfulness
+    from memtrace.adapters.inbound.evaluation.judges import Correctness, Faithfulness
 
     return {"correctness": Correctness, "faithfulness": Faithfulness}[name](client=client)
 

@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from memtrace import prompts
+from memtrace.adapters.inbound.prompts import drafts as prompt_drafts
 from memtrace.application.prompts.fix import (
     MAX_CASE_CHARS,
     MAX_CASES,
@@ -174,7 +175,7 @@ def test_propose_fix_reads_the_current_version_asks_the_llm_and_saves_a_draft(mo
         content = CURRENT
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda name, tag=None, version=None, default=None: Handle())
+    monkeypatch.setattr(prompt_drafts, "get", lambda name, tag=None, version=None, default=None: Handle())
     saved_requests = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -205,7 +206,7 @@ def test_propose_fix_saves_nothing_when_the_proposal_is_unusable(monkeypatch):
         content = CURRENT
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
+    monkeypatch.setattr(prompt_drafts, "get", lambda *a, **k: Handle())
     calls = []
     with pytest.raises(FixProposalError):
         prompts.propose_fix(

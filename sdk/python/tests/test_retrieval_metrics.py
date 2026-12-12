@@ -1,6 +1,6 @@
 import pytest
 
-from memtrace.adapters.inbound.sdk.evaluation import MRR, HitRate, RecallAtK, run_experiment
+from memtrace.adapters.inbound.evaluation import MRR, HitRate, RecallAtK, run_experiment
 from memtrace.application.evaluation.retrieval_capture import note_retrieved, retrieval_scope
 from memtrace.application.evaluators.retrieval import recall_at_k, reciprocal_rank
 

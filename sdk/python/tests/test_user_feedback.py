@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 import memtrace
-from memtrace.adapters.inbound.sdk.user_feedback import current_trace_id
+from memtrace.adapters.inbound.feedback import current_trace_id
 
 
 class _Recorder:
@@ -82,7 +82,7 @@ def test_current_trace_id_is_none_without_an_active_tracer():
 
 
 def test_a_local_sink_replaces_the_api():
-    from memtrace.adapters.inbound.sdk.user_feedback import FeedbackSink, NoopFeedbackSink
+    from memtrace.adapters.inbound.feedback import FeedbackSink, NoopFeedbackSink
 
     sink = NoopFeedbackSink()
     assert isinstance(sink, FeedbackSink)

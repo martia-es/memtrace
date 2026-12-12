@@ -1,8 +1,8 @@
 """Hexagonal dependency rule: the core knows neither technologies nor adapters.
 
 Layers (inside → outside): `domain` ← `ports` ← `application` ← `adapters`. The composition root
-(`dependency_container.py`) and the public SDK namespaces (`adapters/inbound/sdk/`: `prompts`, `mem`, ...,
-which pick the default adapter for the user) are the only places that choose concrete adapters.
+(`dependency_container.py`) and the folders of the functions the user calls (`adapters/inbound/prompts/`,
+`mem/`, ..., which pick the default adapter for the user) are the only places that choose concrete adapters.
 """
 
 import ast
@@ -27,7 +27,8 @@ FORBIDDEN = {
 }
 LAYERS = {"domain", "ports", "application", "adapters"}
 ROOT_MODULES = {"__init__.py", "_version.py", "dependency_container.py", "py.typed"}
-SDK = Path("adapters/inbound/sdk")
+INBOUND = Path("adapters/inbound")
+TOPICS = tuple(INBOUND / t for t in ("evaluation", "feedback", "mem", "pii", "prompts", "redteam", "security"))
 
 
 def _imports(path):
@@ -42,8 +43,8 @@ def test_layers_respect_dependency_rule():
     violations = []
     for layer, banned in FORBIDDEN.items():
         for file in (ROOT / layer).rglob("*.py"):
-            if SDK in file.relative_to(ROOT).parents:
-                continue  # the public namespaces may import the container and outbound adapters
+            if set(TOPICS) & set(file.relative_to(ROOT).parents):
+                continue  # the topic folders may import the container and outbound adapters
             for mod in _imports(file):
                 # inbound adapters may import the framework they adapt, including its OTel instrumentor
                 if layer == "adapters/inbound" and (
@@ -117,7 +118,7 @@ def test_package_root_has_only_the_four_layers_and_the_container():
     assert not loose and not folders, f"move these into a layer: {loose + folders}"
 
 
-def test_only_the_container_and_the_sdk_namespaces_choose_adapters():
+def test_only_the_container_and_adapters_choose_adapters():
     """Outside `adapters/` and the composition root, nothing imports a concrete adapter."""
     offenders = []
     for file in ROOT.rglob("*.py"):
@@ -129,9 +130,14 @@ def test_only_the_container_and_the_sdk_namespaces_choose_adapters():
     assert not offenders, "\n".join(offenders)
 
 
-def test_each_public_namespace_is_only_an_init_file():
-    extra = sorted(str(f.relative_to(ROOT)) for f in (ROOT / SDK).rglob("*.py") if f.name != "__init__.py")
-    assert not extra, f"a public namespace is a folder with just __init__.py: {extra}"
+def test_inbound_init_files_only_re_export():
+    offenders = [
+        f"{file.relative_to(ROOT)} defines {node.name}"
+        for file in (ROOT / INBOUND).rglob("__init__.py")
+        for node in ast.parse(file.read_text()).body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    ]
+    assert not offenders, "\n".join(offenders)
 
 
 def test_layer_roots_have_no_loose_modules():
@@ -157,10 +163,11 @@ def test_no_module_imports_a_private_name_from_another():
     assert not offenders, "\n".join(offenders)
 
 
-def test_public_namespaces_do_not_speak_http_themselves():
+def test_topic_folders_do_not_speak_http_themselves():
     offenders = [
         f"{file.relative_to(ROOT)} imports {mod}"
-        for file in (ROOT / SDK).rglob("*.py")
+        for topic in TOPICS
+        for file in (ROOT / topic).rglob("*.py")
         for mod in _imports(file)
         if mod == "httpx" or mod.endswith(".http.client")
     ]

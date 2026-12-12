@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from memtrace.adapters.inbound.sdk.evaluation.judges import Correctness, Faithfulness, LLMReply
+from memtrace.adapters.inbound.evaluation.judges import Correctness, Faithfulness, LLMReply
 from memtrace.ports.outbound.evaluation import LLMClient
 
 
