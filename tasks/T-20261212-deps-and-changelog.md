@@ -1,6 +1,6 @@
 ---
 id: T-20261212-deps-and-changelog
-status: verification
+status: done
 phase: Maintenance (SDK and tooling)
 depends_on: T-20261211-sdk-python-hexagonal
 review: human
@@ -33,8 +33,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 01ab07389446
 sessions: 74cb7a9a-2530-4843-9ecd-cf0b71c256e7
-accepted_by:
-accepted_on:
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Fix dependency alerts and record the SDK breaking changes
 
@@ -76,9 +76,9 @@ uv.lock / package-lock.json: patched versions; no source code changes
 - [x] Both assistants install the repo SDK: `uv sync --all-groups --frozen && uv run pytest -q` passes in each, and both Docker images build and import the app | evidence: weather 111 passed, rag 117 passed with a clean environment; `docker build` (podman 5.6.0) of both ok and `import app.main; from memtrace import evaluation` prints IMPORT_OK in each container. The CI run itself is checked after merging
 
 ## Assumptions
-- [ ] `docs-site` forces `vite ^6.4.4` (vitepress asks for 5) and `dashboard` forces `glob ^14.0.6` and `minimatch ^11.0.8` through `overrides`.
-- [ ] `sdk/python/pyproject.toml`: the `pydantic-ai` extra is limited to Python 3.10+ (as `dev` already was), otherwise the lockfile cannot be resolved.
-- [ ] `sdk/python/uv.lock` was stale (package version 0.1.0) and was refreshed whole, not package by package.
+- [x] `docs-site` forces `vite ^6.4.4` (vitepress asks for 5) and `dashboard` forces `glob ^14.0.6` and `minimatch ^11.0.8` through `overrides`. | confirmed: Marta 2026-12-12
+- [x] `sdk/python/pyproject.toml`: the `pydantic-ai` extra is limited to Python 3.10+ (as `dev` already was), otherwise the lockfile cannot be resolved. | confirmed: Marta 2026-12-12
+- [x] `sdk/python/uv.lock` was stale (package version 0.1.0) and was refreshed whole, not package by package. | confirmed: Marta 2026-12-12
 
 ## Next step
 Person validates, `/confirm`, `/accept`; then merge to main. Open, outside this task: Python SDK CI fails on `main` (mypy in `switchable_provider.py`, no Python 3.9 on the runner).
