@@ -15,6 +15,8 @@ Utiliza los worktrees para cada funcionalidad que tengas que hacer, de esta form
 
 Cualquier cambio importante en la UI debes darme una propuesta antes aquí: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD
 
+Todo cambio de UI usa la librería de componentes martia (`@martia_es/*`) a través de los componentes de `dashboard/src/ui/components/`; no se crean elementos ni estilos propios si ya existe un componente. Ver `docs/ui-conventions.md`.
+
 Antes de modificar cualquier archivo, usa la skill `task` (método y trazabilidad en `tasks/`).
 
 ## El proyecto

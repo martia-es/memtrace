@@ -23,6 +23,7 @@ import StatusChip from "../components/StatusChip.vue";
 import PageHeader from "../components/PageHeader.vue";
 import TraceTable from "../components/TraceTable.vue";
 import PromptChips from "../components/PromptChips.vue";
+import Pill from "../components/Pill.vue";
 import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { useLiveRefresh } from "../composables/useLiveRefresh";
@@ -289,9 +290,8 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
               <tr><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.active_time") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.annotation") }}</th><th>{{ t("conversationsPage.user_feedback") }}</th></tr>
             </thead>
             <tbody>
+              <template v-for="c in conversations.items.value" :key="c.conversationId">
               <tr
-                v-for="c in conversations.items.value"
-                :key="c.conversationId"
                 class="item"
                 :class="[{ fresh: conversations.newKeys.value.has(c.conversationId), selected: selected?.id === c.conversationId }, rowBar(c)]"
                 tabindex="0"
@@ -302,7 +302,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                 <td class="name-cell">
                   <span class="name-row">
                     <span class="name" :class="{ mono: !c.title }" :title="c.title ?? c.conversationId">{{ c.title ?? c.conversationId }}</span>
-                    <button type="button" class="traces-badge" data-testid="open-traces" @click.stop="openConversation(c.conversationId)" @dblclick.stop @keydown.enter.stop>{{ tp("conversationsPage.count.trace", c.turnCount) }} ›</button>
+                    <Pill data-testid="trace-count">{{ tp("conversationsPage.count.trace", c.turnCount) }}</Pill>
                   </span>
                   <span class="sub"><span v-if="c.title" class="mono">{{ c.conversationId }} · </span>{{ c.serviceNames.join(", ") }}</span>
                   <span class="story" :class="`story-${conversationStory(c).tone}`" :title="conversationStory(c).text">{{ conversationStory(c).text }}</span>
@@ -316,6 +316,11 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                 <td><AnnotationChip :rating="ratings.get(c.conversationId)" /></td>
                 <td><FeedbackChip :feedback="feedback.get(c.conversationId)" /></td>
               </tr>
+              <!-- hojas bajo la fila: la conversación agrupa varias trazas -->
+              <tr v-if="c.turnCount > 1" class="stack" aria-hidden="true">
+                <td colspan="9"><span class="sheet" /><span class="sheet" /></td>
+              </tr>
+              </template>
             </tbody>
           </DataTable>
           <TraceTable
@@ -519,6 +524,23 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 .item.fresh {
   animation: fade-new 3s ease-out;
 }
+.stack td {
+  padding: 0 0 6px;
+  height: auto;
+  background: transparent;
+}
+.sheet {
+  display: block;
+  height: 4px;
+  margin: 0 10px;
+  border: 1px solid var(--mt-line);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: var(--mt-soft);
+}
+.sheet + .sheet {
+  margin: 0 20px;
+}
 .name-cell {
   max-width: 380px;
 }
@@ -529,18 +551,6 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 }
 .name-row .name {
   min-width: 0;
-}
-.traces-badge {
-  flex: none;
-  padding: 1px 7px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--q-primary);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
 }
 .name {
   display: block;
