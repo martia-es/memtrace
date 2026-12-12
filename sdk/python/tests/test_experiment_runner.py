@@ -1,6 +1,6 @@
 import pytest
 
-from memtrace.application.experiment_runner import ResultsUploadError, run_experiment
+from memtrace.application.evaluation.runner import ResultsUploadError, run_experiment
 from memtrace.domain.evaluation import EvalItem, ExperimentResult, RepeatedExperimentResult, Score
 from memtrace.ports.outbound.evaluation import IncrementalResultsSink
 from tests.fakes import FakeDatasetSource, FakeIncrementalSink, FakeResultsSink

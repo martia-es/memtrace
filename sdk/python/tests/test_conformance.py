@@ -246,7 +246,7 @@ def test_judge_prompt_hashes_match_across_sdks():
 
 
 def test_retrieval_metrics_scenarios():
-    from memtrace.application.retrieval_metrics import MRR, HitRate, RecallAtK
+    from memtrace.application.evaluators.retrieval import MRR, HitRate, RecallAtK
 
     for case in _eval("retrieval-metrics")["cases"]:
         scores = []

@@ -1,8 +1,8 @@
 import pytest
 
 from memtrace.adapters.inbound.sdk.evaluation import MRR, HitRate, RecallAtK, run_experiment
-from memtrace.application.retrieval_capture import note_retrieved, retrieval_scope
-from memtrace.application.retrieval_metrics import recall_at_k, reciprocal_rank
+from memtrace.application.evaluation.retrieval_capture import note_retrieved, retrieval_scope
+from memtrace.application.evaluators.retrieval import recall_at_k, reciprocal_rank
 
 CHUNKS = [{"text": "a", "id": "d1"}, {"text": "b", "source": "kb/x.md"}, {"text": "c", "id": "d3"}]
 
@@ -66,7 +66,7 @@ def test_run_experiment_feeds_each_items_chunks_to_retrieval_evaluators():
 
 
 def test_eval_items_do_not_open_a_conversation():
-    from memtrace.application.context import get_session_id
+    from memtrace.application.tracing.context import get_session_id
 
     seen = []
 

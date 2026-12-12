@@ -4,7 +4,7 @@ import logging
 import os
 from typing import Optional
 
-from memtrace.adapters.inbound.auto_instrumentation import resolve_tracer_provider
+from memtrace.adapters.inbound.shared.auto_instrumentation import resolve_tracer_provider
 from memtrace.ports.inbound.tracing import Tracing
 
 logger = logging.getLogger("memtrace")

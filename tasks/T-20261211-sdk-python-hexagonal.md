@@ -23,8 +23,8 @@ files:
   - docs/roadmap.md
   - tasks/T-20261211-sdk-python-hexagonal.md
 approved_by: Marta
-approved_on: 2026-12-11
-fingerprint: aa462adf26da
+approved_on: 2026-12-12
+fingerprint: 39c03239c613
 sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c
 accepted_by:
 accepted_on:
@@ -40,7 +40,42 @@ accepted_on:
 - Public Python imports are used by `docs-site/`, `examples/`, `rag_assistant/`, `weather_assistant/` and by Python snippets generated in the dashboard (`eval-script.ts`, `mem-finding.ts`).
 - Depends on the merged `T-20261211-sdk-security-hooks` (same files).
 
+## Clarifications
+- Q: Why does `judges.py` only have imports, and how should the public namespaces look? (one module each / no namespaces) | A: "¿no hay otra forma de hacerlo con los __init__.py sin mas? Sin tener que crear ficheros adicionales" | by: Marta
+- Q: Each namespace becomes a folder with only `__init__.py` (no `api.py`, no `judges.py`); flat judges or keep `evaluation.judges`? | A: Mantener evaluation.judges (a subfolder with only `__init__.py`) | by: Marta
+- Q: Public functions do work (HTTP calls, drafts, repeated URL checks). Move it? | A: Yes, to use cases and ports | by: Marta
+- Q: Evaluators live in four places. Put them together? | A: One `evaluators/` package | by: Marta
+- Q: What else does "super clean" include? (several allowed) | A: No private or duplicated imports; no loose files; architecture tests. Splitting the large modules was not chosen | by: Marta
+
+## Target shape
+```
+memtrace/
+├── __init__.py, _version.py, dependency_container.py
+├── domain/                         (unchanged)
+├── ports/{inbound,outbound}/       (+ outbound/drafts.py: PromptDrafts, outbound/datasets.py: DatasetPublisher)
+├── application/
+│   ├── settings.py
+│   ├── tracing/     service.py, run_lifecycle.py, run_registry.py, span_normalization.py, context.py, diagnostics.py
+│   ├── evaluation/  runner.py, dataset_sources.py, retrieval_capture.py, llm_json.py
+│   ├── evaluators/  basic.py, judge.py, correctness.py, faithfulness.py, retrieval.py, security.py
+│   ├── prompts/     handle.py, registry.py, overrides.py, usage.py, playground.py, fix.py (+ drafts)
+│   ├── mem/         distill.py, sources.py
+│   ├── redteam/     attacks.py, runner.py
+│   └── security/    detectors.py, policy.py, recorder.py, runtime.py
+└── adapters/
+    ├── inbound/
+    │   ├── asgi/ langchain/ manual/ openai_agents/ pydantic_ai/ shared/
+    │   └── sdk/  evaluation/__init__.py, evaluation/judges/__init__.py, mem/__init__.py, pii/__init__.py,
+    │             prompts/__init__.py, redteam/__init__.py, security/__init__.py, user_feedback/__init__.py
+    └── outbound/  files/ http/ llm/ noop/ otel/ pii/
+```
+For the user of the SDK nothing public changes: `evaluation.judges.Correctness(...)`, `mem.findings()`,
+`prompts.save_draft(...)`, `redteam.run_redteam(...)` keep their names and arguments.
+
 ## Decisions
+- **Round 5 (cleanliness), supersedes the `__init__.py` + `api.py` layout below.** Public namespaces are one `__init__.py` each, holding the docstring, the re-exports and thin functions that pick an adapter and delegate. Logic moves to `application/` (red team run and seed publishing, prompt drafts and fix proposals, the evaluation item scope). New ports `PromptDrafts` (`HttpPromptClient`) and `DatasetPublisher` (HTTP). The repeated "no API URL" check lives only in the HTTP adapters.
+- Evaluators (built-in, LLM judges, retrieval metrics, red team checks) live in `application/evaluators/`.
+- No module imports another's private name; `_json_object` becomes public in `application/evaluation/llm_json.py`. Modules of 10-30 lines that belong together are merged; `outbound/noop.py`, `outbound/file_prompt_cache.py` and `inbound/auto_instrumentation.py` move into folders.
 - **Ports in their own package** `memtrace/ports/{inbound,outbound}/`, same level as `domain/`, `application/`, `adapters/`. `ports/` imports only `domain/`; `application/` implements inbound and uses outbound; `adapters/` implement outbound and call inbound. Chosen over `domain/ports/` to keep the symmetry with `adapters/inbound|outbound`.
 - **Composition root stays in `memtrace/dependency_container.py`** (Marta's decision, no `bootstrap/` package): the only place that wires adapters to ports, and the only module allowed in the root besides `__init__.py` and `_version.py`. It holds composition only. `config.py` (env settings, stdlib only, read by inbound and outbound adapters) became `application/settings.py` and `diagnostics.py` became `application/diagnostics.py`. Inbound adapters no longer import the container: they use the new inbound port `ports/inbound/tracing.py` (`Tracing` protocol, `get_tracing()`), and the container plugs the service in with `register_tracing`. Only the public packages import the container.
 - **Public API: `from memtrace import prompts, mem, security, evaluation, redteam, pii`** (Marta chose this). **Second correction (Marta: "en la carpeta de memtrace veo demasiadas carpetas, solo deberían ser adapters, application, domain, ports"):** the public packages are driving adapters, so they live in `adapters/inbound/sdk/{prompts,mem,security,redteam,evaluation,pii,user_feedback}/` (each: `__init__.py` re-exports, `api.py` translates arguments and picks the default adapter; no business logic: built-in evaluators went to `application/evaluators.py`, the Presidio redactor to `adapters/outbound/pii/`, the local dataset reader to `adapters/outbound/files/`). `memtrace/__init__.py` exposes them as namespaces: `from memtrace import prompts, mem, security, redteam, evaluation, pii`, then `evaluation.run_experiment(...)`. So `from memtrace.evaluation import run_experiment` stops working (`from memtrace import evaluation` instead); no `sys.modules` aliasing, so type checkers and IDEs keep resolving everything. `eval` becomes `evaluation` (it shadows a Python builtin); `eval_judges` becomes `evaluation.judges`. **Framework integrations stay flat in `memtrace`** (`MemTraceCallbackHandler`, `enable_langchain_instrumentation`, `enable_openai_agents_instrumentation`, `enable_pydantic_ai_instrumentation` are already there; `prompt_middleware` and `MemTraceTracingProcessor` are added): a `langchain` namespace would clash with the real `langchain` package in the user's own file. `memtrace.langchain`, `memtrace.openai_agents` and `memtrace.pydantic_ai` disappear as import paths. **`user_feedback` keeps its function names flat** (`memtrace.feedback()`), so there is no `feedback` namespace to collide with it. `adapters/inbound/sdk/` is the only part of `adapters/inbound` allowed to import the container and outbound adapters (it picks the default adapter for the user). The package root keeps only `__init__.py`, `_version.py`, `dependency_container.py` and the four layers.
@@ -67,8 +102,25 @@ accepted_on:
 - [x] Mem, feedback and PII go through ports (`MemSource`, `FeedbackSink`, `Redactor`), each with an HTTP/Presidio adapter and a local one (in-memory, no-op, function wrapper), all inheriting the port | evidence: `ports/outbound/{mem,feedback,redaction}.py` are ABCs; `HttpMemSource`/`InMemoryMemSource`, `HttpFeedbackSink`/`NoopFeedbackSink`, `PresidioRedactor`/`TextRedactor` inherit them (`test_adapters_name_the_port_they_implement` passes); `mem.findings/save(source=)` and `feedback/retract_feedback(sink=)` choose the adapter, tested locally in `test_mem_distill.py` and `test_user_feedback.py`; `init_tracer(redact=)` takes a `PiiRedactor`; `pytest -q` 378 passed, 6 skipped; `ruff check`, `ruff format --check` and `mypy memtrace` (125 files) clean; spans from the same script identical to `main`; docs-site (pii, configuration, data-protection, feedback, mem), README, example 03 and ADR-024 updated; `check-md-links.py` OK
 - [x] `adapters/outbound/otel/` is split by role, no loose module shares a folder with unrelated roles, and `_client()` no longer crosses adapters | evidence: `adapters/outbound/otel/` holds only `tracing/`, `exporters/`, `processors/` and `sanitizing/`; `http/client.py` has the shared `http_client()`, used by `evaluation_api.py`, `feedback_sink.py` and the red-team API; `git grep "_client import"` finds no cross-adapter private import; tests moved to the new paths and pass
 
+- [x] Each public namespace (and `evaluation.judges`) is a folder with only `__init__.py`; no `api.py` or `judges.py` remains, and the public names and arguments are the same | evidence: every file under `adapters/inbound/sdk/` is an `__init__.py` (`test_each_public_namespace_is_only_an_init_file` passes); each `__all__` was carried over from the previous `__init__.py`; the public-API tests pass without changing any public name
+- [x] No public function talks to HTTP or holds business logic: red team, prompt drafts and seed publishing go through use cases and ports, and the URL check is written once | evidence: `application/redteam/runner.py` (`publish_seed`, `run_attacks`), `application/prompts/drafts.py`, `application/mem/lessons.py`, ports `PromptDrafts` and `DatasetPublisher`; `api_credentials()` in `http/client.py` is the only URL check for API adapters and every HTTP adapter builds its client with `http_client()`; `test_public_namespaces_do_not_speak_http_themselves` passes
+- [x] Every evaluator is in `application/evaluators/`, with no duplicated code | evidence: `basic.py`, `judge.py`, `correctness.py`, `faithfulness.py`, `retrieval.py`, `security.py`; exact_match/contains share `_Comparison`, secret/PII checks share `_DetectorCheck`
+- [x] No cross-module private import; the only modules directly in `application/`, `adapters/inbound/` and `adapters/outbound/` are `settings.py` and `__init__.py` files | evidence: `test_no_module_imports_a_private_name_from_another` and `test_layer_roots_have_no_loose_modules` pass
+- [x] `test_architecture.py` enforces the three rules above | evidence: four new tests, 9 architecture tests in total, all pass
+- [x] Tests, `ruff`, `mypy` pass and the spans are identical to `main` | evidence: `pytest -q` 382 passed, 6 skipped; `ruff check` and `ruff format --check` clean; `mypy memtrace` no issues in 130 files; span script diff against `main` empty; `check-md-links.py` OK
+
+## Assumptions
+- [ ] Folder and module names are the ones in Target shape.
+- [ ] `PromptDrafts` and `DatasetPublisher` get only an HTTP adapter (no local one), and the public functions get no new argument to replace them.
+- [ ] Large modules (LangChain and OpenAI callbacks, tracing service, prompt registry, container) are not split.
+- [ ] Only `sdk/python` changes; `sdk/python/CHANGELOG.md`, the `api/` comments and the dashboard `RunVariability.vue` snippet stay as they are.
+- [ ] Deep imports shown in docs-site (`memtrace.adapters.outbound.llm.anthropic_client`, `...http.evaluation_api.MemTraceResultsSink`) keep their paths.
+- [ ] `Draft` moved to `domain/prompt.py`, and the vote rating rule to a new `domain/feedback.py`.
+- [ ] `trace_step`, `turn` and `record_retrieved_chunks` share `adapters/inbound/manual/step.py`; the public names in `memtrace` do not change.
+- [ ] `HttpMemSource` and `HttpPromptClient` accept no URL and take it from the settings, and both build their client with the shared `http_client()`, so a missing `httpx` now says "Talking to the MemTrace API requires: pip install 'memtrace-ai[eval]'".
+
 ## Next step
-Person validates round 4 (test plan in the hand-over message), then merge to main. Assumptions made without asking: the PII port is named `PiiRedactor` (not `Redactor`) because `domain/redaction.py` already has a `Redactor` for secrets; `mem.findings/save` and `feedback/retract_feedback` got a `source=`/`sink=` argument so the local adapters are usable; `HttpMemClient` is now `HttpMemSource` and its `save_lesson` returns `SavedLesson` (moved to `domain/lesson.py`); `docs/adrs/sdk/adr-021` still names `presidio_redactor` (outside `files`, left as history). Left out on purpose: `api/` code comments still say `memtrace.eval` (4 files, outside this task); `sdk/python/CHANGELOG.md` has no entry for this breaking change yet (not in `files`); UI hint snippets such as `RunVariability.vue` still show `run_experiment(` without the `evaluation.` prefix.
+Person validates round 5 (test plan in the hand-over message), then merge to main. Earlier rounds, assumptions made without asking: the PII port is named `PiiRedactor` (not `Redactor`) because `domain/redaction.py` already has a `Redactor` for secrets; `mem.findings/save` and `feedback/retract_feedback` got a `source=`/`sink=` argument so the local adapters are usable; `HttpMemClient` is now `HttpMemSource` and its `save_lesson` returns `SavedLesson` (moved to `domain/lesson.py`); `docs/adrs/sdk/adr-021` still names `presidio_redactor` (outside `files`, left as history). Left out on purpose: `api/` code comments still say `memtrace.eval` (4 files, outside this task); `sdk/python/CHANGELOG.md` has no entry for this breaking change yet (not in `files`); UI hint snippets such as `RunVariability.vue` still show `run_experiment(` without the `evaluation.` prefix.
 
 ## History
 - 2026-12-11: defined in worktree `.claude/worktrees/sdk-python-hexagonal`, branch `refactor/sdk-python-hexagonal`.
@@ -79,3 +131,5 @@ Person validates round 4 (test plan in the hand-over message), then merge to mai
 
 - 2026-12-11: back to definition (round 4): Marta found adapters without a port (eval_api_client, mem_client, feedback_client, otel, presidio_redactor) and answered four design questions; waiting for approval.
 - 2026-12-11, Marta rejected: con el motivo «ampliar: puertos Mem, Feedback y Redactor, reorganizar otel».
+
+- 2026-12-12, Marta rejected: sigo viendo cosas un poco sin sentido, por ejemplo vamos a fijarnos en /Users/marta/Proyectos/MemTrace/.claude/worktrees/sdk-python-hexagonal/sdk/python/memtrace/adapters/inbound/sdk/evaluation/judges.py ¿Por que tiene solo importaciones? Quiero un proyecto mucho mas limpio aunque implique breaking changes. por favor revisa todos los ficheros para que todo este super limpio

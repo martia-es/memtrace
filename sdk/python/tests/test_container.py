@@ -44,7 +44,7 @@ def test_explicit_service_isolated_from_global(spans):
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
     from memtrace.adapters.outbound.otel.tracing.factory import OtelConfig, create_otel_adapter
-    from memtrace.application.tracing_service import TracingService
+    from memtrace.application.tracing.service import TracingService
 
     other_exporter = InMemorySpanExporter()
     other = TracingService(create_otel_adapter(OtelConfig("other", "x", "grpc"), other_exporter))

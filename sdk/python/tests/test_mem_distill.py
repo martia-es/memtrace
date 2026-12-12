@@ -7,8 +7,8 @@ import httpx
 import pytest
 
 from memtrace import mem, prompts
-from memtrace.application.mem_distill import build_request, distill_lesson
-from memtrace.application.mem_sources import InMemoryMemSource
+from memtrace.application.mem.distill import build_request, distill_lesson
+from memtrace.application.mem.sources import InMemoryMemSource
 from memtrace.domain.lesson import MAX_GUIDANCE_CHARS, Finding, LessonError
 from memtrace.ports.outbound.evaluation import LLMClient
 
@@ -133,7 +133,7 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
         content = "Eres un asistente de vuelos para {{ciudad}}."
         version = 3
 
-    monkeypatch.setattr(prompts.api, "get", lambda *a, **k: Handle())
+    monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
     posted = {}
 
     def handler(request: httpx.Request) -> httpx.Response:

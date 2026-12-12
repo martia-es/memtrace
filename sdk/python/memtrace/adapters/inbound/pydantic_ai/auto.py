@@ -7,10 +7,10 @@ the tracer configured by `init_tracer`.
 import logging
 from typing import Optional
 
-from memtrace.adapters.inbound.auto_instrumentation import resolve_tracer_provider
 from memtrace.adapters.inbound.pydantic_ai.mcp import instrument_mcp_toolsets
 from memtrace.adapters.inbound.pydantic_ai.normalization import PydanticAiSpanNormalizer
-from memtrace.application.span_normalization import register_span_normalizer
+from memtrace.adapters.inbound.shared.auto_instrumentation import resolve_tracer_provider
+from memtrace.application.tracing.span_normalization import register_span_normalizer
 from memtrace.ports.inbound.tracing import Tracing
 
 logger = logging.getLogger("memtrace")

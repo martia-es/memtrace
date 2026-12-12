@@ -10,20 +10,21 @@ Optional: requires `pip install 'memtrace-ai[eval]'` (httpx). `base_url` is the 
 
 from typing import Any, Dict, List, Optional
 
+from memtrace.adapters.outbound.http.client import http_client
 from memtrace.domain.lesson import Finding, Lesson, SavedLesson
 from memtrace.ports.outbound.mem import MemSource, MemSourceError
 
 
 class HttpMemSource(MemSource):
     def __init__(
-        self, base_url: str, api_key: Optional[str], *, timeout: float = 10.0, transport: Optional[Any] = None
+        self,
+        base_url: Optional[str] = None,
+        api_key: Optional[str] = None,
+        *,
+        timeout: float = 10.0,
+        transport: Optional[Any] = None,
     ) -> None:
-        try:
-            import httpx
-        except ImportError as exc:
-            raise ImportError("Reading Mem findings requires: pip install 'memtrace-ai[eval]'") from exc
-        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        self._client = httpx.Client(base_url=base_url, headers=headers, timeout=timeout, transport=transport)
+        self._client = http_client(base_url, api_key, transport, timeout=timeout)
 
     def findings(self, *, since: Optional[str] = None, until: Optional[str] = None) -> List[Finding]:
         params: Dict[str, Any] = {k: v for k, v in (("from", since), ("to", until)) if v}

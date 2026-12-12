@@ -3,7 +3,7 @@ import uuid
 
 import pytest
 
-from memtrace.application.tracing_service import TracingService
+from memtrace.application.tracing.service import TracingService
 from memtrace.domain.model import CapturePolicy, LlmCall
 from tests.fakes import FakeSpanPort
 
@@ -113,7 +113,7 @@ def test_reaper_stops_on_shutdown(port):
 
 
 def test_current_trace_id_is_the_one_of_the_current_span_and_none_outside():
-    from memtrace.application.tracing_service import TracingService
+    from memtrace.application.tracing.service import TracingService
     from tests.fakes import FakeSpanPort
 
     service = TracingService(FakeSpanPort())
@@ -128,7 +128,7 @@ def test_current_trace_id_is_the_one_of_the_current_span_and_none_outside():
 def test_record_retrieved_chunks_exports_the_text_only_when_content_capture_is_enabled():
     import json
 
-    from memtrace.application.tracing_service import TracingService
+    from memtrace.application.tracing.service import TracingService
     from memtrace.domain.model import CapturePolicy, StepType
     from tests.fakes import FakeSpanPort
 

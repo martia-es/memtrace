@@ -1,13 +1,13 @@
 """Distill a Mem finding into a lesson with the team's own LLM (phase 2.2).
 
-Same stance as `prompt_fix` (ADR-072): the LLM is the team's (`LLMClient` port), MemTrace holds no provider key. The model sees
+Same stance as the prompt fixes (ADR-072): the LLM is the team's (`LLMClient` port), MemTrace holds no provider key. The model sees
 the finding only (rule, counts, decisive step, normalized error), never a trace or a user's message, so there is nothing
 personal to leak or to copy into the lesson. Pure: it builds the request and validates the answer; saving is the caller's step.
 """
 
 from typing import Optional
 
-from memtrace.application.prompts.fix import _json_object
+from memtrace.application.evaluation.llm_json import json_object
 from memtrace.domain.lesson import (
     MAX_FAILURE_CHARS,
     MAX_GUIDANCE_CHARS,
@@ -79,7 +79,7 @@ def distill_lesson(
     """Asks `llm` for a lesson that would avoid `finding`. Raises `LessonError` instead of returning something unusable."""
     reply = llm.complete(system=_SYSTEM, prompt=build_request(finding, instructions), model=model)
     try:
-        data = _json_object(str(getattr(reply, "text", reply)))
+        data = json_object(str(getattr(reply, "text", reply)))
     except Exception as exc:
         raise LessonError("The model did not answer with the expected JSON") from exc
     return Lesson(

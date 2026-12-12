@@ -11,7 +11,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 
 import memtrace
 from memtrace import prompts
-from memtrace.adapters.outbound.file_prompt_cache import FilePromptCache
+from memtrace.adapters.outbound.files.prompt_cache import FilePromptCache
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptNotFoundError, PromptUnavailableError, PromptVersion

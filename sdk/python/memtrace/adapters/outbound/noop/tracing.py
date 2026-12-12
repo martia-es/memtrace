@@ -1,7 +1,6 @@
 from contextlib import nullcontext
 from typing import Any, ContextManager, Mapping, Optional
 
-from memtrace.ports.outbound.feedback import FeedbackSink
 from memtrace.ports.outbound.tracing import SpanHandle, SpanPort
 
 
@@ -35,23 +34,4 @@ class NoopSpanPort(SpanPort):
         return True
 
     def shutdown(self) -> None:
-        pass
-
-
-class NoopFeedbackSink(FeedbackSink):
-    """Accepts every vote and keeps none: for tests, or when there is no MemTrace API to send them to."""
-
-    def post(
-        self,
-        trace_id: str,
-        rating: int,
-        *,
-        comment: Optional[str] = None,
-        span_id: Optional[str] = None,
-        end_user_id: Optional[str] = None,
-        external_message_id: Optional[str] = None,
-    ) -> None:
-        pass
-
-    def delete(self, trace_id: str, *, span_id: Optional[str] = None, end_user_id: Optional[str] = None) -> None:
         pass

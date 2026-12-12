@@ -5,10 +5,10 @@ import threading
 from collections.abc import Mapping
 from typing import Any, Dict, Optional
 
-from memtrace.application.diagnostics import TracingDiagnostics, TracingStatus
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.application.settings import default_endpoint, settings
-from memtrace.application.tracing_service import TracingService
+from memtrace.application.tracing.diagnostics import TracingDiagnostics, TracingStatus
+from memtrace.application.tracing.service import TracingService
 from memtrace.domain.model import CapturePolicy
 from memtrace.domain.redaction import Redactor
 from memtrace.domain.serialization import DEFAULT_SENSITIVE_KEYS
@@ -34,7 +34,7 @@ def _build_port(
     redactor: Redactor,
     diagnostics: TracingDiagnostics,
 ) -> SpanPort:
-    from memtrace.adapters.outbound.noop import NoopSpanPort
+    from memtrace.adapters.outbound.noop.tracing import NoopSpanPort
 
     if not settings.enabled:
         diagnostics.set_state("disabled")
@@ -177,7 +177,7 @@ def get_prompt_registry() -> PromptRegistry:
     global _prompt_registry
     with _lock:
         if _prompt_registry is None:
-            from memtrace.adapters.outbound.file_prompt_cache import FilePromptCache
+            from memtrace.adapters.outbound.files.prompt_cache import FilePromptCache
 
             client = None
             if settings.api_url:

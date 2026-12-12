@@ -1,10 +1,10 @@
 """Base class for LLM-as-judge evaluators (see ADR-029).
 
 Orchestrates the "ask an LLM to score this output" pattern behind the same `Evaluator`
-protocol the rest of `memtrace.evaluation` uses: a concrete judge (`correctness.py`,
+protocol the rest of `evaluation` uses: a concrete judge (`correctness.py`,
 `faithfulness.py`) only supplies a rubric (`build_prompt`) and a `name`; calling the LLM and
-turning its answer into a `Score` is shared here. `LLMClient` is a plain protocol
-(`application/eval_ports.py`), so the LLM implementation used is never mandated by MemTrace —
+turning its answer into a `Score` is shared here. `LLMClient` is a port
+(`ports/outbound/evaluation.py`), so the LLM implementation used is never mandated by MemTrace —
 see `adapters/outbound/llm` for a default one.
 """
 
@@ -43,7 +43,7 @@ class LLMJudgeEvaluator(ABC):
 
     Subclasses only implement `name` and `build_prompt`; this class owns calling `client`,
     parsing its answer, and producing a `Score(source="llm_judge")`. A malformed LLM response
-    raises rather than guessing — `experiment_runner` already turns any evaluator exception
+    raises rather than guessing — the experiment runner already turns any evaluator exception
     into an error `Score` for just that item, so this class doesn't need its own fallback.
     """
 

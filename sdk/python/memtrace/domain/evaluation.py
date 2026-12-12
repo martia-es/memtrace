@@ -46,7 +46,7 @@ class EvalItemResult:
 
     `error` is set (and `scores` left empty) when `task` itself raised; a failing
     evaluator instead contributes an error `Score` for just that evaluator (see
-    `application.experiment_runner`), so one bad evaluator never blanks the row.
+    `application.evaluation.runner`), so one bad evaluator never blanks the row.
     """
 
     item: EvalItem

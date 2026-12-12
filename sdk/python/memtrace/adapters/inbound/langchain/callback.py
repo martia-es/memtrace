@@ -10,7 +10,7 @@ from memtrace.adapters.inbound.langchain.mapping import (
     response_to_call,
     step_name,
 )
-from memtrace.application.retrieval_capture import note_retrieved
+from memtrace.application.evaluation.retrieval_capture import note_retrieved
 from memtrace.domain import semconv as sc
 from memtrace.domain.attributes import llm_attributes, retrieved_chunks
 from memtrace.domain.model import StepType

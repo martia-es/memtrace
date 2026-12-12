@@ -1,16 +1,15 @@
 """Propose a fix for a prompt from the cases where it failed (ADR-072).
 
 The proposal is written by an LLM **of the team's choice**: the same minimal `LLMClient` port the judges use
-(`application/eval_ports.py`), so MemTrace never holds a provider key. This module is pure: it builds the request, parses the
+(`ports/outbound/evaluation.py`), so MemTrace never holds a provider key. This module is pure: it builds the request, parses the
 answer and refuses proposals that would break the agent. Saving the result as a *draft* (never published) is the
 caller's step (`memtrace.prompts.save_draft`).
 """
 
-import json
-import re
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
+from memtrace.application.evaluation.llm_json import json_object
 from memtrace.domain.prompt import PromptError, extract_variables
 from memtrace.ports.outbound.evaluation import LLMClient
 
@@ -66,26 +65,6 @@ def build_request(current: str, cases: Sequence[FixCase], instructions: Optional
     return "\n".join(lines)
 
 
-def _json_object(raw: str) -> dict:
-    text = raw.strip()
-    fenced = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL)
-    if fenced:
-        text = fenced.group(1)
-    try:
-        value = json.loads(text)
-    except ValueError:
-        start, end = text.find("{"), text.rfind("}")
-        if start < 0 or end <= start:
-            raise FixProposalError("The model did not answer with the expected JSON") from None
-        try:
-            value = json.loads(text[start : end + 1])
-        except ValueError:
-            raise FixProposalError("The model did not answer with the expected JSON") from None
-    if not isinstance(value, dict):
-        raise FixProposalError("The model did not answer with the expected JSON")
-    return value
-
-
 def suggest_fix(
     current: str,
     cases: Sequence[FixCase],
@@ -102,7 +81,10 @@ def suggest_fix(
     if not cases:
         raise ValueError("Pass at least one failing case")
     reply = llm.complete(system=_SYSTEM, prompt=build_request(current, cases, instructions), model=model)
-    data = _json_object(str(getattr(reply, "text", reply)))
+    try:
+        data = json_object(str(getattr(reply, "text", reply)))
+    except ValueError:
+        raise FixProposalError("The model did not answer with the expected JSON") from None
     content, rationale = data.get("prompt"), data.get("rationale")
     if not isinstance(content, str) or not content.strip():
         raise FixProposalError("The model's answer has no prompt")

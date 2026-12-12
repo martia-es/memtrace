@@ -127,3 +127,41 @@ def test_only_the_container_and_the_sdk_namespaces_choose_adapters():
             f"{file.relative_to(ROOT)} imports {m}" for m in _imports(file) if m.startswith("memtrace.adapters")
         ]
     assert not offenders, "\n".join(offenders)
+
+
+def test_each_public_namespace_is_only_an_init_file():
+    extra = sorted(str(f.relative_to(ROOT)) for f in (ROOT / SDK).rglob("*.py") if f.name != "__init__.py")
+    assert not extra, f"a public namespace is a folder with just __init__.py: {extra}"
+
+
+def test_layer_roots_have_no_loose_modules():
+    allowed = {"application": {"__init__.py", "settings.py"}}
+    loose = [
+        str(f.relative_to(ROOT))
+        for layer in ("application", "adapters/inbound", "adapters/outbound")
+        for f in (ROOT / layer).glob("*.py")
+        if f.name not in allowed.get(layer, {"__init__.py"})
+    ]
+    assert not loose, f"move these into a folder: {loose}"
+
+
+def test_no_module_imports_a_private_name_from_another():
+    offenders = [
+        f"{file.relative_to(ROOT)} imports {alias.name}"
+        for file in ROOT.rglob("*.py")
+        for node in ast.walk(ast.parse(file.read_text()))
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("memtrace")
+        for alias in node.names
+        if alias.name.startswith("_") and not alias.name.startswith("__")
+    ]
+    assert not offenders, "\n".join(offenders)
+
+
+def test_public_namespaces_do_not_speak_http_themselves():
+    offenders = [
+        f"{file.relative_to(ROOT)} imports {mod}"
+        for file in (ROOT / SDK).rglob("*.py")
+        for mod in _imports(file)
+        if mod == "httpx" or mod.endswith(".http.client")
+    ]
+    assert not offenders, "\n".join(offenders)

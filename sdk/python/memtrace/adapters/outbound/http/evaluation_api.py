@@ -18,11 +18,12 @@ Contract of the query API (ADR-028, ADR-034; JSON keys are camelCase, like every
 
 import logging
 import re
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
 from memtrace.adapters.outbound.http.client import http_client
 from memtrace.application.settings import settings
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
+from memtrace.ports.outbound.datasets import DatasetPublisher
 from memtrace.ports.outbound.evaluation import DatasetSource, IncrementalResultsSink, ResultsSink
 
 logger = logging.getLogger("memtrace")
@@ -161,6 +162,29 @@ class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
         self._pending = self._pending[len(batch) :]
         if self._pending:
             self._flush(complete=complete)
+
+
+class HttpDatasetPublisher(DatasetPublisher):
+    """Creates a dataset in MemTrace and loads its items."""
+
+    def __init__(
+        self, base_url: Optional[str] = None, api_key: Optional[str] = None, *, transport: Optional[Any] = None
+    ) -> None:
+        self._base_url = base_url
+        self._api_key = api_key
+        self._transport = transport
+
+    def publish(self, name: str, items: Sequence[Mapping[str, Any]]) -> str:
+        body = [
+            {"input": i["input"], "expectedOutput": i.get("expected_output"), "metadata": i.get("metadata")}
+            for i in items
+        ]
+        with http_client(self._base_url, self._api_key, self._transport) as client:
+            created = client.post("/datasets", json={"name": name})
+            created.raise_for_status()
+            dataset_id = str(created.json()["id"])
+            client.post(f"/datasets/{dataset_id}/items", json={"items": body}).raise_for_status()
+        return dataset_id
 
 
 def _serialize_item(result: EvalItemResult) -> Dict[str, Any]:

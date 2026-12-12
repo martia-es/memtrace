@@ -14,7 +14,7 @@ import threading
 import time
 from typing import Optional
 
-from memtrace.application.run_registry import RunRegistry
+from memtrace.application.tracing.run_registry import RunRegistry
 from memtrace.domain import semconv as sc
 from memtrace.ports.outbound.tracing import SpanHandle
 

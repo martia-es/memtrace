@@ -3,7 +3,7 @@ from typing import Optional
 from opentelemetry.context import Context
 from opentelemetry.sdk.trace import Span, SpanProcessor
 
-from memtrace.application.context import get_session_id, get_user_id
+from memtrace.application.tracing.context import get_session_id, get_user_id
 from memtrace.domain import semconv as sc
 
 TRACER_NAME = "memtrace"

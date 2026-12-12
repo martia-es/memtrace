@@ -2,9 +2,11 @@ import functools
 import inspect
 import logging
 from collections.abc import Mapping
-from contextlib import AbstractContextManager
-from typing import Any, Callable, Dict, Optional, Union
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from dataclasses import dataclass
+from typing import Any, Callable, Dict, Iterator, Optional, Sequence, Union
 
+from memtrace.application.tracing.context import session, user
 from memtrace.domain.attributes import step_input_attributes, step_output_attributes
 from memtrace.domain.model import StepType
 from memtrace.ports.inbound.tracing import Tracing, get_tracing
@@ -159,3 +161,33 @@ def trace_step(
     """
 
     return trace(type=step_type, name=name, service=service, _legacy=True)
+
+
+@dataclass(frozen=True)
+class Turn:
+    trace_id: Optional[str]
+
+
+@contextmanager
+def turn(
+    session_id: str,
+    *,
+    user_id: Optional[str] = None,
+    name: str = "conversation_turn",
+    service: Optional[Tracing] = None,
+) -> Iterator[Turn]:
+    """Trace a turn in a conversation. Its ID is None if a span could not be opened."""
+    svc = service or get_tracing()
+    with session(session_id), user(user_id) if user_id is not None else nullcontext():
+        with svc.step(name, "chain") as run_id:
+            yield Turn(trace_id=svc.current_trace_id() if run_id is not None else None)
+
+
+def record_retrieved_chunks(documents: Sequence[Any], *, service: Optional[Tracing] = None) -> None:
+    """Records the chunks a retrieval step returned on the current span (use inside a `retriever` step). Never raises.
+
+    `documents`: strings, dicts (`text`, `id`?, `source`?, `score`?) or LangChain-like documents
+    (`page_content` + `metadata`). The list order is the rank. The chunk text is exported only when
+    content capture is enabled; the count is always recorded.
+    """
+    (service or get_tracing()).record_retrieved_chunks(documents)

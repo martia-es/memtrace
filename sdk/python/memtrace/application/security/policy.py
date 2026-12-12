@@ -6,7 +6,7 @@ import logging
 from typing import Any, Callable, Mapping, Optional
 
 from memtrace.application.security.recorder import record
-from memtrace.application.tracing_service import TracingService
+from memtrace.application.tracing.service import TracingService
 from memtrace.domain.security import PolicyRules, ToolPolicyViolation, Verdict
 
 logger = logging.getLogger("memtrace")

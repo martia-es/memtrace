@@ -99,3 +99,11 @@ def default_tag(environment: Optional[str]) -> str:
             "Pass tag= or version=, or set MEMTRACE_ENVIRONMENT so the prompt follows the tag of that environment"
         )
     return tag
+
+
+@dataclass(frozen=True)
+class Draft:
+    """A draft saved in MemTrace: waiting for a person to review, test and publish it."""
+
+    prompt_id: str
+    version: int

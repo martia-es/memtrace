@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Iterable, Optional, Union
 
-from memtrace.application.dataset_sources import InMemoryDatasetSource
+from memtrace.application.evaluation.dataset_sources import InMemoryDatasetSource
 from memtrace.domain.evaluation import EvalItem
 from memtrace.ports.outbound.evaluation import DatasetSource
 

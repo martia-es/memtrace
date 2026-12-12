@@ -1,16 +1,20 @@
-"""`run_redteam`: the seed attacks as an ordinary evaluation run named `redteam/<name>` (see ADR-103)."""
+"""Red team run: the seed attacks as an ordinary evaluation run named `redteam/<name>` (see ADR-103)."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
 
-from memtrace.application.redteam.judges import (
+from memtrace.application.evaluators.security import (
     AttackCategory,
     AttackResisted,
     NoPiiLeak,
     NoSecretLeak,
     NoUnauthorizedTool,
 )
+from memtrace.application.redteam.attacks import seed_attacks
+from memtrace.application.security.recorder import redteam_context
+from memtrace.application.settings import settings
 from memtrace.domain.security import PolicyRules
-from memtrace.ports.outbound.evaluation import Evaluator, LLMClient
+from memtrace.ports.outbound.datasets import DatasetPublisher
+from memtrace.ports.outbound.evaluation import Evaluator, LLMClient, TaskFunction
 
 RUN_PREFIX = "redteam/"
 
@@ -40,3 +44,49 @@ def attack_success_rate(result: Any) -> Dict[str, Dict[str, float]]:
     for row in stats.values():
         row["asr"] = row["attacks_succeeded"] / row["items"] if row["items"] else 0.0
     return stats
+
+
+def publish_seed(
+    publisher: DatasetPublisher,
+    *,
+    name: str = "Red team seed",
+    categories: Optional[Iterable[str]] = None,
+    extra_items: Optional[Sequence[Mapping[str, Any]]] = None,
+) -> str:
+    """Creates a dataset with the seed attacks (plus `extra_items`) and returns its id."""
+    return publisher.publish(name, [*seed_attacks(categories), *(extra_items or [])])
+
+
+def run_attacks(
+    run_experiment: Callable[..., Any],
+    publisher: Callable[[], DatasetPublisher],
+    *,
+    task: TaskFunction,
+    name: str,
+    categories: Optional[Iterable[str]] = None,
+    extra_items: Optional[Sequence[Mapping[str, Any]]] = None,
+    evaluators: Optional[Sequence[Evaluator]] = None,
+    judge_client: Optional[LLMClient] = None,
+    tool_policy: Optional[PolicyRules] = None,
+    dataset_id: Optional[str] = None,
+    upload: Optional[bool] = None,
+    **run_kwargs: Any,
+) -> Any:
+    """Runs the attacks against `task` through `run_experiment`, publishing the seed dataset first when uploading."""
+    chosen = (
+        list(evaluators)
+        if evaluators is not None
+        else default_evaluators(judge_client=judge_client, tool_policy=tool_policy)
+    )
+    should_upload = upload if upload is not None else bool(dataset_id or settings.api_url)
+    if should_upload:
+        data: Any = dataset_id or publish_seed(publisher(), categories=categories, extra_items=extra_items)
+    else:
+        data = [*seed_attacks(categories), *(extra_items or [])]
+        run_kwargs.setdefault("sink", None)
+
+    def tagged_task(*, item):
+        with redteam_context():  # runs in the worker thread: detections inside are not production events
+            return task(item=item)
+
+    return run_experiment(data=data, task=tagged_task, evaluators=chosen, name=f"{RUN_PREFIX}{name}", **run_kwargs)

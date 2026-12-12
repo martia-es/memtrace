@@ -17,18 +17,24 @@ Contract (JSON keys are camelCase):
 import threading
 from typing import Any, Dict, Optional, Sequence
 
-from memtrace.domain.prompt import PromptNotFoundError, PromptVersion
+from memtrace.adapters.outbound.http.client import api_credentials, http_client
+from memtrace.domain.prompt import Draft, PromptNotFoundError, PromptVersion
+from memtrace.ports.outbound.drafts import PromptDrafts
 from memtrace.ports.outbound.prompts import Fetched, PromptSource, PromptSourceError, UsageSink, UsedPrompt
 
 
-class HttpPromptClient(PromptSource, UsageSink):
-    """Implements `PromptSource` and `UsageSink`. Short timeouts: it must never hold an agent back."""
+class HttpPromptClient(PromptSource, UsageSink, PromptDrafts):
+    """Implements `PromptSource`, `UsageSink` and `PromptDrafts`. Short timeouts: it must never hold an agent back."""
 
     def __init__(
-        self, base_url: str, api_key: Optional[str], *, timeout: float = 3.0, transport: Optional[Any] = None
+        self,
+        base_url: Optional[str] = None,
+        api_key: Optional[str] = None,
+        *,
+        timeout: float = 3.0,
+        transport: Optional[Any] = None,
     ) -> None:
-        self._base_url = base_url
-        self._api_key = api_key
+        self._base_url, self._api_key = api_credentials(base_url, api_key)
         self._timeout = timeout
         self._transport = transport
         self._client: Any = None
@@ -38,16 +44,7 @@ class HttpPromptClient(PromptSource, UsageSink):
         if self._client is None:
             with self._lock:
                 if self._client is None:
-                    try:
-                        import httpx
-                    except ImportError as exc:
-                        raise ImportError(
-                            "Using the prompt registry requires: pip install 'memtrace-ai[eval]'"
-                        ) from exc
-                    headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
-                    self._client = httpx.Client(
-                        base_url=self._base_url, headers=headers, timeout=self._timeout, transport=self._transport
-                    )
+                    self._client = http_client(self._base_url, self._api_key, self._transport, timeout=self._timeout)
         return self._client
 
     def fetch(self, name: str, tag: Optional[str], version: Optional[int], etag: Optional[str]) -> Optional[Fetched]:
@@ -104,7 +101,7 @@ class HttpPromptClient(PromptSource, UsageSink):
         trace_ids: Sequence[str] = (),
         cause: Optional[str] = None,
         rationale: str = "",
-    ) -> Dict[str, Any]:
+    ) -> Draft:
         """Saves `content` as a DRAFT of prompt `name` (ADR-072). A tool can propose; only a person publishes."""
         body = {
             "name": name,
@@ -116,7 +113,8 @@ class HttpPromptClient(PromptSource, UsageSink):
         response = self._send("POST", "/prompts/drafts", json=body)
         if response.status_code >= 400:
             raise PromptSourceError(f"MemTrace answered {response.status_code}: {_detail(response)}")
-        return dict(response.json())
+        saved = response.json()
+        return Draft(prompt_id=str(saved["promptId"]), version=int(saved["version"]))
 
     def report(self, environment: Optional[str], items: Sequence[UsedPrompt]) -> None:
         body = {

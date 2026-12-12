@@ -3,7 +3,7 @@
 Runs entirely in the caller's process (see ADR-027) — there is no MemTrace service behind
 this. Framework/adapter-agnostic on purpose: takes a `DatasetSource` (or a bare iterable)
 and an optional `ResultsSink`, never imports a concrete adapter itself. The public,
-MemTrace-convenienced facade (`memtrace.evaluation.run_experiment`) wires the default HTTP
+entry point (`evaluation.run_experiment`) wires the default HTTP
 adapters on top of this.
 """
 
@@ -14,8 +14,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
 from typing import Any, Callable, ContextManager, Iterable, Mapping, Optional, Sequence, Union
 
-from memtrace.application.dataset_sources import InMemoryDatasetSource
-from memtrace.application.retrieval_capture import retrieval_scope
+from memtrace.application.evaluation.dataset_sources import InMemoryDatasetSource
+from memtrace.application.evaluation.retrieval_capture import retrieval_scope
 from memtrace.domain.evaluation import (
     EvalItem,
     EvalItemResult,

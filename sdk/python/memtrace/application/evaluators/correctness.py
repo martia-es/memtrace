@@ -2,7 +2,7 @@
 
 from typing import Any, Mapping, Optional
 
-from memtrace.application.judges.base import LLMJudgeEvaluator
+from memtrace.application.evaluators.judge import LLMJudgeEvaluator
 
 
 class Correctness(LLMJudgeEvaluator):
