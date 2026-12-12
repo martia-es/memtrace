@@ -1,6 +1,6 @@
 ---
 id: T-20261212-model-quality-precompute
-status: in_progress
+status: verification
 phase: Dashboard UX
 review: human
 files:
@@ -56,14 +56,14 @@ Las pantallas y respuestas de la API no cambian.
 - [x] La API no compara precios contra ranking al atender peticiones | evidence: `matchCatalog` solo lo llama `refreshModelMatches` (job); la API lee `model_quality_match`
 - [x] Confirmar o rechazar un modelo se refleja en la siguiente carga | evidence: tests de `model-quality-service` (confirmar, rechazar, limpiar) pasan
 - [x] `npm run typecheck`, `npm test` y la paridad Helm/Kustomize pasan | evidence: local sin errores; PR #35 «Chart matches Kustomize» pass
-- [ ] En local, `/model-quality/pending` responde en menos de 500 ms
+- [x] En local, `/model-quality/pending` responde en menos de 500 ms | evidence: captura de Marta: `pending` 56 ms (antes 1,66 s), todas las peticiones por debajo de 150 ms; «va infinitamente mas rapido»
 
 ## Assumptions
 - [ ] Si la tabla está vacía (instalación nueva), no se muestran candidatos hasta que corra el job
 - [ ] Pedir los pendientes solo al abrir la campana y unificar peticiones repetidas quedan para otra tarea
 
 ## Next step
-Código, tests y ADR hechos (commit 1078c2f). Desplegado en local (job: 2044 claves en 53 ms). Falta medir `/model-quality/pending` en el navegador. Hecho antes: a `api_writer` sobre la tabla nueva en `k8s/30-clickhouse-migrations.yaml` y su plantilla Helm (fichero añadido a la tarea, pendiente de la persona), desplegar en local y medir.
+Código, tests y ADR hechos (commit 1078c2f). Desplegado en local (job: 2044 claves en 53 ms). Medido y validado; fusionado. Falta que la persona confirme las suposiciones y acepte la tarea. Hecho antes: a `api_writer` sobre la tabla nueva en `k8s/30-clickhouse-migrations.yaml` y su plantilla Helm (fichero añadido a la tarea, pendiente de la persona), desplegar en local y medir.
 Comparado con los catálogos locales (5192 ids, 837 entradas): mismo resultado que antes; por petición 1128 ms → 7 ms, job 6 ms.
 
 ## History
