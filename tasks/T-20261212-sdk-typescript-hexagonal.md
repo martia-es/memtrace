@@ -1,6 +1,6 @@
 ---
 id: T-20261212-sdk-typescript-hexagonal
-status: verification
+status: done
 phase: SDK (ADR-095)
 review: human
 files:
@@ -17,6 +17,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 437ede7feada
 sessions: 21e87460-93c9-4fef-92c3-771d56a02634
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # TypeScript SDK: the same hexagonal refactor as the Python SDK
 
@@ -89,14 +91,14 @@ Unchanged: tracing functions, `session`, `user`, `feedback`, `retractFeedback`, 
 - [x] docs-site and the README show the new imports; `python3 scripts/check-md-links.py` passes | evidence: `evaluation.md`, `pii.md`, `tracing.md` and the SDK README updated; "OK: 157 Markdown files, no broken relative links"
 
 ## Assumptions
-- [ ] Python-only helpers that TypeScript does not have today (`turn`, `trace_step_context`, `prompt_middleware`, pydantic_ai) are not added.
-- [ ] Judges and `AnthropicJudgeClient` are under `evaluation.judges`; dataset sources, `MemTraceResultsSink`, result classes and evaluation types under `evaluation`.
-- [ ] `pii` holds `PresidioRedactor`, `TextRedactor`, `PiiRedactor`, `DEFAULT_ENTITIES` and `maskRanges`; `RedactHook` disappears.
-- [ ] `sanitizeAttributes`, `llmAttributes`, `retrievedChunks`, `noteRetrieved`, `sc` and `REDACTED` stay flat in the root, because the integration subpaths use them.
-- [ ] TypeScript file and folder names are camelCase, as today.
-- [ ] `feedback`/`retractFeedback` accept `sink`, `mem.findings`/`save` accept `source`; `NoopFeedbackSink` and `FeedbackSink` are exported flat in the root.
-- [ ] A bare function passed as `redact` leaves tracing off (`initialization_error`, nothing exported), instead of masking or throwing.
-- [ ] Fixed a typecheck error already on `main`: `await import("langchain" as string)` in `tests/security-hooks.test.ts`.
+- [x] Python-only helpers that TypeScript does not have today (`turn`, `trace_step_context`, `prompt_middleware`, pydantic_ai) are not added. | confirmed: Marta 2026-12-12
+- [x] Judges and `AnthropicJudgeClient` are under `evaluation.judges`; dataset sources, `MemTraceResultsSink`, result classes and evaluation types under `evaluation`. | confirmed: Marta 2026-12-12
+- [x] `pii` holds `PresidioRedactor`, `TextRedactor`, `PiiRedactor`, `DEFAULT_ENTITIES` and `maskRanges`; `RedactHook` disappears. | confirmed: Marta 2026-12-12
+- [x] `sanitizeAttributes`, `llmAttributes`, `retrievedChunks`, `noteRetrieved`, `sc` and `REDACTED` stay flat in the root, because the integration subpaths use them. | confirmed: Marta 2026-12-12
+- [x] TypeScript file and folder names are camelCase, as today. | confirmed: Marta 2026-12-12
+- [x] `feedback`/`retractFeedback` accept `sink`, `mem.findings`/`save` accept `source`; `NoopFeedbackSink` and `FeedbackSink` are exported flat in the root. | confirmed: Marta 2026-12-12
+- [x] A bare function passed as `redact` leaves tracing off (`initialization_error`, nothing exported), instead of masking or throwing. | confirmed: Marta 2026-12-12
+- [x] Fixed a typecheck error already on `main`: `await import("langchain" as string)` in `tests/security-hooks.test.ts`. | confirmed: Marta 2026-12-12
 
 ## Next step
 Built. Marta validates (test plan in the hand-over message), `/confirm`, `/accept`, then merge to main.
