@@ -18,7 +18,7 @@ from load_gate import Cluster  # noqa: E402
 SERVICE = "load-test-read"
 NAME = "Load test (read)"
 EMAIL = "load-test-read@example.test"
-BATCH = 100_000
+BATCH = 50_000
 
 # Cuatro spans por traza (raíz, llamada al modelo, herramienta, llamada al modelo). Tres trazas por conversación.
 INSERT = """
@@ -27,7 +27,8 @@ INSERT INTO memtrace.otel_traces
      SpanAttributes, Duration, StatusCode, StatusMessage)
 WITH
     lower(hex(MD5(concat('lt-trace-', toString(n))))) AS trace,
-    cityHash64(n, 'time') % (29 * 86400) AS age,
+    -- los turnos de una conversación van seguidos (un par de minutos entre ellos)
+    600 + cityHash64(intDiv(n, 3), 'time') % (29 * 86400) - (n % 3) * 120 AS age,
     cityHash64(n, 'error') % 100 < 3 AS failed,
     600 + cityHash64(n, 'latency') % 5000 AS ms,
     ['claude-haiku-5-5', 'claude-sonnet-5-5', 'gpt-4o', 'gpt-4o-mini'][1 + cityHash64(n, 'model') % 4] AS model,
