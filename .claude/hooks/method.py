@@ -4,7 +4,9 @@
 States: definition -> in_progress -> verification -> done
 Approval and acceptance come from the person (/approve, /accept) or from the `reviewer`
 subagent, which never writes code. The person can always reject (/reject), and only a person
-signs sensitive tasks. This hook also records each task's sessions and builds tasks/KANBAN.md.
+signs sensitive tasks and confirms the agent's assumptions (/confirm). Approval is refused until the
+definition records the person's answers (Clarifications, Target shape); acceptance is refused while an
+assumption is unconfirmed. This hook also records each task's sessions and builds tasks/KANBAN.md.
 """
 import datetime
 import fnmatch
@@ -24,7 +26,7 @@ STATES = (("definition", "Definition"), ("in_progress", "In progress"),
           ("verification", "In verification"), ("done", "Done"))
 PROTECTED = (".claude/hooks/", ".claude/skills/task/", ".claude/skills/approve/",
              ".claude/skills/accept/", ".claude/skills/reject/",
-             ".claude/skills/backlog/", ".claude/agents/reviewer.md",
+             ".claude/skills/backlog/", ".claude/skills/confirm/", ".claude/agents/reviewer.md",
              ".claude/settings.json", ".claude/settings.local.json")
 TASK_RE = re.compile(r"^tasks/T-[\w-]+\.md$")
 
@@ -88,12 +90,80 @@ def criteria(body):
     return out
 
 
+def clarifications(body):
+    """(questions, none_reason, malformed). A question is (question, answer, author); `none_reason` is None
+    unless the task declares `- none: <reason>`."""
+    questions, none, malformed = [], None, []
+    for line in section(body, "Clarifications").splitlines():
+        line = line.strip()
+        if not line.startswith("- "):
+            continue
+        skip = re.match(r"^- none:\s*(.*)$", line)
+        q = re.match(r"^- Q:\s*(.+?)\s*\|\s*A:\s*(.*?)\s*(?:\|\s*by:\s*(.*))?$", line)
+        if skip:
+            none = skip.group(1).strip()
+        elif q:
+            questions.append((q.group(1), q.group(2).strip(), (q.group(3) or "").strip()))
+        else:
+            malformed.append(line)
+    return questions, none, malformed
+
+
+def assumptions(body):
+    """List of (checked, line) for the Assumptions section."""
+    return [(m.group(1) != " ", m.group(0).strip())
+            for m in re.finditer(r"^- \[([ xX])\] .+$", section(body, "Assumptions"), re.M)]
+
+
+def pending_assumptions(body):
+    return [line for done, line in assumptions(body) if not done]
+
+
+def forged(old_body, new_body):
+    """Confirmed assumptions in `new_body` that were not already confirmed in `old_body`."""
+    before = {line for done, line in assumptions(old_body) if done}
+    return [line for done, line in assumptions(new_body) if done and line not in before]
+
+
+def readiness(meta, files, body):
+    """What is missing before the definition can be approved (empty list = ready)."""
+    if not section(body, "Clarifications"):
+        return ["Clarifications is missing: ask the person, record each '- Q: ... | A: ... | by: ...', "
+                "or '- none: <reason>' for a trivial task"]
+    questions, none, malformed = clarifications(body)
+    problems = [f"malformed Clarifications line: {line[:60]}" for line in malformed]
+    if none is not None:
+        own = [f for f in files if not TASK_RE.match(f)]
+        if questions:
+            problems.append("'none:' cannot be combined with questions")
+        if not none:
+            problems.append("'none:' needs a reason")
+        if len(own) != 1 or own[0].endswith("/") or needs_human(meta, files):
+            problems.append("'none:' is only for trivial tasks: one file (not a folder), not review: human, "
+                            "nothing sensitive")
+        return problems
+    if not questions:
+        problems.append("Clarifications has no questions")
+    for question, answer, author in questions:
+        if answer in ("", "?"):
+            problems.append(f"unanswered: {question[:60]}")
+        elif not author:
+            problems.append(f"answer without 'by:': {question[:60]}")
+    if not section(body, "Target shape"):
+        problems.append("Target shape is missing: describe the end state with a concrete example")
+    return problems
+
+
 def fingerprint(text):
-    """Covers what gets approved: request, files, criteria and dependencies."""
+    """Covers what gets approved: request, files, criteria and dependencies. Clarifications and Target shape
+    count only when the task has them, so tasks approved before they existed keep their fingerprint."""
     meta, files, body = parse(text)
     data = [section(body, "Request"), sorted(files), [c[1] for c in criteria(body)]]
     if meta.get("depends_on"):
         data.append(meta["depends_on"])
+    for title in ("Clarifications", "Target shape"):
+        if section(body, title):
+            data.append([title, section(body, title)])
     return hashlib.sha256(json.dumps(data).encode()).hexdigest()[:12]
 
 
@@ -156,14 +226,20 @@ def check_task(path, new_text, reviewer=False):
     if not os.path.exists(path):
         if reviewer or new.get("status") != "definition" or any(new.get(k) for k in STAMPS):
             raise Denied("A new task starts with 'status: definition' and no approvals.")
+        if forged("", body):
+            raise Denied("Only a person confirms an assumption (/confirm); a new task has none confirmed.")
         return
     old_text = read(path)
-    old, old_files, _ = parse(old_text)
+    old, old_files, old_body = parse(old_text)
     changed = [k for k in LOCKED if old.get(k, "") != new.get(k, "")]
     move = (old.get("status"), new.get("status"))
+    if forged(old_body, body):
+        raise Denied("Only a person confirms an assumption (/confirm); you cannot tick it.")
     if reviewer:
         if changed not in ([], ["status"]) or fingerprint(old_text) != fingerprint(new_text):
             raise Denied("The reviewer only changes status and history, not the definition.")
+        if assumptions(old_body) != assumptions(body):
+            raise Denied("The reviewer does not change the assumptions.")
         if not changed:
             return
         if needs_human(old, old_files):
@@ -171,7 +247,13 @@ def check_task(path, new_text, reviewer=False):
         if move == ("definition", "in_progress"):
             if not (section(body, "Request") and files and criteria(body)):
                 raise Denied("Request, files or criteria are missing.")
-        elif move not in (("verification", "done"), ("verification", "in_progress")):
+            missing = readiness(old, files, body)
+            if missing:
+                raise Denied("Not ready to approve: " + "; ".join(missing))
+        elif move == ("verification", "done"):
+            if pending_assumptions(body):
+                raise Denied(f"{len(pending_assumptions(body))} assumption(s) not confirmed by a person yet.")
+        elif move != ("verification", "in_progress"):
             raise Denied(f"The reviewer cannot move from '{move[0]}' to '{move[1]}'.")
         return
     if old.get("status") in ("verification", "done"):
@@ -186,6 +268,9 @@ def check_task(path, new_text, reviewer=False):
         found = criteria(body)
         if not found or not all(done and proof for done, _, proof in found):
             raise Denied("To move to verification, every criterion is marked [x] with '| evidence: ...'.")
+        if section(body, "Clarifications") and not section(body, "Assumptions"):
+            raise Denied("To move to verification, add '## Assumptions' (list what you decided without asking, "
+                         "or '- none').")
         return
     raise Denied(f"You cannot change {', '.join(changed)}: the reviewer or a person records it.")
 
@@ -206,13 +291,13 @@ def locate(data, project):
 def check_tool(data, project):
     tool, args = data.get("tool_name"), data.get("tool_input", {})
     if tool in ("ScheduleWakeup", "CronCreate"):
-        if re.search(r"/(approve|accept|reject)\b", args.get("prompt", "")):
+        if re.search(r"/(approve|accept|reject|confirm)\b", args.get("prompt", "")):
             raise Denied("You cannot schedule an approval.")
         return
     if tool == "Bash":
         # Best-effort barrier: the terminal cannot be fully policed.
         cmd = args.get("command", "")
-        if re.search(r"\bclaude\b.*/(approve|accept|reject)|method\.py", cmd, re.S) and "test_method" not in cmd:
+        if re.search(r"\bclaude\b.*/(approve|accept|reject|confirm)|method\.py", cmd, re.S) and "test_method" not in cmd:
             raise Denied("You cannot approve or run the hook on your own.")
         writes = r"(>|\bsed\s+-i|\btee\b|\brm\b|\bmv\b|\bcp\b|\bpython3?\b|\bnode\b|\bperl\b)"
         guarded = r"(tasks/T-|\.claude/(hooks|skills|settings|agents))"
@@ -369,12 +454,30 @@ def decide(command, task_id, reason, cwd):
             return f"Not recorded: the task is in '{state}'."
         if not (section(body, "Request") and files and criteria(body)):
             return "Not recorded: request, files or criteria are missing."
+        missing = readiness(meta, files, body)
+        if missing:
+            return ("Not recorded: the definition is not ready. Missing: " + "; ".join(missing) +
+                    ". Ask the person, record the answers and ask for /approve again.")
         set_fields(path, {"status": "in_progress", "approved_by": who,
                           "approved_on": today(), "fingerprint": fingerprint(text)})
         return f"{task_id} approved by {who}. You can now work on its files."
+    if command == "confirm":
+        waiting = pending_assumptions(body)
+        if not waiting:
+            return "Not recorded: there are no pending assumptions."
+        stamp = f" | confirmed: {who} {today()}"
+        block = re.search(r"^## Assumptions[^\n]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+        ticked = re.sub(r"^- \[ \] (.+)$", lambda m: f"- [x] {m.group(1)}{stamp}", block.group(1), flags=re.M)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text[:block.start(1)] + ticked + text[block.end(1):])
+        return f"{task_id}: {len(waiting)} assumption(s) confirmed by {who}."
     if state != "verification" and not (command == "reject" and state == "done"):
         return f"Not recorded: the task is in '{state}', not in verification."
     if command == "accept":
+        waiting = pending_assumptions(body)
+        if waiting:
+            return (f"Not recorded: {len(waiting)} assumption(s) not confirmed yet (see the task). "
+                    "Run /confirm to confirm them all, or /reject with the reason.")
         set_fields(path, {"status": "done", "accepted_by": who, "accepted_on": today()})
         return f"{task_id} accepted by {who}."
     if not reason:
@@ -391,7 +494,7 @@ def main():
     cwd = data.get("cwd", project)
     event = data.get("hook_event_name")
     if event == "UserPromptSubmit":
-        m = re.match(r"^\s*/(approve|accept|reject)\s+(T-[\w-]+)\s*(.*)$", data.get("prompt", ""), re.S)
+        m = re.match(r"^\s*/(approve|accept|reject|confirm)\s+(T-[\w-]+)\s*(.*)$", data.get("prompt", ""), re.S)
         if m:
             print("[method] " + decide(m[1], m[2], " ".join(m[3].split()), cwd))
             write_board(cwd)
