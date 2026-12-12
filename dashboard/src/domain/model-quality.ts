@@ -1,12 +1,12 @@
 import type { ModelQualityItemDto, ModelQualityResponse } from "@contract";
 
-/** Qué modelos enseña la tabla de precios. Va en la query de la URL (`?show=in_use`); «todos» es el valor por defecto y no se escribe. */
+/** Qué modelos enseña la tabla de precios. Va en la query de la URL (`?show=in_use`); «en uso» (la vista de gasto) es el valor por defecto; el resto son filtros del catálogo. */
 export type QualityScope = "all" | "in_use" | "review";
 
 export const QUALITY_SCOPES: QualityScope[] = ["all", "in_use", "review"];
 
 export function parseScope(value: unknown): QualityScope {
-  return typeof value === "string" && (QUALITY_SCOPES as string[]).includes(value) ? (value as QualityScope) : "all";
+  return typeof value === "string" && (QUALITY_SCOPES as string[]).includes(value) ? (value as QualityScope) : "in_use";
 }
 
 /** Lo que dice la celda de calidad de un modelo, sin tocar el DOM. */

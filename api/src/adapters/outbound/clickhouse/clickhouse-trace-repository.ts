@@ -5,6 +5,7 @@ import type { ConversationListQuery, MemPatterns, RevisionSummary, SpanListQuery
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { ArenaModel } from "@/domain/model-quality";
+import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
 import { previewOf, type SpanCursor, type SpanRecord } from "@/domain/span-row";
 import type { ChatSpanRecord } from "@/domain/transcript";
@@ -135,6 +136,18 @@ export class ClickHouseTraceRepository implements TraceRepository {
       { ...params, experimentIds: scopes.map((s) => tenantParams(s).tenantExperiment) },
     );
     return rows.map((r) => String(r.model));
+  }
+
+  async getModelUsage(scopes: TenantScope[], { fromMs, toMs }: TimeRange): Promise<TokenUsage[]> {
+    if (scopes.length === 0) return [];
+    const { clause, params } = ClickHouseTraceRepository.range(fromMs, toMs);
+    const rows = await this.rows(
+      `SELECT ${attr("gen_ai.request.model")} AS model, sum(${attrNum("gen_ai.usage.input_tokens")}) AS inputTokens, sum(${attrNum("gen_ai.usage.output_tokens")}) AS outputTokens
+       FROM ${this.spans} WHERE ${clause} AND ExperimentId IN {experimentIds:Array(String)} AND ${OP} = 'chat' AND ${attr("gen_ai.request.model")} != ''
+       GROUP BY model ORDER BY model LIMIT 500`,
+      { ...params, experimentIds: scopes.map((s) => tenantParams(s).tenantExperiment) },
+    );
+    return rows.map((r) => ({ model: String(r.model), inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens) }));
   }
 
   /** `memtrace.step_type` distintos vistos en el rango, con conteo (ADR-027). */

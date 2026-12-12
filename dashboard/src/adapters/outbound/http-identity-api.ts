@@ -1,4 +1,4 @@
-import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto } from "@contract";
+import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
 import type {
   AlertRuleBody,
@@ -96,6 +96,10 @@ export class HttpIdentityApi implements IdentityApi {
 
   async markNotificationsRead(signal?: AbortSignal): Promise<void> {
     await this.post("/notifications/read", {}, signal);
+  }
+
+  getModelUsage(experimentId: string, signal?: AbortSignal): Promise<ModelUsageResponse> {
+    return this.get(`/experiments/${encodeURIComponent(experimentId)}/model-usage`, signal);
   }
 
   getModelQuality(experimentId: string, signal?: AbortSignal): Promise<ModelQualityResponse> {

@@ -39,6 +39,8 @@ const candidates = await import("@/app/api/v1/experiments/[experimentId]/model-q
 const matches = await import("@/app/api/v1/experiments/[experimentId]/model-quality/matches/[modelKey]/route");
 const pending = await import("@/app/api/v1/model-quality/pending/route");
 
+const usage = await import("@/app/api/v1/experiments/[experimentId]/model-usage/route");
+
 const exp = { params: Promise.resolve({ experimentId: "exp1" }) };
 const model = (key: string) => ({ params: Promise.resolve({ experimentId: "exp1", modelKey: key }) });
 const send = (method: string, body?: unknown) => new Request("http://x/", { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "content-type": "application/json" } });
@@ -76,6 +78,23 @@ describe("reading the scores", () => {
     expect(body.source).toMatchObject({ name: "Arena", license: "CC BY 4.0" });
     expect(body.items.map((i: { modelId: string; state: string }) => [i.modelId, i.state])).toEqual([["claude-sonnet-4-5", "candidate"], ["gpt-5.2", "matched"]]);
     expect(body.counts).toEqual({ needsReview: 1, pending: 1, inUse: 1 });
+  });
+});
+
+describe("usage and cheaper options", () => {
+  it("needs experiment:read", async () => {
+    expect((await usage.GET(send("GET"), exp)).status).toBe(403);
+  });
+
+  it("prices the tokens of this agent only and suggests a cheaper similar model", async () => {
+    state.permissions = ["experiment:read"];
+    state.traces.modelPricing = [{ ...price("gpt-5.2"), inputPricePerToken: 3 }, price("gpt-mini")];
+    state.traces.modelQuality = [arena("gpt-5.2", 1412), arena("gpt-mini", 1400)];
+    state.traces.modelUsage = [{ model: "gpt-5.2", inputTokens: 10, outputTokens: 10 }];
+    const body = await (await usage.GET(send("GET"), exp)).json();
+    expect(body.models[0]).toMatchObject({ model: "gpt-5.2", costUsd: 40, alternative: { modelId: "gpt-mini", costUsd: 20 } });
+    expect(body.totals).toEqual({ costUsd: 40, savingUsd: 20, withoutScore: 0 });
+    expect(state.traces.lastModelUsageScopes.map((s) => s.experimentId)).toEqual(["exp1"]);
   });
 });
 

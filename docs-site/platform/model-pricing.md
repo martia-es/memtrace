@@ -1,6 +1,25 @@
 # Model pricing and quality
 
-**Costs** lists every model MemTrace knows a price for, and next to each price shows how people rate the model in chat. Use it to compare what a model costs with how good it is before you switch your agent to it.
+**Model pricing** answers two questions: what your agent pays for each model, and whether it could pay less for similar quality. It has two tabs.
+
+## In use
+
+The default tab. It covers the models your agent called in the last 30 days:
+
+- **Spend**, **You could save** and **Without quality score** at the top.
+- One row per model: its share of the spend, price per million tokens, Arena Elo and the **cheaper option**.
+
+The cheaper option is the cheapest model, from a provider you already use, whose Elo is **at most 15 points lower**. The saving applies its price to **your own input and output tokens** of those 30 days. **Compare** shows both models side by side.
+
+::: warning It is an estimate
+It assumes the new model uses the same number of tokens and answers your task as well. Check it with an [evaluation](/platform/evaluation) before switching.
+:::
+
+A model without a score or without a price gets no suggestion. Copies of a model with a date or a provider prefix are added up.
+
+## Full catalog
+
+Every model MemTrace knows a price for, next to how people rate it in chat.
 
 ## What each column means
 
@@ -47,13 +66,9 @@ This only decides where the quality score comes from. It does not change how you
 
 The panel starts with the models **in use**, the ones that appear in the traces of your agent in the last 30 days. **Others** are models that have a candidate but that your agent does not call; there can be hundreds, so the panel shows 20 at a time.
 
-## The In use and Needs review views
+## The Needs review view
 
-Under the banner, three views narrow the table. The choice goes in the address (`?show=in_use`, `?show=review`), so you can share the link:
-
-- **All models** is the default.
-- **In use** shows the models in the traces of the agent you were looking at.
-- **Needs review** shows the models that wait for a match.
+Under the banner of **Full catalog** you can switch between **All models** and **Needs review** (the models that wait for a match). The choice goes in the address (`?show=all`, `?show=review`), so you can share the link.
 
 ## The bell
 

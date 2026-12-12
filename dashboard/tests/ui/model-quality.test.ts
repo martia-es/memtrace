@@ -54,8 +54,8 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function openPage(query = "") {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/model-pricing", name: "model-pricing", component: { template: "<div />" } }] });
+async function openPage(query = "?show=all") {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/model-pricing", name: "model-pricing", component: { template: "<div />" } }, { path: "/e/:experimentId/datasets", name: "datasets", component: { template: "<div />" } }] });
   await router.push(`/model-pricing${query}`);
   await router.isReady();
   const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(ModelPricingPage))) });
@@ -140,25 +140,19 @@ describe("the quality column", () => {
 });
 
 describe("filters", () => {
-  it("shows only the models in use with ?show=in_use, and says which agent", async () => {
-    await openPage("?show=in_use");
-    expect([...document.body.querySelectorAll("[data-testid^='price-row-']")].map((r) => r.getAttribute("data-testid"))).toEqual(["price-row-claude-sonnet-4-5", "price-row-gpt-5.2"]);
-    expect(document.body.textContent).toContain("seen in the traces of Weather");
-  });
-
   it("shows only the models that wait for a decision with ?show=review", async () => {
     await openPage("?show=review");
     expect([...document.body.querySelectorAll("[data-testid^='price-row-']")].map((r) => r.getAttribute("data-testid"))).toEqual(["price-row-claude-sonnet-4-5", "price-row-gemini-3-flash-preview"]);
   });
 
-  it("writes the filter in the url and leaves the default out", async () => {
+  it("writes the filter in the url", async () => {
     const router = await openPage();
     document.body.querySelector<HTMLElement>("[aria-label='Models to show'] button:nth-child(2)")!.click();
     await flushPromises();
-    expect(router.currentRoute.value.query.show).toBe("in_use");
+    expect(router.currentRoute.value.query.show).toBe("review");
     document.body.querySelector<HTMLElement>("[aria-label='Models to show'] button:nth-child(1)")!.click();
     await flushPromises();
-    expect(router.currentRoute.value.query.show).toBeUndefined();
+    expect(router.currentRoute.value.query.show).toBe("all");
   });
 
   it("sorts by quality with the unscored models last, in both directions", async () => {
@@ -354,5 +348,40 @@ describe("the bell", () => {
     await click("tab-models");
     expect(q("bell-models")).not.toBeNull();
     expect(q("bell-empty")).toBeNull();
+  });
+});
+
+describe("the In use tab", () => {
+  const used = (model: string, over = {}) => ({ model, modelKey: model, provider: "acme", inputTokens: 1, outputTokens: 1, costUsd: 0.2, inputPricePerToken: 0.000002, outputPricePerToken: 0.00001, elo: 1450, state: "matched" as const, alternative: null, ...over });
+  const cheaper = { modelId: "small", provider: "acme", inputPricePerToken: 0.000001, outputPricePerToken: 0.000004, elo: 1446, costUsd: 0.05 };
+
+  it("is the default, with the spend, the saving and the cheaper option", async () => {
+    api.modelUsage = { models: [used("big", { alternative: cheaper }), used("fine", { costUsd: 0.05 })], totals: { costUsd: 0.25, savingUsd: 0.15, withoutScore: 0 } };
+    await openPage("");
+    expect(text("usage-row-big")).toContain("−75% with small");
+    expect(text("usage-row-big")).toContain("80%");
+    expect(text("usage-row-fine")).toContain("Good price");
+    expect(document.body.textContent).toContain("$0.15");
+    expect(q("price-row-claude-opus-4-7")).toBeNull();
+  });
+
+  it("compares both models side by side and links to Evaluations", async () => {
+    api.modelUsage = { models: [used("big", { alternative: cheaper })], totals: { costUsd: 0.2, savingUsd: 0.15, withoutScore: 0 } };
+    await openPage("?show=in_use");
+    await click("compare-big");
+    expect(document.body.textContent).toContain("big vs small");
+    expect(document.body.textContent).toContain("Try it in Evaluations");
+  });
+
+  it("offers to confirm the match of a model that waits for one", async () => {
+    api.modelUsage = { models: [used("claude-sonnet-4-5", { elo: null, state: "candidate" })], totals: { costUsd: 0.2, savingUsd: 0, withoutScore: 1 } };
+    await openPage("");
+    await click("usage-confirm-claude-sonnet-4-5");
+    expect(q("match-card-claude-sonnet-4-5")).not.toBeNull();
+  });
+
+  it("says so when there are no calls", async () => {
+    await openPage("");
+    expect(document.body.textContent).toContain("No calls in the last 30 days");
   });
 });

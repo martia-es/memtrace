@@ -33,9 +33,10 @@ describe("scope", () => {
   it("reads the scope from the url and falls back to all", () => {
     expect(parseScope("in_use")).toBe("in_use");
     expect(parseScope("review")).toBe("review");
-    expect(parseScope("nonsense")).toBe("all");
-    expect(parseScope(undefined)).toBe("all");
-    expect(parseScope(["in_use"])).toBe("all");
+    expect(parseScope("all")).toBe("all");
+    expect(parseScope("nonsense")).toBe("in_use");
+    expect(parseScope(undefined)).toBe("in_use");
+    expect(parseScope(["in_use"])).toBe("in_use");
   });
   it("filters by use and by pending review; a model the API does not list is neither", () => {
     expect(inScope("all", undefined)).toBe(true);

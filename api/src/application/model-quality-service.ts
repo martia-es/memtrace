@@ -3,6 +3,8 @@ import type { ModelQualityRepository } from "@/application/ports/model-quality-r
 import type { TraceRepository } from "@/application/ports/trace-repository";
 import { ValidationError } from "@/domain/errors";
 import { candidatesFor, isPending, modelKey as keyOf, resolveModelQuality, type ArenaModel, type ModelQualityRow, type QualityCandidate } from "@/domain/model-quality";
+import { summarizeUsage, type UsageSummary } from "@/domain/model-savings";
+import { toPricingCatalog, type PricingCatalog } from "@/domain/pricing";
 import type { TenantScope } from "@/domain/tenant";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -70,7 +72,7 @@ const SOURCE = { name: "Arena", board: "text", category: "overall", license: "CC
  * resuelve la ruta; cada decisión queda en el registro de auditoría.
  */
 export class ModelQualityService {
-  private cache: { atMs: number; arena: ArenaModel[]; pricingIds: string[] } | null = null;
+  private cache: { atMs: number; arena: ArenaModel[]; pricingIds: string[]; pricing: PricingCatalog } | null = null;
   /** los modelos en uso cuestan una consulta sobre 30 días de trazas y la campana pregunta cada minuto: se recuerdan unos minutos */
   private usage = new Map<string, { atMs: number; models: string[] }>();
 
@@ -81,11 +83,11 @@ export class ModelQualityService {
     private readonly now: () => number = Date.now,
   ) {}
 
-  private async catalogs(): Promise<{ arena: ArenaModel[]; pricingIds: string[] }> {
+  private async catalogs(): Promise<{ arena: ArenaModel[]; pricingIds: string[]; pricing: PricingCatalog }> {
     const nowMs = this.now();
     if (this.cache && nowMs - this.cache.atMs < CACHE_TTL_MS) return this.cache;
     const [arena, pricing] = await Promise.all([this.traces.getModelQuality(), this.traces.getModelPricing()]);
-    this.cache = { atMs: nowMs, arena, pricingIds: pricing.map((p) => p.modelId) };
+    this.cache = { atMs: nowMs, arena, pricingIds: pricing.map((p) => p.modelId), pricing: toPricingCatalog(pricing) };
     return this.cache;
   }
 
@@ -116,6 +118,17 @@ export class ModelQualityService {
       items: rows.filter((r) => r.state !== "none" || r.inUse),
       counts: { needsReview: keys((r) => r.state === "candidate"), pending: keys(isPending), inUse: keys((r) => r.inUse) },
     };
+  }
+
+  /** Lo que gasta el agente en cada modelo (últimos 30 días) y dónde podría pagar menos. */
+  async modelUsage(ref: ExperimentRef): Promise<UsageSummary> {
+    const nowMs = this.now();
+    const [{ rows }, { pricing }, tokens] = await Promise.all([
+      this.resolve(ref.organizationId, [ref.scope]),
+      this.catalogs(),
+      this.traces.getModelUsage([ref.scope], { fromMs: nowMs - IN_USE_DAYS * DAY_MS, toMs: nowMs }),
+    ]);
+    return summarizeUsage(tokens, pricing, rows);
   }
 
   /** Los modelos con candidatos sin decidir, con la lista completa de candidatos, los de uso primero. */

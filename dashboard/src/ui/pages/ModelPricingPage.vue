@@ -18,10 +18,12 @@ import Button from "../components/Button.vue";
 import Pagination from "../components/Pagination.vue";
 import DataTable from "../components/DataTable.vue";
 import LoadingState from "../components/LoadingState.vue";
+import ModelUsagePanel from "../components/ModelUsagePanel.vue";
 import Card from "../components/Card.vue";
 import ModelMatchDrawer from "../components/ModelMatchDrawer.vue";
 import Pill from "../components/Pill.vue";
 import SegmentedControl from "../components/SegmentedControl.vue";
+import TabBar from "../components/TabBar.vue";
 import { t, tp, dateLocale } from "../i18n";
 
 const PAGE_SIZE = 50;
@@ -62,12 +64,11 @@ const scope = computed<QualityScope>({
   get: () => parseScope(route.query.show),
   set: (value) => {
     const { show: _show, ...rest } = route.query;
-    void router.replace({ query: value === "all" ? rest : { ...rest, show: value } });
+    void router.replace({ query: value === "in_use" ? rest : { ...rest, show: value } });
   },
 });
 const scopeOptions = computed(() => [
   { value: "all", label: t("modelPricingPage.all_models") },
-  { value: "in_use", label: t("modelPricingPage.in_use"), count: counts.value.inUse },
   { value: "review", label: t("modelPricingPage.needs_review"), count: counts.value.needsReview },
 ]);
 
@@ -94,7 +95,17 @@ watch(
 );
 function reload() {
   void quality.run();
+  void usage.run();
 }
+
+/** Dos pestañas: el gasto de tus modelos (`in_use`) y el catálogo, con sus filtros. */
+const tab = computed(() => (scope.value === "in_use" ? "in_use" : "catalog"));
+const tabs = computed(() => [
+  { id: "in_use", label: t("modelPricingPage.in_use"), count: experiment.value ? counts.value.inUse : undefined },
+  { id: "catalog", label: t("modelPricingPage.full_catalog") },
+]);
+const usage = useAsync((signal) => identity.getModelUsage(experiment.value!.id, signal));
+watch(experiment, (e) => e && void usage.run(), { immediate: true });
 
 const search = ref("");
 const provider = ref<string | undefined>(undefined);
@@ -177,103 +188,112 @@ const items = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, 
 <template>
   <div class="page">
     <PageHeader :crumbs="[{ label: 'Model pricing' }]" icon="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" :title="t('modelPricingPage.model_pricing')">
-      <div class="actions">
+      <div v-if="tab === 'catalog'" class="actions">
         <FilterPill :label="t('modelPricingPage.provider')" :model-value="provider" :options="providerOptions" :all-label="t('modelPricingPage.all_providers')" @update:model-value="provider = $event" />
         <TextInput type="search" v-model="search" :placeholder="t('modelPricingPage.filter_by_model')" class="search" />
       </div>
     </PageHeader>
 
-    <p class="hint muted">
-      {{ t("modelPricingPage.per_model_price_catalog_synced_daily") }}
-      <a href="https://github.com/BerriAI/litellm" target="_blank" rel="noopener">LiteLLM</a>{{ t("modelPricingPage.it_is_used_to_compute_the") }}
-    </p>
+    <TabBar :tabs="tabs" :model-value="tab" @update:model-value="scope = $event === 'in_use' ? 'in_use' : 'all'" />
 
-    <section v-if="qualityAvailable && counts.pending > 0" class="banner" data-testid="quality-banner">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
-      <span class="banner-text">
-        <b>{{ tp("modelPricingPage.noScore", counts.pending) }}</b>
-        {{ tp("modelPricingPage.arenaLists", counts.pending) }}
-        <template v-if="canDecide">{{ t("modelPricingPage.you_can_also_do_it_from") }}</template>
-        <template v-else>{{ tp("modelPricingPage.technical", counts.pending) }}</template>
-        {{ t("modelPricingPage.prices_and_costs_are_not_affected") }}
-      </span>
-      <Button v-if="canDecide" variant="primary" data-testid="review-matches" @click="review()">{{ t("modelPricingPage.review_matches") }}</Button>
-    </section>
+    <template v-if="tab === 'in_use'">
+      <ErrorBanner v-if="usage.error.value || experiments.error.value" :error="(usage.error.value ?? experiments.error.value)!" @retry="experiment ? usage.run() : experiments.run()" />
+      <LoadingState v-else-if="(!usage.data.value && usage.loading.value) || experiments.loading.value" size="lg" />
+      <ModelUsagePanel v-else :usage="usage.data.value" :experiment-id="experiment?.id ?? ''" :experiment-name="experiment?.name ?? ''" :can-decide="canDecide" @confirm="review($event)" />
+    </template>
 
-    <div v-if="qualityAvailable" class="scope-row">
-      <SegmentedControl :options="scopeOptions" :model-value="scope" :aria-label="t('modelPricingPage.models_to_show')" @update:model-value="scope = $event as QualityScope" />
-      <span v-if="experiment" class="muted small">{{ t("modelPricingPage.in_use_seen_in_the_traces", { name: experiment.name }) }}</span>
-    </div>
+    <template v-else>
+      <p class="hint muted">
+        {{ t("modelPricingPage.per_model_price_catalog_synced_daily") }}
+        <a href="https://github.com/BerriAI/litellm" target="_blank" rel="noopener">LiteLLM</a>{{ t("modelPricingPage.it_is_used_to_compute_the") }}
+      </p>
 
-    <ErrorBanner v-if="pricing.error.value" :error="pricing.error.value" @retry="pricing.run()" />
-    <LoadingState v-else-if="pricing.loading.value && !pricing.data.value" size="lg" />
-    <EmptyState v-else-if="items.length === 0" icon="toll" :title="t('modelPricingPage.no_models_found')">{{ scope === "all" ? t("modelPricingPage.try_a_different_search") : t("modelPricingPage.nothing_matches_this_view_try_all") }}</EmptyState>
+      <section v-if="qualityAvailable && counts.pending > 0" class="banner" data-testid="quality-banner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
+        <span class="banner-text">
+          <b>{{ tp("modelPricingPage.noScore", counts.pending) }}</b>
+          {{ tp("modelPricingPage.arenaLists", counts.pending) }}
+          <template v-if="canDecide">{{ t("modelPricingPage.you_can_also_do_it_from") }}</template>
+          <template v-else>{{ tp("modelPricingPage.technical", counts.pending) }}</template>
+          {{ t("modelPricingPage.prices_and_costs_are_not_affected") }}
+        </span>
+        <Button v-if="canDecide" variant="primary" data-testid="review-matches" @click="review()">{{ t("modelPricingPage.review_matches") }}</Button>
+      </section>
 
-    <Card padding="none" block v-else class="table-card">
-      <DataTable class="pricing" sticky nowrap>
-        <thead>
-          <tr>
-            <th v-for="c in columns" :key="c.key" :class="{ active: sortKey === c.key }" :aria-sort="ariaSort(c.key)">
-              <button type="button" class="sort" @click="sortBy(c.key)">
-                {{ c.label }}<span class="arrow" aria-hidden="true">{{ sortKey === c.key ? (sortDir === 1 ? "↑" : "↓") : "↕" }}</span>
-              </button>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in items" :key="p.modelId" :class="{ review: cell(p.modelId).kind === 'candidate' }" :data-testid="`price-row-${p.modelId}`">
-            <td class="name" :title="p.modelId">
-              <span class="prefix mono">{{ splitModel(p.modelId).prefix }}</span><span class="mono model">{{ splitModel(p.modelId).name }}</span>
-              <Pill v-if="inUse(byId.get(p.modelId))" tone="info" class="in-use" data-testid="in-use">{{ t("modelPricingPage.in_use2") }}</Pill>
-            </td>
-            <td><span class="provider" :style="{ '--h': providerHue(p.provider) }">{{ p.provider }}</span></td>
-            <td class="price">
-              <span v-if="p.inputPricePerToken <= 0" class="free">{{ t("modelPricingPage.free") }}</span>
-              <template v-else>
-                <span class="mono value">{{ formatPricePerMillion(p.inputPricePerToken) }}</span>
-                <span class="bar"><span class="fill" :style="{ width: barWidth(p.inputPricePerToken) }" /></span>
-              </template>
-            </td>
-            <td class="price">
-              <span v-if="p.outputPricePerToken <= 0" class="free">{{ t("modelPricingPage.free") }}</span>
-              <template v-else>
-                <span class="mono value">{{ formatPricePerMillion(p.outputPricePerToken) }}</span>
-                <span class="bar"><span class="fill out" :style="{ width: barWidth(p.outputPricePerToken) }" /></span>
-              </template>
-            </td>
-            <td v-if="qualityAvailable" class="quality" :data-testid="`quality-${p.modelId}`">
-              <template v-for="q in [cell(p.modelId)]" :key="q.kind">
-                <div v-if="q.kind === 'score'" class="score" :class="{ stale: q.stale }" :title="`${q.arenaName} · ${t('modelPricingPage.count_votes', { count: q.votes.toLocaleString(dateLocale('en-US')) })}${q.confirmed ? ` · ${t('modelPricingPage.confirmed_by_your_team')}` : ''}${q.stale ? ` · ${t('modelPricingPage.no_longer_on_the_leaderboard')}` : ''}`">
-                  <b class="elo">{{ q.elo }}</b><small class="ci">±{{ q.ci }}</small>
-                  <span class="bar wide"><span class="fill quality-fill" :style="{ width: eloBarWidth(q.elo, scale) }" /></span>
-                  <small class="rank">#{{ q.rank }}</small>
-                  <small v-if="q.via" class="via">{{ t('modelPricingPage.via_via', { via: q.via }) }}</small>
-                  <small v-if="q.stale" class="via">{{ t("modelPricingPage.no_longer_ranked") }}</small>
-                </div>
-                <div v-else-if="q.kind === 'candidate'" class="candidate">
-                  <code class="cand-name" :title="q.arenaName">{{ t("modelPricingPage.arena_name", { name: q.arenaName }) }}</code>
-                  <Button v-if="canDecide" size="sm" :data-testid="`confirm-${p.modelId}`" @click="review(byId.get(p.modelId)?.modelKey ?? null)">{{ t("modelPricingPage.confirm_match") }}</Button>
-                  <Pill v-else tone="warn">{{ t("modelPricingPage.awaiting_confirmation") }}</Pill>
-                </div>
-                <span v-else-if="q.kind === 'no_equivalent'" class="muted small">{{ t("modelPricingPage.arena_doesn_t_list_it") }}</span>
-                <span v-else class="muted small">{{ t("modelPricingPage.no_arena_equivalent") }}</span>
-              </template>
-            </td>
-            <td class="muted updated" :title="p.updatedAt">{{ formatRelativeTime(p.updatedAt, now) }}</td>
-          </tr>
-        </tbody>
-      </DataTable>
-    </Card>
+      <div v-if="qualityAvailable" class="scope-row">
+        <SegmentedControl :options="scopeOptions" :model-value="scope" :aria-label="t('modelPricingPage.models_to_show')" @update:model-value="scope = $event as QualityScope" />
+              </div>
 
-    <Pagination v-if="items.length > 0" v-model:page="page" :page-count="pageCount">{{ t("modelPricingPage.count_models", { count: filtered.length }) }}</Pagination>
+      <ErrorBanner v-if="pricing.error.value" :error="pricing.error.value" @retry="pricing.run()" />
+      <LoadingState v-else-if="pricing.loading.value && !pricing.data.value" size="lg" />
+      <EmptyState v-else-if="items.length === 0" icon="toll" :title="t('modelPricingPage.no_models_found')">{{ scope === "all" ? t("modelPricingPage.try_a_different_search") : t("modelPricingPage.nothing_matches_this_view_try_all") }}</EmptyState>
 
-    <p v-if="qualityAvailable && source" class="attribution muted small" data-testid="quality-attribution">
-      {{ t('modelPricingPage.quality_is_the_elo_of_the') }} <a :href="source.url" target="_blank" rel="noopener">Arena</a> {{ t('modelPricingPage.text_leaderboard_overall_its_95_interval') }}
-      {{ t("modelPricingPage.leaderboard_of_when_licensed_license", { when: snapshotNote(source.publishedAt), license: source.license }) }}
-    </p>
-    <p v-else-if="experiment && !quality.loading.value && !quality.error.value && source" class="attribution muted small" data-testid="quality-pending-sync">
-      {{ t("modelPricingPage.quality_scores_from_arena_appear_here") }}
-    </p>
+      <Card padding="none" block v-else class="table-card">
+        <DataTable class="pricing" sticky nowrap>
+          <thead>
+            <tr>
+              <th v-for="c in columns" :key="c.key" :class="{ active: sortKey === c.key }" :aria-sort="ariaSort(c.key)">
+                <button type="button" class="sort" @click="sortBy(c.key)">
+                  {{ c.label }}<span class="arrow" aria-hidden="true">{{ sortKey === c.key ? (sortDir === 1 ? "↑" : "↓") : "↕" }}</span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in items" :key="p.modelId" :class="{ review: cell(p.modelId).kind === 'candidate' }" :data-testid="`price-row-${p.modelId}`">
+              <td class="name" :title="p.modelId">
+                <span class="prefix mono">{{ splitModel(p.modelId).prefix }}</span><span class="mono model">{{ splitModel(p.modelId).name }}</span>
+                <Pill v-if="inUse(byId.get(p.modelId))" tone="info" class="in-use" data-testid="in-use">{{ t("modelPricingPage.in_use2") }}</Pill>
+              </td>
+              <td><span class="provider" :style="{ '--h': providerHue(p.provider) }">{{ p.provider }}</span></td>
+              <td class="price">
+                <span v-if="p.inputPricePerToken <= 0" class="free">{{ t("modelPricingPage.free") }}</span>
+                <template v-else>
+                  <span class="mono value">{{ formatPricePerMillion(p.inputPricePerToken) }}</span>
+                  <span class="bar"><span class="fill" :style="{ width: barWidth(p.inputPricePerToken) }" /></span>
+                </template>
+              </td>
+              <td class="price">
+                <span v-if="p.outputPricePerToken <= 0" class="free">{{ t("modelPricingPage.free") }}</span>
+                <template v-else>
+                  <span class="mono value">{{ formatPricePerMillion(p.outputPricePerToken) }}</span>
+                  <span class="bar"><span class="fill out" :style="{ width: barWidth(p.outputPricePerToken) }" /></span>
+                </template>
+              </td>
+              <td v-if="qualityAvailable" class="quality" :data-testid="`quality-${p.modelId}`">
+                <template v-for="q in [cell(p.modelId)]" :key="q.kind">
+                  <div v-if="q.kind === 'score'" class="score" :class="{ stale: q.stale }" :title="`${q.arenaName} · ${t('modelPricingPage.count_votes', { count: q.votes.toLocaleString(dateLocale('en-US')) })}${q.confirmed ? ` · ${t('modelPricingPage.confirmed_by_your_team')}` : ''}${q.stale ? ` · ${t('modelPricingPage.no_longer_on_the_leaderboard')}` : ''}`">
+                    <b class="elo">{{ q.elo }}</b><small class="ci">±{{ q.ci }}</small>
+                    <span class="bar wide"><span class="fill quality-fill" :style="{ width: eloBarWidth(q.elo, scale) }" /></span>
+                    <small class="rank">#{{ q.rank }}</small>
+                    <small v-if="q.via" class="via">{{ t('modelPricingPage.via_via', { via: q.via }) }}</small>
+                    <small v-if="q.stale" class="via">{{ t("modelPricingPage.no_longer_ranked") }}</small>
+                  </div>
+                  <div v-else-if="q.kind === 'candidate'" class="candidate">
+                    <code class="cand-name" :title="q.arenaName">{{ t("modelPricingPage.arena_name", { name: q.arenaName }) }}</code>
+                    <Button v-if="canDecide" size="sm" :data-testid="`confirm-${p.modelId}`" @click="review(byId.get(p.modelId)?.modelKey ?? null)">{{ t("modelPricingPage.confirm_match") }}</Button>
+                    <Pill v-else tone="warn">{{ t("modelPricingPage.awaiting_confirmation") }}</Pill>
+                  </div>
+                  <span v-else-if="q.kind === 'no_equivalent'" class="muted small">{{ t("modelPricingPage.arena_doesn_t_list_it") }}</span>
+                  <span v-else class="muted small">{{ t("modelPricingPage.no_arena_equivalent") }}</span>
+                </template>
+              </td>
+              <td class="muted updated" :title="p.updatedAt">{{ formatRelativeTime(p.updatedAt, now) }}</td>
+            </tr>
+          </tbody>
+        </DataTable>
+      </Card>
+
+      <Pagination v-if="items.length > 0" v-model:page="page" :page-count="pageCount">{{ t("modelPricingPage.count_models", { count: filtered.length }) }}</Pagination>
+
+      <p v-if="qualityAvailable && source" class="attribution muted small" data-testid="quality-attribution">
+        {{ t('modelPricingPage.quality_is_the_elo_of_the') }} <a :href="source.url" target="_blank" rel="noopener">Arena</a> {{ t('modelPricingPage.text_leaderboard_overall_its_95_interval') }}
+        {{ t("modelPricingPage.leaderboard_of_when_licensed_license", { when: snapshotNote(source.publishedAt), license: source.license }) }}
+      </p>
+      <p v-else-if="experiment && !quality.loading.value && !quality.error.value && source" class="attribution muted small" data-testid="quality-pending-sync">
+        {{ t("modelPricingPage.quality_scores_from_arena_appear_here") }}
+      </p>
+    </template>
 
     <ModelMatchDrawer v-if="reviewing && experiment" :experiment-id="experiment.id" :focus-key="focusKey" @close="closeReview" @changed="reload" />
   </div>
