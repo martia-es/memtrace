@@ -1,6 +1,6 @@
 ---
 id: T-20261212-mem-spike-conclusions
-status: verification
+status: done
 phase: Phase 2 (Mem), documentation
 files:
   - docs/adrs/evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 74144006dbb0
 sessions: b120673b-69ed-4dc9-9cf9-5c99544eebe8
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Keep the conclusions of the two Mem spikes and drop their branches
 
@@ -39,9 +41,9 @@ After merging: both branches and the `mem-datasets` and `spike-mem-graph` worktr
 - [ ] The two branches and their worktrees no longer exist, locally or on GitHub (after merging)
 
 ## Assumptions
-- [ ] The ADR is marked as accepted but deferred: not being pursued now, to be resumed if lessons prove useful and failures go undetected
-- [ ] The uncommitted changes in the `spike-mem-graph` worktree (two options to choose the input and output file) are lost
-- [ ] `docs-site/` is not touched: nothing changes for users
+- [x] The ADR is marked as accepted but deferred: not being pursued now, to be resumed if lessons prove useful and failures go undetected | confirmed: Marta 2026-12-12
+- [x] The uncommitted changes in the `spike-mem-graph` worktree (two options to choose the input and output file) are lost | confirmed: Marta 2026-12-12
+- [x] `docs-site/` is not touched: nothing changes for users | confirmed: Marta 2026-12-12
 
 ## Next step
 Person validates, `/confirm`, `/accept`; then merge, push main and delete the two branches and worktrees (third criterion). Ignored local data in those worktrees (mem-datasets: 413 MB in spikes/mem/data) goes with them.
