@@ -1,6 +1,6 @@
 ---
 id: T-20261212-badge-martia-and-ui-rule
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 depends_on: T-20261212-conversation-traces-badge
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 2fbad4b09006
 sessions: cb55af82-a7e4-4803-88df-d3dbdcf77445
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Conversations as stacked rows with a discreet trace label, and martia as a project rule
 
