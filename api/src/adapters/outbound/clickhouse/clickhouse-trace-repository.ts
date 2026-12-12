@@ -4,7 +4,7 @@ import { RepositoryUnavailableError } from "@/application/errors";
 import type { ConversationListQuery, MemPatterns, RevisionSummary, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
-import type { ArenaModel } from "@/domain/model-quality";
+import type { ArenaModel, ModelMatch } from "@/domain/model-quality";
 import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
 import { previewOf, type SpanCursor, type SpanRecord } from "@/domain/span-row";
@@ -70,6 +70,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
   private readonly topics: string;
   private readonly pricing: string;
   private readonly quality: string;
+  private readonly matches: string;
 
   private readonly limiter: QueryLimiter;
 
@@ -85,6 +86,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     this.topics = `${database}.span_topics`;
     this.pricing = `${database}.model_pricing`;
     this.quality = `${database}.model_quality`;
+    this.matches = `${database}.model_quality_match`;
   }
 
   /** Catálogo de precios vigente (ADR-025): `FINAL` fuerza la deduplicación de `ReplacingMergeTree` en la lectura. */
@@ -105,6 +107,11 @@ export class ClickHouseTraceRepository implements TraceRepository {
   }
 
   /** Puntuaciones de Arena vigentes (ADR-025, ampliación): catálogo global y público, como el de precios. */
+  async getModelMatches(): Promise<ModelMatch[]> {
+    const rows = await this.rows<{ ModelKey: string; ExactName: string; CandidateNames: string[] }>(`SELECT ModelKey, ExactName, CandidateNames FROM ${this.matches} FINAL`, {});
+    return rows.map((r) => ({ modelKey: r.ModelKey, exactName: r.ExactName, candidateNames: r.CandidateNames }));
+  }
+
   async getModelQuality(): Promise<ArenaModel[]> {
     const rows = await this.rows<{ ModelName: string; Organization: string; License: string; Rating: number; RatingLower: number; RatingUpper: number; VoteCount: number; Rank: number; publishedAtMs: number; updatedAtMs: number }>(
       `SELECT ModelName, Organization, License, Rating, RatingLower, RatingUpper, VoteCount, Rank,

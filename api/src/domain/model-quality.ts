@@ -163,6 +163,8 @@ export interface ResolveInput {
   decisions: readonly MatchDecision[];
   /** valores de `gen_ai.request.model` vistos en las trazas */
   usedModels: readonly string[];
+  /** el cruce ya calculado, por clave de modelo */
+  matches: ReadonlyMap<string, ModelMatch>;
 }
 
 /** Fichas que no comparten dos claves: cuanto menos, más cerca está el candidato (`…-chat-latest-20260210` gana a `…`). */
@@ -181,16 +183,49 @@ function tokenDistance(a: string, b: string): number {
   return ta.length - shared + rest.length;
 }
 
-/** Candidatos de una clave, del más cercano al más lejano; sin los que la organización ya descartó. */
-export function candidatesFor(key: string, arena: readonly ArenaModel[], rejected: ReadonlySet<string> = new Set()): QualityCandidate[] {
-  const target = squash(candidateBase(key).base);
-  const own = squash(key);
-  return arena
-    .map((m) => ({ m, k: modelKey(m.modelName) }))
-    .filter(({ m, k }) => !rejected.has(m.modelName) && squash(k) !== own && squash(candidateBase(k).base) === target)
-    .map(({ m, k }) => ({ m, k, distance: tokenDistance(key, k) }))
-    .sort((a, b) => a.distance - b.distance || b.m.voteCount - a.m.voteCount)
-    .map(({ m, k }) => toCandidate(m, reasonFor(key, k)));
+/** Con qué entradas del ranking puede casar una clave del catálogo. No depende de ninguna organización: se calcula una vez al día. */
+export interface ModelMatch {
+  modelKey: string;
+  /** nombre en Arena con la misma clave; "" si no hay */
+  exactName: string;
+  /** nombres en Arena que coinciden al quitar sufijos y fechas, del más cercano al más lejano; vacío si hay exacto */
+  candidateNames: string[];
+}
+
+/** El cruce completo del catálogo de precios con el ranking. Es la parte cara: la ejecuta el job `model-quality-match`, no la API. */
+export function matchCatalog(pricingIds: readonly string[], arena: readonly ArenaModel[]): ModelMatch[] {
+  const bySquash = new Map<string, ArenaModel>();
+  const byBase = new Map<string, Array<{ m: ArenaModel; k: string }>>();
+  for (const m of arena) {
+    const k = modelKey(m.modelName);
+    const current = bySquash.get(squash(k));
+    if (!current || m.voteCount > current.voteCount) bySquash.set(squash(k), m);
+    const base = squash(candidateBase(k).base);
+    const group = byBase.get(base);
+    if (group) group.push({ m, k });
+    else byBase.set(base, [{ m, k }]);
+  }
+
+  return [...new Set(pricingIds.map(modelKey))].map((key) => {
+    const exact = bySquash.get(squash(key));
+    if (exact) return { modelKey: key, exactName: exact.modelName, candidateNames: [] };
+    const candidates = (byBase.get(squash(candidateBase(key).base)) ?? [])
+      .filter(({ k }) => squash(k) !== squash(key))
+      .map(({ m, k }) => ({ m, distance: tokenDistance(key, k) }))
+      .sort((a, b) => a.distance - b.distance || b.m.voteCount - a.m.voteCount);
+    return { modelKey: key, exactName: "", candidateNames: candidates.map(({ m }) => m.modelName) };
+  });
+}
+
+/** Los candidatos guardados de una clave, con la puntuación vigente y sin los que la organización ya descartó. */
+export function candidatesOf(match: ModelMatch | undefined, byName: ReadonlyMap<string, ArenaModel>, rejected: ReadonlySet<string> = new Set()): QualityCandidate[] {
+  if (!match) return [];
+  return match.candidateNames
+    .filter((name) => !rejected.has(name))
+    .flatMap((name) => {
+      const m = byName.get(name);
+      return m ? [toCandidate(m, reasonFor(match.modelKey, modelKey(name)))] : [];
+    });
 }
 
 /**
@@ -200,12 +235,6 @@ export function candidatesFor(key: string, arena: readonly ArenaModel[], rejecte
 export function resolveModelQuality(input: ResolveInput): { rows: ModelQualityRow[]; latestPublishedAtMs: number } {
   const latest = input.arena.reduce((max, m) => Math.max(max, m.publishedAtMs), 0);
   const byName = new Map(input.arena.map((m) => [m.modelName, m]));
-  const bySquash = new Map<string, ArenaModel>();
-  for (const m of input.arena) {
-    const k = squash(modelKey(m.modelName));
-    const current = bySquash.get(k);
-    if (!current || m.voteCount > current.voteCount) bySquash.set(k, m);
-  }
   const decisionsByKey = new Map<string, MatchDecision[]>();
   for (const d of input.decisions) decisionsByKey.set(d.modelKey, [...(decisionsByKey.get(d.modelKey) ?? []), d]);
   const used = new Set(input.usedModels.map((m) => squash(candidateBase(modelKey(m)).base)));
@@ -219,13 +248,16 @@ export function resolveModelQuality(input: ResolveInput): { rows: ModelQualityRo
     const rejected = new Set(own.filter((d) => d.decision === "rejected").map((d) => d.arenaModelName));
     let result: Pick<ModelQualityRow, "state" | "quality" | "candidate" | "candidateCount">;
     const confirmedModel = confirmed ? byName.get(confirmed.arenaModelName) : undefined;
-    const exact = bySquash.get(squash(key));
+    const match = input.matches.get(key);
+    const exact = match ? byName.get(match.exactName) : undefined;
     if (confirmedModel) result = { state: "matched", quality: toScore(confirmedModel, "confirmed", latest), candidate: null, candidateCount: 0 };
     else if (own.some((d) => d.decision === "no_equivalent")) result = { state: "no_equivalent", quality: null, candidate: null, candidateCount: 0 };
     else if (exact) result = { state: "matched", quality: toScore(exact, "exact", latest), candidate: null, candidateCount: 0 };
     else {
-      const candidates = candidatesFor(key, input.arena, rejected);
-      result = candidates.length > 0 ? { state: "candidate", quality: null, candidate: candidates[0]!, candidateCount: candidates.length } : { state: "none", quality: null, candidate: null, candidateCount: 0 };
+      // solo se construye el primero: el resto se cuenta
+      const names = (match?.candidateNames ?? []).filter((name) => !rejected.has(name) && byName.has(name));
+      const nearest = candidatesOf(match && { ...match, candidateNames: names.slice(0, 1) }, byName)[0];
+      result = nearest ? { state: "candidate", quality: null, candidate: nearest, candidateCount: names.length } : { state: "none", quality: null, candidate: null, candidateCount: 0 };
     }
     perKey.set(key, result);
     return result;

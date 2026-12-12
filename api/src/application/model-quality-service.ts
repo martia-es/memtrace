@@ -2,7 +2,7 @@ import type { AuditService } from "@/application/audit-service";
 import type { ModelQualityRepository } from "@/application/ports/model-quality-repository";
 import type { TraceRepository } from "@/application/ports/trace-repository";
 import { ValidationError } from "@/domain/errors";
-import { candidatesFor, isPending, modelKey as keyOf, resolveModelQuality, type ArenaModel, type ModelQualityRow, type QualityCandidate } from "@/domain/model-quality";
+import { candidatesOf, isPending, modelKey as keyOf, resolveModelQuality, type ArenaModel, type ModelMatch, type ModelQualityRow, type QualityCandidate } from "@/domain/model-quality";
 import { summarizeUsage, type UsageSummary } from "@/domain/model-savings";
 import { toPricingCatalog, type PricingCatalog } from "@/domain/pricing";
 import type { TenantScope } from "@/domain/tenant";
@@ -72,7 +72,7 @@ const SOURCE = { name: "Arena", board: "text", category: "overall", license: "CC
  * resuelve la ruta; cada decisión queda en el registro de auditoría.
  */
 export class ModelQualityService {
-  private cache: { atMs: number; arena: ArenaModel[]; pricingIds: string[]; pricing: PricingCatalog } | null = null;
+  private cache: { atMs: number; arena: ArenaModel[]; pricingIds: string[]; pricing: PricingCatalog; matches: Map<string, ModelMatch> } | null = null;
   /** los modelos en uso cuestan una consulta sobre 30 días de trazas y la campana pregunta cada minuto: se recuerdan unos minutos */
   private usage = new Map<string, { atMs: number; models: string[] }>();
 
@@ -83,11 +83,11 @@ export class ModelQualityService {
     private readonly now: () => number = Date.now,
   ) {}
 
-  private async catalogs(): Promise<{ arena: ArenaModel[]; pricingIds: string[]; pricing: PricingCatalog }> {
+  private async catalogs(): Promise<{ arena: ArenaModel[]; pricingIds: string[]; pricing: PricingCatalog; matches: Map<string, ModelMatch> }> {
     const nowMs = this.now();
     if (this.cache && nowMs - this.cache.atMs < CACHE_TTL_MS) return this.cache;
-    const [arena, pricing] = await Promise.all([this.traces.getModelQuality(), this.traces.getModelPricing()]);
-    this.cache = { atMs: nowMs, arena, pricingIds: pricing.map((p) => p.modelId), pricing: toPricingCatalog(pricing) };
+    const [arena, pricing, matches] = await Promise.all([this.traces.getModelQuality(), this.traces.getModelPricing(), this.traces.getModelMatches()]);
+    this.cache = { atMs: nowMs, arena, pricingIds: pricing.map((p) => p.modelId), pricing: toPricingCatalog(pricing), matches: new Map(matches.map((m) => [m.modelKey, m])) };
     return this.cache;
   }
 
@@ -104,9 +104,9 @@ export class ModelQualityService {
 
   private async resolve(organizationId: string, scopes: TenantScope[]) {
     const nowMs = this.now();
-    const [{ arena, pricingIds }, decisions, usedModels] = await Promise.all([this.catalogs(), this.decisions.listDecisions(organizationId), this.modelsInUse(scopes)]);
-    const { rows, latestPublishedAtMs } = resolveModelQuality({ pricingIds, arena, decisions, usedModels });
-    return { rows, arena, decisions, latestPublishedAtMs };
+    const [{ arena, pricingIds, matches }, decisions, usedModels] = await Promise.all([this.catalogs(), this.decisions.listDecisions(organizationId), this.modelsInUse(scopes)]);
+    const { rows, latestPublishedAtMs } = resolveModelQuality({ pricingIds, arena, decisions, usedModels, matches });
+    return { rows, arena, matches, decisions, latestPublishedAtMs };
   }
 
   async overview(ref: ExperimentRef): Promise<QualityOverview> {
@@ -133,7 +133,8 @@ export class ModelQualityService {
 
   /** Los modelos con candidatos sin decidir, con la lista completa de candidatos, los de uso primero. */
   async candidates(ref: ExperimentRef, scope: "in_use" | "all"): Promise<CandidateGroup[]> {
-    const { rows, arena, decisions } = await this.resolve(ref.organizationId, [ref.scope]);
+    const { rows, arena, matches, decisions } = await this.resolve(ref.organizationId, [ref.scope]);
+    const byName = new Map(arena.map((m) => [m.modelName, m]));
     const groups = new Map<string, CandidateGroup>();
     for (const row of rows) {
       if (row.state !== "candidate" || (scope === "in_use" && !row.inUse)) continue;
@@ -143,7 +144,7 @@ export class ModelQualityService {
         continue;
       }
       const rejected = new Set(decisions.filter((d) => d.modelKey === row.modelKey && d.decision === "rejected").map((d) => d.arenaModelName));
-      groups.set(row.modelKey, { modelKey: row.modelKey, model: row.modelId, inUse: row.inUse, candidates: candidatesFor(row.modelKey, arena, rejected) });
+      groups.set(row.modelKey, { modelKey: row.modelKey, model: row.modelId, inUse: row.inUse, candidates: candidatesOf(matches.get(row.modelKey), byName, rejected) });
     }
     return [...groups.values()].sort((a, b) => Number(b.inUse) - Number(a.inUse) || a.modelKey.localeCompare(b.modelKey));
   }
