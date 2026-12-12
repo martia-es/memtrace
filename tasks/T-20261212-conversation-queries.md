@@ -1,6 +1,6 @@
 ---
 id: T-20261212-conversation-queries
-status: in_progress
+status: verification
 phase: Scalability (phase 1)
 review: human
 files:
@@ -49,7 +49,7 @@ The screens and their figures do not change. A query over the cap fails with an 
 - [x] With 1,000,000 seeded traces, a conversation list over the last hour uses under 200 MB (`system.query_log`) | evidence: system.query_log, list + usage over the last hour: 52 MiB, 21 MiB read, 51 ms (before: 878 MiB, 834 MiB read, 1069 ms)
 - [x] A query over 1 GB fails and ClickHouse does not restart | evidence: SELECT groupArray(number) FROM numbers(3e8) → Code 241, maximum 1.00 GiB; restartCount 0
 - [x] Erasing traces also erases their rows in the new table | evidence: ClickHouseTracePurger on the 1M test project: 333337 rows in conversation_time_range → 0
-- [ ] API typecheck and tests pass; Helm and Kustomize match in CI | local: typecheck clean, 1395 tests passed, build:worker ok; parity waits for the PR's CI
+- [x] API typecheck and tests pass; Helm and Kustomize match in CI | evidence: typecheck clean, 1395 tests passed, build:worker ok; PR #38 checks all pass, including «Chart matches Kustomize»
 
 ## Assumptions
 - [ ] The new table expires with the same TTL ceiling as the traces
@@ -59,7 +59,7 @@ The screens and their figures do not change. A query over the cap fails with an 
 - [ ] The docs-site operations guide is not updated (outside `files`); the Helm limits are explained in values.yaml
 
 ## Next step
-Check the PR's CI (Helm parity), Marta validates, then merge. Seen on the way, outside this task: `load-testing/load_gate.py`
+Marta validates PR #38, `/confirm`, `/accept`; then merge. Seen on the way, outside this task: `load-testing/load_gate.py`
 fails on main (imports `otel.factory`, gone since the SDK refactor); bulk-loading 1M test traces can hit the 3 GB server cap.
 
 ## History
