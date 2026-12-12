@@ -5,7 +5,7 @@ MemTrace has two SDKs that send the same traces, with the same attribute names, 
 | | Python | TypeScript / Node.js |
 |---|---|---|
 | Package | `memtrace-ai` on PyPI (the import is `memtrace`) | `@memtrace-ai/sdk` on npm |
-| Requires | Python 3.9 or later | Node.js 18.19+ (18.x), or 20.6+ |
+| Requires | Python 3.10 or later | Node.js 18.19+ (18.x), or 20.6+ |
 
 ::: code-group
 

@@ -7,7 +7,7 @@ name = "memtrace-ai"
 version = "0.4.0"
 description = "OpenTelemetry-based tracing and observability SDK for AI agents"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 keywords = ["observability", "tracing", "opentelemetry", "llm", "ai-agents", "langchain", "pydantic-ai", "openai-agents"]
 authors = [
@@ -17,7 +17,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -38,15 +37,14 @@ grpc = [
 ]
 # Kept so `memtrace-ai[http]` keeps installing: OTLP/HTTP is now part of the base install.
 http = []
-# Callback handler, prompt_middleware (langchain>=1.0, Python 3.10+) and automatic instrumentation.
+# Callback handler, prompt_middleware (langchain>=1.0) and automatic instrumentation.
 langchain = [
     "langchain-core>=0.1.0",
-    "langchain>=1.0.0; python_version >= '3.10'",
+    "langchain>=1.0.0",
     "opentelemetry-instrumentation-langchain>=0.45.0,<1",
-    "wrapt<2; python_version < '3.10'",  # older instrumentor releases break with wrapt 2 (no kwargs)
 ]
 pydantic-ai = [
-    "pydantic-ai-slim>=1.0.0; python_version >= '3.10'",
+    "pydantic-ai-slim>=1.0.0",
 ]
 openai-agents = [
     "openai-agents>=0.2.0",
@@ -75,10 +73,9 @@ dev = [
     "pytest>=7.0.0",
     "pytest-asyncio>=0.21.0",
     "langchain-core>=0.1.0",
-    "langchain>=1.0.0; python_version >= '3.10'",
+    "langchain>=1.0.0",
     "opentelemetry-instrumentation-langchain>=0.45.0,<1",
-    "wrapt<2; python_version < '3.10'",
-    "pydantic-ai-slim>=1.0.0; python_version >= '3.10'",
+    "pydantic-ai-slim>=1.0.0",
     "openai-agents>=0.2.0",
     "httpx>=0.27",
     "anthropic>=0.30",
@@ -106,14 +103,14 @@ asyncio_mode = "auto"
 
 [tool.ruff]
 line-length = 120
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint.isort]
 known-first-party = ["memtrace", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-ignore = ["E501", "UP006", "UP007", "UP035", "UP045"]  # keep typing.Optional/List: Python 3.9 support
+ignore = ["E501", "UP006", "UP007", "UP035", "UP045", "B905"]  # the code keeps typing.Optional/List
 
 [tool.mypy]
 python_version = "3.10"

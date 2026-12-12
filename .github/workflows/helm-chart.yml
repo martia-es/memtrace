@@ -33,7 +33,7 @@ jobs:
           version: v3.16.2
       - name: Lint
         run: helm lint deploy/helm/memtrace
-      - name: Secrets de Kustomize (vacíos: solo se renderiza)
+      - name: "Secrets de Kustomize (vacíos: solo se renderiza)"
         run: |
           mkdir -p k8s/secrets
           touch k8s/secrets/identity-oauth.env k8s/secrets/resend.env
