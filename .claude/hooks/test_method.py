@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "method.py")
-TASK = """---
+HEAD = """---
 id: T-1
 status: definition
 files:
@@ -19,10 +19,22 @@ fingerprint:
 
 ## Request
 Something.
-
+"""
+CRITERIA = """
 ## Acceptance criteria
 - [ ] works
 """
+CLARIFIED = """
+## Clarifications
+- Q: Where does it live? | A: In src | by: Marta
+
+## Target shape
+src/a.py holds it.
+"""
+# A task as it was written before Clarifications existed
+LEGACY = HEAD + CRITERIA
+TASK = HEAD + CLARIFIED + CRITERIA + "\n## Assumptions\n- none\n"
+PENDING = "\n## Assumptions\n- [ ] names stay in English\n"
 
 
 class MethodTest(unittest.TestCase):
@@ -156,6 +168,118 @@ class MethodTest(unittest.TestCase):
     def test_session_start_lists_open_tasks(self):
         self.create()
         self.assertIn("T-1", self.hook(hook_event_name="SessionStart").stdout)
+
+    def put(self, text):
+        with open(self.task, "w") as f:
+            f.write(text)
+
+    def test_approval_is_refused_while_something_is_open(self):
+        cases = {
+            "Clarifications is missing": HEAD + CRITERIA,
+            "unanswered": HEAD + CLARIFIED.replace("In src", "?") + CRITERIA,
+            "without 'by:'": HEAD + CLARIFIED.replace(" | by: Marta", "") + CRITERIA,
+            "Target shape is missing": HEAD + CLARIFIED.replace("## Target shape\nsrc/a.py holds it.\n", "") + CRITERIA,
+            "no questions": HEAD + "\n## Clarifications\nnothing yet\n\n## Target shape\nx\n" + CRITERIA,
+            "malformed": HEAD + CLARIFIED.replace("| A:", "| R:") + CRITERIA,
+        }
+        for expected, text in cases.items():
+            self.put(text)
+            out = self.say("/approve T-1")
+            self.assertIn("Not recorded", out, expected)
+            self.assertIn(expected, out)
+            self.assertEqual(self.write_code(), 2, expected)
+
+    def test_none_is_only_for_trivial_tasks(self):
+        trivial = HEAD.replace("  - src/", "  - src/a.py") + "\n## Clarifications\n- none: typo in a comment\n" + CRITERIA
+        self.put(trivial)
+        self.assertIn("approved", self.say("/approve T-1"))
+        for text in (
+            HEAD + "\n## Clarifications\n- none: small\n" + CRITERIA,  # a folder
+            trivial.replace("typo in a comment", ""),  # no reason
+            trivial.replace("  - src/a.py", "  - src/a.py\n  - src/b.py"),  # two files
+            trivial.replace("  - src/a.py", "  - migrations/a.sql"),  # sensitive
+            trivial.replace("status: definition", "status: definition\nreview: human"),
+            trivial.replace("- none: typo in a comment", "- none: typo\n- Q: x | A: y | by: Marta"),
+        ):
+            self.put(text)
+            self.assertIn("Not recorded", self.say("/approve T-1"), text)
+
+    def test_the_task_file_itself_does_not_count_as_a_second_file(self):
+        self.put(HEAD.replace("  - src/", "  - src/a.py\n  - tasks/T-1.md")
+                 + "\n## Clarifications\n- none: typo\n" + CRITERIA)
+        self.assertIn("approved", self.say("/approve T-1"))
+
+    def test_reviewer_applies_the_same_gate(self):
+        self.put(HEAD + CRITERIA)
+        self.assertEqual(self.as_reviewer("status: definition", "status: in_progress"), 2)
+        self.put(TASK)
+        self.assertEqual(self.as_reviewer("status: definition", "status: in_progress"), 0)
+
+    def test_fingerprint_covers_answers_but_not_old_tasks(self):
+        sys.path.insert(0, os.path.dirname(HOOK))
+        import hashlib
+
+        import method
+
+        old = hashlib.sha256(json.dumps(["Something.", ["src/"], ["works"]]).encode()).hexdigest()[:12]
+        self.assertEqual(method.fingerprint(LEGACY), old)
+        self.assertNotEqual(method.fingerprint(TASK), old)
+        self.assertNotEqual(method.fingerprint(TASK), method.fingerprint(TASK.replace("In src", "In lib")))
+
+    def test_a_new_answer_during_the_build_needs_approval_again(self):
+        self.put(TASK)
+        self.say("/approve T-1")
+        self.assertEqual(self.write_code(), 0)
+        self.assertEqual(self.edit_task("In src", "In lib"), 0)
+        self.assertEqual(self.write_code(), 2)
+        self.say("/approve T-1")
+        self.assertEqual(self.write_code(), 0)
+
+    def test_old_tasks_keep_working_without_the_new_sections(self):
+        sys.path.insert(0, os.path.dirname(HOOK))
+        import method
+
+        self.put(LEGACY.replace("status: definition", "status: in_progress")
+                 .replace("fingerprint:", f"fingerprint: {method.fingerprint(LEGACY)}"))
+        self.assertEqual(self.write_code(), 0)
+        self.assertEqual(self.edit_task("- [ ] works", "- [x] works | evidence: ok"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 0)
+        self.assertIn("accepted", self.say("/accept T-1"))
+
+    def test_verification_needs_the_assumptions_section(self):
+        self.put(HEAD + CLARIFIED + CRITERIA)
+        self.say("/approve T-1")
+        self.assertEqual(self.edit_task("- [ ] works", "- [x] works | evidence: ok"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 2)
+        self.assertEqual(self.edit_task("- [x] works | evidence: ok", "- [x] works | evidence: ok\n\n## Assumptions\n- none"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 0)
+
+    def test_only_a_person_confirms_assumptions(self):
+        self.put(HEAD + CLARIFIED + CRITERIA + PENDING)
+        self.say("/approve T-1")
+        self.assertEqual(self.edit_task("- [ ] names stay", "- [x] names stay"), 2)
+        self.assertEqual(self.tool("Write", file_path=self.task.replace("T-1", "T-2"),
+                                   content=TASK.replace("- none", "- [x] sure")), 2)
+        self.assertEqual(self.edit_task("- [ ] works", "- [x] works | evidence: ok"), 0)
+        self.assertEqual(self.edit_task("status: in_progress", "status: verification"), 0)
+        self.assertEqual(self.as_reviewer("status: verification", "status: done"), 2)
+        out = self.say("/accept T-1")
+        self.assertIn("not confirmed", out)
+        self.assertIn("status: verification", self.read())
+        self.assertIn("1 assumption(s) confirmed", self.say("/confirm T-1"))
+        self.assertIn("- [x] names stay in English | confirmed:", self.read())
+        self.assertIn("no pending", self.say("/confirm T-1"))
+        self.assertIn("accepted", self.say("/accept T-1"))
+
+    def test_the_reviewer_cannot_touch_assumptions(self):
+        self.put(HEAD + CLARIFIED + CRITERIA + PENDING)
+        self.assertEqual(self.as_reviewer("- [ ] names stay", "- [x] names stay"), 2)
+        self.assertEqual(self.as_reviewer("names stay in English", "names stay"), 2)
+
+    def test_agent_cannot_schedule_or_run_a_confirmation(self):
+        self.assertEqual(self.tool("ScheduleWakeup", prompt="/confirm T-1"), 2)
+        self.assertEqual(self.tool("Bash", command="claude -p '/confirm T-1'"), 2)
+        self.assertEqual(self.tool("Write", file_path=".claude/skills/confirm/SKILL.md", content="x"), 2)
 
     def test_outside_the_project_is_free(self):
         self.assertEqual(self.tool("Write", file_path="/tmp/note.txt", content="x"), 0)
