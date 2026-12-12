@@ -36,7 +36,7 @@ describe("Run offline modal", () => {
 
     expect(document.body.querySelector('[data-testid="agent-url"]')!.textContent).toContain("https://dev.acme.test/weather/chat");
     expect(code()).toContain('json={"message": item.input}');
-    expect(code()).toContain("evaluators=[exact_match]");
+    expect(code()).toContain("evaluators=[evaluation.exact_match]");
     wrapper.unmount();
   });
 
@@ -46,7 +46,7 @@ describe("Run offline modal", () => {
     const wrapper = await open(api);
 
     await click('[data-testid="metric-correctness"]');
-    expect(code()).toContain("Correctness(client=AnthropicJudgeClient())");
+    expect(code()).toContain("evaluation.judges.Correctness(client=AnthropicJudgeClient())");
     await click('[data-testid="tab-env"]');
     expect(code()).toContain("ANTHROPIC_API_KEY");
     expect(code()).toContain('MEMTRACE_API_URL="' + window.location.origin + '/api/v1/experiments/exp-1"');

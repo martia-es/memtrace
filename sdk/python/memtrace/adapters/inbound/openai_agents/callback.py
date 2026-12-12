@@ -12,11 +12,10 @@ import threading
 import uuid
 from typing import Any, Dict, Optional
 
-from memtrace.application.tracing_service import TracingService
-from memtrace.dependency_container import get_service
 from memtrace.domain import semconv as sc
 from memtrace.domain.attributes import llm_attributes
 from memtrace.domain.model import LlmCall, StepType
+from memtrace.ports.inbound.tracing import Tracing, get_tracing
 
 logger = logging.getLogger("memtrace")
 
@@ -59,9 +58,9 @@ class MemTraceTracingProcessor(TracingProcessor):
     """Register it with `agents.add_trace_processor(MemTraceTracingProcessor())`, or call
     `enable_openai_agents_instrumentation()` which does it for you."""
 
-    def __init__(self, service: Optional[TracingService] = None) -> None:
+    def __init__(self, service: Optional[Tracing] = None) -> None:
         super().__init__()
-        self._service = service or get_service()
+        self._service = service or get_tracing()
         self._lock = threading.Lock()
         self._runs: Dict[str, uuid.UUID] = {}  # Agents SDK span id / trace id -> MemTrace run id
         self._sessions: Dict[str, Optional[str]] = {}  # trace id -> group_id (the conversation)

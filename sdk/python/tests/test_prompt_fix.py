@@ -8,7 +8,8 @@ import httpx
 import pytest
 
 from memtrace import prompts
-from memtrace.application.prompt_fix import (
+from memtrace.adapters.inbound.prompts import drafts as prompt_drafts
+from memtrace.application.prompts.fix import (
     MAX_CASE_CHARS,
     MAX_CASES,
     FixCase,
@@ -16,15 +17,16 @@ from memtrace.application.prompt_fix import (
     build_request,
     suggest_fix,
 )
-from memtrace.application.prompt_ports import Fetched, PromptSourceError
-from memtrace.application.prompt_registry import PromptRegistry
+from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.domain.prompt import PromptVersion
+from memtrace.ports.outbound.evaluation import LLMClient
+from memtrace.ports.outbound.prompts import Fetched, PromptSource, PromptSourceError
 
 CURRENT = "Eres un asistente del tiempo para {{ciudad}}. Responde con datos de la API."
 CASES = [FixCase(input="¿Lloverá en Sevilla?", error="429 Too Many Requests", output=None, trace_id="ab" * 16)]
 
 
-class Llm:
+class Llm(LLMClient):
     """A model of the team's choice: answers what the test says and remembers what it was asked."""
 
     def __init__(self, reply) -> None:
@@ -173,7 +175,7 @@ def test_propose_fix_reads_the_current_version_asks_the_llm_and_saves_a_draft(mo
         content = CURRENT
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda name, tag=None, version=None, default=None: Handle())
+    monkeypatch.setattr(prompt_drafts, "get", lambda name, tag=None, version=None, default=None: Handle())
     saved_requests = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -204,7 +206,7 @@ def test_propose_fix_saves_nothing_when_the_proposal_is_unusable(monkeypatch):
         content = CURRENT
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
+    monkeypatch.setattr(prompt_drafts, "get", lambda *a, **k: Handle())
     calls = []
     with pytest.raises(FixProposalError):
         prompts.propose_fix(
@@ -222,7 +224,10 @@ def test_propose_fix_saves_nothing_when_the_proposal_is_unusable(monkeypatch):
 
 
 def test_an_agent_that_asks_for_a_draft_is_warned_it_is_not_reviewed(caplog):
-    class Source:
+    class Source(PromptSource):
+        def fetch_override(self, name, token):
+            return None
+
         def fetch(self, name, tag, version, etag):
             return Fetched(PromptVersion(name, 5, "borrador", draft=True), None)
 

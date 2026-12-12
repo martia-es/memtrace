@@ -110,7 +110,7 @@ What the [SDK](/library/prompts) calls. Both accept the **agent API key** (`Auth
 
 ## Evaluation (ADR-028, ADR-031, ADR-032)
 
-Also under `/api/v1/experiments/{experimentId}`. Unlike every other endpoint on this page, the ones marked "session or API key" also accept an agent API key (`Authorization: Bearer <key>`) instead of a session — `memtrace.eval` (see [Offline evaluation](/library/evaluation)) calls them directly:
+Also under `/api/v1/experiments/{experimentId}`. Unlike every other endpoint on this page, the ones marked "session or API key" also accept an agent API key (`Authorization: Bearer <key>`) instead of a session — `memtrace.evaluation` (see [Offline evaluation](/library/evaluation)) calls them directly:
 
 | Endpoint | Auth | Description |
 |---|---|---|
@@ -126,7 +126,7 @@ Also under `/api/v1/experiments/{experimentId}`. Unlike every other endpoint on 
 | `GET /datasets/{datasetId}/versions/{versionId}/items` | session | That version's full item set, including tombstones of items deleted in it (`deletedByEmail`/`deletedAt`) — read-only, for inspecting what changed |
 | `GET /datasets/{datasetId}/versions/{versionId}/diff` | session | Item-level diff of a version against `?against={versionId}` (any other version) or, by default, the one right before it: `added` / `modified` / `removed` items with their before/after content, plus the count of unchanged ones |
 | `GET, POST /datasets/{datasetId}/runs` | session or API key | List runs, or open one. The body must carry `datasetVersion` (`"major.minor"`); `complete: false` leaves it `running` to keep receiving batches |
-| `POST /datasets/{datasetId}/runs/{runId}/items` | API key | Append a batch (`items`, each with its `itemIndex`, plus `complete`) to a `running` run; items may arrive in any order and resending one is idempotent; 409 if the run is already `completed` (what `memtrace.eval`'s default sink uses while the experiment runs) |
+| `POST /datasets/{datasetId}/runs/{runId}/items` | API key | Append a batch (`items`, each with its `itemIndex`, plus `complete`) to a `running` run; items may arrive in any order and resending one is idempotent; 409 if the run is already `completed` (what `memtrace.evaluation`'s default sink uses while the experiment runs) |
 | `GET /datasets/{datasetId}/runs/{runId}` | session | Run detail: metadata plus every item's scores (`llm_judge` scores include `judgeModel` and `judgePromptHash`) and a `telemetry` object (`latencyMs`, `inputTokens`, `outputTokens`, `costUsd`) read from the item's trace, `null` when the item has no trace or it is gone | (with `prompts`: the prompt versions that produced the item)
 | `GET /runs` | session | All runs of every dataset in the experiment, newest first (backs the dashboard's Runs view) |
 

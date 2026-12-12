@@ -3,10 +3,10 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from memtrace.adapters.outbound.otel.attribute_sanitizer import sanitize, sanitize_value
-from memtrace.adapters.outbound.otel.exporter_factory import build_otlp_exporter
-from memtrace.adapters.outbound.otel.session_processor import SessionSpanProcessor
-from memtrace.application.context import session
+from memtrace.adapters.outbound.otel.exporters.exporter_factory import build_otlp_exporter
+from memtrace.adapters.outbound.otel.processors.session_processor import SessionSpanProcessor
+from memtrace.adapters.outbound.otel.sanitizing.attribute_sanitizer import sanitize, sanitize_value
+from memtrace.application.tracing.context import session
 
 
 def test_sanitize_drops_none_and_coerces_types():
@@ -57,7 +57,7 @@ def test_session_processor_tags_foreign_spans_and_leaves_memtrace_spans_alone():
 def test_revision_is_a_resource_attribute():
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-    from memtrace.adapters.outbound.otel.factory import OtelConfig, create_otel_adapter
+    from memtrace.adapters.outbound.otel.tracing.factory import OtelConfig, create_otel_adapter
 
     exporter = InMemorySpanExporter()
     adapter = create_otel_adapter(

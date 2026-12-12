@@ -228,7 +228,7 @@ async function confirmDelete() {
     <ErrorBanner v-if="datasets.error.value" :error="datasets.error.value" @retry="datasets.run()" />
     <LoadingState v-else-if="datasets.loading.value && !datasets.data.value" size="lg" />
     <EmptyState v-else-if="(datasets.data.value?.items.length ?? 0) === 0" icon="science" :title="t('datasetsPage.no_datasets_yet')">
-      {{ t("datasetsPage.create_one_with_new_dataset_drop") + " " }}<code>{{ t("datasetsPage.csv") }}</code>{{ " " + t("datasetsPage.here_or_upload_one_from") + " " }}<code>memtrace.eval.run_experiment(data="…")</code>.
+      {{ t("datasetsPage.create_one_with_new_dataset_drop") + " " }}<code>{{ t("datasetsPage.csv") }}</code>{{ " " + t("datasetsPage.here_or_upload_one_from") + " " }}<code>memtrace.evaluation.run_experiment(data="…")</code>.
     </EmptyState>
     <EmptyState v-else-if="filtered.length === 0" icon="search_off" :title="t('datasetsPage.no_matches')">{{ t("datasetsPage.try_a_different_search") }}</EmptyState>
 

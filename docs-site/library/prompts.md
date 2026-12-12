@@ -76,7 +76,7 @@ agent = Agent(
 
 ```python
 from langchain.agents import create_agent
-from memtrace.langchain import prompt_middleware
+from memtrace import prompt_middleware
 
 agent = create_agent(
     model,
@@ -133,10 +133,10 @@ MemTrace's **Try it** tab runs a version of the prompt in *your running agent* �
 3. Install the middleware, so the token MemTrace sends reaches your prompts:
 
 ```python
-from memtrace.prompts import PromptOverrideMiddleware
+from memtrace import prompts
 
 app = FastAPI(...)
-app.add_middleware(PromptOverrideMiddleware)  # any ASGI app: FastAPI, Starlette, Quart…
+app.add_middleware(prompts.PromptOverrideMiddleware)  # any ASGI app: FastAPI, Starlette, Quart…
 ```
 
 Without ASGI (Flask, Django, a queue worker), wrap the handling of the request yourself:
@@ -150,7 +150,7 @@ How it works: MemTrace calls your agent's chat endpoint with a token that lives 
 
 ## Propose a fix with your own model
 
-When a prompt fails on real cases, you can ask a model to propose a change and save it in MemTrace as a **draft** for a person to review. The model is **yours**: any object with `complete(system=..., prompt=..., model=...)` (the same shape the [LLM judges](./evaluation#llm-as-judge-evaluators) use, for example `AnthropicJudgeClient`). MemTrace never sees your provider key.
+When a prompt fails on real cases, you can ask a model to propose a change and save it in MemTrace as a **draft** for a person to review. The model is **yours**: a subclass of `evaluation.LLMClient` that implements `complete(system=..., prompt=..., model=...)` (the same interface the [LLM judges](./evaluation#llm-as-judge-evaluators) use, for example `AnthropicJudgeClient`). MemTrace never sees your provider key.
 
 ```python
 from memtrace import prompts

@@ -3,7 +3,7 @@
 import logging
 from typing import Optional
 
-from memtrace.application.tracing_service import TracingService
+from memtrace.ports.inbound.tracing import Tracing
 
 logger = logging.getLogger("memtrace")
 
@@ -11,9 +11,7 @@ _INSTALL_HINT = "pip install 'memtrace-ai[openai-agents]'"
 _installed: Optional[object] = None
 
 
-def enable_openai_agents_instrumentation(
-    service: Optional[TracingService] = None, *, keep_openai_export: bool = True
-) -> None:
+def enable_openai_agents_instrumentation(service: Optional[Tracing] = None, *, keep_openai_export: bool = True) -> None:
     """Registers a MemTrace tracing processor with the OpenAI Agents SDK, for all agents.
 
     Requires: pip install 'memtrace-ai[openai-agents]'. Raises ImportError if it is missing. Safe to call more than once.

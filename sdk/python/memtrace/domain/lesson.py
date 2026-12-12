@@ -72,3 +72,12 @@ class Lesson:
     match: Mapping[str, Tuple[str, ...]] = field(default_factory=dict)
     evidence_trace_ids: Tuple[str, ...] = ()
     origin_metrics: Mapping[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class SavedLesson:
+    """A lesson proposed in MemTrace. It is `proposed` until a person reviews and approves it; nothing reaches the agent yet."""
+
+    lesson_id: str
+    status: str
+    version: int

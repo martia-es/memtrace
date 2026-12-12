@@ -14,9 +14,10 @@ import pytest
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 import memtrace
-from memtrace.adapters.outbound.http.eval_api_client import MemTraceResultsSink
+from memtrace.adapters.outbound.http.evaluation_api import MemTraceResultsSink
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
+from memtrace.ports.outbound.evaluation import LLMClient
 
 ROOT = Path(__file__).resolve().parents[2] / "conformance"
 
@@ -222,19 +223,19 @@ def _eval(name):
 
 
 def _judge(name, client):
-    from memtrace.eval_judges import Correctness, Faithfulness
+    from memtrace.adapters.inbound.evaluation.judges import Correctness, Faithfulness
 
     return {"correctness": Correctness, "faithfulness": Faithfulness}[name](client=client)
 
 
-class _Client:
+class _Client(LLMClient):
     def __init__(self, spec):
         self.model = spec["model"]
         self._reply = spec["reply"]
         self._reply_model = spec.get("replyModel")
 
     def complete(self, *, system, prompt, model=None):
-        from memtrace.application.eval_ports import LLMReply
+        from memtrace.ports.outbound.evaluation import LLMReply
 
         return LLMReply(self._reply, model=self._reply_model) if self._reply_model else self._reply
 
@@ -245,7 +246,7 @@ def test_judge_prompt_hashes_match_across_sdks():
 
 
 def test_retrieval_metrics_scenarios():
-    from memtrace.application.retrieval_metrics import MRR, HitRate, RecallAtK
+    from memtrace.application.evaluators.retrieval import MRR, HitRate, RecallAtK
 
     for case in _eval("retrieval-metrics")["cases"]:
         scores = []

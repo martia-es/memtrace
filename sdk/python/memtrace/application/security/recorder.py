@@ -8,7 +8,7 @@ import contextvars
 from contextlib import contextmanager
 from typing import Iterator, Optional
 
-from memtrace.application.tracing_service import TracingService
+from memtrace.application.tracing.service import TracingService
 from memtrace.domain.security import Verdict
 
 _in_redteam: contextvars.ContextVar = contextvars.ContextVar("memtrace_in_redteam", default=False)

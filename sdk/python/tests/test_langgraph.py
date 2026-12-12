@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage  # noqa: E402
 from langgraph.checkpoint.memory import MemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from memtrace.langchain import MemTraceCallbackHandler  # noqa: E402
+from memtrace.adapters.inbound.langchain import MemTraceCallbackHandler  # noqa: E402
 
 
 class State(TypedDict):

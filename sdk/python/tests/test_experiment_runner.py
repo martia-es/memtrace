@@ -1,7 +1,8 @@
 import pytest
 
-from memtrace.application.experiment_runner import ResultsUploadError, run_experiment
+from memtrace.application.evaluation.runner import ResultsUploadError, run_experiment
 from memtrace.domain.evaluation import EvalItem, ExperimentResult, RepeatedExperimentResult, Score
+from memtrace.ports.outbound.evaluation import IncrementalResultsSink
 from tests.fakes import FakeDatasetSource, FakeIncrementalSink, FakeResultsSink
 
 ITEMS = [
@@ -103,7 +104,7 @@ def test_evaluator_only_receives_the_keyword_arguments_it_declares():
 
 
 def test_run_experiment_reads_local_jsonl_and_json_files(tmp_path):
-    from memtrace.eval import exact_match, run_experiment
+    from memtrace.adapters.inbound.evaluation import exact_match, run_experiment
 
     jsonl = tmp_path / "d.jsonl"
     jsonl.write_text('{"input": "a", "expected_output": "a"}\n\n{"input": "b", "expected_output": "x"}\n')
@@ -120,7 +121,7 @@ def test_run_experiment_reads_local_jsonl_and_json_files(tmp_path):
 def test_run_experiment_rejects_dataset_version_without_dataset_id():
     import pytest
 
-    from memtrace.eval import exact_match, run_experiment
+    from memtrace.adapters.inbound.evaluation import exact_match, run_experiment
 
     with pytest.raises(ValueError, match="dataset_version"):
         run_experiment(
@@ -205,7 +206,7 @@ def test_result_records_the_version_exposed_by_the_source():
 
 
 def test_local_file_version_is_a_content_fingerprint(tmp_path):
-    from memtrace.eval import run_experiment as facade_run
+    from memtrace.adapters.inbound.evaluation import run_experiment as facade_run
 
     path = tmp_path / "d.jsonl"
     path.write_text('{"input": "a"}\n')
@@ -254,10 +255,10 @@ def test_offline_path_needs_neither_httpx_nor_the_http_adapter():
         """
         import sys
         sys.modules["httpx"] = None  # importing it would raise ImportError
-        from memtrace.eval import run_experiment, exact_match
+        from memtrace.adapters.inbound.evaluation import run_experiment, exact_match
         r = run_experiment(data=[{"input": "a", "expected_output": "a"}], task=lambda *, item: item.input, evaluators=[exact_match], name="x", sink=None)
         assert r.summary()[0].pass_rate == 1.0
-        assert "memtrace.adapters.outbound.http.eval_api_client" not in sys.modules
+        assert "memtrace.adapters.outbound.http.evaluation_api" not in sys.modules
         """
     )
     subprocess.run([sys.executable, "-c", code], check=True)
@@ -339,7 +340,7 @@ def test_a_single_execution_does_not_pass_repeat_to_the_sink():
 
 
 def test_a_custom_sink_that_cannot_take_repeat_is_refused_before_spending_any_call():
-    class OldSink:
+    class OldSink(IncrementalResultsSink):
         def start(self, *, name, dataset_version): ...
         def add(self, index, item_result): ...
         def finish(self, result): ...

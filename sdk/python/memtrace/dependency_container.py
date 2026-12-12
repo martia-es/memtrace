@@ -3,16 +3,18 @@
 import logging
 import threading
 from collections.abc import Mapping
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Dict, Optional
 
-from memtrace.application.ports import SpanPort
-from memtrace.application.prompt_registry import PromptRegistry
-from memtrace.application.tracing_service import TracingService
-from memtrace.config import default_endpoint, settings
-from memtrace.diagnostics import TracingDiagnostics, TracingStatus
+from memtrace.application.prompts.registry import PromptRegistry
+from memtrace.application.settings import default_endpoint, settings
+from memtrace.application.tracing.diagnostics import TracingDiagnostics, TracingStatus
+from memtrace.application.tracing.service import TracingService
 from memtrace.domain.model import CapturePolicy
 from memtrace.domain.redaction import Redactor
 from memtrace.domain.serialization import DEFAULT_SENSITIVE_KEYS
+from memtrace.ports.inbound.tracing import register_tracing
+from memtrace.ports.outbound.redaction import PiiRedactor
+from memtrace.ports.outbound.tracing import SpanPort
 
 logger = logging.getLogger("memtrace")
 
@@ -32,18 +34,18 @@ def _build_port(
     redactor: Redactor,
     diagnostics: TracingDiagnostics,
 ) -> SpanPort:
-    from memtrace.adapters.outbound.noop import NoopSpanPort
+    from memtrace.adapters.outbound.noop.tracing import NoopSpanPort
 
     if not settings.enabled:
         diagnostics.set_state("disabled")
         logger.info("[MemTrace] Disabled (MEMTRACE_ENABLED=false).")
         return NoopSpanPort()
     try:
-        from memtrace.adapters.outbound.otel.factory import (
+        from memtrace.adapters.outbound.otel.tracing.factory import (
             OtelConfig,
             create_otel_adapter,
         )
-        from memtrace.adapters.outbound.otel.switchable_provider import SHARED_PROVIDER
+        from memtrace.adapters.outbound.otel.tracing.switchable_provider import SHARED_PROVIDER
 
         proto = protocol or settings.protocol
         revision, revision_dirty = settings.revision
@@ -90,12 +92,12 @@ def init_tracer(
     protocol: Optional[str] = None,
     headers: Optional[Mapping[str, str]] = None,
     span_exporter: Any = None,
-    redact: Optional[Callable[[Any], Any]] = None,
+    redact: Optional[PiiRedactor] = None,
 ) -> TracingService:
     """Initializes MemTrace. Idempotent and never raises.
 
     `protocol`: "http/protobuf" (default) or "grpc" (needs the `grpc` extra). `span_exporter` replaces OTLP (tests).
-    `redact`: optional hook for personal data that has no recognizable shape. It runs on every
+    `redact`: optional `PiiRedactor` for personal data that has no recognizable shape. It runs on every
     exported span, after the built-in masking of secrets (by key and by value, see ADR-021), and
     receives JSON-compatible data or text and returns what to keep.
 
@@ -128,7 +130,7 @@ def init_tracer(
                     protocol,
                     headers,
                     span_exporter,
-                    Redactor(redact_keys, redact),
+                    Redactor(redact_keys, redact.redact if redact is not None else None),
                     _diagnostics,
                 ),
                 capture=CapturePolicy(
@@ -175,7 +177,7 @@ def get_prompt_registry() -> PromptRegistry:
     global _prompt_registry
     with _lock:
         if _prompt_registry is None:
-            from memtrace.adapters.outbound.file_prompt_cache import FilePromptCache
+            from memtrace.adapters.outbound.files.prompt_cache import FilePromptCache
 
             client = None
             if settings.api_url:
@@ -212,3 +214,6 @@ def shutdown() -> None:
             _service = None
             _init_args = {}
             _diagnostics.set_state("shutdown")
+
+
+register_tracing(get_service, active_service)

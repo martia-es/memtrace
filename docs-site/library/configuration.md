@@ -44,13 +44,19 @@ What is masked as `****`:
 - **By name**: any value whose key contains `api_key`, `password`, `secret`, `authorization`, `access_token`, `refresh_token`, `private_key`, `credential` or `cookie` (case-insensitive, at any depth). Add your own with `MEMTRACE_REDACT_KEYS`. `token` alone is not on the list, so `max_tokens` and `input_tokens` stay readable.
 - **By shape**, anywhere in text, prompts included: OpenAI/Anthropic `sk-…` keys, AWS, GitHub, Google and Slack keys, JWTs, `Bearer …` tokens, MemTrace `mtk_…` keys, private key blocks, `user:password@` in URLs, and `password=…` style pairs.
 
-Personal data with no fixed shape (names, emails, addresses) is not detected by default. To anonymize it, use the optional [`pii` extra](./pii) (`init_tracer(redact=presidio_redactor())`) or pass your own hook. A hook receives the content of each span (JSON-compatible data or text) and returns what to keep:
+Personal data with no fixed shape (names, emails, addresses) is not detected by default. To anonymize it, use the optional [`pii` extra](./pii) (`init_tracer(redact=pii.PresidioRedactor())`) or pass your own `PiiRedactor`. It receives the content of each span (JSON-compatible data or text) and returns what to keep:
 
 ```python
-init_tracer(redact=lambda content: scrub_pii(content))
+from memtrace import pii
+
+class ScrubPii(pii.PiiRedactor):
+    def redact(self, value):
+        return scrub_pii(value)
+
+init_tracer(redact=ScrubPii())
 ```
 
-If the hook raises, MemTrace stores a placeholder instead of the raw content.
+If the redactor raises, MemTrace stores a placeholder instead of the raw content.
 
 ## Code version on every trace
 

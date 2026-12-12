@@ -1,19 +1,19 @@
-"""Default `LLMClient` adapter for `memtrace.eval_judges`, backed by the Anthropic API.
+"""Default `LLMClient` adapter for `memtrace.evaluation.judges`, backed by the Anthropic API.
 
 Optional: requires `pip install 'memtrace-ai[eval]'` (the `anthropic` SDK). Only
 imported when a caller actually instantiates `AnthropicJudgeClient` — nothing else in
-`memtrace.eval_judges` depends on a specific LLM vendor (see ADR-029).
+`memtrace.evaluation.judges` depends on a specific LLM vendor (see ADR-029).
 """
 
 import os
 from typing import Optional
 
-from memtrace.application.eval_ports import LLMReply
+from memtrace.ports.outbound.evaluation import LLMClient, LLMReply
 
 _DEFAULT_MODEL = "claude-haiku-4-5-20251001"
 
 
-class AnthropicJudgeClient:
+class AnthropicJudgeClient(LLMClient):
     """`LLMClient` backed by `anthropic.Anthropic`.
 
     Reads `ANTHROPIC_API_KEY` from the environment if `api_key` is not passed explicitly.

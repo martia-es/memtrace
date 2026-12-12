@@ -11,7 +11,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional, Tuple
 from memtrace.application.security import detectors
 from memtrace.application.security.policy import ToolPolicy
 from memtrace.application.security.recorder import record
-from memtrace.application.tracing_service import TracingService
+from memtrace.application.tracing.service import TracingService
 from memtrace.domain.security import Verdict
 
 logger = logging.getLogger("memtrace")

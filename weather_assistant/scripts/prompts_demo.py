@@ -24,7 +24,6 @@ from pathlib import Path
 
 import httpx
 from memtrace import prompts
-from memtrace.prompts import PromptNotFoundError, PromptUnavailableError
 
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[1])
@@ -55,7 +54,7 @@ def registry_version(tag: str) -> int | None:
     """La versión a la que apunta el tag en MemTrace, o None si el prompt o el tag aún no existen."""
     try:
         return prompts.get(prompt_name(), tag=tag).version
-    except (PromptNotFoundError, PromptUnavailableError):
+    except (prompts.PromptNotFoundError, prompts.PromptUnavailableError):
         return None
 
 

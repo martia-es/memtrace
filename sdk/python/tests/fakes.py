@@ -3,15 +3,22 @@ from contextlib import contextmanager
 from typing import Any, Iterable, List, Mapping, Optional
 
 from memtrace.domain.evaluation import EvalItem, ExperimentResult
+from memtrace.ports.outbound.evaluation import DatasetSource, IncrementalResultsSink, ResultsSink
+from memtrace.ports.outbound.redaction import PiiRedactor
+from memtrace.ports.outbound.tracing import SpanHandle, SpanPort
 
 
-class FakeHandle:
+class FakeHandle(SpanHandle):
     def __init__(self, name, attributes, parent):
         self.name, self.parent = name, parent
         self.attributes = dict(attributes)
         self.ended = False
-        self.trace_id = parent.trace_id if parent is not None else uuid.uuid4().hex
+        self._trace_id = parent.trace_id if parent is not None else uuid.uuid4().hex
         self.error: Optional[BaseException] = None
+
+    @property
+    def trace_id(self) -> str:
+        return self._trace_id
 
     def set_attributes(self, attributes: Mapping[str, Any]) -> None:
         self.attributes.update(attributes)
@@ -20,7 +27,7 @@ class FakeHandle:
         self.ended, self.error = True, error
 
 
-class FakeSpanPort:
+class FakeSpanPort(SpanPort):
     """In-memory outbound port: lets the application be tested without OpenTelemetry."""
 
     def __init__(self):
@@ -57,7 +64,7 @@ class FakeSpanPort:
         pass
 
 
-class FakeDatasetSource:
+class FakeDatasetSource(DatasetSource):
     """In-memory `DatasetSource`: lets `run_experiment` be tested without a real backend."""
 
     def __init__(self, items: Iterable[EvalItem]):
@@ -69,7 +76,7 @@ class FakeDatasetSource:
         return list(self._items)
 
 
-class FakeResultsSink:
+class FakeResultsSink(ResultsSink):
     """In-memory `ResultsSink`: records every `ExperimentResult` it receives."""
 
     def __init__(self):
@@ -79,7 +86,7 @@ class FakeResultsSink:
         self.saved.append(result)
 
 
-class FakeIncrementalSink:
+class FakeIncrementalSink(IncrementalResultsSink):
     """Records the lifecycle an `IncrementalResultsSink` sees; can fail `add`/`finish` on demand."""
 
     def __init__(self, fail_add=False, fail_finish=False, fail_start=False):
@@ -107,3 +114,10 @@ class FakeIncrementalSink:
         if self._fail["finish"]:
             raise RuntimeError("finish failed")
         self.finished = result
+
+
+class OnlyThisRedactor(PiiRedactor):
+    """Replaces any content with a fixed value, to prove the hook reaches every span."""
+
+    def redact(self, value: Any) -> Any:
+        return {"only": "this"}

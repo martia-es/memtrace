@@ -2,10 +2,11 @@ import json
 
 import pytest
 
-from memtrace.eval_judges import Correctness, Faithfulness, LLMReply
+from memtrace.adapters.inbound.evaluation.judges import Correctness, Faithfulness, LLMReply
+from memtrace.ports.outbound.evaluation import LLMClient
 
 
-class FakeLLMClient:
+class FakeLLMClient(LLMClient):
     """Records the last prompt it was asked and returns a canned JSON reply."""
 
     def __init__(self, reply):

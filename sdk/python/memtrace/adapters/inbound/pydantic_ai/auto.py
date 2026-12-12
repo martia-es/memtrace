@@ -7,16 +7,16 @@ the tracer configured by `init_tracer`.
 import logging
 from typing import Optional
 
-from memtrace.adapters.inbound.auto_instrumentation import resolve_tracer_provider
 from memtrace.adapters.inbound.pydantic_ai.mcp import instrument_mcp_toolsets
 from memtrace.adapters.inbound.pydantic_ai.normalization import PydanticAiSpanNormalizer
-from memtrace.application.span_normalization import register_span_normalizer
-from memtrace.application.tracing_service import TracingService
+from memtrace.adapters.inbound.shared.auto_instrumentation import resolve_tracer_provider
+from memtrace.application.tracing.span_normalization import register_span_normalizer
+from memtrace.ports.inbound.tracing import Tracing
 
 logger = logging.getLogger("memtrace")
 
 
-def enable_pydantic_ai_instrumentation(service: Optional[TracingService] = None) -> None:
+def enable_pydantic_ai_instrumentation(service: Optional[Tracing] = None) -> None:
     """Enables automatic Pydantic AI instrumentation for all agents.
 
     Requires: pip install 'memtrace-ai[pydantic-ai]'. Raises ImportError if it is missing.

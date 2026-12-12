@@ -6,9 +6,12 @@ from typing import List, Optional
 import httpx
 import pytest
 
-from memtrace import mem, prompts
-from memtrace.application.mem_distill import build_request, distill_lesson
+from memtrace import mem
+from memtrace.adapters.inbound.prompts import drafts as prompt_drafts
+from memtrace.application.mem.distill import build_request, distill_lesson
+from memtrace.application.mem.sources import InMemoryMemSource
 from memtrace.domain.lesson import MAX_GUIDANCE_CHARS, Finding, LessonError
+from memtrace.ports.outbound.evaluation import LLMClient
 
 API_FINDING = {
     "findingId": "f1",
@@ -28,7 +31,7 @@ API_FINDING = {
 FINDING = Finding.from_api(API_FINDING)
 
 
-class Llm:
+class Llm(LLMClient):
     def __init__(self, reply) -> None:
         self.reply = reply
         self.calls: List[dict] = []
@@ -131,7 +134,7 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
         content = "Eres un asistente de vuelos para {{ciudad}}."
         version = 3
 
-    monkeypatch.setattr(prompts, "get", lambda *a, **k: Handle())
+    monkeypatch.setattr(prompt_drafts, "get", lambda *a, **k: Handle())
     posted = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -150,7 +153,7 @@ def test_propose_fix_saves_a_draft_that_applies_the_lesson_and_links_the_example
         ]
     )
 
-    class Seq:
+    class Seq(LLMClient):
         calls: List[str] = []
 
         def complete(self, *, system, prompt, model=None):
@@ -222,3 +225,12 @@ def test_a_finding_that_already_has_a_lesson_says_so():
     lesson = distill_lesson(FINDING, Llm(lesson_json()))
     with pytest.raises(mem.MemSourceError, match="already has a lesson"):
         _saving(lambda r: httpx.Response(409, json={"detail": "exists"}), lesson)
+
+
+def test_mem_works_against_a_local_source_without_the_api():
+    source = InMemoryMemSource([FINDING])
+    assert mem.findings(source=source) == [FINDING]
+    lesson = distill_lesson(FINDING, Llm(lesson_json()))
+    saved = mem.save(lesson, source=source)
+    assert (saved.status, saved.version) == ("proposed", 1)
+    assert source.lessons[0].title == lesson.title

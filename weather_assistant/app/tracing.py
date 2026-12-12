@@ -8,7 +8,7 @@ import logging
 import os
 
 from memtrace import init_tracer
-from memtrace.pydantic_ai import enable_pydantic_ai_instrumentation
+from memtrace import enable_pydantic_ai_instrumentation
 
 logger = logging.getLogger(__name__)
 

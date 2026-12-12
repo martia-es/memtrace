@@ -6,11 +6,12 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 import memtrace
-from memtrace.adapters.outbound.otel.sanitizing_exporter import SanitizingSpanExporter
-from memtrace.adapters.outbound.otel.switchable_provider import SwitchableTracerProvider
+from memtrace.adapters.outbound.otel.exporters.sanitizing_exporter import SanitizingSpanExporter
+from memtrace.adapters.outbound.otel.tracing.switchable_provider import SwitchableTracerProvider
 from memtrace.domain.redaction import Redactor
 from memtrace.domain.serialization import REDACTED, SERIALIZATION_FAILED
 from tests.conftest import by_name
+from tests.fakes import OnlyThisRedactor
 
 
 def _pipeline(redactor=None):
@@ -229,7 +230,7 @@ def test_init_tracer_redact_hook_reaches_all_spans(monkeypatch):
     memtrace.shutdown()
     monkeypatch.setenv("MEMTRACE_CAPTURE_CONTENT", "true")
     memory = InMemorySpanExporter()
-    memtrace.init_tracer(span_exporter=memory, redact=lambda d: {"only": "this"})
+    memtrace.init_tracer(span_exporter=memory, redact=OnlyThisRedactor())
 
     @memtrace.trace_step(name="t", step_type="tool")
     def t(x):

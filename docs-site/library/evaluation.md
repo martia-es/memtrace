@@ -1,6 +1,6 @@
 # Offline evaluation
 
-Run your agent against a dataset of examples and score its output, to compare two versions before deploying or to catch a regression. The `memtrace.eval` module runs entirely in your own process (a script, a notebook, a CI job). It works without a MemTrace deployment; the platform is needed only if you want to read datasets from it or upload results to it.
+Run your agent against a dataset of examples and score its output, to compare two versions before deploying or to catch a regression. The `memtrace.evaluation` module runs entirely in your own process (a script, a notebook, a CI job). It works without a MemTrace deployment; the platform is needed only if you want to read datasets from it or upload results to it.
 
 ::: tip Online evaluation is not covered here
 This page is about running an experiment on demand against a dataset you control. Continuously sampling and scoring live production traffic is a separate, not-yet-available feature.
@@ -23,17 +23,17 @@ Evaluators and judges receive one object (`{ input, output, expectedOutput, meta
 ::: code-group
 
 ```python [Python]
-from memtrace.eval import run_experiment, exact_match
+from memtrace import evaluation
 
 
 def my_agent(*, item):
     return call_my_agent(item.input)
 
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=[{"input": "2+2?", "expected_output": "4"}],
     task=my_agent,
-    evaluators=[exact_match],
+    evaluators=[evaluation.exact_match],
     name="smoke-test",
     sink=None,  # keep the result in memory
 )
@@ -85,21 +85,21 @@ They need the context retrieved by the agent, which only exists inside the agent
 An evaluator is any callable with `name` set, taking keyword-only arguments:
 
 ```python
-from memtrace.eval import Score
+from memtrace import evaluation
 
 
 class ExactMatch:
     name = "exact_match"
 
     def __call__(self, *, output, expected_output):
-        return Score(
+        return evaluation.Score(
             name=self.name, value=output == expected_output, data_type="boolean"
         )
 ```
 
 Declare only the arguments you need: `input`, `output`, `expected_output` and `trace_id` are all available, but `run_experiment` passes only the ones your `__call__` declares (or all of them if it takes `**kwargs`). Return one `Score`, or a list of `Score`s if one evaluator computes several metrics.
 
-Two built-ins are included to get started: `memtrace.eval.exact_match` and `memtrace.eval.contains`.
+Two built-ins are included to get started: `memtrace.evaluation.exact_match` and `memtrace.evaluation.contains`.
 
 ## Where the data comes from
 
@@ -107,7 +107,7 @@ Two built-ins are included to get started: `memtrace.eval.exact_match` and `memt
 
 - **A list you already have**: `[{"input": ..., "expected_output": ...}, ...]`, or a list of `EvalItem`.
 - **A local file**: `data=Path("examples.jsonl")`, one `{"input", "expected_output"?, "metadata"?}` JSON object per line, or a `.json` file holding a list of them. It must be a `pathlib.Path`: a plain string is always treated as a dataset id. The result's `dataset_version` is a content fingerprint (`sha256:...`), so two runs over an edited file are told apart.
-- **Your own `DatasetSource`**: anything with a `.fetch() -> Iterable[EvalItem]` method, if you want to pull examples from your own store.
+- **Your own `DatasetSource`**: subclass `evaluation.DatasetSource` and implement `fetch() -> Iterable[EvalItem]`, if you want to pull examples from your own store. It has to inherit the class: `run_experiment` recognizes a source by its type.
 - **A dataset id string**: fetched from the MemTrace query API. Needs `pip install "memtrace-ai[eval]"`, `MEMTRACE_API_URL` and `MEMTRACE_API_KEY` (see [Where the results go](#send-them-to-memtrace-dataset-id)). Datasets are created and edited in the platform.
 
 ### Dataset versions
@@ -137,7 +137,9 @@ run_experiment(
 import json
 from pathlib import Path
 
-from memtrace.eval import contains, exact_match, run_experiment
+from memtrace import evaluation
+
+from memtrace import evaluation
 
 dataset = Path("toy_dataset.jsonl")
 dataset.write_text(
@@ -162,10 +164,10 @@ def toy_agent(*, item):
     return answers.get(item.input, "I don't know")
 
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=dataset,  # a pathlib.Path -> local file (a plain str would be a dataset id)
     task=toy_agent,
-    evaluators=[exact_match, contains],
+    evaluators=[evaluation.exact_match, evaluation.contains],
     name="toy-agent-local",
     sink=None,  # keep the result in memory; nothing is uploaded
 )
@@ -208,21 +210,21 @@ export MEMTRACE_API_KEY=mtk_...
 Create a dataset in the platform (or with the API), note its id and pass it as `data`. There is no `sink=` because uploading is the default for this case:
 
 ```python
-from memtrace.eval import exact_match, run_experiment
+from memtrace import evaluation
 
 
 def toy_agent(*, item):
     return {"2+2?": "4", "capital of France?": "Paris"}.get(item.input, "I don't know")
 
 
-latest = run_experiment(
-    data="<dataset_id>", task=toy_agent, evaluators=[exact_match], name="toy-latest"
+latest = evaluation.run_experiment(
+    data="<dataset_id>", task=toy_agent, evaluators=[evaluation.exact_match], name="toy-latest"
 )
-pinned = run_experiment(
+pinned = evaluation.run_experiment(
     data="<dataset_id>",
     dataset_version="2.0",
     task=toy_agent,
-    evaluators=[exact_match],
+    evaluators=[evaluation.exact_match],
     name="toy-v2.0",
 )
 
@@ -239,7 +241,7 @@ With local data there is no default destination, and a run must say which datase
 
 ```python
 from pathlib import Path
-from memtrace.adapters.outbound.http.eval_api_client import MemTraceResultsSink
+from memtrace.adapters.outbound.http.evaluation_api import MemTraceResultsSink
 
 run_experiment(
     data=Path("toy_dataset.jsonl"),
@@ -266,7 +268,7 @@ result = run_experiment(
 
 ### Write a JSON file
 
-A plain sink is any object with `.save(result)`; it is called once, at the end:
+A plain sink is a subclass of `evaluation.ResultsSink` with `save(result)`; it is called once, at the end:
 
 
 ```python
@@ -274,7 +276,7 @@ import json
 from pathlib import Path
 
 
-class JsonFileSink:
+class JsonFileSink(evaluation.ResultsSink):
     def __init__(self, path):
         self.path = Path(path)
 
@@ -311,7 +313,7 @@ run_experiment(
 
 ### Stream to a JSONL file
 
-An `IncrementalResultsSink` (`start`, `add`, `finish`) receives each item as it finishes, like MemTrace's own sink. Items arrive in completion order, so each line carries its dataset `index`; a crash keeps everything written so far:
+A subclass of `evaluation.IncrementalResultsSink` (`start`, `add`, `finish`) receives each item as it finishes, like MemTrace's own sink. Items arrive in completion order, so each line carries its dataset `index`; a crash keeps everything written so far:
 
 ```python
 import json
@@ -414,7 +416,7 @@ Call `memtrace.init_tracer()` before `run_experiment`. Every item then runs insi
 Label which documents a good retrieval must return, in the item's metadata, and add the evaluators:
 
 ```python
-from memtrace.eval import run_experiment, RecallAtK, MRR, HitRate
+from memtrace import evaluation
 
 data = [
     {
@@ -422,10 +424,10 @@ data = [
         "metadata": {"relevant_docs": ["policy-12", "kb/refunds.md"]},
     }
 ]
-run_experiment(
+evaluation.run_experiment(
     data=data,
     task=my_rag_agent,
-    evaluators=[RecallAtK(5), MRR(), HitRate()],
+    evaluators=[evaluation.RecallAtK(5), evaluation.MRR(), evaluation.HitRate()],
     name="rag-v3",
 )
 ```
@@ -442,16 +444,15 @@ The chunks are read from your retriever calls while the item runs: LangChain ret
 
 ## LLM-as-judge evaluators
 
-`exact_match` and `contains` only work when the expected output matches the actual output as a string. For open-ended agent output, `memtrace.eval_judges` ships evaluators that ask an LLM to judge the result instead:
+`exact_match` and `contains` only work when the expected output matches the actual output as a string. For open-ended agent output, `memtrace.evaluation.judges` ships evaluators that ask an LLM to judge the result instead:
 
 ```python
-from memtrace.eval import run_experiment
-from memtrace.eval_judges import Correctness
+from memtrace import evaluation
 from memtrace.adapters.outbound.llm.anthropic_client import AnthropicJudgeClient
 
-correctness = Correctness(client=AnthropicJudgeClient())
+correctness = evaluation.judges.Correctness(client=AnthropicJudgeClient())
 
-result = run_experiment(
+result = evaluation.run_experiment(
     data=[{"input": "capital of France?", "expected_output": "Paris"}],
     task=my_agent,
     evaluators=[correctness],
@@ -475,9 +476,9 @@ Both are plain `Evaluator`s (`Score(source="llm_judge")`), so they go in `evalua
 
 Every judge score records the model (`judge_model`) and a short fingerprint of the rubric (`judge_prompt_hash`: the system prompt plus the prompt template, not the per-item text). The model comes from `Correctness(client=..., model="...")` or, if you don't pass one, from the client's `model` attribute. A custom `LLMClient` without it leaves `judge_model` empty.
 
-If the client returns `memtrace.eval_judges.LLMReply(text, model=...)` instead of a plain string, the model it reports is what gets recorded. A provider-side change of model then shows up as a judge change too.
+If the client returns `memtrace.evaluation.judges.LLMReply(text, model=...)` instead of a plain string, the model it reports is what gets recorded. A provider-side change of model then shows up as a judge change too.
 
 Changing the model or editing a judge's prompt changes the hash, so you can tell which runs are comparable.
 
-`AnthropicJudgeClient` is a default, optional client. To use another provider, write your own against the `LLMClient` protocol: `complete(*, system, prompt, model=None) -> str`.
+`AnthropicJudgeClient` is a default, optional client. To use another provider, write your own by subclassing `evaluation.LLMClient` and implementing `complete(*, system, prompt, model=None) -> str`.
 

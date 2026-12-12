@@ -10,7 +10,7 @@ from agents import Agent, Model, ModelResponse, Runner, Usage, function_tool, se
 from agents.tracing import function_span, generation_span, guardrail_span, handoff_span, response_span  # noqa: E402
 from openai.types.responses import ResponseFunctionToolCall, ResponseOutputMessage, ResponseOutputText  # noqa: E402
 
-from memtrace.openai_agents import MemTraceTracingProcessor  # noqa: E402
+from memtrace.adapters.inbound.openai_agents import MemTraceTracingProcessor  # noqa: E402
 
 
 @pytest.fixture

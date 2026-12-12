@@ -6,9 +6,9 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from memtrace.adapters.inbound.pydantic_ai.normalization import PydanticAiSpanNormalizer
-from memtrace.adapters.outbound.otel.sanitizing_exporter import SanitizingSpanExporter
-from memtrace.application import span_normalization
-from memtrace.application.span_normalization import register_span_normalizer
+from memtrace.adapters.outbound.otel.exporters.sanitizing_exporter import SanitizingSpanExporter
+from memtrace.application.tracing import span_normalization
+from memtrace.application.tracing.span_normalization import register_span_normalizer
 from memtrace.domain.redaction import Redactor
 
 ALL_MESSAGES = [
