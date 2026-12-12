@@ -1,6 +1,6 @@
 ---
 id: T-20261212-eval-alert-noise
-status: verification
+status: done
 phase: alerts (ADR-086, backlog F11)
 files:
   - api/src/application/alert-metric-source.ts
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 9094867b8bd1
 sessions: b120673b-69ed-4dc9-9cf9-5c99544eebe8
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Evaluation alerts: discount the noise of repeated runs
 
@@ -52,10 +54,10 @@ The margin is the one of Compare runs (ADR-097): 2 x pooled standard deviation x
 - [x] `python3 scripts/check-md-links.py` passes | evidence: OK: 147 Markdown files, no broken relative links
 
 ## Assumptions
-- [ ] A drop inside the noise is reported to the rule as a drop of 0
-- [ ] The noise is applied even if the judge changed between the two runs (today's drop mode does not look at the judge either)
-- [ ] The minimum of evaluated items is checked against the execution with fewest items
-- [ ] The "not evaluated in N days" rule stays as it is
+- [x] A drop inside the noise is reported to the rule as a drop of 0 | confirmed: Marta 2026-12-12
+- [x] The noise is applied even if the judge changed between the two runs (today's drop mode does not look at the judge either) | confirmed: Marta 2026-12-12
+- [x] The minimum of evaluated items is checked against the execution with fewest items | confirmed: Marta 2026-12-12
+- [x] The "not evaluated in N days" rule stays as it is | confirmed: Marta 2026-12-12
 
 ## Next step
 Person validates, `/confirm`, `/accept`; then merge to main. Not tried against a running cluster.
