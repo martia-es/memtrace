@@ -6,7 +6,7 @@ import type { ConversationListQuery, MemPatterns, SpanListQuery, TraceListQuery,
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { ChatSpanRecord } from "@/domain/transcript";
 import type { MetricsOverview, MetricsQuery, ServiceUsage } from "@/domain/metrics";
-import type { ArenaModel } from "@/domain/model-quality";
+import { matchCatalog, type ArenaModel } from "@/domain/model-quality";
 import type { ModelPricing } from "@/domain/pricing";
 import type { Span } from "@/domain/span";
 import type { SpanCursor, SpanRecord } from "@/domain/span-row";
@@ -174,6 +174,10 @@ export class FakeTraceRepository implements TraceRepository {
   async getModelQuality() {
     this.check();
     return this.modelQuality;
+  }
+  async getModelMatches() {
+    this.check();
+    return matchCatalog(this.modelPricing.map((p) => p.modelId), this.modelQuality);
   }
   modelUsage: TokenUsage[] = [];
   lastModelUsageScopes: TenantScope[] = [];

@@ -36,6 +36,8 @@ It measures which answer people prefer in a chat. It does not measure whether th
 
 ## When a model has no score
 
+The names are matched once a day, right after the leaderboard sync, so a new price or Arena entry can take up to a day to show a suggestion. Your own decisions apply immediately.
+
 Arena and LiteLLM do not always call a model the same. MemTrace shows a score without asking only when the two names are the same once the provider is ignored (`azure/gpt-5.2` and `gpt-5.2` share one score). In every other case it never guesses, because a name that differs by a suffix can be a different run of the model, and a different score:
 
 | Arena name | Elo |

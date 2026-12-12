@@ -1,7 +1,7 @@
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { AttributeKeyCount, AttributeValueCount, CustomMetricQuery, CustomMetricResult, MetricsOverview, MetricsQuery, ServiceUsage, StepKindCount } from "@/domain/metrics";
-import type { ArenaModel } from "@/domain/model-quality";
+import type { ArenaModel, ModelMatch } from "@/domain/model-quality";
 import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
 import type { ChatSpanRecord } from "@/domain/transcript";
@@ -138,6 +138,8 @@ export interface TraceRepository {
   getModelPricing(): Promise<ModelPricing[]>;
   /** puntuaciones de calidad vigentes (ADR-025, ampliación): catálogo público de Arena, una entrada por fila */
   getModelQuality(): Promise<ArenaModel[]>;
+  /** el cruce de precios con el ranking ya calculado; vacío hasta que corra el job */
+  getModelMatches(): Promise<ModelMatch[]>;
   /** `gen_ai.request.model` distintos con alguna llamada en el rango, **solo** de los experimentos dados (los que la persona gestiona) */
   /** Tokens de entrada y salida de las llamadas de chat por modelo pedido, en el rango y solo de esos experimentos. */
   getModelUsage(scopes: TenantScope[], range: TimeRange): Promise<TokenUsage[]>;

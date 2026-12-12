@@ -53,6 +53,7 @@ configMapGenerator:
       - migrations/clickhouse/017_otel_traces_dedup.sql
       - migrations/clickhouse/018_mem_episodes.sql
       - migrations/clickhouse/019_mem_discovery.sql
+      - migrations/clickhouse/020_model_quality_match.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: postgres-migrations

@@ -34,6 +34,8 @@ COPY --from=build --chown=node:node /app/dist-worker/probe-health.cjs ./worker/p
 COPY --from=build --chown=node:node /app/dist-worker/purge-traces.cjs ./worker/purge-traces.cjs
 # worker de alertas y presupuestos (ADR-086): lo ejecuta el CronJob `alerts-evaluate`
 COPY --from=build --chown=node:node /app/dist-worker/evaluate-alerts.cjs ./worker/evaluate-alerts.cjs
+# cruce de precios con el ranking de calidad (ADR-025): segundo paso del CronJob `model-quality-sync`
+COPY --from=build --chown=node:node /app/dist-worker/match-model-quality.cjs ./worker/match-model-quality.cjs
 # backfill de ExperimentId (ADR-088): Job de una pasada con la misma imagen
 COPY --from=build --chown=node:node /app/dist-worker/backfill-experiment-id.cjs ./worker/backfill-experiment-id.cjs
 # cambio de otel_traces a su versión sin duplicados (ADR-099): Job `dedupe-otel-traces`, repetible

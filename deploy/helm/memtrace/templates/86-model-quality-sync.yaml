@@ -17,7 +17,8 @@ spec:
             app: model-quality-sync
         spec:
           restartPolicy: OnFailure
-          containers:
+          # primero se descarga el ranking; el cruce solo corre si eso termina bien
+          initContainers:
             - name: model-quality-sync
               image: {{ include "memtrace.image" .Values.images.modelQuality }}
               imagePullPolicy: Never
@@ -35,4 +36,30 @@ spec:
                       key: password
                 - name: CLICKHOUSE_DATABASE
                   value: memtrace
-
+          containers:
+            - name: model-quality-match
+              image: {{ include "memtrace.image" .Values.images.api }}
+              imagePullPolicy: {{ .Values.imagePullPolicy }}
+              command: ["node", "worker/match-model-quality.cjs"]
+              env:
+                - name: CLICKHOUSE_URL
+                  value: http://clickhouse:8123
+                - name: CLICKHOUSE_USER
+                  value: api_reader
+                - name: CLICKHOUSE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: clickhouse-credentials
+                      key: reader-password
+                - name: CLICKHOUSE_WRITE_USER
+                  value: api_writer
+                - name: CLICKHOUSE_WRITE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: clickhouse-credentials
+                      key: writer-password
+                - name: CLICKHOUSE_DATABASE
+                  value: memtrace
+              resources:
+                requests: { cpu: 25m, memory: 96Mi }
+                limits: { memory: 256Mi }

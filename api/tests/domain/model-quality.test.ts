@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { candidateBase, candidatesFor, isPending, modelKey, resolveModelQuality, squash, type ArenaModel, type MatchDecision } from "@/domain/model-quality";
+import { candidateBase, candidatesOf, isPending, matchCatalog, modelKey, resolveModelQuality, squash, type ArenaModel, type MatchDecision } from "@/domain/model-quality";
 
 const arenaModel = (modelName: string, rating: number, voteCount: number, rank: number, publishedAtMs = 2): ArenaModel => ({
   modelName,
@@ -64,8 +64,20 @@ describe("candidateBase", () => {
   });
 });
 
+const matchesFor = (pricingIds: string[], arena: ArenaModel[]) => new Map(matchCatalog(pricingIds, arena).map((m) => [m.modelKey, m]));
+
+describe("matchCatalog", () => {
+  it("keeps one entry per model key, with the exact name or the candidates, never both", () => {
+    expect(matchCatalog(["gpt-5.2", "azure/gpt-5.2", "claude-sonnet-4-5", "unknown-model"], ARENA)).toEqual([
+      { modelKey: "gpt-5.2", exactName: "gpt-5.2", candidateNames: [] },
+      { modelKey: "claude-sonnet-4-5", exactName: "", candidateNames: ["claude-sonnet-4-5-20250929", "claude-sonnet-4-5-20250929-high-32k"] },
+      { modelKey: "unknown-model", exactName: "", candidateNames: [] },
+    ]);
+  });
+});
+
 describe("resolveModelQuality", () => {
-  const resolve = (pricingIds: string[], decisions: MatchDecision[] = [], usedModels: string[] = []) => resolveModelQuality({ pricingIds, arena: ARENA, decisions, usedModels });
+  const resolve = (pricingIds: string[], decisions: MatchDecision[] = [], usedModels: string[] = []) => resolveModelQuality({ pricingIds, arena: ARENA, decisions, usedModels, matches: matchesFor(pricingIds, ARENA) });
   const one = (id: string, decisions: MatchDecision[] = [], used: string[] = []) => resolve([id], decisions, used).rows[0]!;
 
   it("matches an identical name with no question", () => {
@@ -91,7 +103,7 @@ describe("resolveModelQuality", () => {
     expect(row.quality).toBeNull();
     expect(row.candidate).toMatchObject({ arenaName: "claude-sonnet-4-5-20250929", elo: 1439, reason: "Same name plus “20250929”" });
     expect(row.candidateCount).toBe(2);
-    expect(candidatesFor("claude-sonnet-4-5", ARENA).map((c) => c.arenaName)).toEqual(["claude-sonnet-4-5-20250929", "claude-sonnet-4-5-20250929-high-32k"]);
+    expect(candidatesOf(matchesFor(["claude-sonnet-4-5"], ARENA).get("claude-sonnet-4-5"), new Map(ARENA.map((m) => [m.modelName, m]))).map((c) => c.arenaName)).toEqual(["claude-sonnet-4-5-20250929", "claude-sonnet-4-5-20250929-high-32k"]);
   });
 
   it("explains a suffix on the catalog side", () => {
@@ -130,7 +142,7 @@ describe("resolveModelQuality", () => {
 
   it("a confirmed entry that left the leaderboard keeps its last score and is marked stale", () => {
     const arena = [...ARENA, arenaModel("old-model", 1300, 10, 300, 1)];
-    const { rows } = resolveModelQuality({ pricingIds: ["old-model"], arena, decisions: [], usedModels: [] });
+    const { rows } = resolveModelQuality({ pricingIds: ["old-model"], arena, decisions: [], usedModels: [], matches: matchesFor(["old-model"], arena) });
     expect(rows[0]!.quality).toMatchObject({ elo: 1300, stale: true });
   });
 
