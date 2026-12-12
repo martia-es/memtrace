@@ -131,19 +131,14 @@ describe("ConversationsPage", () => {
     expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a" });
   });
 
-  it("shows how many traces each conversation groups and opens it from the label", async () => {
+  it("shows how many traces each conversation groups and stacks the rows with more than one", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-1", turnCount: 3 }), conversation({ conversationId: "conv-2", turnCount: 1 })], nextCursor: null }];
-    const { wrapper, router } = await setup(ConversationsPage, api, "/conversations?range=24h");
-    const labels = wrapper.findAll('[data-testid="open-traces"]');
-    expect(labels.map((l) => l.text())).toEqual(["3 traces ›", "1 trace ›"]);
+    const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
+    expect(wrapper.findAll('[data-testid="trace-count"]').map((l) => l.text())).toEqual(["3 traces", "1 trace"]);
     expect(wrapper.find("thead").text()).not.toContain("Turns");
-
-    await labels[0]!.trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe("conversation");
-    expect(router.currentRoute.value.params.conversationId).toBe("conv-1");
+    expect(wrapper.findAll("tbody tr").map((r) => r.classes("stack"))).toEqual([false, true, false]);
   });
 
   it("titles each conversation with the user's first message and shows its cost", async () => {
@@ -152,7 +147,7 @@ describe("ConversationsPage", () => {
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-1", title: "Do I need an umbrella in Bilbao?", costUsd: 0.0123 }), conversation({ conversationId: "conv-2" })], nextCursor: null }];
     api.transcript = { conversationId: "conv-1", contentCaptured: true, truncated: false, turns: [] };
     const { wrapper } = await setup(ConversationsPage, api, "/conversations");
-    const rows = wrapper.findAll("tbody tr");
+    const rows = wrapper.findAll("tbody tr.item");
     expect(rows[0]!.text()).toContain("Do I need an umbrella in Bilbao?");
     expect(rows[0]!.text()).toContain("conv-1"); // the id stays visible under the title
     expect(rows[0]!.text()).toContain("$0.01");
