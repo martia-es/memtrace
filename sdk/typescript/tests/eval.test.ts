@@ -3,11 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  ExperimentResult, Faithfulness, MemTraceResultsSink, RepeatedExperimentResult, flush, ResultsUploadError, contains, evaluator, exactMatch, initTracer, recordRetrievedChunks, runExperiment,
-  shutdown, withStep, MRR, type IncrementalResultsSink,
-} from "../src/index.js";
-import { FixProposalError, suggestFix } from "../src/prompts/fix.js";
+import { evaluation, flush, initTracer, recordRetrievedChunks, shutdown, withStep } from "../src/index.js";
+import { FixProposalError, suggestFix } from "../src/application/prompts/fix.js";
+
+const { ExperimentResult, MemTraceResultsSink, RepeatedExperimentResult, ResultsUploadError, contains, evaluator, exactMatch, runExperiment, MRR } = evaluation;
+const { Faithfulness } = evaluation.judges;
+type ExperimentResult = evaluation.ExperimentResult;
+type IncrementalResultsSink = evaluation.IncrementalResultsSink;
 
 afterEach(async () => { await shutdown(); });
 

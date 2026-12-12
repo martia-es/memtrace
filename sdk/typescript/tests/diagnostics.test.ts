@@ -2,7 +2,7 @@ import { InMemorySpanExporter, type ReadableSpan, type SpanExporter } from "@ope
 import type { ExportResult } from "@opentelemetry/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { flush, initTracer, shutdown, tracingStatus, withStep } from "../src/index.js";
-import { settings } from "../src/config.js";
+import { settings } from "../src/application/settings.js";
 
 afterEach(async () => { await shutdown(); delete process.env.MEMTRACE_ENABLED; });
 

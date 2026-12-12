@@ -5,7 +5,7 @@ import { RunnableLambda } from "@langchain/core/runnables";
 import { Annotation, END, MemorySaver, START, StateGraph } from "@langchain/langgraph";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { flush, initTracer, shutdown, withStep } from "../src/index.js";
-import { MemTraceCallbackHandler } from "../src/langchain.js";
+import { MemTraceCallbackHandler } from "../src/adapters/inbound/langchain/index.js";
 
 let exporter: InMemorySpanExporter;
 beforeEach(() => { process.env.MEMTRACE_CAPTURE_CONTENT = "true"; exporter = new InMemorySpanExporter(); initTracer({ serviceName: "t", spanExporter: exporter }); });

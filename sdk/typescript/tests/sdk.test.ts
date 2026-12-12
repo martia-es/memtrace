@@ -1,9 +1,9 @@
 import { context, trace } from "@opentelemetry/api";
 import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Redactor } from "../src/redaction.js";
-import { parseHeaders, resolveRevision } from "../src/config.js";
-import { currentTraceId, endRun, flush, initTracer, session, shutdown, startRun, traceStep, withStep } from "../src/index.js";
+import { Redactor } from "../src/domain/redaction.js";
+import { parseHeaders, resolveRevision } from "../src/application/settings.js";
+import { pii, currentTraceId, endRun, flush, initTracer, session, shutdown, startRun, traceStep, withStep } from "../src/index.js";
 
 describe("redaction by value", () => {
   const redactor = new Redactor();
@@ -101,7 +101,7 @@ describe("steps", () => {
   it("applies the PII hook to exception events and status messages", async () => {
     await shutdown();
     exporter = new InMemorySpanExporter();
-    initTracer({ spanExporter: exporter, redact: (v) => typeof v === "string" ? v.replaceAll("ana@example.com", "<email>") : v });
+    initTracer({ spanExporter: exporter, redact: new pii.TextRedactor((text) => text.replaceAll("ana@example.com", "<email>")) });
     expect(() => withStep("request", "chain", () => { throw new Error("No se encontró ana@example.com"); })).toThrow();
     await flush();
     const span = byName("request");
@@ -112,7 +112,7 @@ describe("steps", () => {
   it("hides status messages when the PII hook fails", async () => {
     await shutdown();
     exporter = new InMemorySpanExporter();
-    initTracer({ spanExporter: exporter, redact: () => { throw new Error("hook failed"); } });
+    initTracer({ spanExporter: exporter, redact: new pii.TextRedactor(() => { throw new Error("hook failed"); }) });
     expect(() => withStep("request", "chain", () => { throw new Error("ana@example.com"); })).toThrow();
     await flush();
     expect(byName("request").status.message).toBe("[UNSERIALIZABLE]");

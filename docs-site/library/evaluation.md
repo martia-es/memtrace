@@ -17,7 +17,7 @@ Not needed if you only use local data and `sink=None` and pass your own `LLMClie
 ## Quick start
 
 ::: tip TypeScript
-Evaluators and judges receive one object (`{ input, output, expectedOutput, metadata }`). A judge uses **your** model through an `LLMClient` (`complete({ system, prompt, model? })`); there is no default provider. Names are camelCase (`runExperiment`, `exactMatch`, `expectedOutput`).
+Evaluators and judges receive one object (`{ input, output, expectedOutput, metadata }`). A judge uses **your** model through an `LLMClient` (`complete({ system, prompt, model? })`); there is no default provider. As in Python, everything hangs from `evaluation` (`evaluation.runExperiment`, `evaluation.judges.Correctness`), and names are camelCase (`exactMatch`, `expectedOutput`).
 :::
 
 ::: code-group
@@ -43,12 +43,12 @@ for item_result in result.items:
 ```
 
 ```ts [TypeScript]
-import { runExperiment, exactMatch } from "@memtrace-ai/sdk";
+import { evaluation } from "@memtrace-ai/sdk";
 
-const result = await runExperiment({
+const result = await evaluation.runExperiment({
   data: [{ input: "2+2?", expectedOutput: "4" }],
   task: (item) => callMyAgent(String(item.input)),
-  evaluators: [exactMatch],
+  evaluators: [evaluation.exactMatch],
   name: "smoke-test",
 });
 
@@ -386,8 +386,8 @@ for s in result.summary():  # one entry per boolean or numeric evaluator
 ```
 
 ```ts [TypeScript]
-const result = await runExperiment({
-  data: { datasetId: "<dataset_id>" }, task: myAgent, evaluators: [exactMatch], name: "prompt-v7",
+const result = await evaluation.runExperiment({
+  data: { datasetId: "<dataset_id>" }, task: myAgent, evaluators: [evaluation.exactMatch], name: "prompt-v7",
   repeats: 3,          // default 1: one execution, no extra cost
 });
 

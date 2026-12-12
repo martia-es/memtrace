@@ -4,9 +4,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { feedback, retractFeedback } from "../src/index.js";
-import { MemTraceResultsSink } from "../src/eval/sink.js";
-import { ExperimentResult } from "../src/eval/types.js";
-import { HttpPromptClient } from "../src/prompts/httpSource.js";
+import { MemTraceResultsSink } from "../src/adapters/outbound/http/evaluationApi.js";
+import { ExperimentResult } from "../src/domain/evaluation.js";
+import { HttpPromptClient } from "../src/adapters/outbound/http/promptClient.js";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "conformance", "http");
 

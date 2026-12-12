@@ -63,6 +63,10 @@ Behaviour that is the same in both is fixed by the conformance scenarios; these 
 * TypeScript has no OTLP/gRPC.
 * Client-side PII in TypeScript needs a Presidio analyzer service the team runs (a local container or a sidecar), so the text of the spans is sent to it; if it stops answering, the content is replaced by `[UNSERIALIZABLE]` and never exported unmasked. The `redact` hook may be asynchronous, so spans reach the exporter a moment after they end (`flush()` waits for them).
 
+### Same structure and public namespaces (2026-12-12)
+
+Both SDKs use the same hexagonal layout (`domain/`, `ports/`, `application/`, `adapters/{inbound,outbound}` and one composition root), each guarded by architecture tests, and group the public API in the same namespaces: `evaluation` (with `evaluation.judges`), `pii`, `prompts`, `mem`, `security`, `redteam`. In TypeScript ports are `interface`s named with `implements`, and `redact` takes only a `pii.PiiRedactor`. The TypeScript imports that changed (`runExperiment` → `evaluation.runExperiment`, `presidioRedactor` → `pii.PresidioRedactor.create`, `textHook` → `pii.TextRedactor`) are breaking, with no aliases.
+
 ## Alternatives Considered
 
 * **Spec first (JSON Schema / OpenAPI for everything), then both SDKs generated from it.** Cleaner on paper, but the attributes are plain strings and the HTTP surface is small; a schema would be a third thing to keep in sync. Rejected in favour of Python-as-reference plus runnable fixtures.

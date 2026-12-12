@@ -2,7 +2,9 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_ENTITIES, flush, initTracer, maskRanges, presidioRedactor, shutdown, textHook, withStep } from "../src/index.js";
+import { flush, initTracer, pii, shutdown, withStep } from "../src/index.js";
+
+const { DEFAULT_ENTITIES, maskRanges, PresidioRedactor, TextRedactor } = pii;
 
 /** A stand-in for the Presidio analyzer: it "recognizes" María García and anything that looks like an email. */
 function fakePresidio(supported = ["PERSON", "EMAIL_ADDRESS", "LOCATION"]) {
@@ -32,21 +34,21 @@ describe("maskRanges", () => {
   });
 });
 
-describe("textHook", () => {
+describe("TextRedactor", () => {
   it("transforms every string and keeps the structure and the keys", async () => {
-    const hook = textHook((t) => t.replace("María", "****"));
-    expect(await hook([{ role: "user", content: "soy María", tokens: 3 }, "adiós María"])).toEqual([{ role: "user", content: "soy ****", tokens: 3 }, "adiós ****"]);
+    const hook = new TextRedactor((t) => t.replace("María", "****"));
+    expect(await hook.redact([{ role: "user", content: "soy María", tokens: 3 }, "adiós María"])).toEqual([{ role: "user", content: "soy ****", tokens: 3 }, "adiós ****"]);
   });
 });
 
-describe("presidioRedactor", () => {
+describe("PresidioRedactor", () => {
   let fake: ReturnType<typeof fakePresidio>;
   beforeEach(() => { fake = fakePresidio(); });
   afterEach(async () => { fake.server.close(); await shutdown(); });
 
   it("asks only for the supported entities of the default list, with the options it was given", async () => {
-    const hook = await presidioRedactor({ url: await fake.url, language: "es", scoreThreshold: 0.6, allowList: ["Acme"] });
-    await hook("Hola, soy María García");
+    const hook = await PresidioRedactor.create({ url: await fake.url, language: "es", scoreThreshold: 0.6, allowList: ["Acme"] });
+    await hook.redact("Hola, soy María García");
     expect(fake.analyzed[0]).toMatchObject({ language: "es", entities: ["PERSON", "EMAIL_ADDRESS"], score_threshold: 0.6, allow_list: ["Acme"] });
     expect(DEFAULT_ENTITIES).toContain("ES_NIF");
   });
@@ -55,7 +57,7 @@ describe("presidioRedactor", () => {
     const exporter = new InMemorySpanExporter();
     process.env.MEMTRACE_CAPTURE_CONTENT = "true";
     try {
-      initTracer({ serviceName: "t", spanExporter: exporter, redact: await presidioRedactor({ url: await fake.url }) });
+      initTracer({ serviceName: "t", spanExporter: exporter, redact: await PresidioRedactor.create({ url: await fake.url }) });
       withStep("turn", "chain", (step) => step.setAttributes({
         "memtrace.input": JSON.stringify([{ role: "user", content: "Hola, soy María García, mi correo es maria@example.com" }]),
         "gen_ai.usage.input_tokens": 12,
@@ -68,27 +70,27 @@ describe("presidioRedactor", () => {
   });
 
   it("analyzes a repeated text once", async () => {
-    const hook = await presidioRedactor({ url: await fake.url });
-    await Promise.all([hook("soy María García"), hook("soy María García")]);
-    await hook("soy María García");
+    const hook = await PresidioRedactor.create({ url: await fake.url });
+    await Promise.all([hook.redact("soy María García"), hook.redact("soy María García")]);
+    await hook.redact("soy María García");
     expect(fake.analyzed).toHaveLength(1);
   });
 
   it("does not send what cannot contain personal data", async () => {
-    const hook = await presidioRedactor({ url: await fake.url });
-    expect(await hook(["ok", "...", "   ", "12"])).toEqual(["ok", "...", "   ", "12"]); // too short, or no letters or digits
+    const hook = await PresidioRedactor.create({ url: await fake.url });
+    expect(await hook.redact(["ok", "...", "   ", "12"])).toEqual(["ok", "...", "   ", "12"]); // too short, or no letters or digits
     expect(fake.analyzed).toHaveLength(0);
   });
 
   it("fails at startup if the service is unreachable or supports none of the entities", async () => {
-    await expect(presidioRedactor({ url: "http://127.0.0.1:1", timeoutMs: 500 })).rejects.toThrow("Could not reach the Presidio analyzer");
+    await expect(PresidioRedactor.create({ url: "http://127.0.0.1:1", timeoutMs: 500 })).rejects.toThrow("Could not reach the Presidio analyzer");
     const none = fakePresidio(["LOCATION"]);
-    try { await expect(presidioRedactor({ url: await none.url })).rejects.toThrow("None of the requested entities"); } finally { none.server.close(); }
+    try { await expect(PresidioRedactor.create({ url: await none.url })).rejects.toThrow("None of the requested entities"); } finally { none.server.close(); }
   });
 
   it("never exports personal data unmasked: if the service goes down the content is replaced", async () => {
     const exporter = new InMemorySpanExporter();
-    initTracer({ serviceName: "t", spanExporter: exporter, redact: await presidioRedactor({ url: await fake.url }) });
+    initTracer({ serviceName: "t", spanExporter: exporter, redact: await PresidioRedactor.create({ url: await fake.url }) });
     fake.state.down = true;
     withStep("turn", "chain", (step) => step.setAttributes({ "memtrace.input": "soy María García" }));
     await flush();

@@ -19,7 +19,7 @@ initTracer({
   serviceName: "my-agent",   // service.name; defaults to MEMTRACE_SERVICE_NAME
   endpoint: undefined,       // OTLP/HTTP endpoint
   headers: { authorization: "Bearer mtk_..." },
-  redact: undefined,         // hook for personal data, see Personal data (PII)
+  redact: undefined,         // a pii.PiiRedactor for personal data, see Personal data (PII)
 });
 ```
 

@@ -1,0 +1,88 @@
+/**
+ * LangChain.js / LangGraph.js callback handler (ADR-024, ADR-095): turns the runs LangChain reports into MemTrace steps.
+ *
+ *     import { MemTraceCallbackHandler } from "@memtrace-ai/sdk/langchain";
+ *     await chain.invoke(input, { callbacks: [new MemTraceCallbackHandler()] });
+ *
+ * Inside a `withStep`, its spans hang from it. Needs `@langchain/core` (a peer dependency). Same attributes as the Python handler.
+ */
+import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
+import {
+  capture, capturesContent, endRun, llmAttributes, noteRetrieved, retrievedChunks, sc, startRun, type Attributes,
+} from "@memtrace-ai/sdk";
+import { generationDicts, messageDicts, requestToCall, responseToCall, stepName, type Meta, type Serialized } from "./mapping.js";
+
+export class MemTraceCallbackHandler extends BaseCallbackHandler {
+  name = "memtrace_callback_handler";
+
+  private contextAttributes(tags: string[] | undefined, metadata: Meta): Attributes {
+    const md = metadata ?? {};
+    return {
+      [sc.MEMTRACE_TAGS]: tags && tags.length > 0 ? tags.map(String) : undefined,
+      [sc.MEMTRACE_METADATA]: Object.keys(md).length > 0 ? capture(md) ?? undefined : undefined,
+      // `thread_id` is the LangGraph conversation identifier
+      [sc.GEN_AI_CONVERSATION_ID]: md.session_id ?? md.conversation_id ?? md.thread_id,
+      [sc.ENDUSER_ID]: md.user_id,
+      // the graph's own root run has no `langgraph_*` keys, only `ls_integration`
+      [sc.MEMTRACE_FRAMEWORK]: md.ls_integration === "langgraph" || Object.keys(md).some((k) => k.startsWith("langgraph_")) ? "langgraph" : "langchain",
+    };
+  }
+
+  private start(name: string, type: "chain" | "tool" | "retriever" | "llm", runId: string, parentRunId: string | undefined, tags: string[] | undefined, metadata: Meta, extra: Attributes = {}): void {
+    startRun(name, type, { runId, parentRunId, attributes: { ...this.contextAttributes(tags, metadata), ...extra } });
+  }
+
+  // ----- chains / agents -----
+
+  handleChainStart(chain: any, inputs: any, runId: string, parentRunId?: string, tags?: string[], metadata?: Meta, _runType?: string, name?: string): void {
+    this.start(stepName(chain, name, "Chain"), "chain", runId, parentRunId, tags, metadata, { [sc.MEMTRACE_INPUT]: capture(inputs) });
+  }
+  handleChainEnd(outputs: any, runId: string): void { endRun(runId, { attributes: { [sc.MEMTRACE_OUTPUT]: capture(outputs) } }); }
+  handleChainError(error: unknown, runId: string): void { endRun(runId, { error }); }
+
+  // ----- tools -----
+
+  handleToolStart(tool: any, input: string, runId: string, parentRunId?: string, tags?: string[], metadata?: Meta, name?: string): void {
+    const toolName = stepName(tool, name, "Tool");
+    this.start(toolName, "tool", runId, parentRunId, tags, metadata, { [sc.GEN_AI_TOOL_NAME]: toolName, [sc.GEN_AI_TOOL_CALL_ARGUMENTS]: capture(input) });
+  }
+  handleToolEnd(output: any, runId: string): void {
+    endRun(runId, { attributes: { [sc.GEN_AI_TOOL_CALL_RESULT]: capture(output?.content ?? output) } }); // a ToolMessage or a plain value
+  }
+  handleToolError(error: unknown, runId: string): void { endRun(runId, { error }); }
+
+  // ----- retrievers -----
+
+  handleRetrieverStart(retriever: any, query: string, runId: string, parentRunId?: string, tags?: string[], metadata?: Meta, name?: string): void {
+    this.start(stepName(retriever, name, "Retriever"), "retriever", runId, parentRunId, tags, metadata, { [sc.MEMTRACE_INPUT]: capture(query) });
+  }
+  handleRetrieverEnd(documents: any[], runId: string): void {
+    const chunks = retrievedChunks(documents);
+    noteRetrieved(chunks);
+    endRun(runId, { attributes: { [sc.MEMTRACE_RETRIEVER_DOCUMENTS]: chunks.length, [sc.MEMTRACE_RETRIEVER_CHUNKS]: capture(chunks) } });
+  }
+  handleRetrieverError(error: unknown, runId: string): void { endRun(runId, { error }); }
+
+  // ----- LLMs -----
+
+  private llmStart(llm: Serialized, runId: string, parentRunId: string | undefined, tags: string[] | undefined, metadata: Meta, params: Record<string, any> | undefined, input: unknown): void {
+    const call = requestToCall(metadata, params);
+    const base = stepName(llm, undefined, "llm");
+    this.start(call.model ? `${base}: ${call.model}` : base, "llm", runId, parentRunId, tags, metadata, llmAttributes(call, capture(input)));
+  }
+
+  handleChatModelStart(llm: any, messages: any[][], runId: string, parentRunId?: string, extraParams?: Record<string, any>, tags?: string[], metadata?: Meta): void {
+    this.llmStart(llm, runId, parentRunId, tags, metadata, extraParams?.invocation_params ?? extraParams, capturesContent() ? messageDicts(messages) : undefined);
+  }
+  handleLLMStart(llm: any, prompts: string[], runId: string, parentRunId?: string, extraParams?: Record<string, any>, tags?: string[], metadata?: Meta): void {
+    this.llmStart(llm, runId, parentRunId, tags, metadata, extraParams?.invocation_params ?? extraParams, prompts.map((content) => ({ role: "user", content })));
+  }
+  handleLLMEnd(output: any, runId: string): void {
+    let attributes: Attributes | undefined;
+    try {
+      attributes = llmAttributes(responseToCall(output), undefined, capturesContent() ? capture(generationDicts(output)) : undefined);
+    } catch { /* an unexpectedly shaped response must not lose the span */ }
+    endRun(runId, { attributes });
+  }
+  handleLLMError(error: unknown, runId: string): void { endRun(runId, { error }); }
+}

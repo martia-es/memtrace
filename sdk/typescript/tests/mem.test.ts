@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { distill, findings, LessonError, save, type Finding } from "../src/mem.js";
+import { distill, findings, LessonError, save, type Finding } from "../src/adapters/inbound/mem/index.js";
 
 const finding: Finding = { findingId: "f1", cause: "timeout", rule: "search fails", support: 5, failures: 4,
   failureRate: 0.8, lift: 2, decisiveStep: "search", exampleTraceIds: ["trace-1"] };

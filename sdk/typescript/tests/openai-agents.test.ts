@@ -6,7 +6,7 @@ import {
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { flush, initTracer, shutdown } from "../src/index.js";
-import { MemTraceTracingProcessor, enableOpenAIAgentsInstrumentation } from "../src/openai-agents.js";
+import { MemTraceTracingProcessor, enableOpenAIAgentsInstrumentation } from "../src/adapters/inbound/openaiAgents/index.js";
 
 let exporter: InMemorySpanExporter;
 beforeEach(() => {

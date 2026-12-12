@@ -6,8 +6,8 @@ import { tool as lcTool } from "@langchain/core/tools";
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { flush, initTracer, security, shutdown } from "../src/index.js";
-import { securityMiddleware } from "../src/langchain.js";
-import { protectTools } from "../src/openai-agents.js";
+import { securityMiddleware } from "../src/adapters/inbound/langchain/index.js";
+import { protectTools } from "../src/adapters/inbound/openaiAgents/index.js";
 
 const SECRET = "AKIAIOSFODNN7EXAMPLE";
 const calls: string[] = [];
@@ -68,7 +68,7 @@ describe("securityMiddleware (LangChain.js)", () => {
 });
 
 /** The same scenario in a real `createAgent` run. Needs the `langchain` package, which is not a dependency of this SDK. */
-const langchain: any = await import("langchain").catch(() => undefined);
+const langchain: any = await import("langchain" as string).catch(() => undefined);
 describe.skipIf(!langchain)("securityMiddleware in a real createAgent run", () => {
   class FakeToolModel extends BaseChatModel {
     private i = 0;

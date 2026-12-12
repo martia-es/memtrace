@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { Correctness, Faithfulness, HitRate, MRR, RecallAtK, type LLMClient } from "../src/index.js";
+import { evaluation } from "../src/index.js";
 
+const { HitRate, MRR, RecallAtK } = evaluation;
+const { Correctness, Faithfulness } = evaluation.judges;
+type LLMClient = evaluation.LLMClient;
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "conformance", "eval");
 const load = (name: string) => JSON.parse(readFileSync(join(DIR, `${name}.json`), "utf8"));
 
