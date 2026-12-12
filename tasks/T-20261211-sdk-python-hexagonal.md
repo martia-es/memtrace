@@ -1,6 +1,6 @@
 ---
 id: T-20261211-sdk-python-hexagonal
-status: verification
+status: done
 phase: SDK (ADR-006, ADR-024, ADR-095)
 review: human
 files:
@@ -26,8 +26,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: fb216af18ca1
 sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c, 74cb7a9a-2530-4843-9ecd-cf0b71c256e7
-accepted_by:
-accepted_on:
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Python SDK: strict hexagonal architecture and SOLID
 
@@ -139,16 +139,16 @@ For the user of the SDK nothing public changes: `evaluation.judges.Correctness(.
 - [x] (round 6) The `trace` decorator is split into small functions and no inbound module repeats the HTTP client setup | evidence: `tracing/decorators.py` has `_traced`, `_record_result`, `_record_guardrail`, `_record_retrieval`; one helper each: `mem/source.py:open_source`, `prompts/drafts.py:_open_drafts`, `redteam/seed_dataset.py:dataset_publisher`, `feedback/votes.py:_sink_or_api`
 
 ## Assumptions
-- [ ] Folder and module names are the ones in Target shape.
-- [ ] `PromptDrafts` and `DatasetPublisher` get only an HTTP adapter (no local one), and the public functions get no new argument to replace them.
-- [ ] Large modules (LangChain and OpenAI callbacks, tracing service, prompt registry, container) are not split.
-- [ ] Only `sdk/python` changes; `sdk/python/CHANGELOG.md`, the `api/` comments and the dashboard `RunVariability.vue` snippet stay as they are.
-- [ ] Deep imports shown in docs-site (`memtrace.adapters.outbound.llm.anthropic_client`, `...http.evaluation_api.MemTraceResultsSink`) keep their paths.
-- [ ] `Draft` moved to `domain/prompt.py`, and the vote rating rule to a new `domain/feedback.py`.
-- [ ] (round 6) One file not in the approved tree: `mem/source.py`, shared by `findings` and `save` to open and close the HTTP client.
-- [ ] (round 6) `trace()` lost its private `_legacy` argument; `trace_step` now builds on the same internal wrapper.
-- [ ] (round 6) Two tests that replaced `prompts.get` now replace it in `prompts.drafts`, where it is used.
-- [ ] `HttpMemSource` and `HttpPromptClient` accept no URL and take it from the settings, and both build their client with the shared `http_client()`, so a missing `httpx` now says "Talking to the MemTrace API requires: pip install 'memtrace-ai[eval]'".
+- [x] Folder and module names are the ones in Target shape. | confirmed: Marta 2026-12-12
+- [x] `PromptDrafts` and `DatasetPublisher` get only an HTTP adapter (no local one), and the public functions get no new argument to replace them. | confirmed: Marta 2026-12-12
+- [x] Large modules (LangChain and OpenAI callbacks, tracing service, prompt registry, container) are not split. | confirmed: Marta 2026-12-12
+- [x] Only `sdk/python` changes; `sdk/python/CHANGELOG.md`, the `api/` comments and the dashboard `RunVariability.vue` snippet stay as they are. | confirmed: Marta 2026-12-12
+- [x] Deep imports shown in docs-site (`memtrace.adapters.outbound.llm.anthropic_client`, `...http.evaluation_api.MemTraceResultsSink`) keep their paths. | confirmed: Marta 2026-12-12
+- [x] `Draft` moved to `domain/prompt.py`, and the vote rating rule to a new `domain/feedback.py`. | confirmed: Marta 2026-12-12
+- [x] (round 6) One file not in the approved tree: `mem/source.py`, shared by `findings` and `save` to open and close the HTTP client. | confirmed: Marta 2026-12-12
+- [x] (round 6) `trace()` lost its private `_legacy` argument; `trace_step` now builds on the same internal wrapper. | confirmed: Marta 2026-12-12
+- [x] (round 6) Two tests that replaced `prompts.get` now replace it in `prompts.drafts`, where it is used. | confirmed: Marta 2026-12-12
+- [x] `HttpMemSource` and `HttpPromptClient` accept no URL and take it from the settings, and both build their client with the shared `http_client()`, so a missing `httpx` now says "Talking to the MemTrace API requires: pip install 'memtrace-ai[eval]'". | confirmed: Marta 2026-12-12
 
 ## Next step
 Round 6 built: person validates it (test plan in the hand-over message), `/confirm`, `/accept`, then merge to main. Earlier rounds, assumptions made without asking: the PII port is named `PiiRedactor` (not `Redactor`) because `domain/redaction.py` already has a `Redactor` for secrets; `mem.findings/save` and `feedback/retract_feedback` got a `source=`/`sink=` argument so the local adapters are usable; `HttpMemClient` is now `HttpMemSource` and its `save_lesson` returns `SavedLesson` (moved to `domain/lesson.py`); `docs/adrs/sdk/adr-021` still names `presidio_redactor` (outside `files`, left as history). Left out on purpose: `api/` code comments still say `memtrace.eval` (4 files, outside this task); `sdk/python/CHANGELOG.md` has no entry for this breaking change yet (not in `files`); UI hint snippets such as `RunVariability.vue` still show `run_experiment(` without the `evaluation.` prefix.
