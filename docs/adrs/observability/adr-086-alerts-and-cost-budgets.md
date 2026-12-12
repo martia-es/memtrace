@@ -93,7 +93,7 @@ A rule "no completed run of this dataset or prefix in N days" (`no_data` in the 
 * The metric source gets two extra ports: a count of detections in a window (ClickHouse, same filters as the Security page) and the runs and scores of an experiment (Postgres and ClickHouse). Without them those rules have no value.
 * A score is a pass rate in %: a boolean score counts `true`, a numeric 0-1 score is its mean, and an empty score means "any check".
 * The previous run for a drop is the newest earlier completed run of the same dataset and dataset version.
-* **Not done:** the drop is not yet discounted by the noise of `repeats`; the threshold has to be set above the measured variation (backlog F11).
+* **Noise of `repeats` (2026-12-12, backlog F11).** A repeated run is one evaluation: its score (both modes) is the mean of its executions, and groups with unfinished executions are ignored. A drop not larger than the margin of Compare runs (ADR-097) counts as 0. A judge change is not looked at, as before.
 
 ### Consequences
 

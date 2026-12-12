@@ -5,7 +5,8 @@ import type { SecurityEventRepository } from "@/application/ports/security-event
 import type { IdentityRepository } from "@/application/ports/identity-repository";
 import type { TraceQueryService } from "@/application/trace-query-service";
 import type { AlertRule, Sample } from "@/domain/alert";
-import { matchesTarget, runScore } from "@/domain/alert-evaluation";
+import { matchesTarget, runScore, type RunScore } from "@/domain/alert-evaluation";
+import { NOISE_Z, sampleStdDev } from "@/domain/evaluation-noise";
 import type { CustomMetricDefinition } from "@/domain/metrics";
 import type { TenantScope } from "@/domain/tenant";
 
@@ -18,6 +19,30 @@ export interface AlertExtraSources {
   security: Pick<SecurityEventRepository, "countInWindow">;
   runs: Pick<IdentityRepository, "listRunsForExperiment">;
   scores: Pick<ScoreRepository, "listScoresByRun">;
+}
+
+/**
+ * Agrupa los runs en evaluaciones: un run suelto, o todas las ejecuciones de un run con `repeats`. Las que tienen ejecuciones
+ * sin terminar no cuentan. Conserva el orden de entrada (la más reciente primero).
+ */
+function completeEvaluations<T extends { id: string; runGroup?: { id: string; total: number } | null }>(runs: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const run of runs) {
+    const key = run.runGroup?.id ?? run.id;
+    groups.set(key, [...(groups.get(key) ?? []), run]);
+  }
+  return [...groups.values()].filter((g) => g.length >= (g[0]!.runGroup?.total ?? 1));
+}
+
+/** Lo que una diferencia entre dos medias debe superar para no ser ruido, como en Compare runs; 0 sin repeticiones. */
+function noiseMargin(a: number[], b: number[]): number {
+  const measured = [a, b].flatMap((values) => {
+    const sigma = sampleStdDev(values);
+    return sigma === null ? [] : [{ sigma, df: values.length - 1 }];
+  });
+  if (measured.length === 0) return 0;
+  const sigma = Math.sqrt(measured.reduce((s, m) => s + m.df * m.sigma ** 2, 0) / measured.reduce((s, m) => s + m.df, 0));
+  return NOISE_Z * sigma * Math.sqrt(1 / a.length + 1 / b.length);
 }
 
 /**
@@ -62,20 +87,36 @@ export class TraceAlertMetricSource implements AlertMetricSource {
   private async measureEvaluation(rule: AlertRule, scope: TenantScope, now: Date): Promise<Sample> {
     const target = rule.params.target ?? "";
     const runs = await this.matchingRuns(rule.experimentId, target);
-    const latest = runs[0];
-    if (!latest) return { value: null, samples: 0 };
-    if (rule.metric === "eval_stale") return { value: (now.getTime() - latest.createdMs) / DAY_MS, samples: 0 };
+    if (rule.metric === "eval_stale") return { value: runs[0] ? (now.getTime() - runs[0].createdMs) / DAY_MS : null, samples: 0 };
 
+    const evaluations = completeEvaluations(runs);
+    const latest = evaluations[0];
+    if (!latest) return { value: null, samples: 0 };
     const score = rule.params.score ?? "";
-    const latestScore = runScore(await this.extra!.scores.listScoresByRun(scope, latest.id), score);
+    const latestScore = await this.evaluationScore(scope, latest, score);
     if (rule.params.mode !== "drop") return { value: latestScore.value, samples: latestScore.evaluated };
 
-    // caída: contra el run anterior del mismo dataset y la misma versión del dataset
-    const previous = runs.find((r) => r !== latest && r.datasetId === latest.datasetId && r.versionMajor === latest.versionMajor && r.versionMinor === latest.versionMinor);
+    // caída: contra la evaluación anterior del mismo dataset y la misma versión del dataset
+    const { datasetId, versionMajor, versionMinor } = latest[0]!;
+    const previous = evaluations.slice(1).find(([r]) => r!.datasetId === datasetId && r!.versionMajor === versionMajor && r!.versionMinor === versionMinor);
     if (!previous || latestScore.value === null) return { value: null, samples: 0 };
-    const previousScore = runScore(await this.extra!.scores.listScoresByRun(scope, previous.id), score);
+    const previousScore = await this.evaluationScore(scope, previous, score);
     if (previousScore.value === null) return { value: null, samples: 0 };
-    return { value: previousScore.value - latestScore.value, samples: Math.min(latestScore.evaluated, previousScore.evaluated) };
+    const drop = previousScore.value - latestScore.value;
+    // una caída dentro del ruido medido con `repeats` (ADR-097) no es una caída
+    const margin = noiseMargin(previousScore.values, latestScore.values);
+    return { value: drop > 0 && drop <= margin ? 0 : drop, samples: Math.min(latestScore.evaluated, previousScore.evaluated) };
+  }
+
+  /** Puntuación de una evaluación: la media de sus ejecuciones; `evaluated` es el de la que menos items tiene. */
+  private async evaluationScore(scope: TenantScope, executions: Array<{ id: string }>, score: string): Promise<RunScore & { values: number[] }> {
+    const scores = await Promise.all(executions.map(async (e) => runScore(await this.extra!.scores.listScoresByRun(scope, e.id), score)));
+    const values = scores.flatMap((s) => (s.value === null ? [] : [s.value]));
+    return {
+      value: values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null,
+      evaluated: Math.min(...scores.map((s) => s.evaluated)),
+      values,
+    };
   }
 
   async measure(rule: AlertRule, scope: TenantScope, now: Date): Promise<Sample> {
