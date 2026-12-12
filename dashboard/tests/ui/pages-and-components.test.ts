@@ -131,6 +131,21 @@ describe("ConversationsPage", () => {
     expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a" });
   });
 
+  it("shows how many traces each conversation groups and opens it from the label", async () => {
+    const api = new FakeTraceApi();
+    api.overview = overview();
+    api.conversationPages = [{ items: [conversation({ conversationId: "conv-1", turnCount: 3 }), conversation({ conversationId: "conv-2", turnCount: 1 })], nextCursor: null }];
+    const { wrapper, router } = await setup(ConversationsPage, api, "/conversations?range=24h");
+    const labels = wrapper.findAll('[data-testid="open-traces"]');
+    expect(labels.map((l) => l.text())).toEqual(["3 traces ›", "1 trace ›"]);
+    expect(wrapper.find("thead").text()).not.toContain("Turns");
+
+    await labels[0]!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("conversation");
+    expect(router.currentRoute.value.params.conversationId).toBe("conv-1");
+  });
+
   it("titles each conversation with the user's first message and shows its cost", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();

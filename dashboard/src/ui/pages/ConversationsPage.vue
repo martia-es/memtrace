@@ -286,7 +286,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
         <div class="list">
           <DataTable v-if="grouped && conversations.items.value.length" class="conversations" sticky nowrap>
             <thead>
-              <tr><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.turns") }}</th><th class="num">{{ t("conversationsPage.active_time") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.annotation") }}</th><th>{{ t("conversationsPage.user_feedback") }}</th></tr>
+              <tr><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.active_time") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.annotation") }}</th><th>{{ t("conversationsPage.user_feedback") }}</th></tr>
             </thead>
             <tbody>
               <tr
@@ -300,13 +300,15 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                 @keydown.enter="openConversation(c.conversationId)"
               >
                 <td class="name-cell">
-                  <span class="name" :class="{ mono: !c.title }" :title="c.title ?? c.conversationId">{{ c.title ?? c.conversationId }}</span>
+                  <span class="name-row">
+                    <span class="name" :class="{ mono: !c.title }" :title="c.title ?? c.conversationId">{{ c.title ?? c.conversationId }}</span>
+                    <button type="button" class="traces-badge" data-testid="open-traces" @click.stop="openConversation(c.conversationId)" @dblclick.stop @keydown.enter.stop>{{ tp("conversationsPage.count.trace", c.turnCount) }} ›</button>
+                  </span>
                   <span class="sub"><span v-if="c.title" class="mono">{{ c.conversationId }} · </span>{{ c.serviceNames.join(", ") }}</span>
                   <span class="story" :class="`story-${conversationStory(c).tone}`" :title="conversationStory(c).text">{{ conversationStory(c).text }}</span>
                 </td>
                 <td><PromptChips :prompts="c.prompts" :max="2" /></td>
                 <td class="muted mono">{{ formatDateTime(c.lastActivity) }}</td>
-                <td class="num mono">{{ c.turnCount }}</td>
                 <td class="num mono">{{ formatDuration(c.activeMs) }}</td>
                 <td class="num mono">{{ c.totalTokens ? formatCount(c.totalTokens) : "–" }}</td>
                 <td class="num mono">{{ formatCostUsd(c.costUsd) ?? "–" }}</td>
@@ -519,6 +521,26 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 }
 .name-cell {
   max-width: 380px;
+}
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.name-row .name {
+  min-width: 0;
+}
+.traces-badge {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--q-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
 }
 .name {
   display: block;
