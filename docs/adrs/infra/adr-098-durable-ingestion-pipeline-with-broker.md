@@ -1,6 +1,6 @@
 # ADR-098: Durable Ingestion Pipeline: Dedicated Ingest Service, Broker Between Collectors, Prometheus and Grafana
 
-* **Status**: Accepted — phases 1 to 3 and 5 implemented (see the updates and [ADR-099](../storage/adr-099-deduplicated-span-storage.md)); the broker is Apache Kafka. The chaos test with three nodes and autoscaling remain
+* **Status**: Accepted — phases 1 to 3 and 5 implemented (see the updates and [ADR-099](../storage/adr-099-deduplicated-span-storage.md)); the broker is Apache Kafka. Phases 4 and 6 (three-node chaos test, outside Kubernetes, and autoscaling) were checked too
 * **Date**: 2026-10-17
 * **Deciders**: MemTrace Core Team
 * **Related**: [ADR-001](adr-001-otel-collector-clickhouse.md), [ADR-005](adr-005-persistent-storage-and-queue.md), [ADR-084](../storage/adr-084-data-protection-retention-masking-audit-and-export.md), [ADR-085](../identity/adr-085-ingest-gateway-validates-service-name.md), [ADR-089](../cybersecurity/adr-089-ingestion-identity-binding.md), [ADR-090](../cybersecurity/adr-090-network-segmentation-and-collector-access.md), [ADR-092](../cybersecurity/adr-092-security-headers-and-ingest-rate-limits.md), [ADR-096](adr-096-production-operations-backups-helm-load-gates.md), [ADR-099](../storage/adr-099-deduplicated-span-storage.md)

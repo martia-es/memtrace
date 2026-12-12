@@ -52,7 +52,9 @@ Offline evaluations (red team included) are started by your team or your CI: Mem
 
 The score can be one score by name, or **any check** (empty): an item passes when none of its true/false scores fails, which is 100 % minus the attack success rate of a red team run. Items that failed to run do not count, and you set a minimum number of evaluated items (20 by default).
 
-An evaluation alert resolves only when a **later run** is back inside the limit; time alone never resolves it. A drop is not compared with the noise of a repeated run yet, so a judge that varies can still fire on a small drop: set a threshold above the variation you measured with `repeats` (see [Offline evaluation](/library/evaluation)).
+An evaluation alert resolves only when a **later run** is back inside the limit; time alone never resolves it. 
+
+**Repeated runs.** A run launched with `repeats` counts as one evaluation: its score is the mean of all its repetitions, and it is only checked once all of them have finished. A drop that is inside the variation between repetitions (the same margin as **Compare runs**) does not fire. Without `repeats` there is no variation to measure and any drop above your threshold fires, so use it when your judge is not deterministic (see [Offline evaluation](/library/evaluation)).
 
 ## How it works
 
