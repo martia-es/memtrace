@@ -10,7 +10,7 @@ dependencies = [
     "httpx>=0.27.0",
     "python-dotenv>=1.0.0",
     "fastmcp>=2.0.0",
-    "memtrace-ai[eval]==0.3.0",
+    "memtrace-ai[eval]",
 ]
 
 [dependency-groups]
@@ -23,3 +23,7 @@ pythonpath = ["."]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.uv.sources]
+# The SDK of this repo, not the one on PyPI: the assistants always follow its current API.
+memtrace-ai = { path = "../sdk/python", editable = true }

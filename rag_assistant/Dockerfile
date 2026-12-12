@@ -6,6 +6,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.8.23 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 
 WORKDIR /srv
+COPY sdk/python ./sdk/python
 COPY rag_assistant ./rag_assistant
 WORKDIR /srv/rag_assistant
 RUN uv sync --no-dev --frozen

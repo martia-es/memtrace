@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Changed (breaking)
+- The public modules are now namespaces of the package. Import them from `memtrace` and use the names through them (`evaluation.run_experiment(...)`). There are no compatibility aliases.
+
+| Before | Now |
+|---|---|
+| `from memtrace.eval import run_experiment` | `from memtrace import evaluation` |
+| `from memtrace.eval_judges import Correctness` | `from memtrace import evaluation`, then `evaluation.judges.Correctness` |
+| `from memtrace.mem import ...` | `from memtrace import mem` |
+| `from memtrace.prompts import ...` | `from memtrace import prompts` |
+| `from memtrace.security import ...` | `from memtrace import security` |
+| `from memtrace.redteam import ...` | `from memtrace import redteam` |
+| `from memtrace.pii import ...` | `from memtrace import pii` |
+| `from memtrace.langchain import ...` | `from memtrace import MemTraceCallbackHandler, enable_langchain_instrumentation, prompt_middleware` |
+| `from memtrace.openai_agents import ...` | `from memtrace import MemTraceTracingProcessor, enable_openai_agents_instrumentation` |
+| `from memtrace.pydantic_ai import ...` | `from memtrace import enable_pydantic_ai_instrumentation` |
+
+- `init_tracer(redact=...)` takes a `pii.PiiRedactor`, not a function. `pii.presidio_redactor(...)` is now `pii.PresidioRedactor(...)` and `pii.text_hook(fn)` is now `pii.TextRedactor(fn)`; write your own by subclassing `pii.PiiRedactor`.
+- Your own dataset sources, results sinks and LLM clients must subclass their base class (`evaluation.DatasetSource`, `evaluation.ResultsSink`, `evaluation.LLMClient`). Tasks and evaluators are still plain functions.
+
 ## 0.4.0 - 2026-12-11
 
 ### Added

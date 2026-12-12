@@ -73,11 +73,11 @@ wheels = [
 
 [[package]]
 name = "certifi"
-version = "2026.7.22"
+version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a3/c2/24167ea9858356b47a87a50d39908bfdb72ceeefe0041586e704e5376b3a/certifi-2026.7.22.tar.gz", hash = "sha256:741e2c3b351ddf169a738da9f2c048608ff7f2c5cc02f1ebc6b118bb090d5d55", size = 138112, upload-time = "2026-07-22T03:35:12.644Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz", hash = "sha256:af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e", size = 128901, upload-time = "2026-11-20T23:37:49.522Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0b/a7/71ac2cff56fec219ed242bb11b8efb69fcc4bec75db06fb7bfe35de520e6/certifi-2026.7.22-py3-none-any.whl", hash = "sha256:62f22742b58a1a33014a2b6b706588a8d7e2a88ae7bd1a6ebe8c992928483775", size = 136983, upload-time = "2026-07-22T03:35:11.276Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl", hash = "sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f", size = 127913, upload-time = "2026-11-20T23:37:48.117Z" },
 ]
 
 [[package]]
@@ -933,16 +933,12 @@ wheels = [
 
 [[package]]
 name = "memtrace-ai"
-version = "0.3.0"
-source = { registry = "https://pypi.org/simple" }
+version = "0.4.0"
+source = { editable = "../sdk/python" }
 dependencies = [
     { name = "opentelemetry-api" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/13/6bf92aa93f85fb3149ce672b9b2e781676086d35fda62c5276595cf49b0d/memtrace_ai-0.3.0.tar.gz", hash = "sha256:345525adc7814bdff82ec9983087999c43072f8afef325dbe40d05e8cb3b850a", size = 143427, upload-time = "2026-12-11T09:17:43.575Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/67/0a362d0e8869f9feb4423138fb8052d01d6e44f9ca43f335cecb62d06bc0/memtrace_ai-0.3.0-py3-none-any.whl", hash = "sha256:cd579685e4282c19e8ca1b8b20cf0cc4ee5d3823d024f5a58fea5bdc0b7f09b3", size = 125285, upload-time = "2026-12-11T09:17:42.151Z" },
 ]
 
 [package.optional-dependencies]
@@ -950,6 +946,43 @@ eval = [
     { name = "anthropic" },
     { name = "httpx" },
 ]
+
+[package.metadata]
+requires-dist = [
+    { name = "anthropic", marker = "extra == 'dev'", specifier = ">=0.30" },
+    { name = "anthropic", marker = "extra == 'eval'", specifier = ">=0.30" },
+    { name = "detect-secrets", marker = "extra == 'dev'", specifier = ">=1.5" },
+    { name = "detect-secrets", marker = "extra == 'security'", specifier = ">=1.5" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
+    { name = "httpx", marker = "extra == 'eval'", specifier = ">=0.27" },
+    { name = "langchain", marker = "python_full_version >= '3.10' and extra == 'dev'", specifier = ">=1.0.0" },
+    { name = "langchain", marker = "python_full_version >= '3.10' and extra == 'langchain'", specifier = ">=1.0.0" },
+    { name = "langchain-core", marker = "extra == 'dev'", specifier = ">=0.1.0" },
+    { name = "langchain-core", marker = "extra == 'langchain'", specifier = ">=0.1.0" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
+    { name = "openai-agents", marker = "extra == 'dev'", specifier = ">=0.2.0" },
+    { name = "openai-agents", marker = "extra == 'openai-agents'", specifier = ">=0.2.0" },
+    { name = "opentelemetry-api", specifier = ">=1.20.0" },
+    { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'dev'", specifier = ">=1.20.0" },
+    { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'grpc'", specifier = ">=1.20.0" },
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.20.0" },
+    { name = "opentelemetry-instrumentation-langchain", marker = "extra == 'dev'", specifier = ">=0.45.0,<1" },
+    { name = "opentelemetry-instrumentation-langchain", marker = "extra == 'langchain'", specifier = ">=0.45.0,<1" },
+    { name = "opentelemetry-sdk", specifier = ">=1.20.0" },
+    { name = "presidio-analyzer", marker = "extra == 'dev'", specifier = ">=2.2.35" },
+    { name = "presidio-analyzer", marker = "extra == 'pii'", specifier = ">=2.2.35" },
+    { name = "presidio-analyzer", marker = "extra == 'security'", specifier = ">=2.2.35" },
+    { name = "presidio-anonymizer", marker = "extra == 'pii'", specifier = ">=2.2.35" },
+    { name = "pydantic-ai-slim", marker = "python_full_version >= '3.10' and extra == 'dev'", specifier = ">=1.0.0" },
+    { name = "pydantic-ai-slim", marker = "python_full_version >= '3.10' and extra == 'pydantic-ai'", specifier = ">=1.0.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.21.0" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.5" },
+    { name = "spacy", marker = "extra == 'pii'", specifier = ">=3.7" },
+    { name = "wrapt", marker = "python_full_version < '3.10' and extra == 'dev'", specifier = "<2" },
+    { name = "wrapt", marker = "python_full_version < '3.10' and extra == 'langchain'", specifier = "<2" },
+]
+provides-extras = ["grpc", "http", "langchain", "pydantic-ai", "openai-agents", "pii", "security", "eval", "dev"]
 
 [[package]]
 name = "numpy"
@@ -1690,7 +1723,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "httpx", specifier = ">=0.27.0" },
-    { name = "memtrace-ai", extras = ["eval"], specifier = "==0.3.0" },
+    { name = "memtrace-ai", extras = ["eval"], editable = "../sdk/python" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pydantic-ai-slim", extras = ["google"], specifier = ">=2.0.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },

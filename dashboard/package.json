@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Dashboard de MemTrace (pieza 5): consume únicamente la API de consulta",
+  "description": "Dashboard de MemTrace (pieza 5): consume \u00fanicamente la API de consulta",
   "scripts": {
     "dev": "vite",
     "dev:mock": "node ./scripts/dev-mock.mjs",
@@ -35,5 +35,9 @@
     "vite": "^8.3.4",
     "vitest": "^5.1.0",
     "vue-tsc": "^3.3.11"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8"
   }
 }
