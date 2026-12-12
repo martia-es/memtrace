@@ -1,6 +1,6 @@
 ---
 id: T-20261212-conversation-traces-badge
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/pages/ConversationsPage.vue
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: af6d0463c7b9
 sessions: cb55af82-a7e4-4803-88df-d3dbdcf77445
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Conversations list: show that each row holds several traces
 
@@ -45,7 +47,7 @@ No Turns column. Clicking the label opens the conversation; clicking elsewhere o
 - [x] docs-site dashboard page mentions the label | evidence: docs-site/platform/dashboard.md, "Traces per conversation" bullet
 
 ## Assumptions
-- [ ] The preview panel figure "TURNS" is renamed to "TRACES" so both use the same word
+- [x] The preview panel figure "TURNS" is renamed to "TRACES" so both use the same word | confirmed: Marta 2026-12-12
 
 ## Next step
 Merge to main (simple UI change). Person checks it in the browser, then confirms the assumption and accepts.
