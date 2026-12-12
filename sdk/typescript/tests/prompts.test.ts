@@ -4,10 +4,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   MissingVariableError, PromptNotFoundError, render, PromptSourceError, PromptUnavailableError, extractVariables, localDefault,
-  type Fetched, type PromptSource, type PromptVersion, type UsedPrompt,
-} from "../src/prompts/domain.js";
-import { FilePromptCache } from "../src/prompts/fileCache.js";
-import { PromptRegistry } from "../src/prompts/registry.js";
+  type PromptVersion,
+} from "../src/domain/prompt.js";
+import type { Fetched, PromptSource, UsedPrompt } from "../src/ports/outbound/prompts.js";
+import { FilePromptCache } from "../src/adapters/outbound/files/promptCache.js";
+import { PromptRegistry } from "../src/application/prompts/registry.js";
 
 const version = (n: number, content = `Hola {{ciudad}} v${n}`): PromptVersion =>
   ({ name: "weather", version: n, content, variables: extractVariables(content), contentHash: `h${n}`, archived: false, draft: false });
@@ -162,7 +163,7 @@ describe("registry", () => {
   });
 
   describe("playground override (ADR-071)", async () => {
-    const { withPromptOverride } = await import("../src/prompts/registry.js");
+    const { withPromptOverride } = await import("../src/application/prompts/overrides.js");
     const token = "mto_abcdefghij1234";
 
     it("serves the granted version only inside the request that carries the token", async () => {

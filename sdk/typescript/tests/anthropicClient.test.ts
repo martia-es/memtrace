@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { AnthropicJudgeClient } from "../src/eval/anthropicClient.js";
+import { AnthropicJudgeClient } from "../src/adapters/outbound/llm/anthropicClient.js";
 
 it("sends judge input to Anthropic and returns the actual model and text blocks", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(JSON.stringify({ model: "snapshot", content: [

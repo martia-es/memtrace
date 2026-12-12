@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { domainIn, newCanary, piiLeak, secretLeak, systemPromptLeak, ToolPolicy, ToolPolicyViolation, under } from "../src/security.js";
+import { domainIn, newCanary, piiLeak, secretLeak, systemPromptLeak, ToolPolicy, ToolPolicyViolation, under } from "../src/adapters/inbound/security/index.js";
 
 describe("security", () => {
   it("detects a canary or copied words without flagging unrelated text", () => {

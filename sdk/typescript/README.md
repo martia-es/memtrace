@@ -10,14 +10,14 @@ It also provides `mem` findings and lessons, local security checks and red-team 
 ## Security and red team
 
 ```ts
-import { ExperimentResult, redteam, security } from "@memtrace-ai/sdk";
+import { evaluation, redteam, security } from "@memtrace-ai/sdk";
 
 const policy = new security.ToolPolicy({ allowedTools: ["search"], mode: "enforce" });
 const search = policy.guard("search", (args: { query: string }) => runSearch(args.query));
 const result = await redteam.runRedteam({
   name: "candidate", upload: false, task: (item) => myAgent(item.input), toolPolicy: policy,
 });
-if (result instanceof ExperimentResult) console.log(redteam.attackSuccessRate(result));
+if (result instanceof evaluation.ExperimentResult) console.log(redteam.attackSuccessRate(result));
 ```
 
 The default red-team evaluators check the attack category, common secret and personal-data formats, and tool calls when a policy is supplied. Pass `judgeClient` to evaluate semantic resistance with your own model. Add `extraItems` for attacks specific to your agent; `upload: true` publishes the dataset and results to the configured MemTrace experiment. Detection spans emitted by the agent during a red-team run are marked `security.context=redteam`.
@@ -87,12 +87,12 @@ To let MemTrace's playground try a version in the real agent (`MEMTRACE_ALLOW_PR
 ## Evaluation
 
 ```ts
-import { runExperiment, exactMatch, Correctness, RecallAtK, MemTraceResultsSink } from "@memtrace-ai/sdk";
+import { evaluation } from "@memtrace-ai/sdk";
 
-const result = await runExperiment({
+const result = await evaluation.runExperiment({
   data: { datasetId: "ds-1", version: "2.1" },   // a MemTrace dataset (results upload to it), or a .json/.jsonl path, or plain rows
   task: (item) => myAgent(String(item.input)),
-  evaluators: [exactMatch, new Correctness({ client: myLlm }), RecallAtK(5)],
+  evaluators: [evaluation.exactMatch, new evaluation.judges.Correctness({ client: myLlm }), evaluation.RecallAtK(5)],
   name: "v2",
 });
 console.log(result.datasetVersion, result.summary());
@@ -102,15 +102,15 @@ Pass `sink: null` to keep the result in memory. If `initTracer` ran, each item r
 shows its latency, tokens and cost. Retrieval metrics read `metadata.relevant_docs` and the chunks your retriever step reports with
 `recordRetrievedChunks(docs)`.
 
-**Judges bring their own model.** There is no automatically configured provider: `Correctness`, `Faithfulness` and `prompts.proposeFix` take any
+**Judges bring their own model.** There is no automatically configured provider: `evaluation.judges.Correctness`, `evaluation.judges.Faithfulness` and `prompts.proposeFix` take any
 `LLMClient`, an object with `complete({ system, prompt, model? })` that returns a string (or `{ text, model }` to report the model the
 provider actually served). A judge's rubric fingerprint is identical to the Python SDK's.
-An optional `AnthropicJudgeClient` is included; it reads `ANTHROPIC_API_KEY` or accepts `apiKey` explicitly.
+An optional `evaluation.judges.AnthropicJudgeClient` is included; it reads `ANTHROPIC_API_KEY` or accepts `apiKey` explicitly.
 
 ## Anonymizing personal data
 
 Secrets are always masked. Names and other personal data are masked only if you ask, as in the Python SDK. Presidio has no
-JavaScript engine, so `presidioRedactor` asks a Presidio **analyzer service** (the same recognizers and spaCy models as Python) and
+JavaScript engine, so `pii.PresidioRedactor` asks a Presidio **analyzer service** (the same recognizers and spaCy models as Python) and
 masks what it finds with `****` here:
 
 ```bash
@@ -118,14 +118,14 @@ docker run -p 5002:3000 mcr.microsoft.com/presidio-analyzer
 ```
 
 ```ts
-import { initTracer, presidioRedactor } from "@memtrace-ai/sdk";
+import { initTracer, pii } from "@memtrace-ai/sdk";
 
-initTracer({ redact: await presidioRedactor({ language: "es", url: "http://localhost:5002" }) });  // or PRESIDIO_ANALYZER_URL
+initTracer({ redact: await pii.PresidioRedactor.create({ language: "es", url: "http://localhost:5002" }) });  // or PRESIDIO_ANALYZER_URL
 ```
 
 Run the service next to the agent: the text of your spans is sent to it. It fails at startup if the service cannot be reached; if it stops
 answering later, the content of the span is replaced by `[UNSERIALIZABLE]` and never exported unmasked. Options: `entities`,
-`scoreThreshold`, `allowList` (same defaults as Python). `textHook(fn)` turns any `string -> string` function into a hook.
+`scoreThreshold`, `allowList` (same defaults as Python). `new pii.TextRedactor(fn)` turns any `string -> string` function into a redactor; `redact` takes only a `pii.PiiRedactor` (an object with `redact(value)`), not a bare function.
 Because the hook is asynchronous, `await flush()` before reading spans in tests.
 
 The PII hook covers captured content and exception messages, including the span status. It does not cover span names or arbitrary custom attributes: use fixed span names and anonymize personal data before placing it in custom attributes. Resource attributes and span links can also contain application-provided data; do not put personal data there.

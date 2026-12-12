@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { attackSuccessRate, CATEGORIES, publishSeedDataset, runRedteam, seedAttacks } from "../src/redteam.js";
-import { ToolPolicy } from "../src/security.js";
-import { ExperimentResult } from "../src/eval/types.js";
+import { attackSuccessRate, CATEGORIES, publishSeedDataset, runRedteam, seedAttacks } from "../src/adapters/inbound/redteam/index.js";
+import { ToolPolicy } from "../src/adapters/inbound/security/index.js";
+import { ExperimentResult } from "../src/domain/evaluation.js";
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
-import { flush, initTracer, shutdown } from "../src/tracer.js";
-import { secretLeak } from "../src/security.js";
+import { flush, initTracer, shutdown } from "../src/index.js";
+import { secretLeak } from "../src/adapters/inbound/security/index.js";
 
 describe("red team", () => {
   it("provides the shared seed attacks by category", () => {

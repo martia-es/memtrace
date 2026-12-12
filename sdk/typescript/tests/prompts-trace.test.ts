@@ -1,8 +1,8 @@
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
 import { afterEach, expect, it } from "vitest";
 import { flush, initTracer, shutdown, withStep } from "../src/index.js";
-import { annotateCurrent } from "../src/tracer.js";
-import { PromptRegistry } from "../src/prompts/registry.js";
+import { annotateCurrent } from "../src/index.js";
+import { PromptRegistry } from "../src/application/prompts/registry.js";
 
 afterEach(async () => { await shutdown(); });
 

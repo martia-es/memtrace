@@ -1,6 +1,6 @@
 import { InMemorySpanExporter } from "@opentelemetry/sdk-trace-base";
 import { afterEach, expect, it } from "vitest";
-import { flush, initTracer, registerDocumentAdapter, shutdown, trace } from "../src/tracer.js";
+import { flush, initTracer, registerDocumentAdapter, shutdown, trace } from "../src/index.js";
 
 afterEach(async () => { await shutdown(); delete process.env.MEMTRACE_CAPTURE_CONTENT; });
 

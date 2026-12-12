@@ -19,13 +19,13 @@ The SDK is the strongest layer, but it only works if the agent turns it on. As a
 ## Install
 
 ::: tip TypeScript
-Presidio has no JavaScript engine, so `presidioRedactor` asks a Presidio analyzer service (same recognizers and models as the Python SDK) and masks the findings with `****`. Run the service next to the agent, because the text of your spans is sent to it:
+Presidio has no JavaScript engine, so `pii.PresidioRedactor` asks a Presidio analyzer service (same recognizers and models as the Python SDK) and masks the findings with `****`. Run the service next to the agent, because the text of your spans is sent to it:
 
 ```bash
 docker run -p 5002:3000 mcr.microsoft.com/presidio-analyzer
 ```
 
-If it stops answering, the content is replaced by `[UNSERIALIZABLE]` and never exported unmasked. The rest of this page describes the Python SDK.
+If it stops answering, the content is replaced by `[UNSERIALIZABLE]` and never exported unmasked. To mask with your own rule, use `new pii.TextRedactor((text) => ...)` or implement `pii.PiiRedactor`. The rest of this page describes the Python SDK.
 :::
 
 ```bash
@@ -58,9 +58,9 @@ init_tracer(redact=pii.PresidioRedactor(language="es"))
 ```
 
 ```ts [TypeScript]
-import { initTracer, presidioRedactor } from "@memtrace-ai/sdk";
+import { initTracer, pii } from "@memtrace-ai/sdk";
 
-initTracer({ redact: await presidioRedactor({ language: "es", url: "http://localhost:5002" }) });
+initTracer({ redact: await pii.PresidioRedactor.create({ language: "es", url: "http://localhost:5002" }) });
 ```
 
 :::
