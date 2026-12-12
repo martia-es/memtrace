@@ -76,6 +76,14 @@ export class ExperimentIdBackfill {
           query_params: { experimentId: experiment.id, serviceName: experiment.serviceName },
           clickhouse_settings: SYNC,
         });
+        // un UPDATE no pasa por la vista de fechas por conversación: se añaden aquí
+        await this.client.command({
+          query: `INSERT INTO ${this.database}.conversation_time_range
+                  SELECT ServiceName, ExperimentId, ConversationId, min(Timestamp), max(Timestamp) FROM ${this.database}.otel_traces
+                   WHERE ServiceName = {serviceName:String} AND ExperimentId = {experimentId:String} AND ConversationId != ''
+                   GROUP BY ServiceName, ExperimentId, ConversationId`,
+          query_params: { experimentId: experiment.id, serviceName: experiment.serviceName },
+        });
         counts.push({ table, serviceName: experiment.serviceName, rows });
       }
       for (const table of copy) {

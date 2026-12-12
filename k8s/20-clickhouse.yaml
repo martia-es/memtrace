@@ -51,6 +51,9 @@ spec:
         - name: config
           mountPath: /etc/clickhouse-server/config.d/low-footprint.xml
           subPath: clickhouse-low-footprint.xml
+        - name: config
+          mountPath: /etc/clickhouse-server/users.d/query-limits.xml
+          subPath: clickhouse-query-limits.xml
       # Sidecar de copias de seguridad (ADR-096): comparte el disco de datos con ClickHouse y expone su API en 7171, que solo
       # alcanzan los CronJob de k8s/87-backup.yaml (NetworkPolicy). Las copias van al volumen `backups`, no al disco de datos:
       # una copia en el mismo disco no protege de perderlo. Si existe el Secret `backup-s3` se suben también al bucket.

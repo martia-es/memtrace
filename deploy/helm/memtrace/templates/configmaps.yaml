@@ -23,4 +23,6 @@ metadata:
   namespace: {{ .Release.Namespace }}
 data:
   clickhouse-low-footprint.xml: |
-{{ .Files.Get "files/clickhouse-low-footprint.xml" | indent 4 }}
+{{ .Files.Get "files/clickhouse-low-footprint.xml" | replace "3221225472" (.Values.clickhouse.maxServerMemoryBytes | int64 | toString) | indent 4 }}
+  clickhouse-query-limits.xml: |
+{{ .Files.Get "files/clickhouse-query-limits.xml" | replace "1073741824" (.Values.clickhouse.maxQueryMemoryBytes | int64 | toString) | indent 4 }}

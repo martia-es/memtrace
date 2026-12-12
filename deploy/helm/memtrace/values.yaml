@@ -167,6 +167,9 @@ broker:
 clickhouse:
   external:
     host: ""
+  # Topes de memoria (bytes) del ClickHouse que instala el chart: del servidor entero y de cada consulta. Ajústalos a la máquina.
+  maxServerMemoryBytes: 3221225472
+  maxQueryMemoryBytes: 1073741824
 postgres:
   external:
     host: ""

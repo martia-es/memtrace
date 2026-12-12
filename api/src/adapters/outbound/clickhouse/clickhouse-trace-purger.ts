@@ -47,6 +47,12 @@ export class ClickHouseTracePurger implements TracePurger {
       clickhouse_settings: settings,
     });
     await this.client.command({ query: `ALTER TABLE ${this.database}.otel_traces DELETE WHERE ${where}`, query_params: params, clickhouse_settings: settings });
+    // Fechas por conversación: se van las de las conversaciones que acabaron antes del plazo, es decir, sin ningún span vivo.
+    await this.client.command({
+      query: `ALTER TABLE ${this.database}.conversation_time_range DELETE WHERE ${TENANT_SQL} AND End < fromUnixTimestamp64Milli({cutoffMs:Int64})`,
+      query_params: params,
+      clickhouse_settings: settings,
+    });
     return { spans };
   }
 }
