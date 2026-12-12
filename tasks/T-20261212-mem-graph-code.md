@@ -1,6 +1,6 @@
 ---
 id: T-20261212-mem-graph-code
-status: verification
+status: done
 phase: Phase 2 (Mem), spikes
 files:
   - spikes/mem-graph/
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 2955efa41ea3
 sessions: b120673b-69ed-4dc9-9cf9-5c99544eebe8
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Keep the code of the graph spike, including the lesson replay
 
@@ -34,8 +36,8 @@ The graph note says the code is there. Then the branch and its worktree are dele
 - [ ] `feat/spike-mem-graph` and its worktree no longer exist, locally or on GitHub (after merging)
 
 ## Assumptions
-- [ ] The local data and results of the spike (`data/`, `out/`) are deleted with the worktree
-- [ ] The replay is kept as it is, without running it
+- [x] The local data and results of the spike (`data/`, `out/`) are deleted with the worktree | confirmed: Marta 2026-12-12
+- [x] The replay is kept as it is, without running it | confirmed: Marta 2026-12-12
 
 ## Next step
 Person validates, `/confirm`, `/accept`; then merge, push main and delete `feat/spike-mem-graph` and its worktree.
