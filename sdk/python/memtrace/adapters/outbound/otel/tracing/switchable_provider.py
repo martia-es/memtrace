@@ -46,6 +46,7 @@ class SwitchableTracerProvider(TracerProvider):
         instrumenting_library_version: Optional[str] = None,
         schema_url: Optional[str] = None,
         attributes: Optional[Any] = None,
+        **_unused: Any,  # newer OpenTelemetry declares extra keyword arguments
     ) -> Tracer:
         return _SwitchableTracer(
             self, (instrumenting_module_name, instrumenting_library_version, schema_url, attributes)

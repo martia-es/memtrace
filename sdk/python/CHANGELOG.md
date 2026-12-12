@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed (breaking)
+- Python 3.10 or later is required; 3.9 is no longer supported.
 - The public modules are now namespaces of the package. Import them from `memtrace` and use the names through them (`evaluation.run_experiment(...)`). There are no compatibility aliases.
 
 | Before | Now |
