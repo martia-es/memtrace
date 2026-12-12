@@ -1,6 +1,6 @@
 # Spike de Mem: grafo de conversaciones (noviembre 2026)
 
-Experimento aparcado; su código se descartó el 2026-12-12.
+Experimento aparcado. El código está en [spikes/mem-graph](../../spikes/mem-graph/README.md), incluida la repetición de conversaciones con y sin lección (`replay.py`, `replay_app.py`), guardada sin volver a ejecutarla. Los datos y resultados no se conservaron.
 
 **Pregunta**: ¿se pueden construir, solo con los spans de MemTrace, un grafo (episodio, pasos, herramientas, entidades, intención, señales) y encontrar en él patrones que expliquen los fallos de un agente?
 
