@@ -1,6 +1,6 @@
 ---
 id: T-20261211-method-clarifications
-status: verification
+status: done
 phase: Method (tasks/, .claude/)
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-11
 fingerprint: eab49c7d0c9a
 sessions: c2da62b2-4b3f-4984-b869-4e1ba652e49c
+accepted_by: Marta
+accepted_on: 2026-12-12
 ---
 # Method: ask before designing, and check the answers before approving
 
