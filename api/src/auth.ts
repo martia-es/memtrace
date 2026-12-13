@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import PostgresAdapter from "@auth/pg-adapter";
 import { createPool, configFromEnv } from "@/adapters/outbound/postgres/client";
+import { fetchGooglePhoto } from "@/adapters/outbound/identity-provider/google-photo";
 import { fetchMicrosoftPhoto, MICROSOFT_PHOTO_SIZE } from "@/adapters/outbound/identity-provider/microsoft-photo";
 import { getAvatars, getExternalAccess, getIdentity } from "@/dependency-container";
 
@@ -31,7 +32,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (!user.id) return;
       // La foto del proveedor se refresca en cada login (Auth.js solo la guarda al crear la cuenta). Tampoco impide entrar.
       try {
-        const photo = account?.provider === "microsoft" ? await fetchMicrosoftPhoto(account.access_token) : (profile?.picture as string | undefined);
+        const photo = account?.provider === "microsoft" ? await fetchMicrosoftPhoto(account.access_token) : await fetchGooglePhoto(profile?.picture);
         if (photo !== undefined) await getAvatars().syncProviderImage(user.id, photo);
       } catch (error) {
         console.error("[memtrace-api] profile photo sync failed:", error);
