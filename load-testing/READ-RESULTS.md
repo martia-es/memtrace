@@ -34,3 +34,20 @@ Siguiente arreglo: causas 2 y 3 de arriba (tokens y modelo en columnas propias; 
 
 Aparte: cargando en lotes de 25.000 trazas, el tope de 3 GB rechazó inserciones al coincidir con la compactación
 interna; con lotes de 10.000 cargó entero.
+
+## 2026-12-13 · mismos datos, con tokens y coste guardados en el span y los totales por hora (ADR-106)
+
+Primera pasada con curva. El p95 pasa de 500 ms con **4 usuarios**; sin errores ni reinicios.
+
+| Usuarios | p95 | Errores | Más lentas (p95) | API | ClickHouse |
+|---|---|---|---|---|---|
+| 1 | 153 ms | 0 % | overview 235 ms | 0,01 núcleos | 0,19 núcleos |
+| 2 | 461 ms | 0 % | errors 604, overview 527 ms | 0,01 núcleos | 0,15 núcleos |
+| 4 | 558 ms | 0 % | errors 833, conversations 748 ms | 0,01 núcleos | 0,2 núcleos |
+
+Cada consulta por separado tarda como mucho 254 ms (`system.query_log`) y usa menos de 110 MiB: el tiempo se va esperando
+turno. Cada copia de la API lanza como mucho **3 consultas a la vez** para todos sus usuarios
+(`CLICKHOUSE_MAX_CONCURRENT_QUERIES`, sin fijar en `k8s/`), y una sola pantalla lanza bastantes más.
+
+Con 150 s y tan pocos usuarios el p95 es orientativo. No se estima la cifra para 20.000: con este tope saldrían miles de
+copias y mediría el tope, no la capacidad. Siguiente paso: subir el tope (vigilando la memoria de ClickHouse) y repetir.
