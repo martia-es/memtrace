@@ -64,3 +64,13 @@ Con 8 los datos no sirven: fallan también llamadas que no tocan ClickHouse (`me
 registra errores y el nodo kind (6 GB, 5,6 GB ocupados) quedó `NotReady`. No se puede decir si subir el tope ayuda.
 Esto corrige la pasada anterior: con 3, la API aguanta unos 25 usuarios, no 2. Para comparar topes hace falta un entorno
 con más memoria. El tope sigue en 3.
+
+## 2026-12-13 · tope 4 frente a 3, seguidos y en las mismas condiciones
+
+| Tope | 10 usuarios | 25 | 50 | Errores a 50 | Memoria ClickHouse máx |
+|---|---|---|---|---|---|
+| 4 | 287 ms | 636 ms | 1033 ms | 0 % | 2,1 GiB |
+| 3 | 413 ms | 623 ms | 2169 ms | 0,16 % (2 por memoria) | 3,0 GiB |
+
+El 4 no sale peor. La diferencia a 50 usuarios no es concluyente: con 3 ya se habían medido 638 ms en otra pasada.
+No se probó con 100 para no volver a colgar el clúster.
