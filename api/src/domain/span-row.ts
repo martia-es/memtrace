@@ -1,4 +1,3 @@
-import { costOf, type PricingCatalog } from "./pricing";
 import type { StatusCode } from "./span";
 import { lastOf, parseMessages } from "./transcript";
 
@@ -31,7 +30,7 @@ export interface SpanCursor {
 }
 
 /** Contenido crudo tal y como lo guarda el almacén. `*Raw` puede ser JSON de mensajes, JSON de una herramienta o texto. */
-export interface SpanRecord extends Omit<SpanRow, "input" | "output" | "costUsd"> {
+export interface SpanRecord extends Omit<SpanRow, "input" | "output"> {
   inputRaw: string | null;
   outputRaw: string | null;
   /** el span guarda mensajes de chat (`gen_ai.*.messages`), no un valor suelto */
@@ -70,11 +69,10 @@ export function previewOf(raw: string | null, side: "input" | "output", chat: bo
   return messages.some((m) => m.role !== "unknown") ? null : compact(raw);
 }
 
-export function toSpanRow({ inputRaw, outputRaw, chat, inputTokens, outputTokens, ...row }: SpanRecord, pricing: PricingCatalog = new Map()): SpanRow {
+export function toSpanRow({ inputRaw, outputRaw, chat, inputTokens, outputTokens, ...row }: SpanRecord): SpanRow {
   return {
     ...row,
     input: previewOf(inputRaw, "input", chat),
     output: previewOf(outputRaw, "output", chat),
-    costUsd: chat ? costOf(row.model, inputTokens ?? 0, outputTokens ?? 0, pricing) : null,
   };
 }

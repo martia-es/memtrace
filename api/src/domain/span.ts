@@ -26,6 +26,8 @@ export interface Span {
   events: SpanEvent[];
   /** commit del código que generó el span (`vcs.repository.ref.revision`, ADR-065); ausente o null = versión desconocida */
   revision?: string | null;
+  /** coste fijado al insertar el span (ADR-025); ausente o null = no es una llamada a un LLM o no tiene precio */
+  costUsd?: number | null;
 }
 
 export interface GenAiInfo {

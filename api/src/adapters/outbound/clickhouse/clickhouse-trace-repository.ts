@@ -23,19 +23,19 @@ import { TENANT_SQL, tenantParams, tenantSqlFor } from "./tenant-sql";
 export const TRACE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export const ERROR = "'STATUS_CODE_ERROR'";
-export const OP = "SpanAttributes['gen_ai.operation.name']";
-export const attrNum = (key: string) => `toUInt64OrZero(SpanAttributes['${key}'])`;
-/** Total reportado o, si falta el atributo, entrada + salida (misma regla que el dominio). */
-const TOKENS = `if(mapContains(SpanAttributes, 'gen_ai.usage.total_tokens'), ${attrNum("gen_ai.usage.total_tokens")}, ${attrNum("gen_ai.usage.input_tokens")} + ${attrNum("gen_ai.usage.output_tokens")})`;
-
+// Columnas propias de cada span (migración 022): leerlas no obliga a abrir el mapa `SpanAttributes`, que lleva los prompts.
+export const OP = "Operation";
+/** Tokens y coste de un grupo de llamadas al modelo. `costUsd` se fijó al insertar; `unpricedTokens`, los que no tienen precio. */
+export const COST = "sum(CostUsd) AS costUsd, sumIf(InputTokens + OutputTokens, CostUsd IS NULL) AS unpricedTokens";
+export const costOrNull = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
 export const attr = (key: string) => `SpanAttributes['${key}']`;
 const CONTENT_KEYS = ["gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.tool.call.arguments", "gen_ai.tool.call.result", "memtrace.input", "memtrace.output"];
 /** el parámetro `{text}` aparece (sin distinguir mayúsculas) en la entrada o salida capturadas del span */
 const CONTENT_MATCH = `(${CONTENT_KEYS.map((k) => `positionCaseInsensitiveUTF8(${attr(k)}, {text:String}) > 0`).join(" OR ")})`;
 /** Tipo de paso: el declarado por el SDK o, si falta, el que se deduce de la operación GenAI. */
-export const KIND = `multiIf(${attr("memtrace.step_type")} != '', ${attr("memtrace.step_type")}, ${OP} = 'chat', 'llm', ${OP} = 'execute_tool', 'tool', 'unknown')`;
+export const KIND = `multiIf(StepType != '', StepType, ${OP} = 'chat', 'llm', ${OP} = 'execute_tool', 'tool', 'unknown')`;
 /** Nombre de la tool: el atributo GenAI o, si falta, el nombre del span. */
-const TOOL_NAME = `if(${attr("gen_ai.tool.name")} != '', ${attr("gen_ai.tool.name")}, SpanName)`;
+const TOOL_NAME = `if(ToolName != '', ToolName, SpanName)`;
 /** Primer atributo de contenido presente, acotado al máximo que guarda el SDK (16 KB). */
 const firstOf = (keys: string[]) => `substring(multiIf(${keys.map((k) => `${attr(k)} != '', ${attr(k)}`).join(", ")}, ''), 1, 16384)`;
 
@@ -140,8 +140,8 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (scopes.length === 0) return [];
     const { clause, params } = ClickHouseTraceRepository.range(fromMs, toMs);
     const rows = await this.rows<{ model: string }>(
-      `SELECT DISTINCT ${attr("gen_ai.request.model")} AS model FROM ${this.spans}
-       WHERE ${clause} AND ExperimentId IN {experimentIds:Array(String)} AND ${attr("gen_ai.request.model")} != '' ORDER BY model LIMIT 500`,
+      `SELECT DISTINCT RequestModel AS model FROM ${this.spans}
+       WHERE ${clause} AND ExperimentId IN {experimentIds:Array(String)} AND RequestModel != '' ORDER BY model LIMIT 500`,
       { ...params, experimentIds: scopes.map((s) => tenantParams(s).tenantExperiment) },
     );
     return rows.map((r) => String(r.model));
@@ -151,12 +151,12 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (scopes.length === 0) return [];
     const { clause, params } = ClickHouseTraceRepository.range(fromMs, toMs);
     const rows = await this.rows(
-      `SELECT ${attr("gen_ai.request.model")} AS model, sum(${attrNum("gen_ai.usage.input_tokens")}) AS inputTokens, sum(${attrNum("gen_ai.usage.output_tokens")}) AS outputTokens
-       FROM ${this.spans} WHERE ${clause} AND ExperimentId IN {experimentIds:Array(String)} AND ${OP} = 'chat' AND ${attr("gen_ai.request.model")} != ''
+      `SELECT RequestModel AS model, sum(InputTokens) AS inputTokens, sum(OutputTokens) AS outputTokens, sum(CostUsd) AS costUsd
+       FROM ${this.spans} WHERE ${clause} AND ExperimentId IN {experimentIds:Array(String)} AND ${OP} = 'chat' AND RequestModel != ''
        GROUP BY model ORDER BY model LIMIT 500`,
       { ...params, experimentIds: scopes.map((s) => tenantParams(s).tenantExperiment) },
     );
-    return rows.map((r) => ({ model: String(r.model), inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens) }));
+    return rows.map((r) => ({ model: String(r.model), inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens), costUsd: costOrNull(r.costUsd) }));
   }
 
   /** `memtrace.step_type` distintos vistos en el rango, con conteo (ADR-027). */
@@ -237,7 +237,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
 
     const [groups, failedTotals, totals] = await Promise.all([
       this.rows(
-        `SELECT ${KIND} AS kind, multiIf(${attr("gen_ai.tool.name")} != '', ${attr("gen_ai.tool.name")}, ${attr("gen_ai.request.model")} != '', ${attr("gen_ai.request.model")}, SpanName) AS errName,
+        `SELECT ${KIND} AS kind, multiIf(ToolName != '', ToolName, RequestModel != '', RequestModel, SpanName) AS errName,
                 substring(StatusMessage, 1, 300) AS message, ${exceptionAttr("exception.type")} AS exceptionType, substring(${exceptionAttr("exception.message")}, 1, 300) AS exceptionMessage,
                 count() AS occurrences, uniqExact(TraceId) AS traces, uniqExactIf(ConversationId, ConversationId != '') AS conversations,
                 toUnixTimestamp64Milli(min(Timestamp)) AS firstMs, toUnixTimestamp64Milli(max(Timestamp)) AS lastMs
@@ -415,9 +415,9 @@ export class ClickHouseTraceRepository implements TraceRepository {
     const { clause, params } = ClickHouseTraceRepository.range(fromMs, toMs);
     const rows = await this.rows(
       `SELECT ExperimentId, ServiceName, countIf(ParentSpanId = '') AS traces,
-              sumIf(${attrNum("gen_ai.usage.input_tokens")}, ${OP} = 'chat') AS inputTokens,
-              sumIf(${attrNum("gen_ai.usage.output_tokens")}, ${OP} = 'chat') AS outputTokens,
-              sumIf(${TOKENS}, ${OP} = 'chat') AS totalTokens
+              sumIf(InputTokens, ${OP} = 'chat') AS inputTokens,
+              sumIf(OutputTokens, ${OP} = 'chat') AS outputTokens,
+              sumIf(TotalTokens, ${OP} = 'chat') AS totalTokens
        FROM ${this.spans} WHERE ${clause} AND ExperimentId IN {experimentIds:Array(String)}
        GROUP BY ExperimentId, ServiceName`,
       { ...params, experimentIds: scopes.map((s) => tenantParams(s).tenantExperiment) },
@@ -444,7 +444,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
       p.kind = q.kind;
     }
     if (q.model) {
-      where.push(`${attr("gen_ai.request.model")} = {model:String}`);
+      where.push(`RequestModel = {model:String}`);
       p.model = q.model;
     }
     if (q.status) {
@@ -479,10 +479,11 @@ export class ClickHouseTraceRepository implements TraceRepository {
 
     const rows = await this.rows(
       `SELECT SpanId, TraceId, ParentSpanId, ConversationId, SpanName, ServiceName, toUnixTimestamp64Micro(Timestamp) AS startUs,
-              Duration, StatusCode, ${KIND} AS kind, ${attr("gen_ai.request.model")} AS model, ${OP} = 'chat' AS isChat,
-              if(${OP} = 'chat', ${TOKENS}, 0) AS tokens,
-              if(${OP} = 'chat', ${attrNum("gen_ai.usage.input_tokens")}, 0) AS inputTokens,
-              if(${OP} = 'chat', ${attrNum("gen_ai.usage.output_tokens")}, 0) AS outputTokens,
+              Duration, StatusCode, ${KIND} AS kind, RequestModel AS model, ${OP} = 'chat' AS isChat,
+              if(${OP} = 'chat', TotalTokens, 0) AS tokens,
+              if(${OP} = 'chat', InputTokens, 0) AS inputTokens,
+              if(${OP} = 'chat', OutputTokens, 0) AS outputTokens,
+              CostUsd AS costUsd,
               ${firstOf(["gen_ai.input.messages", "gen_ai.tool.call.arguments", "memtrace.input"])} AS inputRaw,
               ${firstOf(["gen_ai.output.messages", "gen_ai.tool.call.result", "memtrace.output"])} AS outputRaw
        FROM ${this.spans} WHERE ${where.join(" AND ")}
@@ -506,6 +507,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
       totalTokens: r.isChat ? num(r.tokens) : null,
       inputTokens: r.isChat ? num(r.inputTokens) : null,
       outputTokens: r.isChat ? num(r.outputTokens) : null,
+      costUsd: r.isChat ? costOrNull(r.costUsd) : null,
       inputRaw: r.inputRaw ? String(r.inputRaw) : null,
       outputRaw: r.outputRaw ? String(r.outputRaw) : null,
       chat: Boolean(r.isChat),
@@ -621,7 +623,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     const outputExpr = firstOf(["memtrace.output", "gen_ai.output.messages", "gen_ai.tool.call.result"]);
     const rows = await this.rows(
       `SELECT TraceId, uniqExact(SpanId) AS spanCount, uniqExactIf(SpanId, StatusCode = ${ERROR}) AS errorCount,
-              sumIf(${TOKENS}, ${OP} = 'chat') AS totalTokens,
+              sumIf(TotalTokens, ${OP} = 'chat') AS totalTokens,
               argMinIf(${inputExpr}, Timestamp, ${inputExpr} != '') AS inputRaw,
               argMinIf(${OP} = 'chat', Timestamp, ${inputExpr} != '') AS inputChat,
               argMaxIf(${outputExpr}, Timestamp + toIntervalNanosecond(Duration), ${outputExpr} != '') AS outputRaw,
@@ -727,7 +729,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
               maxIf(toUnixTimestamp64Micro(Timestamp) + intDiv(Duration, 1000), ParentSpanId = '') AS lastEndUs,
               countIf(ParentSpanId = '' AND StatusCode = ${ERROR}) AS errorTurns,
               uniqExactIf(SpanId, StatusCode = ${ERROR}) AS failedSpans,
-              sumIf(${TOKENS}, ${OP} = 'chat') AS totalTokens,
+              sumIf(TotalTokens, ${OP} = 'chat') AS totalTokens,
               sumIf(Duration, ParentSpanId = '') AS activeNs,
               groupUniqArrayIf(20)((PromptName, PromptVersion), PromptName != '') AS prompts,
               uniqExactIf(SpanId, ${OP} = 'execute_tool') AS toolCalls,
@@ -775,19 +777,16 @@ export class ClickHouseTraceRepository implements TraceRepository {
         { ...params, ...tenantParams(scope), ids },
       ),
       this.rows(
-        `SELECT ConversationId, ${attr("gen_ai.request.model")} AS model,
-                sum(${attrNum("gen_ai.usage.input_tokens")}) AS inputTokens,
-                sum(${attrNum("gen_ai.usage.output_tokens")}) AS outputTokens
-         FROM ${this.spans} WHERE ${where} GROUP BY ConversationId, model`,
+        `SELECT ConversationId, sum(CostUsd) AS costUsd FROM ${this.spans} WHERE ${where} GROUP BY ConversationId`,
         { ...params, ...tenantParams(scope), ids },
       ),
     ]);
     for (const r of first) {
-      result.set(String(r.ConversationId), { firstInput: r.firstInput ? String(r.firstInput) : null, models: [] });
+      result.set(String(r.ConversationId), { firstInput: r.firstInput ? String(r.firstInput) : null, costUsd: null });
     }
     for (const r of usage) {
-      const entry = result.get(String(r.ConversationId)) ?? { firstInput: null, models: [] };
-      entry.models.push({ model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens) });
+      const entry = result.get(String(r.ConversationId)) ?? { firstInput: null, costUsd: null };
+      entry.costUsd = costOrNull(r.costUsd);
       result.set(String(r.ConversationId), entry);
     }
     return result;
@@ -807,7 +806,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     const { clause, params } = await this.conversationRangeSql(scope, [conversationId], range.toMs);
     const rows = await this.rows(
       `SELECT TraceId, toUnixTimestamp64Micro(Timestamp) AS startUs,
-              SpanAttributes['gen_ai.request.model'] AS model,
+              RequestModel AS model,
               SpanAttributes['gen_ai.input.messages'] AS input,
               SpanAttributes['gen_ai.output.messages'] AS output
        FROM ${this.spans}
@@ -838,7 +837,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
 
     const rows = await this.rows(
       `SELECT SpanId, ParentSpanId, SpanName, ServiceName, ScopeName, toUnixTimestamp64Micro(Timestamp) AS startUs,
-              Duration, StatusCode, StatusMessage, SpanAttributes, Revision,
+              Duration, StatusCode, StatusMessage, SpanAttributes, Revision, CostUsd AS costUsd,
               \`Events.Name\` AS evName, \`Events.Attributes\` AS evAttrs,
               arrayMap(t -> toUnixTimestamp64Micro(t), \`Events.Timestamp\`) AS evTs
        FROM ${this.spans}
@@ -866,6 +865,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
         attributes: (r.SpanAttributes as Record<string, string>) ?? {},
         events: evName.map((name, i) => ({ name, timeUs: num(evTs[i]), attributes: evAttrs[i] ?? {} })),
         revision: r.Revision ? String(r.Revision) : null,
+        costUsd: costOrNull(r.costUsd),
       };
     });
     return { spans, truncated: rows.length > maxSpans };
@@ -885,11 +885,12 @@ export class ClickHouseTraceRepository implements TraceRepository {
 
     const rows = await this.rows(
       `SELECT TraceId,
-              ${attr("gen_ai.request.model")} AS model,
+              RequestModel AS model,
               maxIf(Duration, ParentSpanId = '') AS rootNs,
-              sumIf(${attrNum("gen_ai.usage.input_tokens")}, ${OP} = 'chat') AS inputTokens,
-              sumIf(${attrNum("gen_ai.usage.output_tokens")}, ${OP} = 'chat') AS outputTokens,
+              sumIf(InputTokens, ${OP} = 'chat') AS inputTokens,
+              sumIf(OutputTokens, ${OP} = 'chat') AS outputTokens,
               countIf(${OP} = 'chat') AS chatCalls,
+              sumIf(CostUsd, ${OP} = 'chat') AS costUsd,
               groupUniqArrayIf(20)((PromptName, PromptVersion), PromptName != '') AS prompts
        FROM ${this.spans}
        WHERE TraceId IN {ids:Array(String)} AND ${TENANT_SQL}
@@ -907,7 +908,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
         if (!stats.prompts.some((q) => q.name === p.name && q.version === p.version)) stats.prompts.push(p);
       }
       if (num(r.chatCalls) > 0) {
-        stats.byModel.push({ model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens) });
+        stats.byModel.push({ model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens), costUsd: costOrNull(r.costUsd) });
       }
       result.set(traceId, stats);
     }
@@ -930,10 +931,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
     // que una traza grande se coma el presupuesto de las demás.
     const rows = await this.rows(
       `SELECT SpanId, TraceId, ParentSpanId, SpanName, ServiceName, ScopeName, startUs,
-              Duration, StatusCode, StatusMessage, SpanAttributes, evName, evAttrs, evTs
+              Duration, StatusCode, StatusMessage, SpanAttributes, costUsd, evName, evAttrs, evTs
        FROM (
          SELECT SpanId, TraceId, ParentSpanId, SpanName, ServiceName, ScopeName, toUnixTimestamp64Micro(Timestamp) AS startUs,
-                Duration, StatusCode, StatusMessage, SpanAttributes,
+                Duration, StatusCode, StatusMessage, SpanAttributes, CostUsd AS costUsd,
                 \`Events.Name\` AS evName, \`Events.Attributes\` AS evAttrs,
                 arrayMap(t -> toUnixTimestamp64Micro(t), \`Events.Timestamp\`) AS evTs,
                 row_number() OVER (PARTITION BY TraceId ORDER BY Timestamp ASC) AS rn
@@ -971,6 +972,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
           status: { code: toStatus(r.StatusCode), message: r.StatusMessage ? String(r.StatusMessage) : null },
           attributes: (r.SpanAttributes as Record<string, string>) ?? {},
           events: evName.map((name, i) => ({ name, timeUs: num(evTs[i]), attributes: evAttrs[i] ?? {} })),
+          costUsd: costOrNull(r.costUsd),
         };
       });
       result.set(traceId, { spans, truncated: group.length > maxSpansPerTrace });
@@ -992,9 +994,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
         p,
       ),
       this.rows(
-        `SELECT count() AS spans, uniqExactIf(ConversationId, ConversationId != '') AS conversations, sumIf(${attrNum("gen_ai.usage.input_tokens")}, ${OP} = 'chat') AS inputTokens,
-                sumIf(${attrNum("gen_ai.usage.output_tokens")}, ${OP} = 'chat') AS outputTokens,
-                sumIf(${TOKENS}, ${OP} = 'chat') AS totalTokens ${from}`,
+        `SELECT count() AS spans, uniqExactIf(ConversationId, ConversationId != '') AS conversations, sumIf(InputTokens, ${OP} = 'chat') AS inputTokens,
+                sumIf(OutputTokens, ${OP} = 'chat') AS outputTokens,
+                sumIf(TotalTokens, ${OP} = 'chat') AS totalTokens,
+                sumIf(CostUsd, ${OP} = 'chat') AS costUsd ${from}`,
         p,
       ),
       this.rows(
@@ -1003,19 +1006,19 @@ export class ClickHouseTraceRepository implements TraceRepository {
         p,
       ),
       this.rows(
-        `SELECT ${bucket} AS bucket, sum(${TOKENS}) AS tokens ${from} AND ${OP} = 'chat' GROUP BY bucket`,
+        `SELECT ${bucket} AS bucket, sum(TotalTokens) AS tokens ${from} AND ${OP} = 'chat' GROUP BY bucket`,
         p,
       ),
       this.rows(
-        `SELECT SpanAttributes['gen_ai.request.model'] AS model, count() AS calls,
-                sum(${attrNum("gen_ai.usage.input_tokens")}) AS inputTokens, sum(${attrNum("gen_ai.usage.output_tokens")}) AS outputTokens,
+        `SELECT RequestModel AS model, count() AS calls,
+                sum(InputTokens) AS inputTokens, sum(OutputTokens) AS outputTokens, sum(CostUsd) AS costUsd,
                 quantile(0.95)(Duration) AS p95 ${from} AND ${OP} = 'chat' GROUP BY model ORDER BY calls DESC LIMIT 50`,
         p,
       ),
       this.rows(
-        `SELECT if(SpanAttributes['gen_ai.tool.name'] != '', SpanAttributes['gen_ai.tool.name'], SpanName) AS tool,
+        `SELECT ${TOOL_NAME} AS tool,
                 count() AS calls, countIf(StatusCode = ${ERROR}) AS errors, quantile(0.95)(Duration) AS p95,
-                anyIf(${attr("memtrace.mcp_server")}, ${attr("memtrace.mcp_server")} != '') AS mcpServer
+                anyIf(McpServer, McpServer != '') AS mcpServer
          ${from} AND ${OP} = 'execute_tool' GROUP BY tool ORDER BY calls DESC LIMIT 50`,
         p,
       ),
@@ -1060,7 +1063,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
         inputTokens: num(s.inputTokens),
         outputTokens: num(s.outputTokens),
         totalTokens: num(s.totalTokens),
-        costUsd: 0, // el repositorio no conoce precios: TraceQueryService lo sustituye por el coste real (ADR-025)
+        costUsd: num(spanTotals[0]?.costUsd),
       },
       latencyMs: { p50: nsToMs(quantiles[0]), p95: nsToMs(quantiles[1]), p99: nsToMs(quantiles[2]) },
       timeseries,
@@ -1070,7 +1073,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
         inputTokens: num(r.inputTokens),
         outputTokens: num(r.outputTokens),
         p95Ms: nsToMs(r.p95),
-        costUsd: null, // idem: TraceQueryService lo rellena con el catálogo de precios
+        costUsd: costOrNull(r.costUsd),
       })),
       byTool: tools.map((r) => ({
         tool: String(r.tool),

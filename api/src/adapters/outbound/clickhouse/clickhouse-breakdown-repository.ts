@@ -5,7 +5,7 @@ import type { BreakdownRepository } from "@/application/ports/breakdown-reposito
 import type { BreakdownGroup, BreakdownRows } from "@/domain/breakdown";
 import type { TenantScope } from "@/domain/tenant";
 import type { TimeRange } from "@/domain/time-range";
-import { ERROR, OP, TRACE_WINDOW_MS, attr, attrNum, nsToMs, num } from "./clickhouse-trace-repository";
+import { ERROR, OP, TRACE_WINDOW_MS, attr, nsToMs, num, COST, costOrNull } from "./clickhouse-trace-repository";
 import { QueryLimiter } from "./query-limiter";
 import { TENANT_SQL, tenantParams } from "./tenant-sql";
 
@@ -69,7 +69,7 @@ export class ClickHouseBreakdownRepository implements BreakdownRepository {
         p,
       ),
       this.rows(
-        `SELECT grp, ${attr("gen_ai.request.model")} AS model, sum(${attrNum("gen_ai.usage.input_tokens")}) AS inputTokens, sum(${attrNum("gen_ai.usage.output_tokens")}) AS outputTokens
+        `SELECT grp, RequestModel AS model, sum(InputTokens) AS inputTokens, sum(OutputTokens) AS outputTokens, ${COST}
          ${joined} AND ${OP} = 'chat' GROUP BY grp, model`,
         p,
       ),
@@ -97,7 +97,7 @@ export class ClickHouseBreakdownRepository implements BreakdownRepository {
         up: rated.get(String(r.grp))?.up ?? 0,
         down: rated.get(String(r.grp))?.down ?? 0,
       })),
-      tokens: tokens.map((r) => ({ key: String(r.grp), model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens) })),
+      tokens: tokens.map((r) => ({ key: String(r.grp), model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens), costUsd: costOrNull(r.costUsd), unpricedTokens: num(r.unpricedTokens) })),
       days: days.map((r) => ({ key: String(r.grp), dayMs: num(r.dayMs), traces: num(r.traces), errorTraces: num(r.errorTraces) })),
     };
   }

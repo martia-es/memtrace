@@ -485,7 +485,7 @@ export function getPrompts(): PromptService {
 export function getBreakdown(): BreakdownService {
   if (!globalForContainer.__memtraceBreakdown) {
     const config = configFromEnv();
-    globalForContainer.__memtraceBreakdown = new BreakdownService(new ClickHouseBreakdownRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries), () => getTraceQueryService().getPricingCatalog());
+    globalForContainer.__memtraceBreakdown = new BreakdownService(new ClickHouseBreakdownRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries));
   }
   return globalForContainer.__memtraceBreakdown;
 }
@@ -505,7 +505,7 @@ export function getAgentSecurity(): AgentSecurityService {
 
 export function getPromptEvidence(): PromptEvidenceService {
   if (!globalForContainer.__memtracePromptEvidence) {
-    globalForContainer.__memtracePromptEvidence = new PromptEvidenceService(getPromptEvidenceRepository(), () => getTraceQueryService().getPricingCatalog());
+    globalForContainer.__memtracePromptEvidence = new PromptEvidenceService(getPromptEvidenceRepository());
   }
   return globalForContainer.__memtracePromptEvidence;
 }
