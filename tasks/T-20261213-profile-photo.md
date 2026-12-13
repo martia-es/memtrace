@@ -1,6 +1,6 @@
 ---
 id: T-20261213-profile-photo
-status: verification
+status: done
 phase: Identity (phase 1.5)
 review: human
 files:
@@ -24,6 +24,8 @@ approved_by: Marta
 approved_on: 2026-12-13
 fingerprint: d7b11eeecf6e
 sessions: 7f478f88-c2d0-46bb-a9f1-ff12734ab36c
+accepted_by: Marta
+accepted_on: 2026-12-13
 ---
 # Foto de perfil del usuario
 
