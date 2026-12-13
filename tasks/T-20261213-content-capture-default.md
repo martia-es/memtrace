@@ -63,16 +63,16 @@ of a conversation showing "The agent did not capture message content").
 - [ ] A message blocked for personal data appears masked in the dashboard, with the reply
 - [x] Running both assistants' tests adds no trace to ClickHouse (count before and after) | evidence: with the real `.env` loaded, 1036 traces before and 1036 after
 - [x] Docs, changelogs and dashboard empty-state text say capture is on by default | evidence: commit 188e96c; dashboard 1060 passed, check-md-links OK
-- [ ] The empty test traces are gone from the local cluster
+- [x] The empty test traces are gone from the local cluster | evidence: 362 traces deleted, 0 left
 
 ## Assumptions
 - [ ] Tests are isolated with a `conftest.py` in each assistant that turns tracing off; tests that check spans use an in-memory exporter
 - [ ] No SDK version bump here; the change stays under "Unreleased"
 
 ## Next step
-Code committed. API: typecheck, 1397 tests and 33 ClickHouse integration tests pass (their cleanup hook
-timed out at 10 s, so `it-*` test rows may remain). Waiting for Marta's ok to redeploy `api` and `dashboard`
-(another session restarted `api` at 10:41) and to delete the 362 empty `weather-assistant` traces
-(165 Oct, 2 Nov, 195 Dec). Note: `weather_assistant/tests/test_air_quality_mcp.py` has one test already failing on main.
+`api` and `dashboard` redeployed from this branch. A real blocked message (conversation
+`e2e-blocked-1797155456`) is stored as `Mi correo es [EMAIL]` plus the reply, with no raw value. Marta checks
+it in the dashboard, then `/confirm` and `/accept`; merge after that. API: typecheck, 1397 tests and 33
+ClickHouse integration tests pass (their cleanup hook timed out at 10 s, so `it-*` test rows may remain). Note: `weather_assistant/tests/test_air_quality_mcp.py` has one test already failing on main.
 
 ## History
