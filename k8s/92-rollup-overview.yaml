@@ -1,0 +1,49 @@
+# Totales por hora de Overview y Errores (ADR-106): cada minuto recalcula las horas que han recibido datos. La primera pasada
+# tras desplegar rellena el histórico. Idempotente. Misma imagen que la API. Para lanzarlo a mano: `make rollup`.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rollup-overview
+  namespace: memtrace
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: rollup-overview
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: rollup
+              image: memtrace/api:dev
+              imagePullPolicy: IfNotPresent   # imagen local cargada en kind: no hay registro
+              command: ["node", "worker/rollup-overview.cjs"]
+              env:
+                # lee los spans e inserta los totales: el usuario `default`, como el mantenimiento
+                - name: CLICKHOUSE_URL
+                  value: http://clickhouse:8123
+                - name: CLICKHOUSE_USER
+                  value: default
+                - name: CLICKHOUSE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: clickhouse-credentials
+                      key: password
+                - name: CLICKHOUSE_DATABASE
+                  value: memtrace
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
+              resources:
+                requests: { cpu: 25m, memory: 64Mi }
+                limits: { memory: 256Mi }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000

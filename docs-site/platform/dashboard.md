@@ -59,6 +59,8 @@ The sidebar groups its pages in submenus. **Overview** is the summary page; **An
 
 It starts with a plain statement of health ("Your assistant is healthy", "Some executions are failing" or "Your assistant needs attention") and one card per key figure, each with a small trend: conversations, success rate, response time p95, errors and cost. With fewer than 20 executions in the range, the banner says "Small sample" instead of passing a verdict and the trend lines are hidden, because a percentage over a handful of runs says little.
 
+For ranges longer than about two and a half days, Overview and Errors are built from hourly totals kept ready in advance, so long ranges load fast. New data still shows up on the next refresh. In those ranges each chart point covers whole hours and the response time percentiles are close estimates (within about 2 %); counts, tokens and cost are exact.
+
 ### Goals
 
 A goal is a limit you choose for **errors**, **response time p95** or **cost**. The matching card shows a light next to its name: green **On track**, amber **Close** (90 % of the limit or more) or red **Over goal**, and a line with the limit, for example "Goal under 3 % · now 7 % (24 hours)". The light always looks at the last 24 hours, whatever time range you picked, so the number on the card and the number in the goal line can differ. Click the line to open [Alerts](/platform/alerts).

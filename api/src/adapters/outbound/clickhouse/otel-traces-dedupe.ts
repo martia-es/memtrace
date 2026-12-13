@@ -215,6 +215,13 @@ export class OtelTracesDedupe {
         window,
       );
     }
+    // lo copiado sin las vistas puestas también tiene que recalcularse en los totales por hora (ADR-106)
+    if (await this.table("overview_dirty_hours")) {
+      await this.command(
+        `INSERT INTO ${this.database}.overview_dirty_hours (ServiceName, ExperimentId, Hour) SELECT ServiceName, ExperimentId, toStartOfHour(toDateTime(Timestamp)) AS Hour FROM ${this.database}.otel_traces WHERE ${where} GROUP BY ServiceName, ExperimentId, Hour`,
+        window,
+      );
+    }
     this.options.log(`catch-up done: ${counts.new} distinct span(s) in the last ${this.options.catchupHours} h of the window (${counts.old} in the previous table)`);
     return counts;
   }

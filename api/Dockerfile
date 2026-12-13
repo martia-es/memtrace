@@ -42,6 +42,8 @@ COPY --from=build --chown=node:node /app/dist-worker/backfill-experiment-id.cjs 
 COPY --from=build --chown=node:node /app/dist-worker/dedupe-otel-traces.cjs ./worker/dedupe-otel-traces.cjs
 # mantenimiento de otel_traces (compactar días cerrados, borrar la tabla anterior al cambio): CronJob `maintain-otel-traces`
 COPY --from=build --chown=node:node /app/dist-worker/maintain-otel-traces.cjs ./worker/maintain-otel-traces.cjs
+# totales por hora de Overview y Errores (ADR-106): CronJob `rollup-overview`
+COPY --from=build --chown=node:node /app/dist-worker/rollup-overview.cjs ./worker/rollup-overview.cjs
 # uid de `node`; numérico para que Kubernetes pueda verificar runAsNonRoot
 USER 1000:1000
 EXPOSE 3001

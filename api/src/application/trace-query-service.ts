@@ -85,6 +85,9 @@ export interface ConversationDetail {
 }
 
 /** Casos de uso de consulta. Los adapters de entrada solo hablan con esta clase. */
+/** Los rangos con puntos de una hora o más salen de los totales guardados; los cortos, de los spans (ADR-106). */
+const isLong = ({ fromMs, toMs }: { fromMs: number; toMs: number }) => chooseBucketSeconds(fromMs, toMs) >= 3600;
+
 export class TraceQueryService {
   private pricingCache: { atMs: number; catalog: PricingCatalog } | null = null;
 
@@ -227,10 +230,12 @@ export class TraceQueryService {
     return new Map([...stats].map(([traceId, s]) => [traceId, telemetryOf(s)]));
   }
 
-  async getOverview(input: { from?: Date; to?: Date; scope: TenantScope }): Promise<MetricsOverview & { fromMs: number; toMs: number }> {
+  async getOverview(input: { from?: Date; to?: Date; scope: TenantScope; stored?: boolean }): Promise<MetricsOverview & { fromMs: number; toMs: number }> {
     const { fromMs, toMs } = resolveTimeRange(input, this.now());
-    const bucketSeconds = chooseBucketSeconds(fromMs, toMs);
-    const overview = await this.repository.getOverview({ fromMs, toMs, scope: input.scope, bucketSeconds });
+    const chosen = chooseBucketSeconds(fromMs, toMs);
+    // los totales guardados son por hora (ADR-106): los puntos de la gráfica tienen que ser horas enteras
+    const bucketSeconds = input.stored && chosen >= 3600 ? Math.ceil(chosen / 3600) * 3600 : chosen;
+    const overview = await this.repository.getOverview({ fromMs, toMs, scope: input.scope, bucketSeconds, stored: input.stored && chosen >= 3600 });
     return {
       ...overview,
       bucketSeconds, // el servicio es la autoridad: la serie rellena y el valor anunciado deben coincidir
@@ -248,8 +253,8 @@ export class TraceQueryService {
     const retentionMs = (await this.retentionDays(input.scope.serviceName)) * 86_400_000;
     const previousRange = candidate.fromMs >= this.now() - retentionMs ? candidate : null;
     const [current, previous] = await Promise.all([
-      this.repository.listErrorGroups({ ...range, scope: input.scope }),
-      previousRange ? this.repository.listErrorGroups({ ...previousRange, scope: input.scope }) : null,
+      this.repository.listErrorGroups({ ...range, scope: input.scope, stored: isLong(range) }),
+      previousRange ? this.repository.listErrorGroups({ ...previousRange, scope: input.scope, stored: isLong(previousRange) }) : null,
     ]);
     return summarizeErrors(current, previous, range, previousRange);
   }

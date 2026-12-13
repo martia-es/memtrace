@@ -7,6 +7,8 @@ export interface MetricsQuery {
   /** Frontera de aislamiento (ADR-088): obligatoria, nunca construida a partir de la petición. */
   scope: TenantScope;
   bucketSeconds: number;
+  /** puede salir de los totales por hora (ADR-106): p50/p95/p99 aproximados. Las alertas no lo piden. */
+  stored?: boolean;
 }
 
 export interface OverviewTotals {

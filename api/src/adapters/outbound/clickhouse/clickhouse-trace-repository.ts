@@ -16,6 +16,7 @@ import type { Span, StatusCode } from "@/domain/span";
 import { MAX_RANGE_MS, type TimeRange } from "@/domain/time-range";
 import type { PromptRef, Page, TraceStats, TraceSummary } from "@/domain/trace";
 import type { TenantScope } from "@/domain/tenant";
+import { closedHours, dimSql, HOUR_MS, OVERVIEW_COLUMNS, planOverview, type OverviewDim, type OverviewPlan } from "./overview-sql";
 import { QueryLimiter } from "./query-limiter";
 import { TENANT_SQL, tenantParams, tenantSqlFor } from "./tenant-sql";
 
@@ -23,6 +24,8 @@ import { TENANT_SQL, tenantParams, tenantSqlFor } from "./tenant-sql";
 export const TRACE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export const ERROR = "'STATUS_CODE_ERROR'";
+/** Con más tramos que calcular en vivo que estos (totales muy atrasados), sale más a cuenta calcularlo todo sobre los spans. */
+const MAX_LIVE_INTERVALS = 50;
 // Columnas propias de cada span (migración 022): leerlas no obliga a abrir el mapa `SpanAttributes`, que lleva los prompts.
 export const OP = "Operation";
 /** Tokens y coste de un grupo de llamadas al modelo. `costUsd` se fijó al insertar; `unpricedTokens`, los que no tienen precio. */
@@ -69,6 +72,8 @@ function promptRefs(raw: unknown): PromptRef[] {
 export class ClickHouseTraceRepository implements TraceRepository {
   private readonly spans: string;
   private readonly traceIndex: string;
+  private readonly overviewHours: string;
+  private readonly dirtyHours: string;
   private readonly conversationRange: string;
   private readonly topics: string;
   private readonly pricing: string;
@@ -88,6 +93,8 @@ export class ClickHouseTraceRepository implements TraceRepository {
     this.traceIndex = `${database}.otel_traces_trace_id_ts`;
     this.conversationRange = `${database}.conversation_time_range`;
     this.topics = `${database}.span_topics`;
+    this.overviewHours = `${database}.overview_hours`;
+    this.dirtyHours = `${database}.overview_dirty_hours`;
     this.pricing = `${database}.model_pricing`;
     this.quality = `${database}.model_quality`;
     this.matches = `${database}.model_quality_match`;
@@ -227,7 +234,11 @@ export class ClickHouseTraceRepository implements TraceRepository {
    * Calcula un gráfico custom (ADR-027/030). `metric`/`chartType` son un enum cerrado elegido por el
    * servidor; `filters`/`groupByAttribute` son siempre parámetros ligados, nunca concatenados al SQL.
    */
-  async listErrorGroups({ fromMs, toMs, scope }: TimeRange & { scope: TenantScope }): Promise<ErrorGroupsResult> {
+  async listErrorGroups({ fromMs, toMs, scope, stored }: TimeRange & { scope: TenantScope; stored?: boolean }): Promise<ErrorGroupsResult> {
+    if (stored) {
+      const plan = await this.overviewPlan({ fromMs, toMs, scope });
+      if (plan) return this.storedErrorGroups(scope, plan);
+    }
     const { clause, params } = ClickHouseTraceRepository.range(fromMs, toMs);
     const svc = ` AND ${TENANT_SQL}`;
     const p: Params = { ...params, ...tenantParams(scope) };
@@ -249,6 +260,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
       this.rows(`SELECT uniqExact(TraceId) AS traces, uniqExactIf(ConversationId, ConversationId != '') AS conversations ${failed}`, p),
       this.rows(`SELECT uniqExact(TraceId) AS traces, uniqExactIf(ConversationId, ConversationId != '') AS conversations ${base}`, p),
     ]);
+    return ClickHouseTraceRepository.errorGroupsOf(groups, failedTotals, totals);
+  }
+
+  private static errorGroupsOf(groups: Row[], failedTotals: Row[], totals: Row[]): ErrorGroupsResult {
     return {
       groups: groups.map((r) => ({
         kind: String(r.kind),
@@ -267,6 +282,96 @@ export class ClickHouseTraceRepository implements TraceRepository {
       totalTraces: num(totals[0]?.traces),
       totalConversations: num(totals[0]?.conversations),
     };
+  }
+
+  /** Qué horas se leen guardadas y qué queda por calcular en vivo (ADR-106). `null`: mejor calcularlo todo sobre los spans. */
+  private async overviewPlan({ fromMs, toMs, scope }: TimeRange & { scope: TenantScope }): Promise<OverviewPlan | null> {
+    const nowMs = Date.now();
+    const { firstHourMs, endHourMs } = closedHours(fromMs, toMs, nowMs);
+    if (endHourMs <= firstHourMs) return null;
+    const dirty = await this.rows(
+      `SELECT toUnixTimestamp(d.Hour) AS hour
+       FROM (SELECT Hour, max(MarkedAt) AS marked FROM ${this.dirtyHours} WHERE ${TENANT_SQL} AND Hour >= toDateTime({firstS:UInt32}) AND Hour < toDateTime({endS:UInt32}) GROUP BY Hour) AS d
+       LEFT JOIN (SELECT Hour, max(ComputedAt) AS computed FROM ${this.overviewHours} WHERE ${TENANT_SQL} AND Dim = 'total' GROUP BY Hour) AS c USING (Hour)
+       WHERE d.marked >= c.computed`,
+      { ...tenantParams(scope), firstS: firstHourMs / 1000, endS: endHourMs / 1000 },
+    );
+    const plan = planOverview(fromMs, toMs, nowMs, dirty.map((r) => num(r.hour) * 1000));
+    return plan.live.length > MAX_LIVE_INTERVALS ? null : plan;
+  }
+
+  /** Filas de un desglose: las horas guardadas más las calculadas en vivo, listas para fundir con `-Merge`. */
+  private overviewSource(dim: OverviewDim, scope: TenantScope, plan: OverviewPlan) {
+    const params: Params = { ...tenantParams(scope), firstS: plan.firstHourMs / 1000, endS: plan.endHourMs / 1000 };
+    const dirty = plan.dirtyHoursMs.length ? ` AND toUnixTimestamp(Hour) NOT IN (${plan.dirtyHoursMs.map((h) => h / 1000).join(", ")})` : "";
+    const hours = `${TENANT_SQL} AND Hour >= toDateTime({firstS:UInt32}) AND Hour < toDateTime({endS:UInt32})`;
+    let sql = `SELECT ${OVERVIEW_COLUMNS} FROM ${this.overviewHours}
+      WHERE ${hours}${dirty} AND Dim = '${dim}' AND (Hour, ComputedAt) IN (SELECT Hour, max(ComputedAt) FROM ${this.overviewHours} WHERE ${hours} AND Dim = 'total' GROUP BY Hour)`;
+    if (plan.live.length > 0) {
+      const ranges = (extraMs: number, prefix: string) =>
+        `${TENANT_SQL} AND (${plan.live
+          .map((interval, i) => {
+            params[`${prefix}From${i}`] = interval.fromMs;
+            params[`${prefix}To${i}`] = interval.toMs + extraMs;
+            return `(Timestamp >= fromUnixTimestamp64Milli({${prefix}From${i}:Int64}) AND Timestamp < fromUnixTimestamp64Milli({${prefix}To${i}:Int64}))`;
+          })
+          .join(" OR ")})`;
+      sql += ` UNION ALL ${dimSql(dim, {
+        spans: this.spans,
+        topics: this.topics,
+        where: ranges(0, "live"),
+        childWhere: dim === "error" ? ranges(HOUR_MS, "child") : "",
+        computedAt: "now64(3)",
+      })}`;
+    }
+    return { from: `FROM (${sql})`, params };
+  }
+
+  private async storedOverview(q: MetricsQuery, plan: OverviewPlan): Promise<MetricsOverview> {
+    const read = (dim: OverviewDim, select: string, tail = "") => {
+      const source = this.overviewSource(dim, q.scope, plan);
+      return this.rows(`SELECT ${select} ${source.from} ${tail}`, { ...source.params, bucket: q.bucketSeconds });
+    };
+    const latency = "quantilesIfMerge(0.5, 0.95, 0.99)(Latency)";
+    const [totals, series, models, tools, topics] = await Promise.all([
+      read(
+        "total",
+        `sum(N) AS traces, sum(Errs) AS errorTraces, ${latency} AS q, sum(SpanN) AS spans, uniqExactIfMerge(ConvSet) AS conversations,
+         sum(InTok) AS inputTokens, sum(OutTok) AS outputTokens, sum(TotTok) AS totalTokens, sum(Cost) AS costUsd`,
+      ),
+      read(
+        "total",
+        `intDiv(toUnixTimestamp(Hour), {bucket:UInt32}) * {bucket:UInt32} AS bucket, sum(N) AS traces, sum(Errs) AS errorTraces,
+         ${latency}[2] AS p95, sum(TotTok) AS tokens`,
+        "GROUP BY bucket HAVING sum(SpanN) > 0 ORDER BY bucket",
+      ),
+      read("model", `Key[1] AS model, sum(N) AS calls, sum(InTok) AS inputTokens, sum(OutTok) AS outputTokens, sum(Cost) AS costUsd, ${latency}[2] AS p95`, "GROUP BY model ORDER BY calls DESC LIMIT 50"),
+      read("tool", `Key[1] AS tool, sum(N) AS calls, sum(Errs) AS errors, ${latency}[2] AS p95, anyIf(Mcp, Mcp != '') AS mcpServer`, "GROUP BY tool ORDER BY calls DESC LIMIT 50"),
+      read("topic", "Key[1] AS topic, sum(N) AS responses, sum(ConfSum) / sum(N) AS avgConfidence", "GROUP BY topic ORDER BY responses DESC LIMIT 100"),
+    ]);
+    return ClickHouseTraceRepository.overviewOf(q, { totals, spanTotals: totals, series, tokenSeries: series, models, tools, topics });
+  }
+
+  private async storedErrorGroups(scope: TenantScope, plan: OverviewPlan): Promise<ErrorGroupsResult> {
+    const read = (dim: OverviewDim, select: string, tail = "") => {
+      const source = this.overviewSource(dim, scope, plan);
+      return this.rows(`SELECT ${select} ${source.from} ${tail}`, source.params);
+    };
+    const [groups, totals] = await Promise.all([
+      read(
+        "error",
+        `Key[1] AS kind, Key[2] AS errName, Key[3] AS message, Key[4] AS exceptionType, Key[5] AS exceptionMessage, sum(N) AS occurrences,
+         uniqExactIfMerge(TraceSet) AS traces, uniqExactIfMerge(ConvSet) AS conversations, min(FirstMs) AS firstMs, max(LastMs) AS lastMs`,
+        "GROUP BY Key ORDER BY occurrences DESC LIMIT 500",
+      ),
+      read(
+        "total",
+        `uniqExactIfMerge(TraceSet) AS traces, uniqExactIfMerge(ConvSet) AS conversations,
+         uniqExactIfMerge(FailedTraceSet) AS failedTraces, uniqExactIfMerge(FailedConvSet) AS failedConversations`,
+      ),
+    ]);
+    const failed = totals.map((r) => ({ traces: r.failedTraces, conversations: r.failedConversations }));
+    return ClickHouseTraceRepository.errorGroupsOf(groups, failed, totals);
   }
 
   async getCustomMetric(q: CustomMetricQuery): Promise<CustomMetricResult> {
@@ -987,6 +1092,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
   }
 
   async getOverview(q: MetricsQuery): Promise<MetricsOverview> {
+    if (q.stored && q.bucketSeconds % 3600 === 0) {
+      const plan = await this.overviewPlan(q);
+      if (plan) return this.storedOverview(q, plan);
+    }
     const { clause, params } = ClickHouseTraceRepository.range(q.fromMs, q.toMs);
     const svc = ` AND ${TENANT_SQL}`;
     const p: Params = { ...params, bucket: q.bucketSeconds, ...tenantParams(q.scope) };
@@ -1038,6 +1147,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
       ),
     ]);
 
+    return ClickHouseTraceRepository.overviewOf(q, { totals, spanTotals, series, tokenSeries, models, tools, topics });
+  }
+
+  private static overviewOf(q: MetricsQuery, { totals, spanTotals, series, tokenSeries, models, tools, topics }: Record<"totals" | "spanTotals" | "series" | "tokenSeries" | "models" | "tools" | "topics", Row[]>): MetricsOverview {
     const t = totals[0] ?? {};
     const quantiles = (t.q as unknown[]) ?? [];
     const traces = num(t.traces);
