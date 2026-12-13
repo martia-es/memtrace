@@ -1,6 +1,6 @@
 ---
 id: T-20261213-frozen-span-cost
-status: verification
+status: done
 phase: Scalability (phase 1)
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-13
 fingerprint: cd7464c48c86
 sessions: 22e5400e-2646-4c21-a1a4-20cecf08720d
+accepted_by: Marta
+accepted_on: 2026-12-13
 ---
 # Tokens, model and cost are stored with each span, with the price of its moment
 
@@ -67,13 +69,13 @@ A model with no price shows "no price" until the catalog has it; the daily price
 - [x] API typecheck and tests pass; Helm and Kustomize match in CI | evidence: typecheck clean, 1395 unit tests, integration span-cost, clickhouse, tenant-isolation, prompt-evidence, trace-purge pass; PR #39 checks all pass, including «Chart matches Kustomize»
 
 ## Assumptions
-- [ ] "Price of its moment" is the price in the catalog when the span reaches MemTrace (the catalog syncs daily)
-- [ ] The cost uses the price of the model that answered and, if that is missing or has no price, of the requested one
-- [ ] Savings suggestions keep using today's prices: the Model pricing page shows real spend and applies today's saving proportion to it
-- [ ] A span delivered again after a price change may take the newer price (rare: only on retries)
-- [ ] Spans of a model that enters the catalog later are priced at the next daily sync, so up to a day without cost; the same on a fresh install before the first sync
-- [ ] Operation, step type, tool and MCP server also become columns, so the overview does not open the attribute map
-- [ ] The dedupe job adds to `otel_traces_v2` the columns it lacks, so a fresh install keeps them
+- [x] "Price of its moment" is the price in the catalog when the span reaches MemTrace (the catalog syncs daily) | confirmed: Marta 2026-12-13
+- [x] The cost uses the price of the model that answered and, if that is missing or has no price, of the requested one | confirmed: Marta 2026-12-13
+- [x] Savings suggestions keep using today's prices: the Model pricing page shows real spend and applies today's saving proportion to it | confirmed: Marta 2026-12-13
+- [x] A span delivered again after a price change may take the newer price (rare: only on retries) | confirmed: Marta 2026-12-13
+- [x] Spans of a model that enters the catalog later are priced at the next daily sync, so up to a day without cost; the same on a fresh install before the first sync | confirmed: Marta 2026-12-13
+- [x] Operation, step type, tool and MCP server also become columns, so the overview does not open the attribute map | confirmed: Marta 2026-12-13
+- [x] The dedupe job adds to `otel_traces_v2` the columns it lacks, so a fresh install keeps them | confirmed: Marta 2026-12-13
 
 ## Next step
 Marta validates the PR, `/confirm`, `/accept`; then merge. Next task: pre-aggregated overview totals (1.9 s is still above the
