@@ -8,7 +8,7 @@ Prompts, completions and tool arguments are stored as trace data when content ca
 
 | Layer | Where | Catches | Needs |
 |---|---|---|---|
-| **No content** | Your agent (`MEMTRACE_CAPTURE_CONTENT=false`, the default) | Everything: prompts and answers are never sent | Nothing. The dashboard has no transcripts |
+| **No content** | Your agent (`MEMTRACE_CAPTURE_CONTENT=false`; content is captured unless you set it) | Everything: prompts and answers are never sent | Nothing. The dashboard has no transcripts |
 | **SDK anonymization** | Your agent, before export | Everything Presidio recognizes, **including names** | `init_tracer(redact=pii.PresidioRedactor())`, see [Anonymizing personal data](/library/pii) |
 | **Collector masking** | The platform, before the write to ClickHouse | Personal data with a fixed format, from **every** agent | Nothing: always on |
 

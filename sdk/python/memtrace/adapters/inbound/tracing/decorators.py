@@ -62,7 +62,7 @@ def trace_step(
 ):
     """Decorator for sync or async functions and methods of agents and tools.
 
-    With MEMTRACE_CAPTURE_CONTENT=true it also records the arguments and the return value.
+    Unless MEMTRACE_CAPTURE_CONTENT=false it also records the arguments and the return value.
     `service` selects an explicit tracer; by default the global one is used.
     """
 
