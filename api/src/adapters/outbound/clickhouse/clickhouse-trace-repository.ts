@@ -8,7 +8,7 @@ import type { ArenaModel, ModelMatch } from "@/domain/model-quality";
 import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
 import { previewOf, type SpanCursor, type SpanRecord } from "@/domain/span-row";
-import type { ChatSpanRecord } from "@/domain/transcript";
+import { GUARDRAIL_MESSAGE_STEP, guardrailTurn, type ChatSpanRecord } from "@/domain/transcript";
 import { ID_LIKE_VALUE_PATTERN } from "@/domain/attribute-classification";
 import { ValidationError } from "@/domain/errors";
 import { isAttributeMetric, type AttributeKeyCount, type AttributeValueCount, type CustomMetricQuery, CustomMetricResult, MetricsOverview, MetricsQuery, ServiceUsage, StepKindCount } from "@/domain/metrics";
@@ -25,6 +25,8 @@ export const TRACE_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const ERROR = "'STATUS_CODE_ERROR'";
 export const OP = "SpanAttributes['gen_ai.operation.name']";
 export const attrNum = (key: string) => `toUInt64OrZero(SpanAttributes['${key}'])`;
+/** Turno que no llegó al modelo y que el agente dejó escrito en un span propio. */
+const BLOCKED_TURN = `SpanAttributes['memtrace.step_type'] = '${GUARDRAIL_MESSAGE_STEP}'`;
 /** Total reportado o, si falta el atributo, entrada + salida (misma regla que el dominio). */
 const TOKENS = `if(mapContains(SpanAttributes, 'gen_ai.usage.total_tokens'), ${attrNum("gen_ai.usage.total_tokens")}, ${attrNum("gen_ai.usage.input_tokens")} + ${attrNum("gen_ai.usage.output_tokens")})`;
 
@@ -617,7 +619,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
 
     // Entrada = la del primer span que la tiene; salida = la del último en terminar.
     // `invoke_agent` (Pydantic AI) guarda en gen_ai.input.messages solo el último mensaje enviado, que puede ser la respuesta de una herramienta y no el del usuario: su entrada sale del primer `chat`.
-    const inputExpr = `if(${OP} = 'invoke_agent', ${firstOf(["memtrace.input"])}, ${firstOf(["memtrace.input", "gen_ai.input.messages", "gen_ai.tool.call.arguments"])})`;
+    const inputExpr = `multiIf(${BLOCKED_TURN}, JSONExtractString(SpanAttributes['memtrace.input'], 'message'), ${OP} = 'invoke_agent', ${firstOf(["memtrace.input"])}, ${firstOf(["memtrace.input", "gen_ai.input.messages", "gen_ai.tool.call.arguments"])})`;
     const outputExpr = firstOf(["memtrace.output", "gen_ai.output.messages", "gen_ai.tool.call.result"]);
     const rows = await this.rows(
       `SELECT TraceId, uniqExact(SpanId) AS spanCount, uniqExactIf(SpanId, StatusCode = ${ERROR}) AS errorCount,
@@ -809,9 +811,12 @@ export class ClickHouseTraceRepository implements TraceRepository {
       `SELECT TraceId, toUnixTimestamp64Micro(Timestamp) AS startUs,
               SpanAttributes['gen_ai.request.model'] AS model,
               SpanAttributes['gen_ai.input.messages'] AS input,
-              SpanAttributes['gen_ai.output.messages'] AS output
+              SpanAttributes['gen_ai.output.messages'] AS output,
+              ${BLOCKED_TURN} AS blocked,
+              SpanAttributes['memtrace.input'] AS stepInput,
+              SpanAttributes['memtrace.output'] AS stepOutput
        FROM ${this.spans}
-       WHERE ConversationId = {conversationId:String} AND ${OP} = 'chat' AND ${TENANT_SQL} AND ${clause}
+       WHERE ConversationId = {conversationId:String} AND (${OP} = 'chat' OR blocked) AND ${TENANT_SQL} AND ${clause}
        ORDER BY Timestamp ASC LIMIT {limit:UInt32}`,
       { ...params, ...tenantParams(scope), conversationId, limit: maxSpans + 1 },
     );
@@ -820,8 +825,9 @@ export class ClickHouseTraceRepository implements TraceRepository {
         traceId: String(r.TraceId),
         startTimeUs: num(r.startUs),
         model: r.model ? String(r.model) : null,
-        inputMessages: r.input ? String(r.input) : null,
-        outputMessages: r.output ? String(r.output) : null,
+        ...(Number(r.blocked)
+          ? guardrailTurn(r.stepInput ? String(r.stepInput) : null, r.stepOutput ? String(r.stepOutput) : null)
+          : { inputMessages: r.input ? String(r.input) : null, outputMessages: r.output ? String(r.output) : null }),
       })),
       truncated: rows.length > maxSpans,
     };

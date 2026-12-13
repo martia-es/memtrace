@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTranscript, type ChatSpanRecord } from "@/domain/transcript";
+import { buildTranscript, guardrailTurn, type ChatSpanRecord } from "@/domain/transcript";
 
 const rec = (traceId: string, t: number, input: unknown, output: unknown, model = "gpt-4o"): ChatSpanRecord => ({
   traceId, startTimeUs: t, model,
@@ -68,5 +68,19 @@ describe("buildTranscript", () => {
 
   it("skips turns without any message", () => {
     expect(buildTranscript("c", [rec("t", 1, [{ role: "system", content: "s" }], [])], false).turns).toEqual([]);
+  });
+});
+
+describe("guardrailTurn", () => {
+  it("shows a blocked message and its reply as a turn", () => {
+    const span = guardrailTurn('{"message": "Mi correo es [EMAIL]"}', "No proceso datos personales.");
+    const t = buildTranscript("c", [{ traceId: "t1", startTimeUs: 1, model: null, ...span }], false);
+    expect(t.turns[0]).toMatchObject({ user: "Mi correo es [EMAIL]", assistant: "No proceso datos personales." });
+    expect(t.contentCaptured).toBe(true);
+  });
+
+  it("keeps truncated text and stays empty without content", () => {
+    expect(guardrailTurn('{"message": "larg…[truncated]', null).inputMessages).toContain("larg");
+    expect(guardrailTurn(null, null)).toEqual({ inputMessages: null, outputMessages: null });
   });
 });
