@@ -36,6 +36,17 @@ export class HttpIdentityApi implements IdentityApi {
     return (await response.json()) as CurrentUser;
   }
 
+  async uploadAvatar(image: Blob, signal?: AbortSignal): Promise<{ image: string }> {
+    const response = await this.fetchFn(`${this.baseUrl}/me/avatar`, { method: "PUT", body: image, headers: { "Content-Type": image.type, Accept: "application/json" }, signal });
+    if (!response.ok) throw await toApiError(response);
+    return (await response.json()) as { image: string };
+  }
+
+  async removeAvatar(signal?: AbortSignal): Promise<void> {
+    const response = await this.fetchFn(`${this.baseUrl}/me/avatar`, { method: "DELETE", signal });
+    if (!response.ok) throw await toApiError(response);
+  }
+
   async listOrganizations(signal?: AbortSignal): Promise<OrganizationDto[]> {
     const { items } = await this.get<{ items: OrganizationDto[] }>("/organizations", signal);
     return items;
