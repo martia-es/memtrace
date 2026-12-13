@@ -51,3 +51,16 @@ turno. Cada copia de la API lanza como mucho **3 consultas a la vez** para todos
 
 Con 150 s y tan pocos usuarios el p95 es orientativo. No se estima la cifra para 20.000: con este tope saldrían miles de
 copias y mediría el tope, no la capacidad. Siguiente paso: subir el tope (vigilando la memoria de ClickHouse) y repetir.
+
+## 2026-12-13 · tope de consultas paralelas por copia de la API (con calentamiento, un nivel por ejecución)
+
+| Tope | 10 usuarios | 25 | 50 | 100 |
+|---|---|---|---|---|
+| 3 (hoy) | 512 ms | 433 ms | 638 ms | 4718 ms (0 % errores, memoria ClickHouse 2,2 GiB) |
+| 8 | 3219 ms, 48 % errores | 1635 ms | 336 ms, 62 % errores | el clúster dejó de responder |
+| 16 y 32 | sin medir | | | |
+
+Con 8 los datos no sirven: fallan también llamadas que no tocan ClickHouse (`me`, `experiments`), ClickHouse no
+registra errores y el nodo kind (6 GB, 5,6 GB ocupados) quedó `NotReady`. No se puede decir si subir el tope ayuda.
+Esto corrige la pasada anterior: con 3, la API aguanta unos 25 usuarios, no 2. Para comparar topes hace falta un entorno
+con más memoria. El tope sigue en 3.
