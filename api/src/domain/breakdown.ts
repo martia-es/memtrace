@@ -1,4 +1,3 @@
-import { costOf, type PricingCatalog } from "./pricing";
 import type { TimeRange } from "./time-range";
 
 /**
@@ -30,6 +29,10 @@ export interface BreakdownTokenRow {
   model: string | null;
   inputTokens: number;
   outputTokens: number;
+  /** coste fijado en los spans; `null` si ninguno tiene precio */
+  costUsd: number | null;
+  /** tokens de las llamadas sin precio */
+  unpricedTokens: number;
 }
 export interface BreakdownDayRow {
   key: string;
@@ -97,8 +100,8 @@ function trendOf(rows: BreakdownDayRow[], toMs: number): BreakdownTrendPoint[] {
   });
 }
 
-/** Pone precio a los tokens y calcula tasas y márgenes. Las filas van de más a menos trazas. */
-export function buildBreakdown(groupBy: BreakdownGroup, rows: BreakdownRows, pricing: PricingCatalog, range: TimeRange): Breakdown {
+/** Suma el coste y calcula tasas y márgenes. Las filas van de más a menos trazas. */
+export function buildBreakdown(groupBy: BreakdownGroup, rows: BreakdownRows, range: TimeRange): Breakdown {
   const tokensByKey = new Map<string, BreakdownTokenRow[]>();
   for (const t of rows.tokens) tokensByKey.set(t.key, [...(tokensByKey.get(t.key) ?? []), t]);
   const daysByKey = new Map<string, BreakdownDayRow[]>();
@@ -107,11 +110,8 @@ export function buildBreakdown(groupBy: BreakdownGroup, rows: BreakdownRows, pri
   let unpricedTokens = 0;
   const items = rows.groups.map((g): BreakdownItem => {
     const tokens = tokensByKey.get(g.key) ?? [];
-    const costs = tokens.map((t) => costOf(t.model, t.inputTokens, t.outputTokens, pricing));
-    tokens.forEach((t, i) => {
-      if (costs[i] === null) unpricedTokens += t.inputTokens + t.outputTokens;
-    });
-    const priced = costs.filter((c): c is number => c !== null);
+    unpricedTokens += tokens.reduce((a, t) => a + t.unpricedTokens, 0);
+    const priced = tokens.map((t) => t.costUsd).filter((c): c is number => c !== null);
     const costUsd = priced.length > 0 ? priced.reduce((a, b) => a + b, 0) : null;
     const rated = g.up + g.down;
     return {
@@ -126,7 +126,7 @@ export function buildBreakdown(groupBy: BreakdownGroup, rows: BreakdownRows, pri
       outputTokens: tokens.reduce((a, t) => a + t.outputTokens, 0),
       costUsd,
       costPerTraceUsd: costUsd !== null && g.traces > 0 ? costUsd / g.traces : null,
-      costComplete: costs.every((c) => c !== null),
+      costComplete: tokens.every((t) => t.costUsd !== null && t.unpricedTokens === 0),
       thumbsUpRate: rated > 0 ? g.up / rated : null,
       ratedTraces: rated,
       trend: trendOf(daysByKey.get(g.key) ?? [], range.toMs),

@@ -37,7 +37,7 @@ F6 adds a TypeScript SDK with the same scope as the Python one, and more framewo
 
 Sessions: the active session id goes in `gen_ai.conversation.id` on **every** span of the process, including those made by third-party instrumentation (`SessionSpanProcessor`). The active end user (`user(id)`) goes in `enduser.id` the same way (OpenTelemetry general attribute, not `user.id`); LangChain `metadata.user_id` also sets it. Evaluation opens one root span named `eval.item` per item.
 
-**Content capture**: masked keys and truncation follow `MEMTRACE_REDACT_KEYS`, `MEMTRACE_CAPTURE_CONTENT` and `MEMTRACE_MAX_CONTENT_LENGTH` ([ADR-021](adr-021-sdk-explicit-tracer-provider-and-content-redaction.md)).
+**Content capture**: on by default in every SDK ([ADR-084](../storage/adr-084-data-protection-retention-masking-audit-and-export.md)); masked keys and truncation follow `MEMTRACE_REDACT_KEYS`, `MEMTRACE_CAPTURE_CONTENT` and `MEMTRACE_MAX_CONTENT_LENGTH` ([ADR-021](adr-021-sdk-explicit-tracer-provider-and-content-redaction.md)).
 
 **HTTP calls** (base URL `…/api/v1/experiments/<id>`, `Authorization: Bearer <agent API key>`, JSON in camelCase):
 

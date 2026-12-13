@@ -67,3 +67,28 @@ class ClickHouseClient:
                 "UpdatedAt",
             ],
         )
+
+    def refresh_price_lookup(self) -> None:
+        """Deja al día los precios que ClickHouse consulta al insertar cada span (migración 022)."""
+        self._client.command(f"INSERT INTO {self._db}.model_price_lookup SELECT * FROM {self._db}.model_price_lookup_source")
+
+    def fill_missing_costs(self) -> int:
+        """Pone coste a los spans que llegaron antes de que su modelo estuviera en el catálogo (ADR-025).
+
+        Solo toca spans sin coste: uno ya escrito conserva el precio de su momento.
+        """
+        cost = "memtrace_span_cost(Operation, ResponseModel, RequestModel, InputTokens, OutputTokens)"
+        pending = f"CostUsd IS NULL AND Operation = 'chat' AND {cost} IS NOT NULL"
+        count = int(self._client.query(f"SELECT count() FROM {self._db}.otel_traces WHERE {pending}").result_rows[0][0])
+        if count:
+            hours = self._client.query(
+                f"SELECT ServiceName, ExperimentId, toStartOfHour(toDateTime(Timestamp)) AS Hour FROM {self._db}.otel_traces "
+                f"WHERE {pending} GROUP BY ServiceName, ExperimentId, Hour"
+            ).result_rows
+            self._client.command(
+                f"ALTER TABLE {self._db}.otel_traces UPDATE CostUsd = {cost} WHERE {pending}",
+                settings={"allow_nondeterministic_mutations": 1, "mutations_sync": 1},
+            )
+            # los totales por hora de esos spans hay que recalcularlos (ADR-106)
+            self._client.insert(f"{self._db}.overview_dirty_hours", hours, column_names=["ServiceName", "ExperimentId", "Hour"])
+        return count

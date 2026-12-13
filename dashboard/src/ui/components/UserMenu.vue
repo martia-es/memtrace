@@ -7,6 +7,8 @@ import { useTheme } from "../composables/useTheme";
 import { useI18n } from "../i18n";
 import Menu from "./Menu.vue";
 import MenuItem from "./MenuItem.vue";
+import ProfilePhotoModal from "./ProfilePhotoModal.vue";
+import PersonAvatar from "./assistants/PersonAvatar.vue";
 // signOut import removed (next-auth/react is React‑only and not usable in Vue)
 
 const DOCS_URL = "https://docs.memtrace.com";
@@ -15,7 +17,6 @@ defineProps<{ collapsed: boolean }>();
 
 const identityApi = useIdentityApi();
 const me = useAsync((signal) => identityApi.getMe(signal));
-void me.run();
 
 const { theme, toggle: toggleTheme } = useTheme();
 const { t, locale, locales, setLocale } = useI18n();
@@ -34,29 +35,42 @@ const handleSignOut = async () => {
   }
 };
 
-const initials = computed(() => {
-  const source = me.data.value?.name ?? me.data.value?.email ?? "";
-  return source.trim().charAt(0).toUpperCase() || "?";
+// sin foto, se recuerda cada vez que se abre la herramienta (MainLayout monta este menú una vez por carga)
+const photoOpen = ref(false);
+const reminding = ref(false);
+void me.run().then((user) => {
+  if (user && !user.image) reminding.value = photoOpen.value = true;
 });
+
+function openPhoto() {
+  reminding.value = false;
+  photoOpen.value = true;
+}
 </script>
 
 <template>
   <div v-if="me.data.value" class="user-menu" :class="{ collapsed }">
     <button type="button" class="user-trigger" :title="collapsed ? (me.data.value.name ?? me.data.value.email) : undefined">
-      <span class="avatar avatar-fallback">{{ initials }}</span>
+      <PersonAvatar class="avatar" :name="me.data.value.name" :email="me.data.value.email" :image="me.data.value.image" :size="32" />
       <span v-if="!collapsed" class="user-info">
         <span class="user-name">{{ me.data.value.name ?? me.data.value.email }}</span>
         <span class="user-email">{{ me.data.value.email }}</span>
       </span>
       <Menu auto-close anchor="top left" self="bottom left" :offset="[0, 8]" class="user-menu-popover">
         <div class="menu-header">
-          <span class="avatar avatar-fallback">{{ initials }}</span>
+          <PersonAvatar class="avatar" :name="me.data.value.name" :email="me.data.value.email" :image="me.data.value.image" :size="36" />
           <span class="menu-header-info">
             <span class="user-name">{{ me.data.value.name ?? me.data.value.email }}</span>
             <span class="user-email">{{ me.data.value.email }}</span>
           </span>
         </div>
         <div class="menu-divider" />
+        <MenuItem data-testid="my-photo" @click="openPhoto">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
+          </svg>
+          {{ t("profilePhoto.title") }}
+        </MenuItem>
         <MenuItem @click="toggleTheme">
           <svg v-if="theme === 'dark'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
@@ -93,6 +107,7 @@ const initials = computed(() => {
         </MenuItem>
       </Menu>
     </button>
+    <ProfilePhotoModal v-if="photoOpen" :user="me.data.value" :reminder="reminding" @changed="me.run()" @close="photoOpen = false" />
   </div>
 </template>
 
@@ -121,22 +136,6 @@ const initials = computed(() => {
 .collapsed .user-trigger {
   justify-content: center;
   padding: 8px 0;
-}
-.avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  object-fit: cover;
-}
-.avatar-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--mt-accent);
-  color: var(--mt-accent-ink);
-  font-size: 13px;
-  font-weight: 700;
 }
 .user-info {
   display: flex;
@@ -178,22 +177,6 @@ const initials = computed(() => {
   gap: 10px;
   padding: 14px;
   min-width: 220px;
-}
-.user-menu-popover .menu-header .avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.user-menu-popover .menu-header .avatar-fallback {
-  background: var(--mt-accent);
-  color: var(--mt-accent-ink);
-  font-size: 14px;
-  font-weight: 700;
 }
 .user-menu-popover .menu-header-info {
   display: flex;

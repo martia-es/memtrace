@@ -1,7 +1,6 @@
 import type { TenantScope } from "@/domain/tenant";
 import type { PromptEvidenceRepository } from "@/application/ports/prompt-evidence-repository";
 import { buildPromptEvidence, type PromptEvidence } from "@/domain/prompt-evidence";
-import type { PricingCatalog } from "@/domain/pricing";
 import { resolveTimeRange } from "@/domain/time-range";
 
 /**
@@ -11,14 +10,12 @@ import { resolveTimeRange } from "@/domain/time-range";
 export class PromptEvidenceService {
   constructor(
     private readonly repository: PromptEvidenceRepository,
-    /** catálogo de precios vigente (ADR-025); el repositorio de evidencia no conoce precios */
-    private readonly pricing: () => Promise<PricingCatalog>,
     private readonly now: () => number = Date.now,
   ) {}
 
   async forPrompt(promptName: string, scope: TenantScope, input: { from?: Date; to?: Date }): Promise<PromptEvidence> {
     const range = resolveTimeRange(input, this.now());
-    const [rows, pricing] = await Promise.all([this.repository.rowsFor({ ...range, scope, promptName }), this.pricing()]);
-    return buildPromptEvidence(rows, pricing, range);
+    const rows = await this.repository.rowsFor({ ...range, scope, promptName });
+    return buildPromptEvidence(rows, range);
   }
 }

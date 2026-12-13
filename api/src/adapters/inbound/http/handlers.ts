@@ -124,7 +124,7 @@ export function createHandlers(service: TraceQueryService) {
       }),
 
     overview: (request: Request, scope: TenantScope) =>
-      guard(async () => json(toOverviewResponse(await service.getOverview({ ...parseOrThrow(overviewQuery, query(request)), scope })))),
+      guard(async () => json(toOverviewResponse(await service.getOverview({ ...parseOrThrow(overviewQuery, query(request)), scope, stored: true })))),
 
     memPatterns: (request: Request, scope: TenantScope) =>
       guard(async () => json(toMemPatternsResponse(await service.getMemPatterns({ ...parseOrThrow(overviewQuery, query(request)), scope })))),

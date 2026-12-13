@@ -155,7 +155,7 @@ export interface TraceRepository {
   getCustomMetric(query: CustomMetricQuery): Promise<CustomMetricResult>;
 
   /** spans fallidos más profundos (los que no tienen un hijo fallido) agrupados por señal técnica, más los totales del rango (ADR-066) */
-  listErrorGroups(query: TimeRange & { scope: TenantScope }): Promise<ErrorGroupsResult>;
+  listErrorGroups(query: TimeRange & { scope: TenantScope; stored?: boolean }): Promise<ErrorGroupsResult>;
   /** Última pasada de descubrimiento de Mem dentro del rango, ya aislada por tenant. */
   getMemPatterns(query: TimeRange & { scope: TenantScope }): Promise<MemPatterns>;
 

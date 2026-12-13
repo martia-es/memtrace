@@ -53,6 +53,17 @@ export class ClickHouseTracePurger implements TracePurger {
       query_params: params,
       clickhouse_settings: settings,
     });
+    // Totales por hora (ADR-106): se van las horas anteriores al plazo. La hora a medias conserva su marca y se recalcula.
+    await this.client.command({
+      query: `ALTER TABLE ${this.database}.overview_hours DELETE WHERE ${TENANT_SQL} AND Hour < fromUnixTimestamp64Milli({cutoffMs:Int64})`,
+      query_params: params,
+      clickhouse_settings: settings,
+    });
+    await this.client.command({
+      query: `ALTER TABLE ${this.database}.overview_dirty_hours DELETE WHERE ${TENANT_SQL} AND Hour + 3600 <= fromUnixTimestamp64Milli({cutoffMs:Int64})`,
+      query_params: params,
+      clickhouse_settings: settings,
+    });
     return { spans };
   }
 }

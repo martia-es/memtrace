@@ -165,3 +165,7 @@ Pantalla `AnnotationQueueReviewPage` (sin endpoint ni almacén nuevos; propuesta
 - **Sin resultados, explica la causa y ofrece la salida**: con filtros de lista activos (texto, errores, lentas, versión, prompt) la lista dice «Nothing matches these filters» y `Quitar filtros` (`clearListFilters` de `useFilters`, un solo cambio de URL). Sin filtros, dice «No conversations in this range» y propone los tres rangos más amplios; la guía de conexión (`OnboardingGuide`) queda plegada, y abierta desde 7 días. Nunca un recuadro en blanco.
 - **Pocas ejecuciones, sin veredicto**: por debajo de `MIN_RELIABLE_RUNS` (20, `domain/sample-size.ts`), el banner de Overview pasa a neutro «Small sample» con el número de ejecuciones, la tarjeta de éxito lo repite y se ocultan las sparklines. Con 0 ejecuciones sigue siendo «sin datos». Cualquier KPI de tasa nueva debe aplicar la misma regla.
 - **Un verbo por acción**: los enlaces de «Needs attention» usan «View» para ir a ver algo y «Review» para abrir la cola de revisión; no mezcles Inspect / Open latest / Start.
+
+## Fotos de personas
+
+Una persona se pinta siempre con `components/assistants/PersonAvatar.vue` (foto, o iniciales si no hay o no carga); no se crean avatares propios.

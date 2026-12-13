@@ -93,6 +93,7 @@ export interface MemberDto {
   email: string;
   name: string | null;
   role: string;
+  image?: string | null;
   /** `manual`, o el proveedor de identidad que gestiona esta membresía (ADR-052) */
   source: "manual" | "oidc" | "scim";
 }
@@ -192,6 +193,10 @@ export interface OrganizationIdentityDto {
 }
 
 export interface IdentityApi {
+  /** Sube la foto propia; devuelve la URL con la que se muestra. */
+  uploadAvatar(image: Blob, signal?: AbortSignal): Promise<{ image: string }>;
+  /** Quita la foto subida (vuelve la de Google/Microsoft, si hay). */
+  removeAvatar(signal?: AbortSignal): Promise<void>;
   /** `null` si no hay sesión (401) — nunca lanza para ese caso, es la forma normal de comprobar el login. */
   getMe(signal?: AbortSignal): Promise<CurrentUser | null>;
   listOrganizations(signal?: AbortSignal): Promise<OrganizationDto[]>;

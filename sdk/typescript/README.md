@@ -40,7 +40,7 @@ await session("conversation-42", () =>
 await shutdown();                                  // flushes what is pending
 ```
 
-`traceStep(fn, { name, stepType })` wraps a function so every call is a step; with `MEMTRACE_CAPTURE_CONTENT=true` it records
+`traceStep(fn, { name, stepType })` wraps a function so every call is a step; unless `MEMTRACE_CAPTURE_CONTENT=false` it records
 the arguments and the result. Secrets are masked (`****`) before anything leaves the process.
 
 `trace` uses the same wrapper for typed observations. Retrievers automatically record their returned documents; guardrails can provide a result extractor without capturing their inputs:

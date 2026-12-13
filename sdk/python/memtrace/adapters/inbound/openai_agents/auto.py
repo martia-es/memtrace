@@ -17,8 +17,8 @@ def enable_openai_agents_instrumentation(service: Optional[Tracing] = None, *, k
     Requires: pip install 'memtrace-ai[openai-agents]'. Raises ImportError if it is missing. Safe to call more than once.
 
     `keep_openai_export`: the Agents SDK also uploads its traces to the OpenAI dashboard by default. `True` (default) keeps
-    that; `False` replaces it, so traces only go to MemTrace. Prompts and completions are recorded only with
-    MEMTRACE_CAPTURE_CONTENT=true.
+    that; `False` replaces it, so traces only go to MemTrace. Prompts and completions are recorded unless
+    MEMTRACE_CAPTURE_CONTENT=false.
     """
     global _installed
     try:

@@ -1,5 +1,4 @@
 import { summarizeErrors, type ErrorGroup, type ErrorSeverity } from "./error-categories";
-import { costOf, type PricingCatalog } from "./pricing";
 import type { TimeRange } from "./time-range";
 
 /**
@@ -25,6 +24,10 @@ export interface VersionTokenRow {
   model: string | null;
   inputTokens: number;
   outputTokens: number;
+  /** coste fijado en los spans; `null` si ninguno tiene precio */
+  costUsd: number | null;
+  /** tokens de las llamadas sin precio */
+  unpricedTokens: number;
 }
 
 /** Spans fallidos más profundos de las trazas de una versión, con la forma de `ErrorGroup` (ADR-066). */
@@ -105,20 +108,19 @@ export interface PromptEvidence {
 
 const MAX_CAUSES = 3;
 
-/** Agrupa las filas del repositorio por versión y las convierte en cifras: coste con el catálogo de precios, causas de error en lenguaje de negocio. */
-export function buildPromptEvidence(rows: PromptEvidenceRows, pricing: PricingCatalog, range: TimeRange): PromptEvidence {
+/** Agrupa las filas del repositorio por versión y las convierte en cifras: coste fijado en los spans, causas de error en lenguaje de negocio. */
+export function buildPromptEvidence(rows: PromptEvidenceRows, range: TimeRange): PromptEvidence {
   const versions = rows.traces
-    .map((t) => buildVersion(t, rows, pricing, range))
+    .map((t) => buildVersion(t, rows, range))
     .sort((a, b) => b.version - a.version);
   return { range, versions };
 }
 
-function buildVersion(t: VersionTraceRow, rows: PromptEvidenceRows, pricing: PricingCatalog, range: TimeRange): VersionEvidence {
+function buildVersion(t: VersionTraceRow, rows: PromptEvidenceRows, range: TimeRange): VersionEvidence {
   const tokens = rows.tokens.filter((x) => x.version === t.version);
   const inputTokens = tokens.reduce((n, x) => n + x.inputTokens, 0);
   const outputTokens = tokens.reduce((n, x) => n + x.outputTokens, 0);
-  const costs = tokens.map((x) => costOf(x.model, x.inputTokens, x.outputTokens, pricing));
-  const priced = costs.filter((c): c is number => c !== null);
+  const priced = tokens.map((x) => x.costUsd).filter((c): c is number => c !== null);
   const costUsd = priced.length > 0 ? priced.reduce((a, b) => a + b, 0) : null;
 
   const vote = rows.feedback.find((f) => f.version === t.version);
@@ -145,7 +147,7 @@ function buildVersion(t: VersionTraceRow, rows: PromptEvidenceRows, pricing: Pri
     outputTokens,
     costUsd,
     costPerTraceUsd: costUsd !== null && t.traces > 0 ? costUsd / t.traces : null,
-    costComplete: costs.every((c) => c !== null),
+    costComplete: tokens.every((x) => x.costUsd !== null && x.unpricedTokens === 0),
     feedback: { up: vote?.up ?? 0, down: vote?.down ?? 0, ratedTraces: vote?.ratedTraces ?? 0, satisfaction: votes > 0 ? (vote!.up / votes) * 100 : null },
     evaluators: rows.evaluators
       .filter((e) => e.version === t.version)

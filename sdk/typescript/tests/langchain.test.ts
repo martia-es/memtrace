@@ -46,7 +46,7 @@ describe("MemTraceCallbackHandler", () => {
 
   it("hangs from the current step and keeps content off when capture is disabled", async () => {
     await shutdown();
-    delete process.env.MEMTRACE_CAPTURE_CONTENT;
+    process.env.MEMTRACE_CAPTURE_CONTENT = "false";
     exporter = new InMemorySpanExporter();
     initTracer({ serviceName: "t", spanExporter: exporter });
     const handler = new MemTraceCallbackHandler();

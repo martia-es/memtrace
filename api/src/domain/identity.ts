@@ -118,6 +118,7 @@ export interface Member {
   email: string;
   name: string | null;
   role: OrgRole | ExperimentRole;
+  image?: string | null;
   /** `manual`, o el proveedor de identidad que la gestiona (ADR-052): esas no se editan a mano */
   source: "manual" | "oidc" | "scim";
 }

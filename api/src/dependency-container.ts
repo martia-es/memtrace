@@ -70,6 +70,8 @@ import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgre
 import { configFromEnv as postgresConfigFromEnv, createPool } from "@/adapters/outbound/postgres/client";
 import type { Pool } from "pg";
 import type { EmailSender } from "@/application/ports/email-sender";
+import { PostgresAvatarRepository } from "@/adapters/outbound/postgres/postgres-avatar-repository";
+import { AvatarService } from "@/application/avatar-service";
 import { NoopEmailSender, ResendEmailSender } from "@/adapters/outbound/email/resend-email-sender";
 
 // En `next dev` los módulos se recargan: el contenedor se cachea en globalThis para no abrir conexiones nuevas
@@ -161,6 +163,11 @@ export function getPartnerships(): PartnershipService {
     globalForContainer.__memtracePartnerships = new PartnershipService(new PostgresPartnershipRepository(getPostgresPool()), getAudit());
   }
   return globalForContainer.__memtracePartnerships;
+}
+
+/** Foto de perfil. */
+export function getAvatars(): AvatarService {
+  return new AvatarService(new PostgresAvatarRepository(getPostgresPool()));
 }
 
 /** Identidad externa (ADR-052, fases B y C): mapeos de grupos, conciliación de membresías y SCIM. */
@@ -478,7 +485,7 @@ export function getPrompts(): PromptService {
 export function getBreakdown(): BreakdownService {
   if (!globalForContainer.__memtraceBreakdown) {
     const config = configFromEnv();
-    globalForContainer.__memtraceBreakdown = new BreakdownService(new ClickHouseBreakdownRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries), () => getTraceQueryService().getPricingCatalog());
+    globalForContainer.__memtraceBreakdown = new BreakdownService(new ClickHouseBreakdownRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries));
   }
   return globalForContainer.__memtraceBreakdown;
 }
@@ -498,7 +505,7 @@ export function getAgentSecurity(): AgentSecurityService {
 
 export function getPromptEvidence(): PromptEvidenceService {
   if (!globalForContainer.__memtracePromptEvidence) {
-    globalForContainer.__memtracePromptEvidence = new PromptEvidenceService(getPromptEvidenceRepository(), () => getTraceQueryService().getPricingCatalog());
+    globalForContainer.__memtracePromptEvidence = new PromptEvidenceService(getPromptEvidenceRepository());
   }
   return globalForContainer.__memtracePromptEvidence;
 }

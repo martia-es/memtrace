@@ -9,7 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ClickHousePromptEvidenceRepository } from "@/adapters/outbound/clickhouse/clickhouse-prompt-evidence-repository";
 import { configFromEnv, createReadOnlyClient } from "@/adapters/outbound/clickhouse/client";
 import { PromptEvidenceService } from "@/application/prompt-evidence-service";
-import { toPricingCatalog } from "@/domain/pricing";
+import { costOf, toPricingCatalog } from "@/domain/pricing";
+import { ClickHouseTraceRepository } from "@/adapters/outbound/clickhouse/clickhouse-trace-repository";
 
 const enabled = Boolean(process.env.CLICKHOUSE_INTEGRATION);
 const config = { ...configFromEnv(), password: process.env.CLICKHOUSE_PASSWORD ?? "memtrace-dev-only" };
@@ -69,14 +70,13 @@ describe.skipIf(!enabled)("ClickHousePromptEvidenceRepository (integration, ADR-
   let writer: ClickHouseClient;
   let service: PromptEvidenceService;
   const range = { from: new Date(T0 - 30 * 60_000), to: new Date(Date.now() + 60_000) };
-  const pricing = toPricingCatalog([{ modelId: "gpt-4o", provider: "openai", inputPricePerToken: 0.000002, outputPricePerToken: 0.00001, source: "test", updatedAtMs: 0 }]);
 
   const insert = (table: string, values: unknown[]) =>
     writer.insert({ table: `${config.database}.${table}`, values, format: "JSONEachRow", clickhouse_settings: { date_time_input_format: "best_effort" } });
 
   beforeAll(async () => {
     writer = createClient({ url: config.url, username: config.username, password: config.password, database: config.database });
-    service = new PromptEvidenceService(new ClickHousePromptEvidenceRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries), async () => pricing);
+    service = new PromptEvidenceService(new ClickHousePromptEvidenceRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries));
 
     const root1 = hex(8), root2 = hex(8), root3 = hex(8), root4 = hex(8), mid4 = hex(8), root7 = hex(8);
     const spans: Span[] = [
@@ -176,7 +176,9 @@ describe.skipIf(!enabled)("ClickHousePromptEvidenceRepository (integration, ADR-
     const v2 = await version(2); // t3 800/80 + t4 300/0 + t7 200/20
     expect([v1.inputTokens, v1.outputTokens]).toEqual([1700, 170]);
     expect([v2.inputTokens, v2.outputTokens]).toEqual([1300, 100]);
-    expect(v1.costUsd!).toBeCloseTo(1700 * 0.000002 + 170 * 0.00001, 10);
+    // el coste se fijó al insertar con el catálogo del almacén, no con uno de la prueba
+    const catalog = toPricingCatalog(await new ClickHouseTraceRepository(createReadOnlyClient(config), config.database).getModelPricing());
+    expect(v1.costUsd!).toBeCloseTo(costOf("gpt-4o", 1700, 170, catalog)!, 10);
     expect(v1.costComplete).toBe(true);
     expect(v1.costPerTraceUsd!).toBeCloseTo(v1.costUsd! / 3, 10);
   });

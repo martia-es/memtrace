@@ -17,6 +17,14 @@ It assumes the new model uses the same number of tokens and answers your task as
 
 A model without a score or without a price gets no suggestion. Copies of a model with a date or a provider prefix are added up.
 
+## The price of its moment
+
+The cost of a call is worked out **when it reaches MemTrace**, with the price in the catalog at that moment, and stored with it. If a provider changes its prices later, what you already ran keeps its cost in conversations, traces, overview, evaluations, prompts and budgets; only new calls use the new price.
+
+- A model that is not in the catalog yet shows no cost. Once it is added, those calls are priced **once** and then keep that figure.
+- Calls recorded before this behaviour existed were priced with the catalog of the day of the upgrade.
+- **You could save** compares models at today's prices and applies that proportion to what you spent.
+
 ## Full catalog
 
 Every model MemTrace knows a price for, next to how people rate it in chat.

@@ -73,7 +73,7 @@ spec:
           # ninguna otra tabla y no puede alterar el esquema.
           $CH --query "CREATE USER IF NOT EXISTS retention_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_RETENTION_PASSWORD'"
           $CH --query "ALTER USER retention_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_RETENTION_PASSWORD'"
-          for t in otel_traces conversation_time_range span_topics mem_episodes mem_discovery_runs mem_findings; do
+          for t in otel_traces conversation_time_range overview_hours overview_dirty_hours span_topics mem_episodes mem_discovery_runs mem_findings; do
             $CH --query "GRANT SELECT, ALTER DELETE ON memtrace.$t TO retention_worker"
           done
           # Usuario de lectura de la API (ADR-090): solo SELECT, y no puede cambiar `readonly` (=2 permite fijar max_threads por consulta)
@@ -87,11 +87,15 @@ spec:
           $CH --query "ALTER USER collector IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_COLLECTOR_PASSWORD'"
           $CH --query "GRANT CREATE DATABASE ON memtrace.* TO collector"
           $CH --query "GRANT INSERT, CREATE TABLE ON memtrace.otel_traces TO collector"
-          $CH --query "GRANT SELECT(Timestamp, TraceId, ServiceName, ExperimentId, ConversationId) ON memtrace.otel_traces TO collector"
+          $CH --query "GRANT SELECT(Timestamp, TraceId, ServiceName, ExperimentId, ConversationId, StatusCode) ON memtrace.otel_traces TO collector"
           $CH --query "GRANT SELECT, INSERT, CREATE TABLE ON memtrace.otel_traces_trace_id_ts TO collector"
           $CH --query "GRANT CREATE VIEW ON memtrace.otel_traces_trace_id_ts_mv TO collector"
           # la vista de fechas por conversación escribe en su tabla al insertar un span
           $CH --query "GRANT INSERT ON memtrace.conversation_time_range TO collector"
+          # el coste de cada span se fija al insertarlo, consultando el catálogo de precios en memoria (solo datos públicos)
+          $CH --query "GRANT SELECT ON memtrace.model_price_lookup TO collector"
+          # cada inserción marca su hora para recalcular los totales del overview (ADR-106)
+          $CH --query "GRANT INSERT ON memtrace.overview_dirty_hours TO collector"
         volumeMounts:
         - name: migrations
           mountPath: /migrations

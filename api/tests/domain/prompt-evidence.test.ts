@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { toPricingCatalog } from "@/domain/pricing";
 import { buildPromptEvidence, type PromptEvidenceRows, type VersionTraceRow } from "@/domain/prompt-evidence";
 
 const range = { fromMs: 0, toMs: 1000 };
-const pricing = toPricingCatalog([{ modelId: "gpt-4o", provider: "openai", inputPricePerToken: 0.000002, outputPricePerToken: 0.00001, source: "test", updatedAtMs: 0 }]);
+const tokens = (version: number, inputTokens: number, outputTokens: number, costUsd: number | null) => ({ version, model: "m", inputTokens, outputTokens, costUsd, unpricedTokens: costUsd === null ? inputTokens + outputTokens : 0 });
 
 const trace = (version: number, extra: Partial<VersionTraceRow> = {}): VersionTraceRow => ({
   version, traces: 100, conversations: 40, errorTraces: 10, p50Ms: 800, p95Ms: 2400, firstSeenMs: 10, lastSeenMs: 900, ...extra,
@@ -15,19 +14,18 @@ const errorGroup = (version: number, message: string, traces: number) => ({
 
 describe("buildPromptEvidence (ADR-069)", () => {
   it("returns only the versions with traffic, newest first, with the error rate", () => {
-    const { versions } = buildPromptEvidence(rows({ traces: [trace(1), trace(3, { errorTraces: 0 }), trace(2, { traces: 50, errorTraces: 5 })] }), pricing, range);
+    const { versions } = buildPromptEvidence(rows({ traces: [trace(1), trace(3, { errorTraces: 0 }), trace(2, { traces: 50, errorTraces: 5 })] }), range);
     expect(versions.map((v) => v.version)).toEqual([3, 2, 1]);
     expect(versions.map((v) => v.errorRate)).toEqual([0, 0.1, 0.1]);
-    expect(buildPromptEvidence(rows(), pricing, range).versions).toEqual([]);
+    expect(buildPromptEvidence(rows(), range).versions).toEqual([]);
   });
 
-  it("prices the tokens of each model and gives the cost per trace", () => {
+  it("adds up the stored cost and gives the cost per trace", () => {
     const [v] = buildPromptEvidence(
-      rows({ traces: [trace(1, { traces: 10 })], tokens: [{ version: 1, model: "gpt-4o", inputTokens: 1_000_000, outputTokens: 100_000 }] }),
-      pricing,
+      rows({ traces: [trace(1, { traces: 10 })], tokens: [tokens(1, 1_000_000, 100_000, 3)] }),
       range,
     ).versions;
-    expect(v!.costUsd).toBeCloseTo(3); // 1M × 2e-6 + 100k × 1e-5
+    expect(v!.costUsd).toBeCloseTo(3);
     expect(v!.costPerTraceUsd).toBeCloseTo(0.3);
     expect(v!.costComplete).toBe(true);
     expect([v!.inputTokens, v!.outputTokens]).toEqual([1_000_000, 100_000]);
@@ -35,14 +33,13 @@ describe("buildPromptEvidence (ADR-069)", () => {
 
   it("marks the cost as a minimum when some model has no known price, and as unknown when none has", () => {
     const partial = buildPromptEvidence(
-      rows({ traces: [trace(1)], tokens: [{ version: 1, model: "gpt-4o", inputTokens: 1000, outputTokens: 0 }, { version: 1, model: "mystery-model", inputTokens: 5000, outputTokens: 0 }] }),
-      pricing,
+      rows({ traces: [trace(1)], tokens: [tokens(1, 1000, 0, 0.002), tokens(1, 5000, 0, null)] }),
       range,
     ).versions[0]!;
     expect(partial.costUsd).toBeCloseTo(0.002);
     expect(partial.costComplete).toBe(false);
 
-    const unknown = buildPromptEvidence(rows({ traces: [trace(1)], tokens: [{ version: 1, model: "mystery-model", inputTokens: 5000, outputTokens: 0 }] }), pricing, range).versions[0]!;
+    const unknown = buildPromptEvidence(rows({ traces: [trace(1)], tokens: [tokens(1, 5000, 0, null)] }), range).versions[0]!;
     expect(unknown.costUsd).toBeNull();
     expect(unknown.costPerTraceUsd).toBeNull();
   });
@@ -51,11 +48,10 @@ describe("buildPromptEvidence (ADR-069)", () => {
     const { versions } = buildPromptEvidence(
       rows({
         traces: [trace(1), trace(2)],
-        tokens: [{ version: 1, model: "gpt-4o", inputTokens: 100, outputTokens: 0 }, { version: 2, model: "gpt-4o", inputTokens: 900, outputTokens: 0 }],
+        tokens: [tokens(1, 100, 0, 0.0002), tokens(2, 900, 0, 0.0018)],
         feedback: [{ version: 2, up: 9, down: 1, ratedTraces: 10 }],
         evaluators: [{ version: 1, name: "tone", dataType: "boolean", items: 20, average: 0.5 }, { version: 2, name: "tone", dataType: "boolean", items: 20, average: 0.9 }],
       }),
-      pricing,
       range,
     );
     const [v2, v1] = versions;
@@ -77,7 +73,6 @@ describe("buildPromptEvidence (ADR-069)", () => {
           errorGroup(2, "401 Unauthorized", 99), // another version: must not leak into this one
         ],
       }),
-      pricing,
       range,
     ).versions;
     expect(v!.errorCauses).toHaveLength(3);
@@ -87,7 +82,7 @@ describe("buildPromptEvidence (ADR-069)", () => {
   });
 
   it("a version without failures has no causes", () => {
-    const [v] = buildPromptEvidence(rows({ traces: [trace(1, { errorTraces: 0 })] }), pricing, range).versions;
+    const [v] = buildPromptEvidence(rows({ traces: [trace(1, { errorTraces: 0 })] }), range).versions;
     expect(v!.errorCauses).toEqual([]);
   });
 
@@ -101,7 +96,6 @@ describe("buildPromptEvidence (ADR-069)", () => {
           { version: 1, name: "accurate", dataType: "boolean", items: 8, average: 0.75 },
         ],
       }),
-      pricing,
       range,
     ).versions;
     expect(v!.evaluators.map((e) => [e.name, e.dataType, e.value])).toEqual([["accurate", "boolean", 0.75], ["category", "categorical", null], ["relevance", "numeric", 4.2]]);

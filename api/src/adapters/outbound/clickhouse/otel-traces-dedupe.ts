@@ -87,6 +87,7 @@ export class OtelTracesDedupe {
       if (!next.sortingKey.includes(column)) throw new Error(`otel_traces_v2 does not have ${column} in its sorting key (${next.sortingKey}): refusing to swap`);
     }
 
+    await this.addMissingColumns();
     const started = await this.serverNow();
     const copiedDays = await this.copyHistory();
 
@@ -126,6 +127,25 @@ export class OtelTracesDedupe {
     // la misma definición que crea el Job de migraciones: si aún no existiera, se crea igual
     await this.command(`CREATE TABLE IF NOT EXISTS ${this.database}.schema_migrations (version String, applied_at DateTime DEFAULT now()) ENGINE = MergeTree ORDER BY version`);
     await this.command(`INSERT INTO ${this.database}.schema_migrations (version) VALUES ({version:String})`, { version: DONE });
+  }
+
+  /**
+   * `otel_traces_v2` la crea la migración 017, antes de las columnas que añaden las posteriores: se le ponen las que le falten,
+   * en el mismo orden, para que la copia y el intercambio no las pierdan.
+   */
+  private async addMissingColumns(): Promise<void> {
+    const columns = (table: string) =>
+      this.rows<{ name: string; type: string; default_kind: string; default_expression: string }>(
+        `SELECT name, type, default_kind, default_expression FROM system.columns WHERE database = {database:String} AND table = {table:String} ORDER BY position`,
+        { database: this.database, table },
+      );
+    const [live, next] = await Promise.all([columns("otel_traces"), columns("otel_traces_v2")]);
+    const present = new Set(next.map((c) => c.name));
+    for (const c of live.filter((c) => !present.has(c.name))) {
+      const value = c.default_kind ? ` ${c.default_kind} ${c.default_expression}` : "";
+      await this.command(`ALTER TABLE ${this.database}.otel_traces_v2 ADD COLUMN IF NOT EXISTS \`${c.name}\` ${c.type}${value}`);
+      this.options.log(`added column ${c.name} to otel_traces_v2`);
+    }
   }
 
   private async copyHistory(): Promise<number> {
@@ -192,6 +212,13 @@ export class OtelTracesDedupe {
     if (await this.table("conversation_time_range")) {
       await this.command(
         `INSERT INTO ${this.database}.conversation_time_range SELECT ServiceName, ExperimentId, ConversationId, min(Timestamp), max(Timestamp) FROM ${this.database}.otel_traces WHERE ConversationId != '' AND ${where} GROUP BY ServiceName, ExperimentId, ConversationId`,
+        window,
+      );
+    }
+    // lo copiado sin las vistas puestas también tiene que recalcularse en los totales por hora (ADR-106)
+    if (await this.table("overview_dirty_hours")) {
+      await this.command(
+        `INSERT INTO ${this.database}.overview_dirty_hours (ServiceName, ExperimentId, Hour) SELECT ServiceName, ExperimentId, toStartOfHour(toDateTime(Timestamp)) AS Hour FROM ${this.database}.otel_traces WHERE ${where} GROUP BY ServiceName, ExperimentId, Hour`,
         window,
       );
     }

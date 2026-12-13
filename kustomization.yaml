@@ -29,6 +29,7 @@ resources:
   - k8s/87-backup.yaml
   - k8s/88-dedupe-otel-traces.yaml
   - k8s/89-maintain-otel-traces.yaml
+  - k8s/92-rollup-overview.yaml
   - k8s/90-mem-episodes.yaml
   - k8s/91-mem-discovery.yaml
 configMapGenerator:
@@ -55,6 +56,8 @@ configMapGenerator:
       - migrations/clickhouse/019_mem_discovery.sql
       - migrations/clickhouse/020_model_quality_match.sql
       - migrations/clickhouse/021_conversation_time_range.sql
+      - migrations/clickhouse/022_span_tokens_and_cost.sql
+      - migrations/clickhouse/023_overview_totals.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: postgres-migrations
@@ -114,6 +117,7 @@ configMapGenerator:
       - migrations/postgres/053_queue_prioritization.sql
       - migrations/postgres/054_lessons.sql
       - migrations/postgres/055_alert_security_and_evaluation.sql
+      - migrations/postgres/056_user_avatars.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: clickhouse-config

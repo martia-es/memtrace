@@ -1,6 +1,5 @@
 import type { BreakdownRepository } from "@/application/ports/breakdown-repository";
 import { buildBreakdown, type Breakdown, type BreakdownGroup } from "@/domain/breakdown";
-import type { PricingCatalog } from "@/domain/pricing";
 import type { TenantScope } from "@/domain/tenant";
 import { resolveTimeRange } from "@/domain/time-range";
 
@@ -11,14 +10,12 @@ import { resolveTimeRange } from "@/domain/time-range";
 export class BreakdownService {
   constructor(
     private readonly repository: BreakdownRepository,
-    /** catálogo de precios vigente (ADR-025); el repositorio no conoce precios */
-    private readonly pricing: () => Promise<PricingCatalog>,
     private readonly now: () => number = Date.now,
   ) {}
 
   async breakdown(scope: TenantScope, input: { groupBy: BreakdownGroup; from?: Date; to?: Date }): Promise<Breakdown> {
     const range = resolveTimeRange(input, this.now());
-    const [rows, pricing] = await Promise.all([this.repository.rowsFor({ ...range, scope, groupBy: input.groupBy }), this.pricing()]);
-    return buildBreakdown(input.groupBy, rows, pricing, range);
+    const rows = await this.repository.rowsFor({ ...range, scope, groupBy: input.groupBy });
+    return buildBreakdown(input.groupBy, rows, range);
   }
 }

@@ -18,7 +18,7 @@ import { toSpanRow, type SpanCursor, type SpanRow } from "@/domain/span-row";
 import { buildTranscript, lastOf, parseMessages, type Transcript } from "@/domain/transcript";
 import type { Page, PageCursor, TraceDetail, TraceSummary } from "@/domain/trace";
 import { buildTraceDetail } from "@/domain/tree";
-import { costOf, toPricingCatalog, type ModelPricing, type PricingCatalog } from "@/domain/pricing";
+import { toPricingCatalog, type ModelPricing, type PricingCatalog } from "@/domain/pricing";
 import { telemetryOf, type ItemTelemetry } from "@/domain/evaluation";
 import type { TenantScope } from "@/domain/tenant";
 import type { RevisionSummary, TraceRepository } from "./ports/trace-repository";
@@ -85,6 +85,9 @@ export interface ConversationDetail {
 }
 
 /** Casos de uso de consulta. Los adapters de entrada solo hablan con esta clase. */
+/** Los rangos con puntos de una hora o más salen de los totales guardados; los cortos, de los spans (ADR-106). */
+const isLong = ({ fromMs, toMs }: { fromMs: number; toMs: number }) => chooseBucketSeconds(fromMs, toMs) >= 3600;
+
 export class TraceQueryService {
   private pricingCache: { atMs: number; catalog: PricingCatalog } | null = null;
 
@@ -127,18 +130,17 @@ export class TraceQueryService {
     return this.repository.listConversations(query).then(async (page) => ({ items: await this.withHighlights(input.scope, page.items), nextCursor: page.nextCursor }));
   }
 
-  /** Título (primer mensaje del usuario) y coste de cada conversación; el repositorio no conoce precios (ADR-025). */
+  /** Título (primer mensaje del usuario) y coste de cada conversación. */
   private async withHighlights(scope: TenantScope, items: ConversationSummary[]): Promise<ConversationListItem[]> {
     if (items.length === 0) return [];
-    const [usage, pricing] = await Promise.all([this.repository.getConversationUsage(scope, items.map((c) => c.conversationId), this.now()), this.pricingCatalog()]);
+    const usage = await this.repository.getConversationUsage(scope, items.map((c) => c.conversationId), this.now());
     return items.map((c) => {
       const u = usage.get(c.conversationId);
-      const costs = (u?.models ?? []).map((m) => costOf(m.model, m.inputTokens, m.outputTokens, pricing)).filter((v): v is number => v !== null);
       const opener = lastOf(parseMessages(u?.firstInput ?? null), "user");
       return {
         ...c,
         title: opener ? opener.replace(/\s+/g, " ").slice(0, CONVERSATION_TITLE_CHARS) : null,
-        costUsd: costs.length ? costs.reduce((sum, v) => sum + v, 0) : null,
+        costUsd: u?.costUsd ?? null,
       };
     });
   }
@@ -171,11 +173,8 @@ export class TraceQueryService {
 
   async listSpans(input: ListSpansInput): Promise<Page<SpanRow, SpanCursor>> {
     const { from, to, limit, ...filters } = input;
-    const [page, pricing] = await Promise.all([
-      this.repository.listSpans({ ...filters, ...resolveTimeRange({ from, to }, this.now()), limit: this.pageSize(limit) }),
-      this.pricingCatalog(),
-    ]);
-    return { items: page.items.map((record) => toSpanRow(record, pricing)), nextCursor: page.nextCursor };
+    const page = await this.repository.listSpans({ ...filters, ...resolveTimeRange({ from, to }, this.now()), limit: this.pageSize(limit) });
+    return { items: page.items.map(toSpanRow), nextCursor: page.nextCursor };
   }
 
   listTraces(input: ListTracesInput): Promise<Page<TraceSummary>> {
@@ -198,9 +197,9 @@ export class TraceQueryService {
   }
 
   async getTrace(scope: TenantScope, traceId: string): Promise<TraceDetail> {
-    const [found, pricing] = await Promise.all([this.repository.getTraceSpans(scope, traceId, MAX_SPANS_PER_TRACE), this.pricingCatalog()]);
+    const found = await this.repository.getTraceSpans(scope, traceId, MAX_SPANS_PER_TRACE);
     if (!found || found.spans.length === 0) throw new TraceNotFoundError(traceId);
-    return buildTraceDetail(traceId, found.spans, found.truncated, pricing);
+    return buildTraceDetail(traceId, found.spans, found.truncated);
   }
 
   /** Árbol de spans de cada turno de la conversación, en el mismo orden y página que `getConversation`. */
@@ -215,14 +214,11 @@ export class TraceQueryService {
     if (!conversation) throw new ConversationNotFoundError(conversationId);
 
     const traceIds = turns.items.map((t) => t.traceId);
-    const [byTraceId, pricing] = await Promise.all([
-      this.repository.getTraceSpansForTraces(scope, traceIds, MAX_SPANS_PER_TRACE_IN_TREE),
-      this.pricingCatalog(),
-    ]);
+    const byTraceId = await this.repository.getTraceSpansForTraces(scope, traceIds, MAX_SPANS_PER_TRACE_IN_TREE);
     const items = traceIds
       .map((traceId) => ({ traceId, found: byTraceId.get(traceId) }))
       .filter(({ found }) => found && found.spans.length > 0)
-      .map(({ traceId, found }) => buildTraceDetail(traceId, found!.spans, found!.truncated, pricing));
+      .map(({ traceId, found }) => buildTraceDetail(traceId, found!.spans, found!.truncated));
     return { items, nextCursor: turns.nextCursor };
   }
 
@@ -230,24 +226,18 @@ export class TraceQueryService {
   async getItemTelemetry(scope: TenantScope, traceIds: string[]): Promise<Map<string, ItemTelemetry>> {
     const unique = [...new Set(traceIds)];
     if (unique.length === 0) return new Map();
-    const [stats, pricing] = await Promise.all([this.repository.getTraceStatsForTraces(scope, unique), this.pricingCatalog()]);
-    return new Map([...stats].map(([traceId, s]) => [traceId, telemetryOf(s, pricing)]));
+    const stats = await this.repository.getTraceStatsForTraces(scope, unique);
+    return new Map([...stats].map(([traceId, s]) => [traceId, telemetryOf(s)]));
   }
 
-  async getOverview(input: { from?: Date; to?: Date; scope: TenantScope }): Promise<MetricsOverview & { fromMs: number; toMs: number }> {
+  async getOverview(input: { from?: Date; to?: Date; scope: TenantScope; stored?: boolean }): Promise<MetricsOverview & { fromMs: number; toMs: number }> {
     const { fromMs, toMs } = resolveTimeRange(input, this.now());
-    const bucketSeconds = chooseBucketSeconds(fromMs, toMs);
-    const [overview, pricing] = await Promise.all([
-      this.repository.getOverview({ fromMs, toMs, scope: input.scope, bucketSeconds }),
-      this.pricingCatalog(),
-    ]);
-    // el repositorio no conoce precios (ADR-025): el coste por modelo se calcula aquí, y el total es su suma
-    const byModel = overview.byModel.map((m) => ({ ...m, costUsd: costOf(m.model, m.inputTokens, m.outputTokens, pricing) }));
-    const totalCostUsd = byModel.reduce((sum, m) => sum + (m.costUsd ?? 0), 0);
+    const chosen = chooseBucketSeconds(fromMs, toMs);
+    // los totales guardados son por hora (ADR-106): los puntos de la gráfica tienen que ser horas enteras
+    const bucketSeconds = input.stored && chosen >= 3600 ? Math.ceil(chosen / 3600) * 3600 : chosen;
+    const overview = await this.repository.getOverview({ fromMs, toMs, scope: input.scope, bucketSeconds, stored: input.stored && chosen >= 3600 });
     return {
       ...overview,
-      byModel,
-      totals: { ...overview.totals, costUsd: totalCostUsd },
       bucketSeconds, // el servicio es la autoridad: la serie rellena y el valor anunciado deben coincidir
       timeseries: fillTimeseries(overview.timeseries, fromMs, toMs, bucketSeconds),
       fromMs,
@@ -263,8 +253,8 @@ export class TraceQueryService {
     const retentionMs = (await this.retentionDays(input.scope.serviceName)) * 86_400_000;
     const previousRange = candidate.fromMs >= this.now() - retentionMs ? candidate : null;
     const [current, previous] = await Promise.all([
-      this.repository.listErrorGroups({ ...range, scope: input.scope }),
-      previousRange ? this.repository.listErrorGroups({ ...previousRange, scope: input.scope }) : null,
+      this.repository.listErrorGroups({ ...range, scope: input.scope, stored: isLong(range) }),
+      previousRange ? this.repository.listErrorGroups({ ...previousRange, scope: input.scope, stored: isLong(previousRange) }) : null,
     ]);
     return summarizeErrors(current, previous, range, previousRange);
   }

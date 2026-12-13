@@ -59,6 +59,8 @@ The sidebar groups its pages in submenus. **Overview** is the summary page; **An
 
 It starts with a plain statement of health ("Your assistant is healthy", "Some executions are failing" or "Your assistant needs attention") and one card per key figure, each with a small trend: conversations, success rate, response time p95, errors and cost. With fewer than 20 executions in the range, the banner says "Small sample" instead of passing a verdict and the trend lines are hidden, because a percentage over a handful of runs says little.
 
+For ranges longer than about two and a half days, Overview and Errors are built from hourly totals kept ready in advance, so long ranges load fast. New data still shows up on the next refresh. In those ranges each chart point covers whole hours and the response time percentiles are close estimates (within about 2 %); counts, tokens and cost are exact.
+
 ### Goals
 
 A goal is a limit you choose for **errors**, **response time p95** or **cost**. The matching card shows a light next to its name: green **On track**, amber **Close** (90 % of the limit or more) or red **Over goal**, and a line with the limit, for example "Goal under 3 % · now 7 % (24 hours)". The light always looks at the last 24 hours, whatever time range you picked, so the number on the card and the number in the goal line can differ. Click the line to open [Alerts](/platform/alerts).
@@ -163,6 +165,12 @@ Click **Edit layout** on a report's page to drag and resize its charts, or add m
 ## Review
 
 **Review** is a single screen. It opens on the queues **Assigned to me**, with how many conversations are waiting for you and a **Continue reviewing** button that jumps into the first queue with pending work. Below it, each queue shows its progress. Two filters at the top switch between **Assigned to me** and **All queues**, and between **Active** and **Archived** (the ones that were put away). The filters are kept in the URL, so you can share or bookmark a view. Open one to review conversations one at a time. Labels can also be added to any trace from its **Annotate** panel. See [Annotations & review](/platform/annotations).
+
+## Your photo
+
+MemTrace shows your Google or Microsoft photo, refreshed each time you sign in. If there is none, it asks you to upload one every time you open it, until you do.
+
+To upload, change or remove it, open your user menu (bottom left) › **My photo**. JPG, PNG or WebP; it is cropped to a square. A photo you upload takes priority over the Google or Microsoft one. Anyone signed in to your MemTrace can see it.
 
 ## Language
 

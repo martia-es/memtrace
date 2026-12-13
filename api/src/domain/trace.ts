@@ -56,7 +56,7 @@ export interface TraceStats {
   /** duración del span raíz */
   durationMs: number;
   /** solo spans de LLM (`gen_ai.operation.name = chat`), desglosados por modelo para poder ponerles precio */
-  byModel: { model: string | null; inputTokens: number; outputTokens: number }[];
+  byModel: { model: string | null; inputTokens: number; outputTokens: number; costUsd: number | null }[];
   /** versiones de prompt del registro que usó la traza (ADR-068): con qué prompt se evaluó este item */
   prompts: PromptRef[];
 }
