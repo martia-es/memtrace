@@ -1,6 +1,6 @@
 ---
 id: T-20261213-content-capture-default
-status: verification
+status: done
 phase: Observability (phase 1)
 review: human
 files:
@@ -25,6 +25,8 @@ approved_by: Marta
 approved_on: 2026-12-13
 fingerprint: e99b1cf16e53
 sessions: a349e3e5-23bf-4acb-873c-eaddbade32af
+accepted_by: Marta
+accepted_on: 2026-12-13
 ---
 # Message content always arrives
 
