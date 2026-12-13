@@ -98,3 +98,10 @@ class ClickHouseClient:
                 "ExtractedAt",
             ],
         )
+        # los totales por hora de esos spans hay que recalcularlos (ADR-106)
+        self._client.command(
+            f"INSERT INTO {self._db}.overview_dirty_hours (ServiceName, ExperimentId, Hour) "
+            f"SELECT ServiceName, ExperimentId, toStartOfHour(toDateTime(Timestamp)) AS Hour FROM {self._db}.otel_traces "
+            "WHERE TraceId IN {ids:Array(String)} GROUP BY ServiceName, ExperimentId, Hour",
+            parameters={"ids": sorted({row[0] for row in rows})},
+        )

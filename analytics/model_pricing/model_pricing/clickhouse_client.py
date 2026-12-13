@@ -81,8 +81,14 @@ class ClickHouseClient:
         pending = f"CostUsd IS NULL AND Operation = 'chat' AND {cost} IS NOT NULL"
         count = int(self._client.query(f"SELECT count() FROM {self._db}.otel_traces WHERE {pending}").result_rows[0][0])
         if count:
+            hours = self._client.query(
+                f"SELECT ServiceName, ExperimentId, toStartOfHour(toDateTime(Timestamp)) AS Hour FROM {self._db}.otel_traces "
+                f"WHERE {pending} GROUP BY ServiceName, ExperimentId, Hour"
+            ).result_rows
             self._client.command(
                 f"ALTER TABLE {self._db}.otel_traces UPDATE CostUsd = {cost} WHERE {pending}",
-                settings={"allow_nondeterministic_mutations": 1},
+                settings={"allow_nondeterministic_mutations": 1, "mutations_sync": 1},
             )
+            # los totales por hora de esos spans hay que recalcularlos (ADR-106)
+            self._client.insert(f"{self._db}.overview_dirty_hours", hours, column_names=["ServiceName", "ExperimentId", "Hour"])
         return count

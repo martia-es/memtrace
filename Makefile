@@ -186,6 +186,12 @@ compact: ## Lanza ahora el mantenimiento de otel_traces (compactar días cerrado
 	kubectl wait --for=condition=complete job/maintain-otel-traces-manual -n $(NS) --timeout=3600s
 	kubectl logs job/maintain-otel-traces-manual -n $(NS)
 
+rollup: ## Calcula ahora los totales por hora de Overview y Errores (ADR-106) sin esperar al CronJob
+	kubectl delete job rollup-overview-manual -n $(NS) --ignore-not-found
+	kubectl create job rollup-overview-manual --from=cronjob/rollup-overview -n $(NS)
+	kubectl wait --for=condition=complete job/rollup-overview-manual -n $(NS) --timeout=3600s
+	kubectl logs job/rollup-overview-manual -n $(NS)
+
 dedupe: ## Relanza el Job que cambia otel_traces a su versión sin duplicados (ADR-099); es idempotente
 	kubectl delete job dedupe-otel-traces -n $(NS) --ignore-not-found
 	kubectl apply -f k8s/88-dedupe-otel-traces.yaml
