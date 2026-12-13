@@ -67,6 +67,7 @@ function promptRefs(raw: unknown): PromptRef[] {
 export class ClickHouseTraceRepository implements TraceRepository {
   private readonly spans: string;
   private readonly traceIndex: string;
+  private readonly conversationRange: string;
   private readonly topics: string;
   private readonly pricing: string;
   private readonly quality: string;
@@ -83,6 +84,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(database)) throw new Error(`Invalid database name: ${database}`);
     this.spans = `${database}.otel_traces`;
     this.traceIndex = `${database}.otel_traces_trace_id_ts`;
+    this.conversationRange = `${database}.conversation_time_range`;
     this.topics = `${database}.span_topics`;
     this.pricing = `${database}.model_pricing`;
     this.quality = `${database}.model_quality`;
@@ -355,6 +357,26 @@ export class ClickHouseTraceRepository implements TraceRepository {
     };
   }
 
+  /**
+   * Recorta el rango de búsqueda a las fechas de esas conversaciones: el almacén está ordenado por hora y sin esto habría que
+   * recorrerlo entero. Si alguna no está en la tabla de fechas, se busca en todo el rango pedido.
+   */
+  private async conversationWindow(scope: TenantScope, ids: string[], fromMs: number, toMs: number): Promise<{ fromMs: number; toMs: number }> {
+    const [bounds] = await this.rows(
+      `SELECT uniqExact(ConversationId) AS found, toUnixTimestamp64Milli(min(Start)) AS startMs, toUnixTimestamp64Milli(max(End)) AS endMs
+       FROM ${this.conversationRange} WHERE ${TENANT_SQL} AND ConversationId IN {ids:Array(String)}`,
+      { ...tenantParams(scope), ids },
+    );
+    if (!bounds || num(bounds.found) < new Set(ids).size) return { fromMs, toMs };
+    // el fin es exclusivo y los milisegundos se truncan: +1 para no perder el último span
+    return { fromMs: Math.max(fromMs, num(bounds.startMs)), toMs: Math.min(toMs, num(bounds.endMs) + 1) };
+  }
+
+  private async conversationRangeSql(scope: TenantScope, ids: string[], toMs: number) {
+    const window = await this.conversationWindow(scope, ids, toMs - MAX_RANGE_MS, toMs + TRACE_WINDOW_MS);
+    return ClickHouseTraceRepository.range(window.fromMs, window.toMs);
+  }
+
   async ping(): Promise<void> {
     try {
       const result = await this.client.ping();
@@ -493,7 +515,8 @@ export class ClickHouseTraceRepository implements TraceRepository {
   }
 
   async listTraces(q: TraceListQuery): Promise<Page<TraceSummary>> {
-    const { clause, params } = ClickHouseTraceRepository.range(q.fromMs, q.toMs);
+    const window = q.conversationId ? await this.conversationWindow(q.scope, [q.conversationId], q.fromMs, q.toMs) : q;
+    const { clause, params } = ClickHouseTraceRepository.range(window.fromMs, window.toMs);
     const where = ["ParentSpanId = ''", clause];
     const p: Params = { ...params, limit: q.limit + 1 };
 
@@ -694,7 +717,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
   private async conversationSummaries(scope: TenantScope, ids: string[], toMs: number): Promise<Map<string, ConversationSummary>> {
     const result = new Map<string, ConversationSummary>();
     if (ids.length === 0) return result;
-    const { clause, params } = ClickHouseTraceRepository.range(toMs - MAX_RANGE_MS, toMs + TRACE_WINDOW_MS);
+    const { clause, params } = await this.conversationRangeSql(scope, ids, toMs);
 
     const rows = await this.rows(
       `SELECT ConversationId,
@@ -743,7 +766,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
   async getConversationUsage(scope: TenantScope, ids: string[], toMs: number): Promise<Map<string, ConversationUsage>> {
     const result = new Map<string, ConversationUsage>();
     if (ids.length === 0) return result;
-    const { clause, params } = ClickHouseTraceRepository.range(toMs - MAX_RANGE_MS, toMs + TRACE_WINDOW_MS);
+    const { clause, params } = await this.conversationRangeSql(scope, ids, toMs);
     const where = `ConversationId IN {ids:Array(String)} AND ${OP} = 'chat' AND ${TENANT_SQL} AND ${clause}`;
     const [first, usage] = await Promise.all([
       this.rows(
@@ -772,7 +795,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
 
   async getConversationTraceIds(scope: TenantScope, ids: string[], toMs: number): Promise<Map<string, string[]>> {
     if (ids.length === 0) return new Map();
-    const { clause, params } = ClickHouseTraceRepository.range(toMs - MAX_RANGE_MS, toMs + TRACE_WINDOW_MS);
+    const { clause, params } = await this.conversationRangeSql(scope, ids, toMs);
     const rows = await this.rows(
       `SELECT ConversationId, groupUniqArray(TraceId) AS traceIds FROM ${this.spans} WHERE ConversationId IN {ids:Array(String)} AND ${TENANT_SQL} AND ${clause} GROUP BY ConversationId`,
       { ...params, ...tenantParams(scope), ids },
@@ -781,7 +804,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
   }
 
   async getConversationMessages(scope: TenantScope, conversationId: string, range: TimeRange, maxSpans: number): Promise<{ records: ChatSpanRecord[]; truncated: boolean }> {
-    const { clause, params } = ClickHouseTraceRepository.range(range.toMs - MAX_RANGE_MS, range.toMs + TRACE_WINDOW_MS);
+    const { clause, params } = await this.conversationRangeSql(scope, [conversationId], range.toMs);
     const rows = await this.rows(
       `SELECT TraceId, toUnixTimestamp64Micro(Timestamp) AS startUs,
               SpanAttributes['gen_ai.request.model'] AS model,

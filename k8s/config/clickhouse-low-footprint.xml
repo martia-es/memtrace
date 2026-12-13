@@ -5,6 +5,8 @@
   `background_pool_size` (merges, mutaciones y TTL) se deja intacto a propósito.
 -->
 <clickhouse>
+    <!-- Tope de memoria del servidor (3 GiB): sin él, ClickHouse crece hasta que el sistema lo mata. -->
+    <max_server_memory_usage>3221225472</max_server_memory_usage>
     <background_schedule_pool_size>16</background_schedule_pool_size>                   <!-- defecto 128 -->
     <background_message_broker_schedule_pool_size>2</background_message_broker_schedule_pool_size> <!-- 16 -->
     <background_distributed_schedule_pool_size>2</background_distributed_schedule_pool_size>       <!-- 16 -->
