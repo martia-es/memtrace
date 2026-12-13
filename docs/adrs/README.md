@@ -79,6 +79,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 103 | Agent Security — Offline Red Team Runs and Deterministic Runtime Detectors | [cybersecurity/adr-103-agent-security-red-team-and-runtime-detectors.md](cybersecurity/adr-103-agent-security-red-team-and-runtime-detectors.md) |
 | 104 | Mem Lessons — Data Model, States and Permissions | [governance/adr-104-mem-lessons-data-model-states-and-permissions.md](governance/adr-104-mem-lessons-data-model-states-and-permissions.md) |
 | 105 | Mem Cause Taxonomy and Discovery by LLM Classification (deferred) | [evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md](evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md) |
+| 106 | Hourly Totals for Overview and Errors | [storage/adr-106-hourly-totals-for-overview-and-errors.md](storage/adr-106-hourly-totals-for-overview-and-errors.md) |
 
 ## Retired ADRs
 
