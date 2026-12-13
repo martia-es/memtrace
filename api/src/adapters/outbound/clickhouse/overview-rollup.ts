@@ -20,6 +20,7 @@ export class OverviewRollup {
   constructor(
     private readonly client: ClickHouseClient,
     private readonly database = "memtrace",
+    private readonly settleMs = SETTLE_MS,
   ) {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(database)) throw new Error(`Invalid database name: ${database}`);
   }
@@ -49,7 +50,7 @@ export class OverviewRollup {
     const clock = await this.client.query({ query: "SELECT toUnixTimestamp64Milli(now64(3)) AS now", format: "JSONEachRow", clickhouse_settings: DEDUPED_READS });
     const startedMs = Number((await clock.json<{ now: string }>())[0]!.now);
     const fromMs = Number(hour) * 1000;
-    const params = { tenantService: ServiceName, tenantExperiment: ExperimentId, fromMs, toMs: fromMs + HOUR_MS, childToMs: fromMs + 2 * HOUR_MS, computedMs: startedMs - SETTLE_MS };
+    const params = { tenantService: ServiceName, tenantExperiment: ExperimentId, fromMs, toMs: fromMs + HOUR_MS, childToMs: fromMs + 2 * HOUR_MS, computedMs: startedMs - this.settleMs };
     const range = (to: string) => `${TENANT_SQL} AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({${to}:Int64})`;
     const source: DimSource = {
       spans: `${this.database}.otel_traces`,
