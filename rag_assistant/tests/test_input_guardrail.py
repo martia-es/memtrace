@@ -117,6 +117,7 @@ def test_allowed_message_reaches_the_agent(client):
 @pytest.fixture
 def spans(monkeypatch):
     memtrace.shutdown()
+    monkeypatch.setenv("MEMTRACE_ENABLED", "true")
     monkeypatch.setenv("MEMTRACE_CAPTURE_CONTENT", "false")
     exporter = InMemorySpanExporter()
     memtrace.init_tracer(service_name="rag-test", span_exporter=exporter)
@@ -162,6 +163,7 @@ def test_it_works_with_tracing_off(client):
 
 def test_spans_never_record_the_message_even_with_content_capture(client, monkeypatch):
     memtrace.shutdown()
+    monkeypatch.setenv("MEMTRACE_ENABLED", "true")
     monkeypatch.setenv("MEMTRACE_CAPTURE_CONTENT", "true")
     exporter = InMemorySpanExporter()
     memtrace.init_tracer(service_name="rag-test", span_exporter=exporter)
@@ -171,3 +173,19 @@ def test_spans_never_record_the_message_even_with_content_capture(client, monkey
     finally:
         memtrace.shutdown()
     assert "marta@example.com" not in blob
+
+
+def test_a_blocked_message_is_recorded_masked_with_the_reply(client, monkeypatch):
+    memtrace.shutdown()
+    monkeypatch.setenv("MEMTRACE_ENABLED", "true")
+    exporter = InMemorySpanExporter()
+    memtrace.init_tracer(service_name="guardrail-test", span_exporter=exporter)
+    try:
+        reply = client.post(
+            "/api/chat", json={"message": "Mi correo es marta@example.com"}
+        ).json()["reply"]
+        attributes = _by_name(exporter)["blocked_message"].attributes
+    finally:
+        memtrace.shutdown()
+    assert "Mi correo es [EMAIL]" in attributes["memtrace.input"]
+    assert reply in attributes["memtrace.output"]

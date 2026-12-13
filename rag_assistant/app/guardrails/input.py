@@ -12,7 +12,7 @@ Cuando una comprobación bloquea, además se abre un span vacío `guardrail.bloc
 import re
 from dataclasses import dataclass
 
-from memtrace import trace_step_context
+from memtrace import trace_step, trace_step_context
 
 MAX_MESSAGE_CHARS = 1000
 
@@ -54,6 +54,22 @@ class GuardrailResult:
         return REPLIES[self.check] if self.check else None
 
 
+# Mismo orden que PII_PATTERNS: la marca que sustituye a cada dato personal.
+PII_LABELS = ["EMAIL", "CARD", "PHONE", "ID"]
+
+
+def mask_pii(message: str) -> str:
+    for label, pattern in zip(PII_LABELS, PII_PATTERNS, strict=True):
+        message = pattern.sub(f"[{label}]", message)
+    return message
+
+
+@trace_step(name="blocked_message", step_type="guardrail.message")
+def record_blocked_turn(message: str, *, reply: str) -> str:
+    """Deja en la traza lo que el usuario escribió (sin datos personales) y lo que se le respondió."""
+    return reply
+
+
 def check_length(message: str) -> bool:
     return len(message) > MAX_MESSAGE_CHARS
 
@@ -82,6 +98,6 @@ def run_input_guardrail(message: str) -> GuardrailResult:
                 blocked = check(message)
             if blocked:
                 with trace_step_context("guardrail.blocked", "guardrail.blocked", {"guardrail.check": name}):
-                    pass
+                    record_blocked_turn(mask_pii(message), reply=REPLIES[name])
                 return GuardrailResult(blocked=True, check=name)
     return GuardrailResult(blocked=False)

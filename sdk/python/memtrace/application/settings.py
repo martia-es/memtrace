@@ -121,7 +121,7 @@ class Settings:
 
     @property
     def capture_content(self) -> bool:
-        return env_bool("MEMTRACE_CAPTURE_CONTENT", False)
+        return env_bool("MEMTRACE_CAPTURE_CONTENT", True)
 
     @property
     def max_content_length(self) -> int:

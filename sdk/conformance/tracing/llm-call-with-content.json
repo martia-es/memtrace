@@ -1,8 +1,5 @@
 {
-  "description": "With MEMTRACE_CAPTURE_CONTENT=true the messages are recorded as JSON text.",
-  "env": {
-    "MEMTRACE_CAPTURE_CONTENT": "true"
-  },
+  "description": "By default the messages are recorded as JSON text.",
   "init": {
     "serviceName": "conf-agent"
   },

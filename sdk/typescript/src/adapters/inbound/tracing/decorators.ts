@@ -6,7 +6,7 @@ import { recordRetrievedChunks } from "./llmCalls.js";
 import { capture, capturesContent, withStep } from "./steps.js";
 
 /**
- * Wraps a function so each call is a step; with `MEMTRACE_CAPTURE_CONTENT=true` it records its arguments and result.
+ * Wraps a function so each call is a step; unless `MEMTRACE_CAPTURE_CONTENT=false` it records its arguments and result.
  */
 export function traceStep<A extends unknown[], R>(
   fn: (...args: A) => R, options: { name?: string; stepType?: StepType } = {},

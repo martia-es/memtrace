@@ -82,6 +82,26 @@ export function parseMessages(raw: string | null): Message[] {
 
 export const lastOf = (messages: Message[], role: Role) => messages.filter((m) => m.role === role && m.text !== "").at(-1)?.text ?? null;
 
+/** `step_type` del span con el que un agente deja un turno que no llegó al modelo (p. ej. un mensaje bloqueado). */
+export const GUARDRAIL_MESSAGE_STEP = "guardrail.message";
+
+/** Valor capturado por el SDK: el texto, o su JSON. Si se truncó deja de ser JSON y se devuelve tal cual. */
+function parsed(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/** Un span `guardrail.message` leído como un turno de chat: `memtrace.input.message` pregunta, `memtrace.output` responde. */
+export function guardrailTurn(input: string | null, output: string | null): Pick<ChatSpanRecord, "inputMessages" | "outputMessages"> {
+  const asMessages = (role: Role, value: unknown) => (typeof value === "string" && value ? JSON.stringify([{ role, content: value }]) : null);
+  const args = input ? parsed(input) : null;
+  const message = typeof args === "object" && args !== null && "message" in args ? (args as { message: unknown }).message : args;
+  return { inputMessages: asMessages("user", message), outputMessages: asMessages("assistant", output ? parsed(output) : null) };
+}
+
 /**
  * Por turno (traza): el usuario es el último mensaje `user` de la entrada del primer LLM (el que acaba de
  * escribir; el historial anterior va antes) y el asistente el último mensaje `assistant` con texto de la salida
