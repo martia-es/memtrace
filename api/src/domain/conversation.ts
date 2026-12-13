@@ -36,8 +36,8 @@ export interface ConversationSummary {
 export interface ConversationUsage {
   /** JSON crudo de los mensajes de entrada del primer LLM de la conversación, `null` si no se capturó contenido */
   firstInput: string | null;
-  /** tokens por modelo en las llamadas de chat */
-  models: { model: string | null; inputTokens: number; outputTokens: number }[];
+  /** suma del coste fijado en cada llamada al modelo; `null` si ninguna tiene precio */
+  costUsd: number | null;
 }
 
 /** Resumen listo para mostrar: las cifras del repositorio más un título legible y el coste. */

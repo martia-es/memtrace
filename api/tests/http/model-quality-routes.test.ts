@@ -90,7 +90,7 @@ describe("usage and cheaper options", () => {
     state.permissions = ["experiment:read"];
     state.traces.modelPricing = [{ ...price("gpt-5.2"), inputPricePerToken: 3 }, price("gpt-mini")];
     state.traces.modelQuality = [arena("gpt-5.2", 1412), arena("gpt-mini", 1400)];
-    state.traces.modelUsage = [{ model: "gpt-5.2", inputTokens: 10, outputTokens: 10 }];
+    state.traces.modelUsage = [{ model: "gpt-5.2", inputTokens: 10, outputTokens: 10, costUsd: 40 }];
     const body = await (await usage.GET(send("GET"), exp)).json();
     expect(body.models[0]).toMatchObject({ model: "gpt-5.2", costUsd: 40, alternative: { modelId: "gpt-mini", costUsd: 20 } });
     expect(body.totals).toEqual({ costUsd: 40, savingUsd: 20, withoutScore: 0 });
