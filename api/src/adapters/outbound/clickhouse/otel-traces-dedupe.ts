@@ -189,6 +189,12 @@ export class OtelTracesDedupe {
         window,
       );
     }
+    if (await this.table("conversation_time_range")) {
+      await this.command(
+        `INSERT INTO ${this.database}.conversation_time_range SELECT ServiceName, ExperimentId, ConversationId, min(Timestamp), max(Timestamp) FROM ${this.database}.otel_traces WHERE ConversationId != '' AND ${where} GROUP BY ServiceName, ExperimentId, ConversationId`,
+        window,
+      );
+    }
     this.options.log(`catch-up done: ${counts.new} distinct span(s) in the last ${this.options.catchupHours} h of the window (${counts.old} in the previous table)`);
     return counts;
   }

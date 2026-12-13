@@ -54,6 +54,7 @@ configMapGenerator:
       - migrations/clickhouse/018_mem_episodes.sql
       - migrations/clickhouse/019_mem_discovery.sql
       - migrations/clickhouse/020_model_quality_match.sql
+      - migrations/clickhouse/021_conversation_time_range.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: postgres-migrations
@@ -118,6 +119,7 @@ configMapGenerator:
   - name: clickhouse-config
     files:
       - k8s/config/clickhouse-low-footprint.xml
+      - k8s/config/clickhouse-query-limits.xml
     # con hash en el nombre: cambiar la config cambia la plantilla y reinicia el StatefulSet
 secretGenerator:
   - name: identity-oauth-credentials

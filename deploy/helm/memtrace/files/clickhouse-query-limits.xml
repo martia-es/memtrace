@@ -1,0 +1,11 @@
+<!--
+  Tope de memoria por consulta. Lo heredan todos los usuarios (perfil `default`): una consulta que se pase falla con un error
+  en vez de dejar a ClickHouse sin memoria. El tope del servidor entero está en clickhouse-low-footprint.xml.
+-->
+<clickhouse>
+    <profiles>
+        <default>
+            <max_memory_usage>1073741824</max_memory_usage>
+        </default>
+    </profiles>
+</clickhouse>
