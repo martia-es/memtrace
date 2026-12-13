@@ -74,7 +74,7 @@ Spans created inside a `@trace_step` (or inside `with memtrace.session("id")`) h
 | `MEMTRACE_OTLP_ENDPOINT` | `http://localhost:4318` (http) / `:4317` (grpc) | any OTLP endpoint |
 | `MEMTRACE_OTLP_PROTOCOL` | `http/protobuf` | or `grpc` (extra `grpc`) |
 | `MEMTRACE_OTLP_HEADERS` | - | `k1=v1,k2=v2` |
-| `MEMTRACE_CAPTURE_CONTENT` | `false` | store prompts/completions/arguments (ADR-004); also gates the auto-instrumentations |
+| `MEMTRACE_CAPTURE_CONTENT` | `true` | store prompts/completions/arguments (ADR-004); also gates the auto-instrumentations |
 | `MEMTRACE_MAX_CONTENT_LENGTH` | `16384` | truncation of captured content |
 | `MEMTRACE_REDACT_KEYS` | - | extra key names to mask, on top of the built-in list (ADR-021) |
 | `MEMTRACE_SPAN_TTL_SECONDS` | `3600` | closes orphaned spans |

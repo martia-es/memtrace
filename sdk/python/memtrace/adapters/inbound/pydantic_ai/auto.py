@@ -22,7 +22,7 @@ def enable_pydantic_ai_instrumentation(service: Optional[Tracing] = None) -> Non
     Requires: pip install 'memtrace-ai[pydantic-ai]'. Raises ImportError if it is missing.
 
     Spans go to the tracer configured by `init_tracer`, and prompts/completions are only
-    recorded when MEMTRACE_CAPTURE_CONTENT=true.
+    recorded unless MEMTRACE_CAPTURE_CONTENT=false.
     """
     try:
         from pydantic_ai import Agent, InstrumentationSettings

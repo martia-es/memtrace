@@ -18,11 +18,13 @@ Traces contain prompts and answers, so they contain whatever the users of an age
 
 ### 1. PII is masked with `****`, before it is written
 
+**Amendment (2026-12-13):** SDKs capture content by default, replacing the opt-in of ADR-004. An agent that silently records no text leaves conversations, evaluations and datasets empty. The cost: an agent with personal data must anonymize (below) or set `MEMTRACE_CAPTURE_CONTENT=false`; the Collector masking stays always on.
+
 The requirement is that personal data never reaches the server or the database, so every control acts before the write. Three layers, strongest first:
 
 | Layer | Where | Covers |
 |---|---|---|
-| No content (`MEMTRACE_CAPTURE_CONTENT=false`, already the default) | Agent | Everything |
+| No content (`MEMTRACE_CAPTURE_CONTENT=false`, opt-in since 2026-12-13) | Agent | Everything |
 | SDK anonymization (Presidio, opt-in) | Agent, before export | Everything it recognizes, **including names** |
 | Collector `transform/pii` (new, always on) | Platform, before the ClickHouse exporter | Fixed-format data from every agent: email, card, IBAN, DNI/NIE, SSN, phone, IPv4 |
 

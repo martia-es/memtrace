@@ -63,7 +63,7 @@ export const settings = {
   get serviceName() { return process.env.MEMTRACE_SERVICE_NAME ?? "default-agent"; },
   get serviceVersion() { return process.env.MEMTRACE_SERVICE_VERSION || undefined; },
   get environment() { return process.env.MEMTRACE_ENVIRONMENT || undefined; },
-  get captureContent() { return envBool("MEMTRACE_CAPTURE_CONTENT", false); },
+  get captureContent() { return envBool("MEMTRACE_CAPTURE_CONTENT", true); },
   get maxContentLength() { return envInt("MEMTRACE_MAX_CONTENT_LENGTH", 16384); },
   get redactKeys() {
     return (process.env.MEMTRACE_REDACT_KEYS ?? "").split(",").map((k) => k.trim().toLowerCase()).filter(Boolean);

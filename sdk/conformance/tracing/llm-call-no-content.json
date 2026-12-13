@@ -1,5 +1,8 @@
 {
-  "description": "Standard GenAI attributes are recorded; message content is NOT unless MEMTRACE_CAPTURE_CONTENT=true (ADR-004).",
+  "description": "With MEMTRACE_CAPTURE_CONTENT=false standard GenAI attributes are recorded but message content is not.",
+  "env": {
+    "MEMTRACE_CAPTURE_CONTENT": "false"
+  },
   "init": {
     "serviceName": "conf-agent"
   },

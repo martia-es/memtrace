@@ -19,7 +19,7 @@ def enable_langchain_instrumentation(service: Optional[Tracing] = None) -> None:
     Requires: pip install 'memtrace-ai[langchain]'. Raises ImportError if it is missing.
 
     Spans go to the tracer configured by `init_tracer`, and prompts/completions are only
-    recorded when MEMTRACE_CAPTURE_CONTENT=true. Safe to call more than once. It is an alternative to
+    recorded unless MEMTRACE_CAPTURE_CONTENT=false. Safe to call more than once. It is an alternative to
     MemTraceCallbackHandler; use one of them, not both, or every run is traced twice.
     """
     try:
