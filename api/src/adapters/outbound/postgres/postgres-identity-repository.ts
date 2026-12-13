@@ -208,8 +208,8 @@ export class PostgresIdentityRepository implements IdentityRepository {
   }
 
   async listOrgMembers(organizationId: string): Promise<Member[]> {
-    const { rows } = await this.pool.query<{ user_id: string; email: string; name: string | null; role: OrgRole; source: Member["source"] }>(
-      `SELECT u.id AS user_id, u.email, u.name, m.role, m.source
+    const { rows } = await this.pool.query<{ user_id: string; email: string; name: string | null; image: string | null; role: OrgRole; source: Member["source"] }>(
+      `SELECT u.id AS user_id, u.email, u.name, u.image, m.role, m.source
          FROM org_memberships m
          JOIN users u ON u.id = m.user_id
         WHERE m.organization_id = $1
@@ -294,8 +294,8 @@ export class PostgresIdentityRepository implements IdentityRepository {
   }
 
   async listExperimentMembers(experimentId: string): Promise<Member[]> {
-    const { rows } = await this.pool.query<{ user_id: string; email: string; name: string | null; role: ExperimentRole; source: Member["source"] }>(
-      `SELECT u.id AS user_id, u.email, u.name, m.role, m.source
+    const { rows } = await this.pool.query<{ user_id: string; email: string; name: string | null; image: string | null; role: ExperimentRole; source: Member["source"] }>(
+      `SELECT u.id AS user_id, u.email, u.name, u.image, m.role, m.source
          FROM experiment_memberships m
          JOIN users u ON u.id = m.user_id
         WHERE m.experiment_id = $1
@@ -1123,8 +1123,8 @@ function toExperiment(row: { id: string; organization_id: string; name: string; 
   };
 }
 
-function toMember(row: { user_id: string; email: string; name: string | null; role: OrgRole | ExperimentRole; source: Member["source"] }): Member {
-  return { userId: row.user_id, email: row.email, name: row.name, role: row.role, source: row.source };
+function toMember(row: { user_id: string; email: string; name: string | null; image: string | null; role: OrgRole | ExperimentRole; source: Member["source"] }): Member {
+  return { userId: row.user_id, email: row.email, name: row.name, image: row.image, role: row.role, source: row.source };
 }
 
 type DatasetRow = { id: string; experiment_id: string; name: string; category: string | null; created_at: string };

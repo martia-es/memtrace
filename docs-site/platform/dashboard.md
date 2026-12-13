@@ -166,6 +166,12 @@ Click **Edit layout** on a report's page to drag and resize its charts, or add m
 
 **Review** is a single screen. It opens on the queues **Assigned to me**, with how many conversations are waiting for you and a **Continue reviewing** button that jumps into the first queue with pending work. Below it, each queue shows its progress. Two filters at the top switch between **Assigned to me** and **All queues**, and between **Active** and **Archived** (the ones that were put away). The filters are kept in the URL, so you can share or bookmark a view. Open one to review conversations one at a time. Labels can also be added to any trace from its **Annotate** panel. See [Annotations & review](/platform/annotations).
 
+## Your photo
+
+MemTrace shows your Google or Microsoft photo, refreshed each time you sign in. If there is none, it asks you to upload one every time you open it, until you do.
+
+To upload, change or remove it, open your user menu (bottom left) › **My photo**. JPG, PNG or WebP; it is cropped to a square. A photo you upload takes priority over the Google or Microsoft one. Anyone signed in to your MemTrace can see it.
+
 ## Language
 
 The dashboard is available in English and Spanish. It starts in your browser's language; change it any time from the user menu (**Language**) and your choice is remembered. The interface is fully available in both languages; dates and numbers follow the chosen language.
