@@ -1,6 +1,6 @@
 ---
 id: T-20261213-api-query-limit
-status: in_progress
+status: verification
 phase: Scalability (phase 1)
 depends_on: T-20261213-overview-totals
 review: human
@@ -39,8 +39,8 @@ deploy/helm/memtrace/templates/50-api.yaml          - name: CLICKHOUSE_MAX_CONCU
 - ClickHouse memory caps (1 GB per query, 3 GB total) are not touched.
 
 ## Acceptance criteria
-- [ ] Kustomize and Helm set CLICKHOUSE_MAX_CONCURRENT_QUERIES to 4
-- [ ] The deployed API runs with 4 and Overview answers
+- [x] Kustomize and Helm set CLICKHOUSE_MAX_CONCURRENT_QUERIES to 4 | evidence: k8s/50-api.yaml and the chart template; PR #44 check "Chart matches Kustomize" pass
+- [x] The deployed API runs with 4 and Overview answers | evidence: deployment env is 4; Overview 30 d with 1M traces answered 200 three times (0.86, 0.49, 0.50 s)
 
 ## Assumptions
 - [ ] The inconclusive measurements stay recorded in load-testing/READ-RESULTS.md on the test/load-read branch
