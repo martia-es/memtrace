@@ -1,6 +1,6 @@
 ---
 id: T-20261213-overview-totals
-status: in_progress
+status: verification
 phase: Scalability (phase 1)
 depends_on: T-20261213-frozen-span-cost
 review: human
@@ -74,7 +74,7 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - [x] Purging a tenant's old traces also removes them from the totals | evidence: tests/integration/overview-totals.test.ts purge case: stored equals raw before and after recomputing
 - [x] Alerts give the same values as before | evidence: alerts call getOverview without `stored`, so the raw calculation; alert tests pass in npm test (1398 passed)
 - [x] Kustomize and Helm match; typecheck and tests pass | evidence: PR #42 check "Chart matches Kustomize" pass; typecheck clean; npm test 1398 passed; overview-totals, clickhouse, tenant-isolation and trace-purge integration tests 51 passed
-- [ ] Before/after report delivered and Marta has checked both screens in the browser
+- [x] Before/after report delivered and Marta has checked both screens in the browser | evidence: report given in chat; Marta in chat 2026-12-13: "Todo bien, cierra y mergea las PRs"; dashboard logs show the Overview and Errors requests all 200
 
 ## Assumptions
 - [ ] Charts whose points are under one hour (ranges of about 2.5 days or less, so 24 h) are still computed from the spans, as today
@@ -88,7 +88,7 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - [ ] Topics older than the 30-day expiry of `span_topics` stay in the stored hours until recomputed
 
 ## Next step
-API and hourly totals of this branch deployed; figures compared with the raw calculation on Marta's project (identical). Marta looks at Overview again; then `verification`.
+Merge PR #42 (ok from Marta). The assumptions and the acceptance are Marta's to give.
 Measured at repository level: overview 30 d 1390 -> 67 ms, errors 608 -> 91 ms; 7 d 351 -> 57 and 315 -> 102 ms; 24 h unchanged (~125 ms).
 
 Incident (2026-12-13): a broken `sed` re-ran migrations 001-014 on the real local database and emptied `ExperimentId` in
