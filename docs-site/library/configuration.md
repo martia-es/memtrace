@@ -13,7 +13,7 @@ Settings can be passed to `init_tracer` or set as environment variables.
 | `MEMTRACE_OTLP_ENDPOINT` | `http://localhost:4318` (http), `:4317` (grpc) | Where to send traces: any OTLP endpoint, see [Bring your own backend](./bring-your-own-backend). Against a MemTrace platform use its ingest gateway (`https://<host>/api/v1/ingest`) with an API key: the platform does not accept gRPC or traces sent straight to its collector |
 | `MEMTRACE_OTLP_PROTOCOL` | `http/protobuf` | Or `grpc` (needs the `grpc` extra) |
 | `MEMTRACE_OTLP_HEADERS` | none | `k1=v1,k2=v2` |
-| `MEMTRACE_CAPTURE_CONTENT` | `false` | Store prompts, completions and tool arguments |
+| `MEMTRACE_CAPTURE_CONTENT` | `true` | Store prompts, completions and tool arguments |
 | `MEMTRACE_MAX_CONTENT_LENGTH` | `16384` | Truncation limit for captured content |
 | `MEMTRACE_REDACT_KEYS` | none | Extra key names to mask in captured content, comma-separated (e.g. `ssn,phone`) |
 | `MEMTRACE_SPAN_TTL_SECONDS` | `3600` | Closes orphaned spans (checked in the background too) |
@@ -31,9 +31,9 @@ For a self-signed TLS certificate, use an `https://` endpoint and the standard `
 
 ## Privacy and content capture
 
-By default MemTrace records **metadata only**: names, timings, models, token counts, errors. Prompts, completions and function arguments are stored only with `MEMTRACE_CAPTURE_CONTENT=true`, truncated to `MEMTRACE_MAX_CONTENT_LENGTH`. Without it there is no prompt or completion to show in conversation transcripts.
+By default MemTrace records names, timings, models, token counts, errors **and content**: prompts, completions and function arguments, truncated to `MEMTRACE_MAX_CONTENT_LENGTH`. If your agent handles personal or sensitive data, [anonymize it](./pii) or set `MEMTRACE_CAPTURE_CONTENT=false` to record metadata only; conversation transcripts are then empty.
 
-The automatic [Pydantic AI and LangChain integrations](./integrations) follow the same switch: they record no prompts or completions unless it is `true`.
+The automatic [Pydantic AI and LangChain integrations](./integrations) follow the same switch: they record no prompts or completions when it is `false`.
 
 ### Redaction
 

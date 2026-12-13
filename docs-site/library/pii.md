@@ -8,8 +8,8 @@ With content capture on, prompts, completions and tool arguments are stored as t
 
 Your options, from strongest to most flexible:
 
-1. **Do not capture content** (`MEMTRACE_CAPTURE_CONTENT=false`, the default). Only names, timings, models and token counts are stored. Nothing personal can leak, but the dashboard has no transcripts.
-2. **Capture content and anonymize it** with the steps below.
+1. **Do not capture content** (`MEMTRACE_CAPTURE_CONTENT=false`). Only names, timings, models and token counts are stored. Nothing personal can leak, but the dashboard has no transcripts.
+2. **Capture content (the default) and anonymize it** with the steps below.
 3. **Capture content as is**, only if your data policy allows it. Secrets are still masked.
 
 ## A second net on the platform

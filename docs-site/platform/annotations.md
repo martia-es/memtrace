@@ -84,7 +84,7 @@ Found a trace where the agent got it wrong? Open it and press **Add to dataset**
 - The item is a **copy**. It keeps working if retention later deletes the trace. Remove personal data from the input in the form before adding, because the item is long-lived.
 - What the agent answered is stored in the item's metadata (`promotedFrom.observedOutput`), never as the expected output. A thumbs-down says what is wrong, not what is right, so you type the right answer. Without one, only evaluators that need no reference (such as LLM-as-judge) can score the item.
 - Each add creates **one new major version** of the dataset. Adding the same trace twice is refused (`already_promoted`).
-- The trace needs saved content (`MEMTRACE_CAPTURE_CONTENT=true` on the agent). Otherwise the input is empty and you have to type it.
+- The trace needs saved content (captured by default; not if the agent sets `MEMTRACE_CAPTURE_CONTENT=false`). Otherwise the input is empty and you have to type it.
 - Editing the item's metadata later never removes `promotedFrom`, so the diff view still shows where each item came from.
 
 To promote many at once, open a queue (**Review → Details → Results**). Only technical profiles see this tab, so business profiles, who label, never get to see other reviewers' answers or promote anything.
@@ -121,7 +121,7 @@ What to expect afterwards:
 
 - Items are **copies**, so they survive trace retention. Each batch of 100 items is **one new dataset version**.
 - Each row then shows a link to the dataset it went into ("→ Regression v3.0"). The item remembers its queue (`promotedFrom.queueId`) and the agent's original reply (`promotedFrom.observedOutput`), even when the reply was not used as expected output.
-- Skipped, with the reason in the notice: traces already in the dataset, and traces with no saved input (`MEMTRACE_CAPTURE_CONTENT=true` on the agent saves it).
+- Skipped, with the reason in the notice: traces already in the dataset, and traces with no saved input (saved unless the agent sets `MEMTRACE_CAPTURE_CONTENT=false`).
 
 ### Step 7: Use the dataset
 

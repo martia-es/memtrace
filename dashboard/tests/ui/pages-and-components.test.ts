@@ -383,7 +383,7 @@ describe("TraceDetailPage", () => {
 
   it("explains how to capture content when the span has none", async () => {
     const { wrapper } = await open(`/traces/${T}?span=r`);
-    expect(wrapper.find(".inspector").text()).toContain("MEMTRACE_CAPTURE_CONTENT=true");
+    expect(wrapper.find(".inspector").text()).toContain("MEMTRACE_CAPTURE_CONTENT=false");
   });
 
   it("has breadcrumbs back to the list and to the conversation, keeping the shared filters", async () => {
