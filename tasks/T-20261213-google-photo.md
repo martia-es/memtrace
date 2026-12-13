@@ -1,6 +1,6 @@
 ---
 id: T-20261213-google-photo
-status: in_progress
+status: verification
 phase: Identity (phase 1.5)
 depends_on: T-20261213-profile-photo
 review: human
@@ -31,7 +31,7 @@ La CSP (`img-src 'self' data: blob:`) no cambia. Quien ya tenía el enlace ve su
 - Mismo trato que Microsoft: la web nunca pide imágenes a terceros.
 
 ## Acceptance criteria
-- [ ] Tras cerrar sesión y entrar con Google, la foto se ve en el menú de usuario
+- [x] Tras cerrar sesión y entrar con Google, la foto se ve en el menú de usuario | evidence: `users.image` pasó a `data:image/jpeg;base64` tras el nuevo login; Marta: «lo veo sii»
 - [x] Solo se descargan URLs https de googleusercontent.com, con límite de tamaño y de tiempo | evidence: `api/tests/application/google-photo.test.ts` en verde
 - [x] `npm run typecheck` y `npm test` pasan en `api/` | evidence: typecheck sin errores; 1404 passed
 
@@ -40,6 +40,6 @@ La CSP (`img-src 'self' data: blob:`) no cambia. Quien ya tenía el enlace ve su
 - [ ] Máximo 200 KB, el mismo límite que las fotos subidas
 
 ## Next step
-API desplegada en local desde la rama. Marta cierra sesión, entra y confirma que ve su foto; entonces verificar y fusionar.
+Fusionada con el ok de Marta. Faltan `/confirm` y `/accept`.
 
 ## History
