@@ -125,6 +125,12 @@ export class FakeIdentityApi implements IdentityApi {
     return { id: "org-1", name, myRole: "org_admin", permissions: permissionsOf("org_admin"), theme: NO_THEME };
   }
   async addOrgAdmin(): Promise<void> {}
+  async uploadAvatar(): Promise<{ image: string }> {
+    return { image: "/api/v1/users/u1/avatar?v=1" };
+  }
+
+  async removeAvatar(): Promise<void> {}
+
   async listOrgMembers(): Promise<MembersResponseDto> {
     return { members: [], pendingInvitations: [] };
   }

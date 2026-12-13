@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { MembersResponseDto } from "@/application/identity-api";
-import { ROLE_LABEL, formatDate, initials, roleTone } from "../../composables/useAdminDirectory";
+import { ROLE_LABEL, formatDate, roleTone } from "../../composables/useAdminDirectory";
 import Pill from "../Pill.vue";
+import PersonAvatar from "../assistants/PersonAvatar.vue";
 import { t } from "../../i18n";
 
 /** Miembros activos e invitaciones pendientes de un ámbito (organización o experimento). */
@@ -12,7 +13,7 @@ defineProps<{ data: MembersResponseDto | undefined }>();
   <div class="member-list">
     <ul v-if="data?.members.length" class="adm-list">
       <li v-for="m in data.members" :key="m.userId" class="adm-item">
-        <div class="adm-avatar">{{ initials(m.name ?? m.email) }}</div>
+        <PersonAvatar :name="m.name" :email="m.email" :image="m.image ?? null" :size="32" />
         <div class="adm-item-main">
           <span class="adm-item-title">{{ m.name ?? m.email }}</span>
           <span class="adm-item-meta">{{ m.email }}</span>
