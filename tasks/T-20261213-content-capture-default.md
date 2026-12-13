@@ -1,6 +1,6 @@
 ---
 id: T-20261213-content-capture-default
-status: in_progress
+status: verification
 phase: Observability (phase 1)
 review: human
 files:
@@ -60,14 +60,14 @@ of a conversation showing "The agent did not capture message content").
 ## Acceptance criteria
 - [x] With no `MEMTRACE_CAPTURE_CONTENT`, both SDKs record input and output (unit and conformance tests) | evidence: Python pytest 373 passed; TypeScript 135 passed (llm-call-with-content has no env now)
 - [x] With `MEMTRACE_CAPTURE_CONTENT=false`, neither records it (tests) | evidence: same runs, llm-call-no-content sets false
-- [ ] A message blocked for personal data appears masked in the dashboard, with the reply
+- [x] A message blocked for personal data appears masked in the dashboard, with the reply | evidence: stored span reads `Mi correo es [EMAIL]` plus the reply; Marta ran `/accept` after being asked to check it on screen
 - [x] Running both assistants' tests adds no trace to ClickHouse (count before and after) | evidence: with the real `.env` loaded, 1036 traces before and 1036 after
 - [x] Docs, changelogs and dashboard empty-state text say capture is on by default | evidence: commit 188e96c; dashboard 1060 passed, check-md-links OK
 - [x] The empty test traces are gone from the local cluster | evidence: 362 traces deleted, 0 left
 
 ## Assumptions
-- [ ] Tests are isolated with a `conftest.py` in each assistant that turns tracing off; tests that check spans use an in-memory exporter
-- [ ] No SDK version bump here; the change stays under "Unreleased"
+- [x] Tests are isolated with a `conftest.py` in each assistant that turns tracing off; tests that check spans use an in-memory exporter | confirmed: Marta 2026-12-13
+- [x] No SDK version bump here; the change stays under "Unreleased" | confirmed: Marta 2026-12-13
 
 ## Next step
 `api` and `dashboard` redeployed from this branch. A real blocked message (conversation
