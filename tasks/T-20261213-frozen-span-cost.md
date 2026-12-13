@@ -1,6 +1,6 @@
 ---
 id: T-20261213-frozen-span-cost
-status: in_progress
+status: verification
 phase: Scalability (phase 1)
 review: human
 files:
@@ -64,7 +64,7 @@ A model with no price shows "no price" until the catalog has it; the daily price
 - [x] On the current local data, tokens are identical before and after, and costs are identical with an unchanged catalog | evidence: per service, 0 spans with different tokens and equal cost sums (2,000,000 load-test calls: 8764.655 USD both ways)
 - [x] With 1,000,000 seeded traces, a 30-day overview stays under the 3 GB cap; peak memory and time recorded before and after | evidence: before, token queries of 640-760 MiB each and two rejected at 3 GB; after, HTTP 200 in 1.9 s (errors 1.1 s, conversations 0.25 s), token queries up to 111 MiB, largest query 836 MiB (topics join)
 - [x] A span sent twice is still counted once | evidence: the resent span is one row with `final`, which every API read uses (`DEDUPED_READS`)
-- [ ] API typecheck and tests pass; Helm and Kustomize match in CI | evidence: typecheck clean, 1395 unit tests, integration span-cost, clickhouse, tenant-isolation, prompt-evidence, trace-purge pass; CI pending
+- [x] API typecheck and tests pass; Helm and Kustomize match in CI | evidence: typecheck clean, 1395 unit tests, integration span-cost, clickhouse, tenant-isolation, prompt-evidence, trace-purge pass; PR #39 checks all pass, including «Chart matches Kustomize»
 
 ## Assumptions
 - [ ] "Price of its moment" is the price in the catalog when the span reaches MemTrace (the catalog syncs daily)
