@@ -32,7 +32,7 @@ describe.skipIf(!enabled)("hourly totals for Overview and Errors (ADR-106)", () 
     const traceId = id();
     const root = id(8);
     const failed = i % 4 === 0;
-    const base = { TraceId: traceId, ServiceName: SERVICE, ExperimentId: scope.experimentId, Duration: 2_000_000_000 };
+    const base = { TraceId: traceId, ServiceName: SERVICE, ExperimentId: scope.experimentId, Duration: (i === 7 ? 40_000 : 100 + ((i * 37) % 90)) * 1_000_000 };
     const conversation = { "memtrace.conversation.id": `c${i % 7}`, "gen_ai.conversation.id": `c${i % 7}` };
     return [
       { ...base, SpanId: root, ParentSpanId: "", Timestamp: ts(at), SpanName: "agent", StatusCode: failed ? "STATUS_CODE_ERROR" : "STATUS_CODE_OK", SpanAttributes: conversation },

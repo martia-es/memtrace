@@ -64,9 +64,9 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - The data model is recorded in an ADR under `docs/adrs/storage/` (project rule: data model change).
 
 ## Acceptance criteria
-- [x] With the 1M test traces, Overview and Errors answer in under 500 ms at 24 h, 7 d and 30 d | evidence: HTTP through the deployed API, 20 requests each: max 172 ms (24 h), 137 ms (30 d); 7 d under 150 ms in 6 requests. 2 of the first 36 requests, right after the restart, got 503 at 24 h (ClickHouse total memory cap; raw path, not reproduced in 80 more)
+- [x] With the 1M test traces, Overview and Errors answer in under 500 ms at 24 h, 7 d and 30 d | evidence: HTTP through the deployed API, 20 requests each: max 172 ms (24 h), 137 ms (30 d); 7 d under 150 ms in 6 requests. After changing the percentile method (repository level, 1M): 30 d 208-259 ms, 7 d 140-149 ms; one first run right after rebuilding took 1.8 s (topics query, 800 MiB), not seen again. 2 of the first 36 requests, right after the restart, got 503 at 24 h (ClickHouse total memory cap; raw path, not reproduced in 80 more)
 - [x] Traces, errors, spans, tokens and cost are identical to the raw calculation for the same range | evidence: 1M traces, repository raw vs stored at 24 h/7 d/30 d: no differing field, cost diff ≤ 6e-16; model/tool/topic counts identical
-- [x] p50/p95/p99 and conversation count differ by at most 2 % from the raw calculation | evidence: same run: max latency diff 1.04 % (p50, 7 d); conversations identical (10711, 79991, 333334)
+- [x] p50/p95/p99 and conversation count differ by at most 2 % from the raw calculation | evidence: after switching to reservoir states: 1M traces 7 d/30 d max latency diff 0.6 %; Marta's project (17 to 673 traces) 7/30/365 d no latency difference (t-digest gave p95 427 ms instead of 86 ms at 7 d); conversations identical
 - [x] Error groups show the same counts, traces and conversations (same 2 % margin for conversations) | evidence: same run: current and previous periods identical; integration test with a propagated failure passes
 - [x] A span sent twice does not change any total | evidence: tests/integration/overview-totals.test.ts inserts 60 spans twice; figures match the raw ones (throwaway ClickHouse 24.3)
 - [x] A new trace appears on the Overview on the next refresh | evidence: current and dirty hours are computed live; the late-span integration test sees it before recomputing
@@ -83,11 +83,12 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - [ ] The partial hour at the start of a range is computed from the spans, so ranges stay precise
 - [ ] The history is filled by the job on its first run (the migration only marks the hours), not inside the migration
 - [ ] Conversation counts are exact, not approximate (only latency percentiles are estimates)
+- [ ] Latency percentiles are stored with the same sampling method as the raw query (reservoir), not t-digest: exact on small projects, a slower first query (~220 ms instead of ~70 ms at 30 d with 1M traces)
 - [ ] A failed child starting more than an hour after its failed parent may count as two errors
 - [ ] Topics older than the 30-day expiry of `span_topics` stay in the stored hours until recomputed
 
 ## Next step
-The API of this branch is deployed (dev tag). Marta checks Overview and Errors in the browser (the 1M project is in its own test org: add her as member if she wants to see it). Then `verification`.
+API and hourly totals of this branch deployed; figures compared with the raw calculation on Marta's project (identical). Marta looks at Overview again; then `verification`.
 Measured at repository level: overview 30 d 1390 -> 67 ms, errors 608 -> 91 ms; 7 d 351 -> 57 and 315 -> 102 ms; 24 h unchanged (~125 ms).
 
 Incident (2026-12-13): a broken `sed` re-ran migrations 001-014 on the real local database and emptied `ExperimentId` in

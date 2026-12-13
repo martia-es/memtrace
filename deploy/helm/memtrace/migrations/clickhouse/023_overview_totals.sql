@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS memtrace.overview_hours
     Mcp String CODEC(ZSTD(1)),
     FirstMs Int64,
     LastMs Int64,
-    Latency AggregateFunction(quantilesTDigestIf(0.5, 0.95, 0.99), UInt64, UInt8) CODEC(ZSTD(1)),
+    Latency AggregateFunction(quantilesIf(0.5, 0.95, 0.99), UInt64, UInt8) CODEC(ZSTD(1)),
     TraceSet AggregateFunction(uniqExactIf, UInt64, UInt8) CODEC(ZSTD(1)),
     ConvSet AggregateFunction(uniqExactIf, UInt64, UInt8) CODEC(ZSTD(1)),
     FailedTraceSet AggregateFunction(uniqExactIf, UInt64, UInt8) CODEC(ZSTD(1)),

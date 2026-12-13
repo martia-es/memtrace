@@ -13,7 +13,7 @@ const CHAT = "Operation = 'chat'";
 const KIND = "multiIf(StepType != '', StepType, Operation = 'chat', 'llm', Operation = 'execute_tool', 'tool', 'unknown')";
 const exceptionAttr = (key: string) => `arrayElement(arrayMap(a -> a['${key}'], \`Events.Attributes\`), indexOf(\`Events.Name\`, 'exception'))`;
 
-const quantiles = (value: string, cond: string) => `quantilesTDigestIfState(0.5, 0.95, 0.99)(${value}, ${cond})`;
+const quantiles = (value: string, cond: string) => `quantilesIfState(0.5, 0.95, 0.99)(${value}, ${cond})`;
 const uniq = (column: string, cond: string) => `uniqExactIfState(cityHash64(${column}), ${cond})`;
 const NO_LATENCY = quantiles("toUInt64(0)", "0");
 const NO_SET = "uniqExactIfState(toUInt64(0), 0)";

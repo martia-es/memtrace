@@ -19,7 +19,7 @@ Some figures also change after the insert: late spans, cost filled when a model 
   `overview_hours`. Totals are never incremented, so repeating anything is harmless.
 * The API reads stored hours and computes live, from spans, the current hour, the partial hours at the ends of the range and every
   hour still marked. The same SQL builds both halves. A stopped job makes screens slower, never wrong.
-* Counts, tokens, cost, traces and conversations are exact (`uniqExact` states). Latency percentiles are t-digest states.
+* Counts, tokens, cost, traces and conversations are exact (`uniqExact` states). Latency percentiles are reservoir states (`quantilesIf`), the same method the raw queries use: identical below 8192 samples. t-digest was discarded because with few samples it returned the maximum as p95.
 * Ranges whose chart points are under one hour (up to about 2.5 days) are computed from spans, as before. Longer charts use
   points of whole hours. Alerts always compute from spans.
 

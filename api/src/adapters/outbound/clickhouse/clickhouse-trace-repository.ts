@@ -332,7 +332,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
       const source = this.overviewSource(dim, q.scope, plan);
       return this.rows(`SELECT ${select} ${source.from} ${tail}`, { ...source.params, bucket: q.bucketSeconds });
     };
-    const latency = "quantilesTDigestIfMerge(0.5, 0.95, 0.99)(Latency)";
+    const latency = "quantilesIfMerge(0.5, 0.95, 0.99)(Latency)";
     const [totals, series, models, tools, topics] = await Promise.all([
       read(
         "total",
