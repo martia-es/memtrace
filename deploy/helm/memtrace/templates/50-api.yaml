@@ -32,6 +32,9 @@ spec:
               key: reader-password
         - name: CLICKHOUSE_DATABASE
           value: memtrace
+        # Consultas a la vez por copia de la API, entre todos sus usuarios; ojo con los topes de memoria de ClickHouse
+        - name: CLICKHOUSE_MAX_CONCURRENT_QUERIES
+          value: "4"
         # Escrituras de evaluación con un usuario que solo puede INSERT en esas tablas (ADR-045)
         - name: CLICKHOUSE_WRITE_USER
           value: api_writer
