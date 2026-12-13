@@ -1,6 +1,6 @@
 ---
 id: T-20261213-google-photo
-status: verification
+status: done
 phase: Identity (phase 1.5)
 depends_on: T-20261213-profile-photo
 review: human
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-13
 fingerprint: d690a99e6199
 sessions: 7f478f88-c2d0-46bb-a9f1-ff12734ab36c
+accepted_by: Marta
+accepted_on: 2026-12-13
 ---
 # La foto de Google no se ve
 
@@ -36,8 +38,8 @@ La CSP (`img-src 'self' data: blob:`) no cambia. Quien ya tenía el enlace ve su
 - [x] `npm run typecheck` y `npm test` pasan en `api/` | evidence: typecheck sin errores; 1404 passed
 
 ## Assumptions
-- [ ] Si la descarga falla, se conserva lo que hubiera y el login sigue
-- [ ] Máximo 200 KB, el mismo límite que las fotos subidas
+- [x] Si la descarga falla, se conserva lo que hubiera y el login sigue | confirmed: Marta 2026-12-13
+- [x] Máximo 200 KB, el mismo límite que las fotos subidas | confirmed: Marta 2026-12-13
 
 ## Next step
 Fusionada con el ok de Marta. Faltan `/confirm` y `/accept`.
