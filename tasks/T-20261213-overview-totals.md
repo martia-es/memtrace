@@ -64,7 +64,7 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - The data model is recorded in an ADR under `docs/adrs/storage/` (project rule: data model change).
 
 ## Acceptance criteria
-- [ ] With the 1M test traces, Overview and Errors answer in under 500 ms at 24 h, 7 d and 30 d
+- [x] With the 1M test traces, Overview and Errors answer in under 500 ms at 24 h, 7 d and 30 d | evidence: HTTP through the deployed API, 20 requests each: max 172 ms (24 h), 137 ms (30 d); 7 d under 150 ms in 6 requests. 2 of the first 36 requests, right after the restart, got 503 at 24 h (ClickHouse total memory cap; raw path, not reproduced in 80 more)
 - [x] Traces, errors, spans, tokens and cost are identical to the raw calculation for the same range | evidence: 1M traces, repository raw vs stored at 24 h/7 d/30 d: no differing field, cost diff ≤ 6e-16; model/tool/topic counts identical
 - [x] p50/p95/p99 and conversation count differ by at most 2 % from the raw calculation | evidence: same run: max latency diff 1.04 % (p50, 7 d); conversations identical (10711, 79991, 333334)
 - [x] Error groups show the same counts, traces and conversations (same 2 % margin for conversations) | evidence: same run: current and previous periods identical; integration test with a propagated failure passes
@@ -73,7 +73,7 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - [x] A late span for a closed hour, a filled cost and a new topic show up within 2 minutes | evidence: integration test (late span, immediate); price fill and topic insert each add an hour mark (run on throwaway ClickHouse); job runs every minute and did 735 hours in 38 s
 - [x] Purging a tenant's old traces also removes them from the totals | evidence: tests/integration/overview-totals.test.ts purge case: stored equals raw before and after recomputing
 - [x] Alerts give the same values as before | evidence: alerts call getOverview without `stored`, so the raw calculation; alert tests pass in npm test (1398 passed)
-- [ ] Kustomize and Helm match; typecheck and tests pass
+- [x] Kustomize and Helm match; typecheck and tests pass | evidence: PR #42 check "Chart matches Kustomize" pass; typecheck clean; npm test 1398 passed; overview-totals, clickhouse, tenant-isolation and trace-purge integration tests 51 passed
 - [ ] Before/after report delivered and Marta has checked both screens in the browser
 
 ## Assumptions
@@ -87,8 +87,7 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - [ ] Topics older than the 30-day expiry of `span_topics` stay in the stored hours until recomputed
 
 ## Next step
-Deploy this branch's API to the local cluster (another session shares it: ask Marta first), time the two screens over HTTP,
-and have Marta check them in the browser. Then `verification`. Parity Helm/Kustomize is checked in CI (no `helm` locally).
+The API of this branch is deployed (dev tag). Marta checks Overview and Errors in the browser (the 1M project is in its own test org: add her as member if she wants to see it). Then `verification`.
 Measured at repository level: overview 30 d 1390 -> 67 ms, errors 608 -> 91 ms; 7 d 351 -> 57 and 315 -> 102 ms; 24 h unchanged (~125 ms).
 
 Incident (2026-12-13): a broken `sed` re-ran migrations 001-014 on the real local database and emptied `ExperimentId` in
