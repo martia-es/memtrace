@@ -1,6 +1,6 @@
 ---
 id: T-20261212-conversation-queries
-status: verification
+status: done
 phase: Scalability (phase 1)
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 2e97496e2e56
 sessions: 22e5400e-2646-4c21-a1a4-20cecf08720d
+accepted_by: Marta
+accepted_on: 2026-12-13
 ---
 # Conversation queries stop reading a whole year, and ClickHouse gets a memory cap
 
@@ -52,11 +54,11 @@ The screens and their figures do not change. A query over the cap fails with an 
 - [x] API typecheck and tests pass; Helm and Kustomize match in CI | evidence: typecheck clean, 1395 tests passed, build:worker ok; PR #38 checks all pass, including «Chart matches Kustomize»
 
 ## Assumptions
-- [ ] The new table expires with the same TTL ceiling as the traces
-- [ ] No ADR: it is an auxiliary index, not a new store or contract
-- [ ] The Collector user may also read ServiceName, ExperimentId and ConversationId (no content), which the new view needs
-- [ ] A conversation missing from the dates table is searched in the whole retention, as before
-- [ ] The docs-site operations guide is not updated (outside `files`); the Helm limits are explained in values.yaml
+- [x] The new table expires with the same TTL ceiling as the traces | confirmed: Marta 2026-12-13
+- [x] No ADR: it is an auxiliary index, not a new store or contract | confirmed: Marta 2026-12-13
+- [x] The Collector user may also read ServiceName, ExperimentId and ConversationId (no content), which the new view needs | confirmed: Marta 2026-12-13
+- [x] A conversation missing from the dates table is searched in the whole retention, as before | confirmed: Marta 2026-12-13
+- [x] The docs-site operations guide is not updated (outside `files`); the Helm limits are explained in values.yaml | confirmed: Marta 2026-12-13
 
 ## Next step
 Marta validates PR #38, `/confirm`, `/accept`; then merge. Seen on the way, outside this task: `load-testing/load_gate.py`
