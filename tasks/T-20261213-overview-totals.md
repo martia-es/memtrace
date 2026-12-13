@@ -1,6 +1,6 @@
 ---
 id: T-20261213-overview-totals
-status: verification
+status: done
 phase: Scalability (phase 1)
 depends_on: T-20261213-frozen-span-cost
 review: human
@@ -21,6 +21,8 @@ approved_by: Marta
 approved_on: 2026-12-13
 fingerprint: f811049d9884
 sessions: 22e5400e-2646-4c21-a1a4-20cecf08720d
+accepted_by: Marta
+accepted_on: 2026-12-13
 ---
 # Pre-aggregated hourly totals for Overview and Errors
 
@@ -77,15 +79,15 @@ Example, 30 days at 10:40: everything up to 10:00 is read from the totals (≤ 7
 - [x] Before/after report delivered and Marta has checked both screens in the browser | evidence: report given in chat; Marta in chat 2026-12-13: "Todo bien, cierra y mergea las PRs"; dashboard logs show the Overview and Errors requests all 200
 
 ## Assumptions
-- [ ] Charts whose points are under one hour (ranges of about 2.5 days or less, so 24 h) are still computed from the spans, as today
-- [ ] Longer charts use points of whole hours (7 d: 3 h per point, 56 points instead of 60)
-- [ ] The job runs every minute, as a new worker next to the existing ones
-- [ ] The partial hour at the start of a range is computed from the spans, so ranges stay precise
-- [ ] The history is filled by the job on its first run (the migration only marks the hours), not inside the migration
-- [ ] Conversation counts are exact, not approximate (only latency percentiles are estimates)
-- [ ] Latency percentiles are stored with the same sampling method as the raw query (reservoir), not t-digest: exact on small projects, a slower first query (~220 ms instead of ~70 ms at 30 d with 1M traces)
-- [ ] A failed child starting more than an hour after its failed parent may count as two errors
-- [ ] Topics older than the 30-day expiry of `span_topics` stay in the stored hours until recomputed
+- [x] Charts whose points are under one hour (ranges of about 2.5 days or less, so 24 h) are still computed from the spans, as today | confirmed: Marta 2026-12-13
+- [x] Longer charts use points of whole hours (7 d: 3 h per point, 56 points instead of 60) | confirmed: Marta 2026-12-13
+- [x] The job runs every minute, as a new worker next to the existing ones | confirmed: Marta 2026-12-13
+- [x] The partial hour at the start of a range is computed from the spans, so ranges stay precise | confirmed: Marta 2026-12-13
+- [x] The history is filled by the job on its first run (the migration only marks the hours), not inside the migration | confirmed: Marta 2026-12-13
+- [x] Conversation counts are exact, not approximate (only latency percentiles are estimates) | confirmed: Marta 2026-12-13
+- [x] Latency percentiles are stored with the same sampling method as the raw query (reservoir), not t-digest: exact on small projects, a slower first query (~220 ms instead of ~70 ms at 30 d with 1M traces) | confirmed: Marta 2026-12-13
+- [x] A failed child starting more than an hour after its failed parent may count as two errors | confirmed: Marta 2026-12-13
+- [x] Topics older than the 30-day expiry of `span_topics` stay in the stored hours until recomputed | confirmed: Marta 2026-12-13
 
 ## Next step
 Merge PR #42 (ok from Marta). The assumptions and the acceptance are Marta's to give.
