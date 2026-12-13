@@ -18,7 +18,9 @@ from load_gate import Cluster  # noqa: E402
 SERVICE = "load-test-read"
 NAME = "Load test (read)"
 EMAIL = "load-test-read@example.test"
-BATCH = 50_000
+# lotes pequeños y con pausa: cargando seguido, ClickHouse llega a su tope de memoria y rechaza inserciones
+BATCH = 10_000
+PAUSE_SECONDS = 6
 
 # Cuatro spans por traza (raíz, llamada al modelo, herramienta, llamada al modelo). Tres trazas por conversación.
 INSERT = """
@@ -88,7 +90,7 @@ def clean(cl):
 DELETE FROM organizations WHERE name = '{NAME}';
 DELETE FROM users WHERE email = '{EMAIL}';
 """)
-    for table in ("otel_traces_trace_id_ts", "otel_traces"):
+    for table in ("otel_traces_trace_id_ts", "conversation_time_range", "otel_traces"):
         # la tabla auxiliar no tiene ServiceName: se borran sus filas por TraceId antes que los spans
         where = (
             f"TraceId IN (SELECT TraceId FROM memtrace.otel_traces WHERE ServiceName = '{SERVICE}')"
@@ -117,6 +119,7 @@ def main():
         count = min(BATCH, a.traces - start)
         cl.clickhouse(INSERT.format(service=SERVICE, experiment=experiment, start=start, count=count))
         print(f"  {start + count:>9,} / {a.traces:,} trazas ({time.time() - started:.0f} s)", flush=True)
+        time.sleep(PAUSE_SECONDS)
     print(
         cl.clickhouse(
             f"SELECT uniqExact(TraceId), count() FROM memtrace.otel_traces WHERE ServiceName = '{SERVICE}'"

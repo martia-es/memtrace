@@ -55,6 +55,7 @@ The result says: users one API copy holds, p95 per call, what saturates first, a
 - [ ] This task measures only; any fix it reveals gets its own task
 
 ## Next step
-Paused: the ramp ran out of memory (load-testing/READ-RESULTS.md). Run it again after the query fixes.
+Paused again: one user with a long range already exceeds the 3 GB server cap (load-testing/READ-RESULTS.md, 2026-12-13).
+Run again after the overview fixes. The 1M test traces are still loaded in the local cluster (`make load-clean`).
 
 ## History
