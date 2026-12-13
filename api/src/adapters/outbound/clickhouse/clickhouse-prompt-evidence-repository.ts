@@ -4,7 +4,7 @@ import { RepositoryUnavailableError } from "@/application/errors";
 import type { PromptEvidenceRepository } from "@/application/ports/prompt-evidence-repository";
 import type { PromptEvidenceRows } from "@/domain/prompt-evidence";
 import type { TimeRange } from "@/domain/time-range";
-import { ERROR, KIND, OP, TRACE_WINDOW_MS, attr, attrNum, nsToMs, num } from "./clickhouse-trace-repository";
+import { ERROR, KIND, OP, TRACE_WINDOW_MS, attr, nsToMs, num, COST, costOrNull } from "./clickhouse-trace-repository";
 import type { TenantScope } from "@/domain/tenant";
 import { QueryLimiter } from "./query-limiter";
 import { TENANT_SQL, tenantParams } from "./tenant-sql";
@@ -67,13 +67,13 @@ export class ClickHousePromptEvidenceRepository implements PromptEvidenceReposit
         p,
       ),
       this.rows(
-        `SELECT version, ${attr("gen_ai.request.model")} AS model, sum(${attrNum("gen_ai.usage.input_tokens")}) AS inputTokens, sum(${attrNum("gen_ai.usage.output_tokens")}) AS outputTokens
+        `SELECT version, RequestModel AS model, sum(InputTokens) AS inputTokens, sum(OutputTokens) AS outputTokens, ${COST}
          ${joined} AND ${OP} = 'chat' GROUP BY version, model`,
         p,
       ),
       // solo el fallo más profundo de cada rama (ADR-066): un span cuyo hijo también falla propaga el mismo error
       this.rows(
-        `SELECT version, ${KIND} AS kind, multiIf(${attr("gen_ai.tool.name")} != '', ${attr("gen_ai.tool.name")}, ${attr("gen_ai.request.model")} != '', ${attr("gen_ai.request.model")}, SpanName) AS errName,
+        `SELECT version, ${KIND} AS kind, multiIf(ToolName != '', ToolName, RequestModel != '', RequestModel, SpanName) AS errName,
                 substring(StatusMessage, 1, 300) AS message, ${exceptionAttr("exception.type")} AS exceptionType, substring(${exceptionAttr("exception.message")}, 1, 300) AS exceptionMessage,
                 count() AS occurrences, uniqExact(TraceId) AS traces, uniqExactIf(ConversationId, ConversationId != '') AS conversations,
                 toUnixTimestamp64Milli(min(Timestamp)) AS firstMs, toUnixTimestamp64Milli(max(Timestamp)) AS lastMs
@@ -111,7 +111,7 @@ export class ClickHousePromptEvidenceRepository implements PromptEvidenceReposit
         firstSeenMs: num(r.firstMs),
         lastSeenMs: num(r.lastMs),
       })),
-      tokens: tokens.map((r) => ({ version: num(r.version), model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens) })),
+      tokens: tokens.map((r) => ({ version: num(r.version), model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens), costUsd: costOrNull(r.costUsd), unpricedTokens: num(r.unpricedTokens) })),
       errors: errors.map((r) => ({
         version: num(r.version),
         kind: String(r.kind),

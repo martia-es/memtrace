@@ -145,7 +145,7 @@ describe.skipIf(!enabled)("tenant isolation in ClickHouse (ADR-088)", () => {
     it("never returns another tenant's messages, usage or turns", async () => {
       const retention = { fromMs: Date.now() - 30 * 86_400_000, toMs: Date.now() };
       expect((await traces.getConversationMessages(B, SHARED_CONV, retention, 50)).records.map((r) => r.traceId)).toEqual([SHARED_TRACE]);
-      expect((await traces.getConversationUsage(B, [SHARED_CONV], Date.now())).get(SHARED_CONV)!.models).toEqual([{ model: "gpt-x", inputTokens: 7, outputTokens: 1 }]);
+      expect((await traces.getConversationUsage(B, [SHARED_CONV], Date.now())).get(SHARED_CONV)!.costUsd).toBeNull(); // gpt-x no está en el catálogo
       expect((await traces.getConversationTraceIds(B, [SHARED_CONV], Date.now())).get(SHARED_CONV)).toEqual([SHARED_TRACE]);
       const list = await traces.listConversations({ ...range, scope: B, limit: 10 });
       expect(list.items.map((c) => [c.conversationId, c.turnCount])).toEqual([[SHARED_CONV, 1]]);

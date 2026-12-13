@@ -1,6 +1,5 @@
 import { detectFramework } from "./framework";
 import { extractContent, extractGenAi, extractKind, remainingAttributes, tokensOf } from "./genai";
-import { costOf, type PricingCatalog } from "./pricing";
 import type { Span, SpanNode } from "./span";
 import type { StatusCode } from "./span";
 import type { TraceDetail } from "./trace";
@@ -22,7 +21,7 @@ export interface SpanTree {
  *  4. Los ciclos de padres (datos corruptos) se rompen convirtiendo un span del ciclo en raíz.
  *  5. Iterativo: los bucles anidados de un agente no desbordan la pila.
  */
-export function buildSpanTree(spans: Span[], traceStartUs: number, pricing: PricingCatalog = new Map()): SpanTree {
+export function buildSpanTree(spans: Span[], traceStartUs: number): SpanTree {
   const byId = new Map<string, Span>();
   for (const span of spans) if (!byId.has(span.spanId)) byId.set(span.spanId, span);
   const unique = [...byId.values()].sort(byStartThenId);
@@ -56,10 +55,7 @@ export function buildSpanTree(spans: Span[], traceStartUs: number, pricing: Pric
       status: span.status,
       orphan,
       genAi,
-      costUsd:
-        genAi?.operation === "chat"
-          ? costOf(genAi.responseModel ?? genAi.requestModel, genAi.inputTokens ?? 0, genAi.outputTokens ?? 0, pricing)
-          : null,
+      costUsd: genAi?.operation === "chat" ? (span.costUsd ?? null) : null,
       content: extractContent(span.attributes),
       framework: detectFramework(span.scopeName, span.attributes),
       attributes: remainingAttributes(span.attributes),
@@ -122,9 +118,9 @@ function frameworkOf(roots: SpanNode[], nodes: SpanNode[]): string | null {
 }
 
 /** Construye el detalle de una traza (árbol + agregados) a partir de sus spans planos. */
-export function buildTraceDetail(traceId: string, spans: Span[], truncated: boolean, pricing: PricingCatalog = new Map()): TraceDetail {
+export function buildTraceDetail(traceId: string, spans: Span[], truncated: boolean): TraceDetail {
   const startTimeUs = spans.reduce((min, s) => Math.min(min, s.startTimeUs), Infinity);
-  const { roots, nodes } = buildSpanTree(spans, startTimeUs, pricing);
+  const { roots, nodes } = buildSpanTree(spans, startTimeUs);
   const endUs = nodes.reduce((max, n) => Math.max(max, n.startTimeUs + n.durationMs * 1000), startTimeUs);
 
   let errorCount = 0;
