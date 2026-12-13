@@ -68,9 +68,9 @@ export interface ScoreAggregate {
   judges: ScoreJudge[];
 }
 
-/** Pone precio a las cifras de una traza (ADR-025). El coste suma solo los modelos con precio conocido; null si no hay ninguno. */
-export function telemetryOf(stats: TraceStats, pricing: PricingCatalog): ItemTelemetry {
-  const costs = stats.byModel.map((m) => costOf(m.model, m.inputTokens, m.outputTokens, pricing)).filter((c): c is number => c !== null);
+/** Cifras de una traza, con el coste fijado en sus spans (ADR-025). El coste suma solo los modelos con precio conocido; null si no hay ninguno. */
+export function telemetryOf(stats: TraceStats): ItemTelemetry {
+  const costs = stats.byModel.map((m) => m.costUsd).filter((c): c is number => c !== null);
   return {
     latencyMs: stats.durationMs,
     inputTokens: stats.byModel.reduce((sum, m) => sum + m.inputTokens, 0),

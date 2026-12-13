@@ -1,6 +1,6 @@
 # ADR-025: Model Pricing Catalog Synced from LiteLLM, with Arena Quality Scores
 
-* **Status**: Accepted (amended 2026-10-11: quality scores and match decisions, see the last section)
+* **Status**: Accepted (amended 2026-10-11: quality scores and match decisions; 2026-12-13: cost fixed when the span is written, see the last sections)
 * **Date**: 2026-09-29
 * **Deciders**: MemTrace Core Team
 * **Related**: [ADR-052](../identity/adr-052-permission-based-roles-and-external-identity-mapping.md) (permissions), [ADR-084](../storage/adr-084-data-protection-retention-masking-audit-and-export.md) (audit log), [ADR-088](../cybersecurity/adr-088-strict-tenant-isolation-in-clickhouse.md) (tenant isolation), [ADR-094](../observability/adr-094-in-app-notification-feed.md) (the bell)
@@ -87,3 +87,27 @@ A suffix is not cosmetic: `claude-opus-4-7` is 1483 and `claude-opus-4-7-high` i
   * Decisions are per organization, so two organizations confirm the same pair twice.
 * **Measured on the implementation (2026-10-11)**: of 2,892 priced chat models in LiteLLM, which collapse to 1,377 distinct keys once provider copies are merged, 204 match exactly, 182 have candidates and 991 have nothing in Arena. The 991 are mostly old, regional or niche models; what matters is the share of models a person *uses*, which the first release should log.
 * **Not covered**: other arenas (`webdev`, vision, agents), history and trend charts of a model's Elo, "cost per quality point", and email delivery of pending matches.
+
+---
+
+## Amendment (2026-12-13): the cost is fixed when the span is written
+
+### Context
+
+The cost was computed on read with today's price, so a price change silently rewrote the cost of past traces. Summing tokens also meant reading the whole `SpanAttributes` map, prompts included: with 1,000,000 traces one long-range overview exceeded the 3 GB server cap.
+
+### Decision
+
+* `otel_traces` gets its own columns for operation, step type, models, tool, tokens and `CostUsd` (migration `022`). This amends point 3 of the original drivers: the write path now reads the catalog.
+* `CostUsd` is a `DEFAULT` expression, evaluated by ClickHouse on insert from `model_price_lookup`, an in-memory `Join` table. The Collector exporter does not change; its user gets `SELECT` on that table (public data).
+* The name-matching rule of `costOf()` also exists in SQL (`memtrace_price_key`); `tests/integration/span-cost.test.ts` compares both over the whole catalog.
+* The pricing worker refreshes the lookup from the whole catalog after each sync and fills **only** spans without cost.
+* Spans stored before the migration were priced once with the catalog of that day.
+* What-if comparisons ("cheaper option") still use today's prices.
+
+### Consequences
+
+* A wrong price in the source stays in the spans written while it was wrong; correcting them takes a manual `UPDATE`.
+* A span delivered twice across a price change may keep the newer price.
+* Before the first sync of a fresh install, spans have no cost until the worker fills them.
+* Alternative rejected: keeping a price history and joining by date on read, which keeps the expensive read and needs history the source does not provide.

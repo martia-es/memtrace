@@ -14,7 +14,7 @@ const scored = (modelId: string, elo: number | null, stale = false): ModelQualit
   candidateCount: 0,
   via: null,
 });
-const usage = [{ model: "big", inputTokens: 100, outputTokens: 100 }];
+const usage = [{ model: "big", inputTokens: 100, outputTokens: 100, costUsd: 1000 }];
 const run = (other: ReturnType<typeof price>, elo: number | null, stale = false) =>
   summarizeUsage(usage, toPricingCatalog([price("big", "acme", 3, 7), other]), [scored("big", 1450), scored(other.modelId, elo, stale)]);
 
@@ -38,7 +38,7 @@ describe("summarizeUsage", () => {
 
   it("merges dated copies and keeps unpriced models without cost", () => {
     const { models, totals } = summarizeUsage(
-      [...usage, { model: "big-2026-01-01", inputTokens: 1, outputTokens: 0 }, { model: "local-model", inputTokens: 5, outputTokens: 5 }],
+      [...usage, { model: "big-2026-01-01", inputTokens: 1, outputTokens: 0, costUsd: 3 }, { model: "local-model", inputTokens: 5, outputTokens: 5, costUsd: null }],
       toPricingCatalog([price("big", "acme", 3, 7)]),
       [],
     );

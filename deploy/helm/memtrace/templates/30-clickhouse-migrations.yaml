@@ -92,6 +92,8 @@ spec:
           $CH --query "GRANT CREATE VIEW ON memtrace.otel_traces_trace_id_ts_mv TO collector"
           # la vista de fechas por conversación escribe en su tabla al insertar un span
           $CH --query "GRANT INSERT ON memtrace.conversation_time_range TO collector"
+          # el coste de cada span se fija al insertarlo, consultando el catálogo de precios en memoria (solo datos públicos)
+          $CH --query "GRANT SELECT ON memtrace.model_price_lookup TO collector"
         volumeMounts:
         - name: migrations
           mountPath: /migrations

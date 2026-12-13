@@ -61,6 +61,8 @@ def run() -> None:
     ch = ClickHouseClient.from_env()
     ch.upsert_pricing(rows)
     logger.info("Sincronizados %d modelos desde %s.", len(rows), SOURCE_URL)
+    ch.refresh_price_lookup()
+    logger.info("Spans sin coste que ya tienen precio: %d.", ch.fill_missing_costs())
 
 
 if __name__ == "__main__":
