@@ -286,10 +286,12 @@ export function spanIo(node: SpanNodeDto): SpanIo {
   };
   const input = pick(c.inputMessages, c.toolArguments, c.input, "arguments", "input");
   const output = pick(c.outputMessages, c.toolResult, c.output, "result", "output");
-  // A plain text output that repeats the `reply` of the input is the assistant's answer too
+  // A plain text output that repeats the `reply` of the input is the assistant's answer: shown once, in the output
   const reply = input.blocks.find((b) => b.label === "reply" && b.role === "assistant")?.text;
   const answered = output.blocks.map((b): IoBlock => (typeof output.raw === "string" && b.text === reply ? { ...b, role: "assistant" } : b));
-  return { input: input.blocks, output: answered, inputJson: raw(input.raw), outputJson: raw(output.raw) };
+  const repeated = typeof output.raw === "string" && output.raw === reply;
+  const asked = repeated ? input.blocks.filter((b) => !(b.label === "reply" && b.role === "assistant")) : input.blocks;
+  return { input: asked, output: answered, inputJson: raw(input.raw), outputJson: raw(output.raw) };
 }
 
 const raw = (value: unknown): string => (value === undefined ? "" : pretty(value));
