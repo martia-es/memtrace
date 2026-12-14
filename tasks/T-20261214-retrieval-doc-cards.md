@@ -1,6 +1,6 @@
 ---
 id: T-20261214-retrieval-doc-cards
-status: verification
+status: done
 phase: observability UI
 files:
   - dashboard/src/domain/retrieved-docs.ts
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 760776da057e
 sessions: 0197bf3e-0b9b-4671-8b24-fa8202b7e4fd
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # One card per retrieved document
 
@@ -57,11 +59,11 @@ Conversation tab, retrieval step: the same cards, keeping the score bar and the 
 - [x] `npm run typecheck`, `npm test`, `npm run build` pass | evidence: `npx vitest run` 1062 passed (typecheck clean, build ok)
 
 ## Assumptions
-- [ ] Documents are read from `memtrace.retriever.chunks`; without it, from an output that is a list (or `documents` list) of strings or objects with `text`/`content`/`page_content`. Any other shape keeps today's view.
-- [ ] A "doc-0: …" prefix inside a string is part of the text and is shown as it is.
+- [x] Documents are read from `memtrace.retriever.chunks`; without it, from an output that is a list (or `documents` list) of strings or objects with `text`/`content`/`page_content`. Any other shape keeps today's view. | confirmed: Marta 2026-12-14
+- [x] A "doc-0: …" prefix inside a string is part of the text and is shown as it is. | confirmed: Marta 2026-12-14
 
-- [ ] «Show more» appears only when the text is really cut; Conversation goes from 4 to 3 lines.
-- [ ] Conversation also reads the documents from the output when there are no stored chunks.
+- [x] «Show more» appears only when the text is really cut; Conversation goes from 4 to 3 lines. | confirmed: Marta 2026-12-14
+- [x] Conversation also reads the documents from the output when there are no stored chunks. | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta checks it in the browser (`make dashboard` from the worktree), `/confirm`, `/accept`; then merge to main.
