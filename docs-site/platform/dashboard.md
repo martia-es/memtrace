@@ -151,7 +151,7 @@ In the report, each KPI shows its trend over the selected period and how it chan
 
 To delete a report, open the **⋯** menu on its card in the list, or click **Delete** inside the report (also while editing). It asks for confirmation; your saved charts are kept.
 
-**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another; blocks keep their columns, KPI figures, tables and text are real text, and charts travel inside the message as images. It always uses the light theme and is written in Spanish. There is no PDF attachment.
+**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another; every block takes the full width (consecutive KPIs share a row), and empty tabs are left out. KPI figures, tables, text and bar charts are real text (a pie chart shows as bars with each share of the total); line and area charts travel inside the message as images. A button at the top opens the live report. It always uses the light theme and is written in Spanish. There is no PDF attachment.
 
 ## Evaluations
 

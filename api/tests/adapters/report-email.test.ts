@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { reportEmailContent } from "@/adapters/outbound/email/report-email-content";
-import { gridTree, type EmailBlock, type EmailChart, type ReportEmail } from "@/domain/report-email";
+import { emailRows, type EmailBlock, type EmailChart, type ReportEmail } from "@/domain/report-email";
 
 const position = (id: string, x: number, y: number, w: number, h: number) => ({ id, x, y, w, h });
 const text = (id: string, x: number, y: number, w: number, h: number, markdown = id): EmailBlock => ({ ...position(id, x, y, w, h), type: "text", markdown });
@@ -21,17 +21,10 @@ const email = (blocks: EmailBlock[]): ReportEmail => ({
 });
 
 describe("report email layout", () => {
-  it("keeps side by side blocks in columns, with their gaps", () => {
-    const tree = gridTree([text("a", 0, 0, 3, 2), text("b", 3, 0, 3, 2), text("c", 6, 2, 6, 2), text("d", 0, 4, 12, 2)]);
-    expect(tree).toMatchObject({ kind: "stack" });
-    const [first, second] = (tree as Extract<typeof tree, { kind: "stack" }>).children;
-    expect(first).toMatchObject({ kind: "columns", columns: [{ w: 3 }, { w: 3 }, { w: 6, node: null }] });
-    expect(second).toMatchObject({ kind: "columns", columns: [{ w: 6, node: null }, { w: 6 }] });
-  });
-
-  it("stacks what cannot be cut into columns", () => {
-    const tree = gridTree([text("tall", 0, 0, 6, 4), text("top", 6, 0, 6, 2), text("low", 6, 2, 6, 2)]);
-    expect(tree).toMatchObject({ kind: "columns", columns: [{ w: 6, node: { kind: "block" } }, { w: 6, node: { kind: "stack" } }] });
+  it("puts one block per row, in reading order, and lets consecutive KPIs share one", () => {
+    const kpi = (id: string, x: number, y: number) => block(id, x, y, 2, 2, "kpi", chart({}));
+    const rows = emailRows([text("t", 0, 4, 12, 2), kpi("b", 2, 0), kpi("a", 0, 0), block("c", 6, 2, 6, 2, "chart", chart({})), kpi("d", 4, 0), kpi("e", 6, 0), kpi("f", 8, 0)]);
+    expect(rows.map((r) => r.map((b) => b.id))).toEqual([["a", "b", "d", "e"], ["f"], ["c"], ["t"]]);
   });
 });
 
@@ -48,8 +41,8 @@ describe("report email content", () => {
     { llm: "LLM calls" },
   );
 
-  it("draws one PNG per chart and references it from the message", () => {
-    expect(content.images).toHaveLength(3);
+  it("draws only charts over time as PNG and references them from the message", () => {
+    expect(content.images).toHaveLength(1);
     for (const image of content.images) {
       expect(image.content.subarray(1, 4).toString()).toBe("PNG");
       expect(content.html).toContain(`cid:${image.cid}`);
@@ -68,5 +61,21 @@ describe("report email content", () => {
     expect(content.html).toContain("Tool usage &lt;b&gt;");
     expect(content.html).toContain("&lt;img src=x&gt; <strong>bold</strong>");
     expect(content.html).not.toContain('href="javascript');
+  });
+
+  it("writes bars with full names, a pie as shares of the total", () => {
+    expect(content.html).toContain("consultar_pedido");
+    expect(content.html).toContain("81 %");
+    expect(content.html).toContain(">73<");
+  });
+
+  it("leaves out empty tabs and a section title that repeats its tab", () => {
+    const { html } = reportEmailContent(
+      { ...email([]), tabs: [{ title: "Resumen", sections: [{ title: "resumen", blocks: [text("a", 0, 0, 12, 2)] }] }, { title: "Vacía", sections: [{ title: "Nada", blocks: [] }] }] },
+      {},
+    );
+    expect(html.match(/resumen/gi)).toHaveLength(1);
+    expect(html).not.toContain("Vacía");
+    expect(html).not.toContain("Nada");
   });
 });
