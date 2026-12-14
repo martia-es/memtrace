@@ -1,6 +1,6 @@
 ---
 id: T-20261214-weather-mcp-test
-status: verification
+status: done
 phase: Maintenance
 files:
   - weather_assistant/tests/test_air_quality_mcp.py
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 4609dd863642
 sessions: 9a55480e-a7b7-4d6a-9683-5d3ac683bfe6
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Fix the failing MCP span test in weather_assistant
 
