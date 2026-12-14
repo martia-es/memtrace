@@ -1,6 +1,6 @@
 ---
 id: T-20261214-report-email
-status: in_progress
+status: done
 phase: Dashboard UX
 depends_on: T-20261214-report-blocks
 review: human
@@ -29,6 +29,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: b31341b30d6a
 sessions: e5655c14-11cd-4dbf-b532-8dcae7941fd3
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Report email with the report's design
 
@@ -74,12 +76,12 @@ View the live report in MemTrace →
 - [x] `docs-site/platform/dashboard.md` describes the new email | evidence: «Send by email» paragraph rewritten; links OK
 
 ## Assumptions
-- [ ] The email is always in the light theme, with MemTrace's default chart colours
-- [ ] The period used is the one selected on screen
-- [ ] The email text stays in Spanish, like today
-- [ ] Built-in step names and number formats in the email are in Spanish, even if the screen is in English
-- [ ] The donut is drawn smaller than on screen so its labels fit in half a column
-- [ ] If the email provider rejects the message, the dialog now shows an error instead of «Sent»
+- [x] The email is always in the light theme, with MemTrace's default chart colours | confirmed: Marta 2026-12-14
+- [x] The period used is the one selected on screen | confirmed: Marta 2026-12-14
+- [x] The email text stays in Spanish, like today | confirmed: Marta 2026-12-14
+- [x] Built-in step names and number formats in the email are in Spanish, even if the screen is in English | confirmed: Marta 2026-12-14
+- [x] The donut is drawn smaller than on screen so its labels fit in half a column | confirmed: Marta 2026-12-14
+- [x] If the email provider rejects the message, the dialog now shows an error instead of «Sent» | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta sends a real report by email after `make api dashboard` from the worktree (with `k8s/secrets/*.env` copied), checks it, and then it is merged. Only the new packages were added by hand to `package-lock.json`: npm 11.5.1 removes other entries when it rewrites it.
