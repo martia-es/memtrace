@@ -1,6 +1,6 @@
 ---
 id: T-20261214-ai-reply-label
-status: verification
+status: done
 phase: 1
 files:
   - dashboard/src/domain/span-io.ts
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: d0375719d46b
 sessions: 0d7dfc55-3a68-4806-a220-a47c4a263fe1
+accepted_by: agent:reviewer
+accepted_on: 2026-12-14
 ---
 # Label the assistant reply as AI in the span panel
 
@@ -43,3 +45,4 @@ Output                     Output
 Review and merge.
 
 ## History
+- 2026-12-14 reviewer: done. Re-ran `vitest run` (1055 passed) and `vue-tsc --noEmit` (clean) on a copy of dashboard/ and api/; mounted SpanInspector with a blocked_message span: "User message, AI reply, AI output", and "Content output" when the output differs. Not checked in a deployed browser.
