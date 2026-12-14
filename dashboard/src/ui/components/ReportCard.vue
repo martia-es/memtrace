@@ -7,11 +7,34 @@ import { allBlocks, type ReportBlock } from "@/domain/report-layout";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import Spinner from "./Spinner.vue";
 import Card from "./Card.vue";
+import Button from "./Button.vue";
+import Menu from "./Menu.vue";
+import MenuItem from "./MenuItem.vue";
+import ErrorBanner from "./ErrorBanner.vue";
+import Modal from "./Modal.vue";
 import { t } from "../i18n";
 
 const props = defineProps<{ experimentId: string; report: MetricReportSummaryDto }>();
 
+const emit = defineEmits<{ deleted: [] }>();
+
 const identityApi = useIdentityApi();
+const confirmingDelete = ref(false);
+const deleting = ref(false);
+const deleteError = ref<Error | null>(null);
+async function confirmDelete() {
+  deleting.value = true;
+  deleteError.value = null;
+  try {
+    await identityApi.deleteMetricReport(props.experimentId, props.report.id);
+    confirmingDelete.value = false;
+    emit("deleted");
+  } catch (err) {
+    deleteError.value = err instanceof Error ? err : new Error(String(err));
+  } finally {
+    deleting.value = false;
+  }
+}
 const detail = ref<MetricReportDto | null>(null);
 const loading = ref(true);
 
@@ -60,6 +83,7 @@ function kind(b: ReportBlock): ChartKind | "text" {
 </script>
 
 <template>
+  <div class="report-item">
   <Card as="router-link" padding="none" block :to="{ name: 'overview-report', params: { experimentId, reportId: report.id } }" class="report-card" data-testid="report-link">
     <div class="preview" :class="{ empty: !loading && !blocks.length }">
       <Spinner v-if="loading" size="sm" />
@@ -85,9 +109,36 @@ function kind(b: ReportBlock): ChartKind | "text" {
       </div>
     </div>
   </Card>
+    <!-- fuera del enlace: abrir el menú no abre el informe -->
+    <Button variant="icon" size="sm" class="card-menu" :aria-label="t('reportCard.actions', { name: report.name })" data-testid="report-menu">
+      <q-icon name="more_horiz" size="18px" />
+      <Menu auto-close anchor="bottom right" self="top right" :offset="[0, 4]">
+        <MenuItem danger data-testid="report-delete" @click="confirmingDelete = true">{{ t("metricReportView.delete") }}</MenuItem>
+      </Menu>
+    </Button>
+    <Modal v-if="confirmingDelete" :title="t('metricReportView.delete_report')" @close="confirmingDelete = false">
+      <p>{{ t("metricReportView.delete_report_name_its_saved_charts", { name: report.name }) }}</p>
+      <ErrorBanner v-if="deleteError" :error="deleteError" />
+      <template #footer>
+        <Button @click="confirmingDelete = false">{{ t("metricReportView.cancel") }}</Button>
+        <Button variant="danger" :loading="deleting" data-testid="confirm-delete" @click="confirmDelete">{{ t("metricReportView.delete") }}</Button>
+      </template>
+    </Modal>
+  </div>
 </template>
 
 <style scoped>
+.report-item {
+  position: relative;
+}
+
+.card-menu {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: var(--mt-surface);
+}
+
 .report-card {
   display: flex;
   flex-direction: column;

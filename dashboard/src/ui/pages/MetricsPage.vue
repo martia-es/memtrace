@@ -559,7 +559,7 @@ function onReportDeleted() {
         <ErrorBanner v-if="reports.error.value" :error="reports.error.value" @retry="reports.run()" />
         <EmptyState v-else-if="reports.data.value && reports.data.value.length === 0" icon="dashboard" :title="t('metricsPage.no_reports_yet')">{{ t("metricsPage.create_one_to_group_the_charts") }}</EmptyState>
         <div v-else class="report-list">
-          <ReportCard v-for="r in reports.data.value ?? []" :key="r.id" :experiment-id="experimentId" :report="r" />
+          <ReportCard v-for="r in reports.data.value ?? []" :key="r.id" :experiment-id="experimentId" :report="r" @deleted="reports.run()" />
         </div>
       </TabPanel>
 

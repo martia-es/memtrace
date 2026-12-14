@@ -146,6 +146,8 @@ Click **Edit layout** and pick what to add under **Add a block**:
 
 **Save layout** commits the changes; **Cancel** discards them.
 
+To delete a report, open the **⋯** menu on its card in the list, or click **Delete** inside the report (also while editing). It asks for confirmation; your saved charts are kept.
+
 **Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another and sections are expanded; blocks keep their columns, KPI figures, tables and text are real text, and charts travel inside the message as images. It always uses the light theme and is written in Spanish. There is no PDF attachment.
 
 ## Evaluations

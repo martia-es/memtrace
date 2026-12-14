@@ -206,10 +206,20 @@ async function saveRename() {
 }
 
 const confirmingDelete = ref(false);
+const deleting = ref(false);
+const deleteError = ref<Error | null>(null);
 async function confirmDelete() {
-  await identityApi.deleteMetricReport(props.experimentId, props.reportId);
-  confirmingDelete.value = false;
-  emit("deleted");
+  deleting.value = true;
+  deleteError.value = null;
+  try {
+    await identityApi.deleteMetricReport(props.experimentId, props.reportId);
+    confirmingDelete.value = false;
+    emit("deleted");
+  } catch (err) {
+    deleteError.value = err instanceof Error ? err : new Error(String(err));
+  } finally {
+    deleting.value = false;
+  }
 }
 
 // ---- enviar por email (ADR-035): instantánea en texto, sin PDF ----
@@ -261,6 +271,7 @@ async function sendEmail() {
 
       <div class="report-actions">
         <template v-if="editMode">
+          <Button variant="danger" size="sm" @click="confirmingDelete = true">{{ t("metricReportView.delete") }}</Button>
           <Button size="sm" @click="cancelEdit">{{ t("metricReportView.cancel") }}</Button>
           <Button variant="primary" size="sm" :disabled="savingLayout" @click="saveLayout">{{ t("metricReportView.save_layout") }}</Button>
         </template>
@@ -335,10 +346,11 @@ async function sendEmail() {
     </Modal>
 
     <Modal v-if="confirmingDelete" :title="t('metricReportView.delete_report')" @close="confirmingDelete = false">
-      <p>{{ t("metricReportView.delete_report_name_its_saved_charts", { name: report?.name ?? "" }) }}</p>
+      <p>{{ t("metricReportView.delete_report_name_its_saved_charts", { name: report?.name ?? '' }) }}</p>
+      <ErrorBanner v-if="deleteError" :error="deleteError" />
       <template #footer>
         <Button @click="confirmingDelete = false">{{ t("metricReportView.cancel") }}</Button>
-        <Button variant="danger" @click="confirmDelete">{{ t("metricReportView.delete") }}</Button>
+        <Button variant="danger" :loading="deleting" data-testid="confirm-delete" @click="confirmDelete">{{ t("metricReportView.delete") }}</Button>
       </template>
     </Modal>
 
