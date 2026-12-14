@@ -26,8 +26,8 @@ export interface MetricDelta {
   /** diferencia ya formateada, con signo (`+2.1 pp`, `−120 ms`) */
   change: string;
   direction: Direction;
-  /** longitud de las barras de base y de la versión elegida, de 0 a 1 (null si falta un dato) */
-  bars: { base: number; target: number } | null;
+  /** cuánto fiarse de la diferencia; solo en las métricas que lo pueden decir */
+  note?: string;
 }
 
 export interface VersionComparison {
@@ -35,6 +35,9 @@ export interface VersionComparison {
   /** false si alguna de las dos versiones tiene pocas trazas: las diferencias pueden ser azar */
   reliable: boolean;
 }
+
+/** Con menos valoraciones que esto, el 👍 es una anécdota. */
+export const MIN_RATINGS = 20;
 
 /** Cambio relativo por debajo del cual se considera que la métrica no se ha movido. */
 const SAME_BELOW = 0.05;
@@ -50,14 +53,6 @@ function direction(base: number | null, target: number | null, higherIsBetter: b
   return diff > 0 === higherIsBetter ? "better" : "worse";
 }
 
-/** Barras proporcionales a la mayor de las dos cifras, o a `scale` cuando la métrica ya es una proporción. */
-function barsOf(base: number | null, target: number | null, scale?: number): { base: number; target: number } | null {
-  if (base === null || target === null) return null;
-  const max = scale ?? Math.max(base, target);
-  if (max <= 0) return { base: 0, target: 0 };
-  return { base: Math.min(1, base / max), target: Math.min(1, target / max) };
-}
-
 const percent = (ratio: number | null) => (ratio === null ? "–" : formatPercent(ratio));
 const points = (diffRatio: number) => `${sign(diffRatio)}${Math.abs(diffRatio * 100).toFixed(1)} pp`;
 
@@ -71,7 +66,8 @@ export function compareVersions(base: VersionEvidenceDto, target: VersionEvidenc
     target: percent(target.errorRate),
     change: points(target.errorRate - base.errorRate),
     direction: direction(base.errorRate, target.errorRate, false, 0.005),
-    bars: barsOf(base.errorRate, target.errorRate, 1),
+    // si los intervalos del 95 % se solapan, la diferencia puede ser ruido
+    note: tr(Math.abs(target.errorRate - base.errorRate) <= base.errorMargin + target.errorMargin ? "prompt-evidence.may_be_noise" : "prompt-evidence.reliable_difference"),
   });
 
   deltas.push({
@@ -81,7 +77,6 @@ export function compareVersions(base: VersionEvidenceDto, target: VersionEvidenc
     target: formatDuration(target.latencyMs.p95),
     change: `${sign(target.latencyMs.p95 - base.latencyMs.p95)}${formatDuration(Math.abs(target.latencyMs.p95 - base.latencyMs.p95))}`,
     direction: direction(base.latencyMs.p95, target.latencyMs.p95, false),
-    bars: barsOf(base.latencyMs.p95, target.latencyMs.p95),
   });
 
   const cost = base.costPerTraceUsd !== null && target.costPerTraceUsd !== null;
@@ -92,7 +87,6 @@ export function compareVersions(base: VersionEvidenceDto, target: VersionEvidenc
     target: formatCostUsd(target.costPerTraceUsd) ?? "–",
     change: cost ? `${sign(target.costPerTraceUsd! - base.costPerTraceUsd!)}${formatCostUsd(Math.abs(target.costPerTraceUsd! - base.costPerTraceUsd!))}` : "–",
     direction: direction(base.costPerTraceUsd, target.costPerTraceUsd, false),
-    bars: barsOf(base.costPerTraceUsd, target.costPerTraceUsd),
   });
 
   const sat = base.feedback.satisfaction !== null && target.feedback.satisfaction !== null;
@@ -103,7 +97,7 @@ export function compareVersions(base: VersionEvidenceDto, target: VersionEvidenc
     target: target.feedback.satisfaction === null ? "–" : `${target.feedback.satisfaction.toFixed(0)}%`,
     change: sat ? `${sign(target.feedback.satisfaction! - base.feedback.satisfaction!)}${Math.abs(target.feedback.satisfaction! - base.feedback.satisfaction!).toFixed(0)} pp` : "–",
     direction: direction(base.feedback.satisfaction, target.feedback.satisfaction, true, 1),
-    bars: barsOf(base.feedback.satisfaction, target.feedback.satisfaction, 100),
+    note: sat && Math.min(base.feedback.ratedTraces, target.feedback.ratedTraces) < MIN_RATINGS ? tr("prompt-evidence.few_ratings") : undefined,
   });
 
   // evaluadores que existen en las dos versiones: comparar manzanas con manzanas
@@ -118,22 +112,8 @@ export function compareVersions(base: VersionEvidenceDto, target: VersionEvidenc
       target: boolean ? percent(other.value) : (other.value?.toFixed(2) ?? "–"),
       change: e.value === null || other.value === null ? "–" : boolean ? points(other.value - e.value) : `${sign(other.value - e.value)}${Math.abs(other.value - e.value).toFixed(2)}`,
       direction: direction(e.value, other.value, true, boolean ? 0.005 : 0),
-      bars: barsOf(e.value, other.value, boolean ? 1 : undefined),
     });
   }
 
   return { deltas, reliable: sampleQuality(base.traces) === "ok" && sampleQuality(target.traces) === "ok" };
-}
-
-/** Nombres de evaluador que aparecen en alguna versión, para las columnas de la tabla. */
-export function evaluatorNames(versions: VersionEvidenceDto[]): string[] {
-  return [...new Set(versions.flatMap((v) => v.evaluators.map((e) => e.name)))].sort();
-}
-
-export function evaluatorCell(version: VersionEvidenceDto, name: string): string {
-  const e = version.evaluators.find((x) => x.name === name);
-  if (!e) return "–";
-  if (e.dataType === "boolean") return e.value === null ? "–" : formatPercent(e.value);
-  if (e.dataType === "numeric") return e.value === null ? "–" : e.value.toFixed(2);
-  return tr("prompt-evidence.count_items", { count: e.items });
 }

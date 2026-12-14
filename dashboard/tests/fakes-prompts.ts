@@ -38,7 +38,7 @@ export function approvalRequest(extra: Partial<ApprovalRequestDto> = {}): Approv
 
 export function versionEvidence(version: number, extra: Partial<VersionEvidenceDto> = {}): VersionEvidenceDto {
   return {
-    version, traces: 120, conversations: 60, errorTraces: 12, errorRate: 0.1, latencyMs: { p50: 800, p95: 2400 }, inputTokens: 120_000, outputTokens: 12_000,
+    version, traces: 120, conversations: 60, errorTraces: 12, errorRate: 0.1, errorMargin: 0.05, days: [], latencyMs: { p50: 800, p95: 2400 }, inputTokens: 120_000, outputTokens: 12_000,
     costUsd: 1.2, costPerTraceUsd: 0.01, costComplete: true, feedback: { up: 8, down: 2, ratedTraces: 10, satisfaction: 80 }, evaluators: [], errorCauses: [],
     firstSeen: "2026-10-08T08:00:00.000Z", lastSeen: "2026-10-08T10:00:00.000Z", ...extra,
   };

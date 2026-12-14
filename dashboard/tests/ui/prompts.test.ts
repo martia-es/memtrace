@@ -1,7 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { Dark, Notify, QLayout, QPageContainer, Quasar } from "quasar";
 import { computed, defineComponent, h } from "vue";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { CURRENT_EXPERIMENT, IDENTITY_API, PROMPT_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto, type OrganizationDto } from "@/application/identity-api";
@@ -21,6 +21,9 @@ class GovernanceIdentity extends FakeIdentityApi {
   }
 }
 
+// jsdom no dibuja canvas
+vi.mock("@/ui/components/EChart.vue", () => ({ default: { name: "EChart", template: "<div class=\"echart-stub\" />" } }));
+
 async function setup(component: object, role: string, api: FakePromptApi, props: Record<string, unknown> = {}, query = "", options: { identity?: FakeIdentityApi; trace?: FakeTraceApi } = {}) {
   const stub = { template: "<div />" };
   const router = createRouter({
@@ -29,7 +32,6 @@ async function setup(component: object, role: string, api: FakePromptApi, props:
       { path: "/e/:experimentId/prompts", name: "prompts", component: stub },
       { path: "/e/:experimentId/prompts/:promptId", name: "prompt", component: stub },
       { path: "/e/:experimentId/conversations", name: "conversations", component: stub },
-      { path: "/e/:experimentId/overview/breakdown", name: "overview-breakdown", component: stub },
     ],
   });
   await router.push(`/e/exp-1/prompts${query}`);
@@ -133,7 +135,7 @@ describe("prompt detail (ADR-067)", () => {
     expect(wrapper.find("[data-testid='inspector']").exists()).toBe(false);
     expect(wrapper.find("[data-testid='env-strip']").exists()).toBe(true);
     expect(wrapper.find("[data-testid='versions-box']").exists()).toBe(true);
-    expect(wrapper.findAll("[role='tab']").map((t) => t.attributes("data-testid"))).toEqual(["tab-prompt", "tab-compare", "tab-test"]);
+    expect(wrapper.findAll("[role='tab']").map((t) => t.attributes("data-testid"))).toEqual(["tab-prompt", "tab-compare", "tab-performance", "tab-test"]);
     expect(wrapper.find("[data-testid='pane-content']").exists()).toBe(true);
     expect(wrapper.find("[data-testid='props']").exists()).toBe(true);
     expect(wrapper.find("[data-testid='edit-version']").exists()).toBe(true);
@@ -153,25 +155,15 @@ describe("prompt detail (ADR-067)", () => {
     expect(wrapper.find("[data-testid='drawer']").exists()).toBe(false);
   });
 
-  it("opens Compare (diff and behaviour together) as a tab of the version, keeping the environments", async () => {
+  it("opens Changes (the text diff) as a tab of the version, keeping the environments", async () => {
     const { wrapper } = await setup(PromptDetailPage, "technical", new FakePromptApi(), { promptId: "p1" });
     await wrapper.get("[data-testid='tab-compare']").trigger("click");
     expect(wrapper.find("[data-testid='pane-compare']").exists()).toBe(true);
-    expect(wrapper.find("[data-testid='pane-evidence']").exists()).toBe(true);
+    expect(wrapper.find("[data-testid='pane-performance']").exists()).toBe(false);
     expect(wrapper.find("[data-testid='pane-content']").exists()).toBe(false);
     expect(wrapper.find("[data-testid='env-strip']").exists()).toBe(true);
     await wrapper.get("[data-testid='tab-prompt']").trigger("click");
     expect(wrapper.find("[data-testid='pane-content']").exists()).toBe(true);
-  });
-
-  it("links the Changes tab to Breakdown grouped by prompt version", async () => {
-    const { wrapper, router } = await setup(PromptDetailPage, "technical", new FakePromptApi(), { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
-    expect(wrapper.get("[data-testid='tab-compare']").text()).toBe("Changes");
-    await wrapper.get("[data-testid='see-in-breakdown']").trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe("overview-breakdown");
-    expect(router.currentRoute.value.query.groupBy).toBe("prompt_version");
   });
 
   it("picks a version from the list on the left", async () => {
@@ -186,7 +178,7 @@ describe("prompt detail (ADR-067)", () => {
 
   it("still opens the right view from an old ?tab= link, and hides write actions from readers", async () => {
     const { wrapper } = await setup(PromptDetailPage, "technical", new FakePromptApi(), { promptId: "p1" }, "?tab=evidence");
-    expect(wrapper.find("[data-testid='pane-evidence']").exists()).toBe(true);
+    expect(wrapper.find("[data-testid='pane-performance']").exists()).toBe(true);
     const reader = await setup(PromptDetailPage, "business", new FakePromptApi(), { promptId: "p1" });
     expect(reader.wrapper.find("[data-testid='edit-version']").exists()).toBe(false);
     expect(reader.wrapper.find("[data-testid='tab-compare']").exists()).toBe(true);
@@ -249,36 +241,30 @@ describe("prompt detail (ADR-067)", () => {
     expect(reader.wrapper.find("[data-testid^='promote-']").exists()).toBe(false);
   });
 
-  it("shows the evidence of every version with traffic: traces, errors, latency, cost, thumbs-up, evaluators and the main failure", async () => {
+  it("shows the selected version against another one, with its failures and without listing versions", async () => {
     const api = new FakePromptApi();
     api.evidence = {
       range: { from: "2026-10-01T00:00:00.000Z", to: "2026-10-08T00:00:00.000Z" },
       versions: [
-        versionEvidence(2, { traces: 200, errorRate: 0.02, latencyMs: { p50: 500, p95: 1500 }, costPerTraceUsd: 0.004, evaluators: [{ name: "accurate", dataType: "boolean", items: 20, value: 0.9 }] }),
-        versionEvidence(1, { traces: 12, errorRate: 0.25, errorCauses: [{ id: "quota_exceeded", title: "The AI provider's quota ran out", severity: "high", traces: 3 }], evaluators: [{ name: "accurate", dataType: "boolean", items: 8, value: 0.5 }] }),
+        versionEvidence(2, { errorRate: 0.3, errorMargin: 0.02, errorCauses: [{ id: "quota_exceeded", title: "The AI provider's quota ran out", severity: "high", traces: 3 }], evaluators: [{ name: "accurate", dataType: "boolean", items: 20, value: 0.9 }] }),
+        versionEvidence(1, { errorRate: 0.05, errorMargin: 0.02, evaluators: [{ name: "accurate", dataType: "boolean", items: 8, value: 0.5 }] }),
       ],
     };
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
-    await wrapper.get("[data-testid='all-versions-toggle']").trigger("click");
+    await wrapper.get("[data-testid='tab-performance']").trigger("click");
     await flushPromises();
-    const call = api.calls.find((c) => c.method === "getEvidence")!;
-    expect(call.args.slice(0, 2)).toEqual(["exp-1", "p1"]);
-    const v2 = wrapper.find("[data-testid='evidence-v2']").text();
-    expect(v2).toContain("200");
-    expect(v2).toContain("2.0%");
-    expect(v2).toContain("$0.0040");
-    expect(v2).toContain("90%"); // accurate
-    const v1 = wrapper.find("[data-testid='evidence-v1']");
-    expect(v1.text()).toContain("few traces"); // 12 traces: the figures are only indicative
-    expect(wrapper.find("[data-testid='evidence-v2']").text()).not.toContain("few traces");
-    expect(wrapper.find("[data-testid='cause-v1']").text()).toContain("The AI provider's quota ran out");
+    expect(api.calls.find((c) => c.method === "getEvidence")!.args.slice(0, 2)).toEqual(["exp-1", "p1"]);
+    expect(wrapper.get("[data-testid='delta-errorRate']").text()).toContain("Reliable difference");
+    expect(wrapper.get("[data-testid='delta-eval:accurate']").text()).toContain("90");
+    expect(wrapper.get("[data-testid='cause-quota_exceeded']").text()).toContain("top 3");
+    expect(wrapper.find("[data-testid='performance-trend']").exists()).toBe(true);
+    expect(wrapper.find("table").exists()).toBe(false);
   });
 
   it("asks for another period when the range changes", async () => {
     const api = new FakePromptApi();
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
+    await wrapper.get("[data-testid='tab-performance']").trigger("click");
     await flushPromises();
     // acotado a este componente: los de otras pruebas siguen montados en el body
     await chooseOption(wrapper.element, "[data-testid='behaviour-range']", "24 hours");
@@ -290,10 +276,9 @@ describe("prompt detail (ADR-067)", () => {
 
   it("explains an empty period", async () => {
     const { wrapper } = await setup(PromptDetailPage, "technical", new FakePromptApi(), { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
-    await wrapper.get("[data-testid='all-versions-toggle']").trigger("click");
+    await wrapper.get("[data-testid='tab-performance']").trigger("click");
     await flushPromises();
-    expect(wrapper.find("[data-testid='evidence-empty']").text()).toContain("No trace used this prompt");
+    expect(wrapper.find("[data-testid='behaviour-empty']").text()).toContain("No trace used v2");
   });
 
   it("puts the behaviour of the two compared versions next to their text diff, saying what got better or worse", async () => {
@@ -306,21 +291,23 @@ describe("prompt detail (ADR-067)", () => {
       ],
     };
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
+    await wrapper.get("[data-testid='tab-performance']").trigger("click");
     await flushPromises();
     expect(wrapper.find("[data-testid='delta-errorRate']").text()).toContain("Better");
     expect(wrapper.find("[data-testid='delta-errorRate']").text()).toContain("−8.0 pp");
     expect(wrapper.find("[data-testid='delta-p95']").text()).toContain("Worse");
     expect(wrapper.find("[data-testid='delta-cost']").text()).toContain("No change");
     expect(wrapper.find("[data-testid='behaviour-unreliable']").exists()).toBe(false);
-    expect(wrapper.find("[data-testid='prompt-diff']").exists()).toBe(true); // the text diff is still there
+    await wrapper.get("[data-testid='tab-compare']").trigger("click");
+    expect(wrapper.find("[data-testid='prompt-diff']").exists()).toBe(true); // Changes keeps only the text diff
+    expect(wrapper.find("[data-testid='behaviour-table']").exists()).toBe(false);
   });
 
   it("warns that the differences may be chance when a version has few traces", async () => {
     const api = new FakePromptApi();
     api.evidence = { range: { from: "a", to: "b" }, versions: [versionEvidence(2, { traces: 400 }), versionEvidence(1, { traces: 7 })] };
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
+    await wrapper.get("[data-testid='tab-performance']").trigger("click");
     await flushPromises();
     expect(wrapper.find("[data-testid='behaviour-unreliable']").text()).toContain("fewer than 30 traces");
   });
@@ -329,10 +316,9 @@ describe("prompt detail (ADR-067)", () => {
     const api = new FakePromptApi();
     api.evidence = { range: { from: "a", to: "b" }, versions: [versionEvidence(2)] };
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" });
-    await wrapper.get("[data-testid='tab-compare']").trigger("click");
+    await wrapper.get("[data-testid='tab-performance']").trigger("click");
     await flushPromises();
-    expect(wrapper.find("[data-testid='behaviour-empty']").text()).toContain("v1");
-    expect(wrapper.find("[data-testid='prompt-diff']").exists()).toBe(true);
+    expect(wrapper.find("[data-testid='behaviour-no-base']").text()).toContain("v1");
   });
 
   it("shows which version each agent really runs, and flags the ones that have not caught up with the tag", async () => {

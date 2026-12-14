@@ -109,12 +109,12 @@ describe("Overview goals", () => {
     // el KPI de coste también avisa de la previsión
     expect(wrapper.get('[data-testid="goal-cost"]').text()).toContain("Forecast over");
     expect(wrapper.get('[data-testid="goal-line-cost"]').text()).toContain("projected $120.00");
-    // el reparto sale del mismo endpoint de Breakdown, del día 1 a hoy, por usuario
-    expect(trace.breakdownCalls).toEqual(["user"]);
+    // el reparto sale de cost-split, del día 1 a hoy, por usuario
+    expect(trace.costSplitCalls).toEqual(["user"]);
     expect(wrapper.get('[data-testid="cost-split-empty"]').text()).toContain("memtrace.user");
     await wrapper.get('[data-testid="cost-group-environment"]').trigger("click");
     await flushPromises();
-    expect(trace.breakdownCalls).toEqual(["user", "environment"]);
+    expect(trace.costSplitCalls).toEqual(["user", "environment"]);
 
     identity.alerts = { rules: [], events: [], budget: null, monthCost: NO_MONTH_COST };
     const none = await openWithTrace(identity);

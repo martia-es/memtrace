@@ -14,7 +14,7 @@ const REPOSITORIES = [
   "clickhouse-annotation-repository.ts",
   "clickhouse-user-feedback-repository.ts",
   "clickhouse-prompt-evidence-repository.ts",
-  "clickhouse-breakdown-repository.ts",
+  "clickhouse-cost-split-repository.ts",
   "clickhouse-security-event-repository.ts",
   "clickhouse-episode-repository.ts",
 ];

@@ -120,6 +120,8 @@ export const toPromptEvidenceResponse =(e: PromptEvidence): PromptEvidenceRespon
     conversations: v.conversations,
     errorTraces: v.errorTraces,
     errorRate: v.errorRate,
+    errorMargin: v.errorMargin,
+    days: v.days.map((d) => ({ day: new Date(d.dayMs).toISOString(), traces: d.traces, errorTraces: d.errorTraces })),
     latencyMs: v.latencyMs,
     inputTokens: v.inputTokens,
     outputTokens: v.outputTokens,
