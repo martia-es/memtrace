@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPromptEvidence, type PromptEvidenceRows, type VersionTraceRow } from "@/domain/prompt-evidence";
+import { buildPromptEvidence, wilsonMargin, type PromptEvidenceRows, type VersionTraceRow } from "@/domain/prompt-evidence";
 
 const range = { fromMs: 0, toMs: 1000 };
 const tokens = (version: number, inputTokens: number, outputTokens: number, costUsd: number | null) => ({ version, model: "m", inputTokens, outputTokens, costUsd, unpricedTokens: costUsd === null ? inputTokens + outputTokens : 0 });
@@ -7,7 +7,7 @@ const tokens = (version: number, inputTokens: number, outputTokens: number, cost
 const trace = (version: number, extra: Partial<VersionTraceRow> = {}): VersionTraceRow => ({
   version, traces: 100, conversations: 40, errorTraces: 10, p50Ms: 800, p95Ms: 2400, firstSeenMs: 10, lastSeenMs: 900, ...extra,
 });
-const rows = (extra: Partial<PromptEvidenceRows> = {}): PromptEvidenceRows => ({ traces: [], tokens: [], errors: [], feedback: [], evaluators: [], ...extra });
+const rows = (extra: Partial<PromptEvidenceRows> = {}): PromptEvidenceRows => ({ traces: [], days: [], tokens: [], errors: [], feedback: [], evaluators: [], ...extra });
 const errorGroup = (version: number, message: string, traces: number) => ({
   version, kind: "tool", name: "get_weather", message, exceptionType: "", exceptionMessage: "", occurrences: traces, traces, conversations: 0, firstSeenMs: 1, lastSeenMs: 2,
 });
@@ -99,5 +99,24 @@ describe("buildPromptEvidence (ADR-069)", () => {
       range,
     ).versions;
     expect(v!.evaluators.map((e) => [e.name, e.dataType, e.value])).toEqual([["accurate", "boolean", 0.75], ["category", "categorical", null], ["relevance", "numeric", 4.2]]);
+  });
+});
+
+describe("error margin and daily series", () => {
+  const DAY = 86_400_000;
+
+  it("has a margin that is zero without traces, shrinks with the sample and stays above zero with no errors", () => {
+    expect(wilsonMargin(0, 0)).toBe(0);
+    expect(wilsonMargin(10, 100)).toBeGreaterThan(wilsonMargin(100, 1000));
+    expect(wilsonMargin(0, 50)).toBeGreaterThan(0.02);
+  });
+
+  it("gives one point per day of the range, with zeros on quiet days", () => {
+    const [v] = buildPromptEvidence(rows({ traces: [trace(1)], days: [{ version: 1, dayMs: 2 * DAY, traces: 4, errorTraces: 1 }] }), { fromMs: DAY + 5, toMs: 3 * DAY + 5 }).versions;
+    expect(v!.days).toEqual([
+      { dayMs: DAY, traces: 0, errorTraces: 0 },
+      { dayMs: 2 * DAY, traces: 4, errorTraces: 1 },
+      { dayMs: 3 * DAY, traces: 0, errorTraces: 0 },
+    ]);
   });
 });

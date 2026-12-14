@@ -18,10 +18,11 @@ A prompt page has the environments across the top and, below, the selected versi
 
 **At the top**, what is live and where to change it. There is one card per environment (`dev`, `pre`, `pro`) with the version it runs, whether it is *up to date* or *N versions behind*, and what the agents report (*agent on v9*, or *no agent has reported it yet*). Next to a card that is behind, **Promote vN** moves that environment to the latest version (or **Request approval** when the step needs one). The **⋯** button of a card opens its options: the agent's state, a reason, **Point to…** any version and **remove the tag**. Below the cards, your **custom tags** as chips. **On the right**, the **versions** as a timeline: search by number (`12`) or a word of the message, each one grouped by month, with its tags, who created it and where it runs.
 
-**On the right**, the version you picked, with **Edit as new version** and three tabs:
+**On the right**, the version you picked, with **Edit as new version** and four tabs:
 
 - **Prompt**: the text, with numbered lines, highlighted `{{variables}}`, and below it the variables, the fragments the version includes and a folded **Dependencies** map.
-- **Changes**: the text diff against any other version, and above it how each one behaved on real traces (last 24 hours, 7 or 30 days). **All versions side by side** unfolds the figures of every version, and **Open the traces in Conversations** takes you to the traces behind the numbers. **See all versions in Analytics** opens [Breakdown](/platform/dashboard#breakdown) with every version of the agent side by side.
+- **Changes**: the text diff against any other version.
+- **Performance**: how the version you picked behaves on real traces (last 24 hours, 7 or 30 days) against another one, by default the version it came from. You get errors, p95 latency, cost per trace, 👍 rate and your evaluators, each saying whether it got better or worse. For errors it also says whether the difference is reliable (the 95 % ranges of the two versions do not overlap). Below, the errors day by day and what failed in this version. **Open the traces in Conversations** takes you to the traces behind the numbers.
 - **Test**: run the real agent with **A message**, or start from **A failed trace**.
 
 Everything that is not about one version opens in a single side panel, **Release rules**, from the top (it shows how many requests are pending): the promotion policy, the approvals and the history of every tag move, newest first. Old links with `?tab=` still open the right view.

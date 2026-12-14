@@ -18,7 +18,7 @@ const sources = readdirSync(DIR)
 
 describe("reads of spans are deduplicated (ADR-099)", () => {
   it("there are repositories that read spans", () => {
-    expect(sources.map((s) => s.file)).toEqual(expect.arrayContaining(["clickhouse-trace-repository.ts", "clickhouse-breakdown-repository.ts", "clickhouse-prompt-evidence-repository.ts"]));
+    expect(sources.map((s) => s.file)).toEqual(expect.arrayContaining(["clickhouse-trace-repository.ts", "clickhouse-cost-split-repository.ts", "clickhouse-prompt-evidence-repository.ts"]));
   });
 
   it.each(sources.map((s) => [s.file, s.text]))("%s asks for final = 1 on every query", (_file, text) => {

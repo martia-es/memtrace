@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ClickHousePromptEvidenceRepository } from "@/adapters/outbound/clickhouse/clickhouse-prompt-evidence-repository";
 import { configFromEnv, createReadOnlyClient } from "@/adapters/outbound/clickhouse/client";
+import { ClickHouseCostSplitRepository } from "@/adapters/outbound/clickhouse/clickhouse-cost-split-repository";
 import { PromptEvidenceService } from "@/application/prompt-evidence-service";
 import { costOf, toPricingCatalog } from "@/domain/pricing";
 import { ClickHouseTraceRepository } from "@/adapters/outbound/clickhouse/clickhouse-trace-repository";
@@ -162,6 +163,19 @@ describe.skipIf(!enabled)("ClickHousePromptEvidenceRepository (integration, ADR-
     const [v1, v2] = [await version(1), await version(2)];
     expect([v1.errorTraces, v2.errorTraces]).toEqual([1, 1]); // v1: t2 (tool, root ok); v2: t4
     expect(v1.errorRate).toBeCloseTo(1 / 3);
+  });
+
+  it("gives the daily series and the error margin of each version", async () => {
+    const v1 = await version(1);
+    expect(v1.errorMargin).toBeGreaterThan(0);
+    expect(v1.days.reduce((n, d) => n + d.traces, 0)).toBe(3);
+    expect(v1.days.reduce((n, d) => n + d.errorTraces, 0)).toBe(1);
+  });
+
+  it("splits the spend by prompt version (cost card)", async () => {
+    const split = new ClickHouseCostSplitRepository(createReadOnlyClient(config), config.database, config.maxConcurrentQueries);
+    const items = await split.costsFor({ fromMs: range.from.getTime(), toMs: range.to.getTime(), scope: SCOPE, groupBy: "prompt_version" });
+    expect(items.map((i) => i.key)).toEqual(expect.arrayContaining([`${PROMPT} v1`, `${PROMPT} v2`]));
   });
 
   it("measures the latency of the root span of the version's traces", async () => {

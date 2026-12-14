@@ -4,9 +4,8 @@ import { useRoute } from "vue-router";
 import { useQuasar } from "quasar";
 import type { PromptDetailDto, PromptVersionDto } from "@contract";
 import { describeApiError } from "@/application/describe-api-error";
-import { formatCostUsd, formatCount, formatDateTime, formatDuration, formatPercent } from "@/domain/format";
+import { formatDateTime } from "@/domain/format";
 import { formatRelativeTime } from "../i18n/format";
-import { MIN_TRACES, compareVersions, evaluatorCell, evaluatorNames, sampleQuality } from "@/domain/prompt-evidence";
 import { requestTitle } from "@/domain/approvals";
 import { describeUsage, environmentsRunning, followersOf, followSnippet, tagNameError, type UsageState } from "@/domain/prompt-usage";
 import { sortEnvironments, splitVariables } from "@/domain/prompt-release";
@@ -23,6 +22,7 @@ import PromptEditor from "../components/PromptEditor.vue";
 import PromptFixFromFailure from "../components/PromptFixFromFailure.vue";
 import PromptPlayground from "../components/PromptPlayground.vue";
 import PromptDiff from "../components/PromptDiff.vue";
+import PromptPerformance from "../components/PromptPerformance.vue";
 import Select from "../components/Select.vue";
 import TextInput from "../components/TextInput.vue";
 import PromptVersionList from "../components/PromptVersionList.vue";
@@ -109,13 +109,13 @@ function promoteLatest(key: string) {
 }
 
 // ---- dos columnas: entornos y versiones a la izquierda; la versión elegida a la derecha, con sus pestañas ----
-type Mode = "text" | "compare" | "try" | "fix";
-type ViewTab = "prompt" | "compare" | "test";
-const TAB_OF: Record<Mode, ViewTab> = { text: "prompt", compare: "compare", try: "test", fix: "test" };
-const TAB_ROOT: Record<ViewTab, Mode> = { prompt: "text", compare: "compare", test: "try" };
+type Mode = "text" | "compare" | "performance" | "try" | "fix";
+type ViewTab = "prompt" | "compare" | "performance" | "test";
+const TAB_OF: Record<Mode, ViewTab> = { text: "prompt", compare: "compare", performance: "performance", try: "test", fix: "test" };
+const TAB_ROOT: Record<ViewTab, Mode> = { prompt: "text", compare: "compare", performance: "performance", test: "try" };
 // enlaces antiguos (?tab=...) siguen funcionando: abren la vista o el panel que corresponde
 const LEGACY_TAB: Record<string, { mode?: Mode; rules?: boolean }> = {
-  compare: { mode: "compare" }, try: { mode: "try" }, fix: { mode: "fix" }, evidence: { mode: "compare" }, traces: { mode: "compare" },
+  compare: { mode: "compare" }, try: { mode: "try" }, fix: { mode: "fix" }, performance: { mode: "performance" }, evidence: { mode: "performance" }, traces: { mode: "performance" },
   tags: { rules: true }, approvals: { rules: true }, map: { mode: "text" },
 };
 const legacy = LEGACY_TAB[String(route.query.tab)] ?? {};
@@ -147,6 +147,7 @@ const activeTab = computed(() => TAB_OF[mode.value]);
 const VIEW_TABS = [
   { id: "prompt", get label() { return t("promptDetailPage.prompt"); } },
   { id: "compare", get label() { return t("promptDetailPage.changes"); } },
+  { id: "performance", get label() { return t("promptDetailPage.performance"); } },
   { id: "test", get label() { return t("promptDetailPage.test"); } },
 ];
 function openTab(id: string) {
@@ -158,42 +159,8 @@ function pick(version: number) {
   selected.value = version;
 }
 
-// ---- evidencia (ADR-069) ----
-const RANGES = [
-  { value: "24h", label: "24 hours", ms: 24 * 3600_000 },
-  { value: "7d", label: "7 days", ms: 7 * 24 * 3600_000 },
-  { value: "30d", label: "30 days", ms: 30 * 24 * 3600_000 },
-];
-const rangeKey = ref("7d");
-const rangeOptions = RANGES.map((r) => ({ label: r.label, value: r.value }));
-const rangeLabel = computed(() => RANGES.find((r) => r.value === rangeKey.value)?.label ?? "");
-const evidence = useAsync((signal) => {
-  const ms = RANGES.find((r) => r.value === rangeKey.value)!.ms;
-  const to = new Date();
-  return api.getEvidence(String(route.params.experimentId), props.promptId, { from: new Date(to.getTime() - ms), to }, signal);
-});
-let evidenceLoadedFor: string | null = null;
-function ensureEvidence() {
-  if (evidenceLoadedFor === rangeKey.value) return;
-  evidenceLoadedFor = rangeKey.value;
-  void evidence.run();
-}
-watch([mode, rangeKey], () => {
-  if (mode.value === "compare") ensureEvidence();
-}, { immediate: true });
-const evidenceVersions = computed(() => evidence.data.value?.versions ?? []);
-const evaluatorColumns = computed(() => evaluatorNames(evidenceVersions.value));
-const evidenceOf = (version: number | null) => evidenceVersions.value.find((v) => v.version === version) ?? null;
-const comparison = computed(() => {
-  const base = evidenceOf(compareWith.value);
-  const target = evidenceOf(selected.value);
-  return base && target ? compareVersions(base, target) : null;
-});
-const missingEvidence = computed(() => [compareWith.value, selected.value].filter((v): v is number => v !== null && evidenceOf(v) === null));
 const TEXT_VIEW_OPTIONS = [{ value: "source", get label() { return t("promptDetailPage.source"); }, testid: "view-source" }, { value: "resolved", get label() { return t("promptDetailPage.resolved"); }, testid: "view-resolved" }];
 const USAGE_TONE: Record<UsageState, "ok" | "highlight" | "info" | "neutral"> = { in_sync: "ok", behind: "highlight", pinned: "info", stale: "neutral" };
-const DIRECTION_TONE = { better: "ok", worse: "error", same: "neutral", unknown: "neutral" } as const;
-const DIRECTION_LABEL = lazyMessages({ better: "promptDetailPage.better", worse: "promptDetailPage.worse", same: "promptDetailPage.no_change", unknown: "–" });
 
 // ---- comparar ----
 const compareWith = ref<number | null>(null);
@@ -374,11 +341,6 @@ const openFreeTags = computed(() => freeTags.value.filter((t) => t.tag === openT
 const mapOpen = ref(true);
 const allVersionsOpen = ref(false);
 /** Las trazas de la versión que se mira, en Conversaciones (la lista completa vive allí). */
-const tracesLink = computed(() => ({
-  name: "conversations",
-  params: { experimentId: String(route.params.experimentId) },
-  query: { group: "flat", prompt: data.value?.prompt.name ?? "", ...(selected.value !== null ? { pv: String(selected.value) } : {}), range: rangeKey.value },
-}));
 const newTagError = computed(() => (newTag.value.trim() ? tagNameError(newTag.value.trim(), environmentKeys.value) : null));
 async function addFreeTag() {
   const tag = newTag.value.trim();
@@ -510,19 +472,6 @@ const codeLines = computed(() =>
   (showingSource.value ? (selectedVersion.value?.source ?? "") : (selectedVersion.value?.content ?? "")).split("\n").map((text, i) => ({ n: i + 1, parts: splitVariables(text), heading: text.startsWith("#"), changed: !showingSource.value && changedLines.value.has(i + 1) })),
 );
 
-// ---- evidencia: qué falló más, sumando las causas de todas las versiones ----
-const failures = computed(() => {
-  const byTitle = new Map<string, { title: string; traces: number; versions: number[] }>();
-  for (const e of evidenceVersions.value) {
-    for (const c of e.errorCauses) {
-      const entry = byTitle.get(c.title) ?? { title: c.title, traces: 0, versions: [] };
-      entry.traces += c.traces;
-      entry.versions.push(e.version);
-      byTitle.set(c.title, entry);
-    }
-  }
-  return [...byTitle.values()].sort((a, b) => b.traces - a.traces).slice(0, 5);
-});
 /** Promote la versión que se está viendo al entorno: pasa por la solicitud de aprobación o el gate igual que desde Release. */
 const canPromoteSelected = computed(() => canPromote.value && selectedVersion.value?.status === "published");
 function promoteSelected(tag: string) {
@@ -530,8 +479,6 @@ function promoteSelected(tag: string) {
   pending.value[tag] = selected.value;
   moveEnvironment(tag);
 }
-const maxTraces = computed(() => Math.max(1, ...evidenceVersions.value.map((e) => e.traces)));
-const maxFailure = computed(() => Math.max(1, ...failures.value.map((f) => f.traces)));
 const messageOf = (version: number | null) => versions.value.find((v) => v.version === version)?.message ?? "";
 const usageOf = (env: string) => usageRows.value.find((u) => u.environment === env) ?? null;
 </script>
@@ -768,101 +715,18 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
                 <div v-if="compareOptions.length > 0" class="bar-select"><Select v-model="compareWith" :options="compareOptions" data-testid="compare-with" /></div>
                 <span v-else class="muted">{{ t("promptDetailPage.nothing_this_is_the_first_version") }}</span>
                 <span class="grow" />
-                <router-link class="breakdown-link" data-testid="see-in-breakdown" :to="{ name: 'overview-breakdown', params: { experimentId: route.params.experimentId as string }, query: { groupBy: 'prompt_version' } }">{{ t("promptDetailPage.see_all_in_breakdown") }}</router-link>
-                <span class="muted">{{ t("promptDetailPage.over_the_last") }}</span>
-                <div class="bar-select"><Select v-model="rangeKey" :options="rangeOptions" data-testid="behaviour-range" /></div>
               </div>
-              <section v-if="compareVersion" class="behaviour" data-testid="behaviour">
-                <LoadingState v-if="evidence.loading.value && !evidence.data.value" size="md" />
-                <p v-else-if="evidence.error.value" class="muted small" data-testid="behaviour-error">{{ t("promptDetailPage.could_not_load_the_evidence_error", { error: evidence.error.value.message }) }}</p>
-                <p v-else-if="!comparison" class="muted small" data-testid="behaviour-empty">
-                  {{ t("promptDetailPage.no_traces_used_versions_in_the", { versions: missingEvidence.map((v) => `v${v}`).join(` ${t("promptDetailPage.or")} `), range: rangeLabel }) }}
-                </p>
-                <template v-else>
-                  <p v-if="!comparison.reliable" class="warn-banner small" data-testid="behaviour-unreliable">
-                    <svg class="warn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.01" /></svg>
-                    {{ t("promptDetailPage.at_least_one_of_the_two", { min: MIN_TRACES }) }}
-                  </p>
-                  <div class="tiles" data-testid="behaviour-table">
-                    <div v-for="d in comparison.deltas" :key="d.key" class="tile" :data-testid="`delta-${d.key}`">
-                      <span class="eyebrow">{{ d.label.toUpperCase() }}</span>
-                      <div class="tile-value"><strong>{{ d.target }}</strong><span class="soft">{{ t('promptDetailPage.was_value', { value: d.base }) }}</span></div>
-                      <Pill :class="d.direction" class="direction">{{ d.change }} · {{ DIRECTION_LABEL[d.direction] }}</Pill>
-                      <div v-if="d.bars" class="bars" aria-hidden="true">
-                        <span class="bar base"><i :style="{ width: `${Math.max(2, d.bars.base * 100)}%` }" /></span>
-                        <span class="bar target" :class="d.direction"><i :style="{ width: `${Math.max(2, d.bars.target * 100)}%` }" /></span>
-                      </div>
-                      <span class="sr-only">v{{ compareVersion.version }} {{ d.base }}, v{{ selectedVersion.version }} {{ d.target }}</span>
-                    </div>
-                  </div>
-                </template>
-              </section>
               <PromptDiff v-if="compareVersion" :old-text="compareVersion.content" :new-text="selectedVersion.content" :old-label="`v${compareVersion.version}`" :new-label="`v${selectedVersion.version}`" />
-              <Card class="all-versions" data-testid="pane-evidence">
-                <Disclosure :open="allVersionsOpen" toggle-testid="all-versions-toggle" @toggle="allVersionsOpen = !allVersionsOpen">
-                  <template #head><strong>{{ t('promptDetailPage.all_versions_side_by_side') }}</strong><span class="soft">{{ tp("promptDetailPage.versionsWithTraces", evidenceVersions.length, { range: rangeLabel }) }}</span></template>
-                  <div class="all-versions-body">
-                    <ErrorBanner v-if="evidence.error.value" :error="evidence.error.value" @retry="evidence.run()" />
-                    <LoadingState v-else-if="evidence.loading.value && !evidence.data.value" size="md" />
-                    <p v-else-if="evidenceVersions.length === 0" class="muted small" data-testid="evidence-empty">
-                      {{ t("promptDetailPage.no_trace_used_this_prompt_in", { range: rangeLabel }) }} <code>compile()</code> {{ t("promptDetailPage.inside_a_traced_step") }}
-                    </p>
-                    <template v-else>
-                <div class="table-scroll evidence-card">
-                  <table class="evidence" data-testid="evidence-table">
-                    <thead>
-                      <tr>
-                        <th>{{ t("promptDetailPage.version") }}</th><th>{{ t("promptDetailPage.traces") }}</th><th>{{ t("promptDetailPage.errors") }}</th><th class="num">{{ t("promptDetailPage.latency_p95") }}</th><th class="num">{{ t("promptDetailPage.cost_trace") }}</th><th class="num">{{ t("promptDetailPage.user_approval") }}</th>
-                        <th v-for="name in evaluatorColumns" :key="name" class="num">{{ name }}</th>
-                        <th>{{ t("promptDetailPage.main_failure") }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="e in evidenceVersions" :key="e.version" :data-testid="`evidence-v${e.version}`">
-                        <td class="mono">
-                          <strong>v{{ e.version }}</strong>
-                          <span class="env-stack"><EnvFlag v-for="tag in tagsByVersion.get(e.version) ?? []" :key="tag" :env="tag" /></span>
-                        </td>
-                        <td class="mono">
-                          <span class="cell-top">{{ formatCount(e.traces) }}<Pill v-if="sampleQuality(e.traces) === 'low'" :title="t('promptDetailPage.fewer_than_min_traces_the_figures', { min: MIN_TRACES })" class="low-sample">{{ t("promptDetailPage.few_traces") }}</Pill></span>
-                          <span class="meter"><span :style="{ width: `${Math.max(3, (e.traces / maxTraces) * 100)}%` }" /></span>
-                        </td>
-                        <td class="mono" :class="{ bad: e.errorRate >= 0.1 }">
-                          <span class="cell-top">{{ formatPercent(e.errorRate) }}</span>
-                          <span class="meter" :class="{ bad: e.errorRate >= 0.1 }"><span :style="{ width: `${Math.min(100, e.errorRate * 800)}%` }" /></span>
-                        </td>
-                        <td class="num mono">{{ formatDuration(e.latencyMs.p95) }}</td>
-                        <td class="num mono">{{ formatCostUsd(e.costPerTraceUsd) ?? "–" }}<span v-if="e.costPerTraceUsd !== null && !e.costComplete" class="muted" :title="t('promptDetailPage.some_model_has_no_known_price')"> +</span></td>
-                        <td class="num mono">{{ e.feedback.satisfaction === null ? "–" : `${e.feedback.satisfaction.toFixed(0)}%` }}<span v-if="e.feedback.ratedTraces > 0" class="muted"> ({{ e.feedback.ratedTraces }})</span></td>
-                        <td v-for="name in evaluatorColumns" :key="name" class="num mono"><span class="score">{{ evaluatorCell(e, name) }}</span></td>
-                        <td>
-                          <span v-if="e.errorCauses.length === 0" class="muted">–</span>
-                          <span v-else :data-testid="`cause-v${e.version}`">{{ e.errorCauses[0]!.title }} <span class="muted">({{ e.errorCauses[0]!.traces }})</span></span>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div v-if="failures.length > 0" class="failures" data-testid="failures">
-                  <span class="eyebrow">{{ t("promptDetailPage.what_failed_most") }}</span>
-                  <p class="soft">{{ t("promptDetailPage.main_failure_causes_across_these_version") }}</p>
-                  <div v-for="f in failures" :key="f.title" class="failure">
-                    <span class="failure-title">{{ f.title }}</span>
-                    <span class="failure-bar"><span :style="{ width: `${(f.traces / maxFailure) * 100}%` }" /></span>
-                    <strong class="mono">{{ f.traces }}</strong>
-                    <span class="soft">{{ f.versions.map((v) => `v${v}`).join(", ") }}</span>
-                  </div>
-                </div>
-                    </template>
-                  </div>
-                </Disclosure>
-              </Card>
-              <div class="traces-link">
-                <span class="soft">{{ t("promptDetailPage.a_trace_counts_for_every_version") }}</span>
-                <span class="grow" />
-                <router-link :to="tracesLink" class="link" data-testid="traces-open-all">{{ t("promptDetailPage.open_the_traces_in_conversations") }}</router-link>
-              </div>
             </div>
+            <PromptPerformance
+              v-if="mode === 'performance' && selected !== null"
+              :experiment-id="String(route.params.experimentId)"
+              :prompt-id="promptId"
+              :prompt-name="data.prompt.name"
+              :versions="versions"
+              :selected="selected"
+              :parent-version="selectedVersion?.parentVersion ?? null"
+            />
             <div v-if="mode === 'fix'" class="pane" data-testid="pane-fix">
               <PromptFixFromFailure
                 :experiment-id="String(route.params.experimentId)"
@@ -1239,201 +1103,13 @@ h3 {
 }
 
 /* comparar */
-.behaviour {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .compare-toolbar {
   flex-wrap: wrap;
 }
-.breakdown-link { font-size: 13px; color: var(--mt-accent-ink, var(--mt-accent)); text-decoration: none; }
-.breakdown-link:hover { text-decoration: underline; }
 .bar-select {
   flex: none;
   width: 120px;
 }
-.warn-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--mt-warn-ink) 18%, transparent);
-  border-radius: var(--mt-radius-lg);
-  background: var(--mt-warn-bg);
-  color: var(--mt-warn-ink);
-  font-weight: 500;
-}
-.warn-icon {
-  flex: none;
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  border: 1px solid var(--mt-line);
-  border-radius: 10px;
-  background: var(--mt-card);
-}
-.bars {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 2px;
-}
-.bar {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--mt-soft);
-  overflow: hidden;
-}
-.bar i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-}
-.bar.base i {
-  background: var(--mt-faint);
-  opacity: 0.55;
-}
-.bar.target i {
-  background: var(--mt-accent);
-}
-.bar.target.worse i {
-  background: var(--mt-err);
-}
-.tile-value {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.tile-value strong {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.tile .mt-pill {
-  align-self: flex-start;
-}
-
-/* evidencia */
-.table-scroll {
-  overflow-x: auto;
-}
-.evidence-card {
-  border: 1px solid var(--mt-line);
-  border-radius: 10px;
-}
-.evidence {
-  border-collapse: collapse;
-  font-size: 13px;
-  min-width: 100%;
-}
-.evidence th {
-  height: 34px;
-  padding: 0 14px;
-  background: var(--mt-soft);
-  border-bottom: 1px solid var(--mt-line);
-  color: var(--mt-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-align: left;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.evidence td {
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--mt-line-2);
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.evidence tr:last-child td {
-  border-bottom: none;
-}
-.num {
-  text-align: right;
-}
-.env-stack {
-  display: flex;
-  gap: 4px;
-  margin-top: 3px;
-}
-.cell-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-.meter {
-  display: block;
-  width: 110px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--mt-soft);
-}
-.meter span {
-  display: block;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--mt-faint);
-}
-.meter.bad span {
-  background: var(--mt-err);
-}
-.bad {
-  color: var(--mt-err-ink);
-}
-.score {
-  padding: 2px 8px;
-  border-radius: var(--mt-radius-xs);
-  background: var(--mt-accent-tint);
-  color: var(--mt-accent-text);
-}
-.low-sample {
-  background: var(--mt-warn-bg);
-  color: var(--mt-warn-ink);
-}
-.failures {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--mt-line);
-  border-radius: 10px;
-}
-.failure {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 32px;
-}
-.failure-title {
-  flex: none;
-  width: 190px;
-  font-weight: 700;
-}
-.failure-bar {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--mt-soft);
-}
-.failure-bar span {
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--mt-highlight);
-}
-
 /* tags */
 .tags-pane {
   display: flex;
@@ -1854,17 +1530,6 @@ ul.plain {
   color: var(--mt-highlight-ink);
   font-size: 11px;
   font-weight: 700;
-}
-.all-versions-body {
-  padding: 0 16px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.traces-link {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .versions-box {
   flex: 0 1 auto;

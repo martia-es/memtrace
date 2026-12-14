@@ -1,6 +1,6 @@
 import type {
   AddQueueItemsResponse,
-  BreakdownResponse,
+  CostSplitResponse,
   InterAnnotatorAgreementResponse,
   JudgeHumanAgreementResponse,
   AnnotationQueueDetailResponse,
@@ -57,7 +57,7 @@ import type {
   TraceListResponse,
   TranscriptResponse,
 } from "@contract";
-import { ApiError, type BreakdownGroup, type ListConversationsParams, type ListSpansParams, type ListTracesParams, type RangeParams, type SaveAnnotationBody, type TraceApi, type AddQueueItemsBody, type AnnotationQueuePatchBody, type NewAnnotationQueueBody, type QueueLabelBody, type AgreementScope, type QueueResultsParams } from "@/application/trace-api";
+import { ApiError, type CostSplitGroup, type ListConversationsParams, type ListSpansParams, type ListTracesParams, type RangeParams, type SaveAnnotationBody, type TraceApi, type AddQueueItemsBody, type AnnotationQueuePatchBody, type NewAnnotationQueueBody, type QueueLabelBody, type AgreementScope, type QueueResultsParams } from "@/application/trace-api";
 
 type Fetch = typeof fetch;
 type QueryValue = string | number | boolean | undefined;
@@ -229,8 +229,8 @@ export class HttpTraceApi implements TraceApi {
     return this.get<OverviewResponse>(`${this.baseUrl}/experiments/${encodeURIComponent(experimentId)}/metrics/overview`, { ...params }, signal);
   }
 
-  getBreakdown(params: RangeParams & { groupBy: BreakdownGroup }, signal?: AbortSignal) {
-    return this.get<BreakdownResponse>(`${this.scopedBase()}/breakdown`, { ...params }, signal);
+  getCostSplit(params: RangeParams & { groupBy: CostSplitGroup }, signal?: AbortSignal) {
+    return this.get<CostSplitResponse>(`${this.scopedBase()}/cost-split`, { ...params }, signal);
   }
 
   listRevisions(params: RangeParams, signal?: AbortSignal) {

@@ -84,3 +84,11 @@ Evidence per version (`GET .../prompts/{id}/evidence`) answers "how did each ver
 * **A tab per prompt with a compare mode.** Rejected: it is the "prompt by prompt" navigation this update removes.
 * **Store a daily aggregate per group.** Rejected for now: reads are bounded by the time range, and a price correction would need a rewrite.
 * **Rank rows by a quality score.** Rejected: any score hides the sample size. Showing the rate with its margin leaves the judgement to the reader without hiding the noise.
+
+## Update (2026-12-14): Breakdown removed, performance lives in the prompt
+
+This replaces the update of 2026-10-11. The Overview › Breakdown page and `GET .../breakdown` are gone: the page was hard to read, and comparing environments or users is not wanted yet.
+
+* The figures of a version are in the prompt's **Performance** tab, against one other version. `GET .../prompts/{id}/evidence` now returns per version the 95 % Wilson margin of the error rate (`errorMargin`) and the daily series (`days`).
+* The spend card of the Overview keeps its split by user, prompt version or environment through `GET .../cost-split?groupBy=`, which returns only the cost per group.
+* Breaking change of the public API: `/breakdown` no longer exists. The telemetry (`enduser.id`, `deployment.environment.name`) is unchanged.

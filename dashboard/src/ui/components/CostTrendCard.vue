@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
 import { useQuasar } from "quasar";
 import type { EChartsCoreOption } from "echarts/core";
-import type { BreakdownResponse, MonthCostDto } from "@contract";
+import type { CostSplitResponse, MonthCostDto } from "@contract";
 import { costTrendOf, type CostTrendState } from "@/domain/cost-trend";
 import { formatCostUsd } from "@/domain/format";
 import { useAsync } from "../composables/useAsync";
@@ -23,8 +22,6 @@ import { tr, lazyMessages } from "../../domain/translate";
 const props = defineProps<{ cost: MonthCostDto; budgetUsd: number | null; now: Date; canSetBudget: boolean }>();
 defineEmits<{ setBudget: [] }>();
 
-const route = useRoute();
-const router = useRouter();
 const api = useTraceApi();
 const $q = useQuasar();
 const trend = computed(() => costTrendOf(props.cost, props.budgetUsd === null ? null : { monthlyUsd: props.budgetUsd }, props.now));
@@ -102,8 +99,8 @@ const chartOption = computed<EChartsCoreOption>(() => {
   };
 });
 
-// ---- en qué se va: el mismo reparto que Overview › Breakdown, del día 1 a hoy
-type Group = BreakdownResponse["groupBy"];
+// ---- en qué se va: el gasto repartido, del día 1 a hoy
+type Group = CostSplitResponse["groupBy"];
 const GROUPS = [
   { value: "user", get label() { return t("costTrendCard.user"); }, testid: "cost-group-user" },
   { value: "prompt_version", get label() { return t("costTrendCard.prompt_version"); }, testid: "cost-group-prompt_version" },
@@ -111,7 +108,7 @@ const GROUPS = [
 ];
 const groupBy = ref<Group>("user");
 const setGroup = (g: unknown) => { if (GROUPS.some((o) => o.value === g)) groupBy.value = g as Group; };
-const split = useAsync((signal) => api.getBreakdown({ from: new Date(`${props.cost.month.slice(0, 10)}T00:00:00Z`).toISOString(), to: props.now.toISOString(), groupBy: groupBy.value }, signal));
+const split = useAsync((signal) => api.getCostSplit({ from: new Date(`${props.cost.month.slice(0, 10)}T00:00:00Z`).toISOString(), to: props.now.toISOString(), groupBy: groupBy.value }, signal));
 watch(groupBy, () => void split.run(), { immediate: true });
 const SHOWN = 4;
 const rows = computed(() => {
@@ -128,8 +125,6 @@ const EMPTY: Record<Group, string> = lazyMessages({
   prompt_version: "costTrendCard.versions_show_up_when_the_agent",
   environment: "costTrendCard.environments_show_up_when_the_agent",
 });
-const openBreakdown = () => router.push({ name: "overview-breakdown", params: { experimentId: route.params.experimentId as string }, query: { groupBy: groupBy.value } });
-const groupLabel = computed(() => GROUPS.find((g) => g.value === groupBy.value)!.label);
 </script>
 
 <template>
@@ -170,7 +165,6 @@ const groupLabel = computed(() => GROUPS.find((g) => g.value === groupBy.value)!
         </div>
         <p v-if="!rows.length && !split.loading.value" class="empty" data-testid="cost-split-empty">{{ EMPTY[groupBy] }}</p>
       </div>
-      <a class="link" data-testid="cost-open-breakdown" @click="openBreakdown">{{ t("costTrendCard.open_breakdown_group", { group: groupLabel }) }}</a>
     </Card>
   </div>
 </template>

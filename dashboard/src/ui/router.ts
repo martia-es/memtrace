@@ -46,7 +46,8 @@ export const router = createRouter({
         { path: "overview", name: "overview", component: metricsPage, beforeEnter: legacyOverviewTab, meta: { title: "Overview", section: "overview", view: "summary" } },
         // enlaces guardados de la antigua vista «Compare agents»
         { path: "overview/compare", redirect: (to) => ({ name: "overview", params: to.params, query: to.query }) },
-        { path: "overview/breakdown", name: "overview-breakdown", component: () => import("./pages/BreakdownPage.vue"), meta: { title: "Breakdown", section: "breakdown" } },
+        // enlaces guardados de la antigua vista «Breakdown»: sus cifras están ahora en cada prompt
+        { path: "overview/breakdown", redirect: (to) => ({ name: "prompts", params: to.params }) },
         { path: "overview/patterns", name: "overview-patterns", component: () => import("./pages/MemPatternsPage.vue"), meta: { title: "Patterns", section: "patterns" } },
         { path: "overview/charts", name: "overview-charts", component: metricsPage, meta: { title: "Charts", section: "charts", view: "charts" } },
         { path: "overview/catalog", name: "overview-catalog", component: () => import("./pages/ChartCatalogPage.vue"), meta: { title: "Data catalog", section: "catalog" } },
