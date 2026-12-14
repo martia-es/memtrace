@@ -53,7 +53,17 @@ export interface VersionEvaluatorRow {
   average: number | null;
 }
 
+/** Trazas de una versión en un día (UTC). */
+export interface VersionDayRow {
+  version: number;
+  /** inicio del día, en ms */
+  dayMs: number;
+  traces: number;
+  errorTraces: number;
+}
+
 export interface PromptEvidenceRows {
+  days: VersionDayRow[];
   traces: VersionTraceRow[];
   tokens: VersionTokenRow[];
   errors: VersionErrorGroup[];
@@ -83,6 +93,10 @@ export interface VersionEvidence {
   errorTraces: number;
   /** 0-1 */
   errorRate: number;
+  /** semiancho del intervalo del 95 % de `errorRate` (0-1): si dos intervalos se solapan, la diferencia puede ser ruido */
+  errorMargin: number;
+  /** un punto por día (UTC) del rango, el más antiguo primero; los días sin tráfico van a cero */
+  days: { dayMs: number; traces: number; errorTraces: number }[];
   latencyMs: { p50: number; p95: number };
   inputTokens: number;
   outputTokens: number;
@@ -107,6 +121,30 @@ export interface PromptEvidence {
 }
 
 const MAX_CAUSES = 3;
+const DAY_MS = 86_400_000;
+/** tope de la serie diaria para rangos muy largos */
+const MAX_DAYS = 90;
+/** z de un intervalo del 95 %. */
+const Z95 = 1.96;
+
+/** Semiancho del intervalo de Wilson de una proporción: se comporta con pocas trazas y tasas cerca de 0 o 1, donde la normal falla. */
+export function wilsonMargin(successes: number, n: number): number {
+  if (n <= 0) return 0;
+  const p = successes / n;
+  const z2 = Z95 * Z95;
+  return (Z95 * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n))) / (1 + z2 / n);
+}
+
+function daysOf(rows: VersionDayRow[], range: TimeRange): VersionEvidence["days"] {
+  const last = Math.floor((range.toMs - 1) / DAY_MS);
+  const first = Math.max(Math.floor(range.fromMs / DAY_MS), last - MAX_DAYS + 1);
+  const byDay = new Map(rows.map((r) => [r.dayMs, r]));
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => {
+    const dayMs = (first + i) * DAY_MS;
+    const r = byDay.get(dayMs);
+    return { dayMs, traces: r?.traces ?? 0, errorTraces: r?.errorTraces ?? 0 };
+  });
+}
 
 /** Agrupa las filas del repositorio por versión y las convierte en cifras: coste fijado en los spans, causas de error en lenguaje de negocio. */
 export function buildPromptEvidence(rows: PromptEvidenceRows, range: TimeRange): PromptEvidence {
@@ -142,6 +180,8 @@ function buildVersion(t: VersionTraceRow, rows: PromptEvidenceRows, range: TimeR
     conversations: t.conversations,
     errorTraces: t.errorTraces,
     errorRate: t.traces > 0 ? t.errorTraces / t.traces : 0,
+    errorMargin: wilsonMargin(t.errorTraces, t.traces),
+    days: daysOf(rows.days.filter((d) => d.version === t.version), range),
     latencyMs: { p50: t.p50Ms, p95: t.p95Ms },
     inputTokens,
     outputTokens,

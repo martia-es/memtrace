@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { VersionEvidenceDto } from "@contract";
-import { MIN_TRACES, compareVersions, evaluatorCell, evaluatorNames, sampleQuality } from "@/domain/prompt-evidence";
+import { MIN_TRACES, compareVersions, sampleQuality } from "@/domain/prompt-evidence";
 
 const evidence = (extra: Partial<VersionEvidenceDto> = {}): VersionEvidenceDto => ({
-  version: 1, traces: 100, conversations: 50, errorTraces: 10, errorRate: 0.1, latencyMs: { p50: 800, p95: 2400 }, inputTokens: 1000, outputTokens: 100,
+  version: 1, traces: 100, conversations: 50, errorTraces: 10, errorRate: 0.1, errorMargin: 0.05, days: [], latencyMs: { p50: 800, p95: 2400 }, inputTokens: 1000, outputTokens: 100,
   costUsd: 1, costPerTraceUsd: 0.01, costComplete: true, feedback: { up: 8, down: 2, ratedTraces: 10, satisfaction: 80 }, evaluators: [], errorCauses: [],
   firstSeen: "2026-10-08T10:00:00.000Z", lastSeen: "2026-10-08T11:00:00.000Z", ...extra,
 });
@@ -62,14 +62,3 @@ describe("compareVersions", () => {
   });
 });
 
-describe("evaluator columns", () => {
-  const v = evidence({ evaluators: [{ name: "b", dataType: "boolean", items: 4, value: 0.75 }, { name: "n", dataType: "numeric", items: 4, value: 4.256 }, { name: "c", dataType: "categorical", items: 4, value: null }] });
-
-  it("lists the evaluator names of all versions once, sorted", () => {
-    expect(evaluatorNames([v, evidence({ evaluators: [{ name: "a", dataType: "boolean", items: 1, value: 1 }, { name: "b", dataType: "boolean", items: 1, value: 1 }] })])).toEqual(["a", "b", "c", "n"]);
-  });
-
-  it("shows each kind the way it reads best, and a dash where the version has none", () => {
-    expect([evaluatorCell(v, "b"), evaluatorCell(v, "n"), evaluatorCell(v, "c"), evaluatorCell(v, "zzz")]).toEqual(["75%", "4.26", "4 items", "–"]);
-  });
-});

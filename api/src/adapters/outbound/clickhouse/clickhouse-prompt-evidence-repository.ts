@@ -57,13 +57,18 @@ export class ClickHousePromptEvidenceRepository implements PromptEvidenceReposit
     const failed = `StatusCode = ${ERROR}`;
     const failedInWindow = `${failed} AND ${TENANT_SQL} AND ${inWindow}`;
 
-    const [traces, tokens, errors, feedback, evaluators] = await Promise.all([
+    const [traces, days, tokens, errors, feedback, evaluators] = await Promise.all([
       this.rows(
         `SELECT version, uniqExact(TraceId) AS traces, uniqExactIf(TraceId, ${failed}) AS errorTraces,
                 uniqExactIf(ConversationId, ConversationId != '') AS conversations,
                 quantileIf(0.5)(Duration, ParentSpanId = '') AS p50, quantileIf(0.95)(Duration, ParentSpanId = '') AS p95,
                 toUnixTimestamp64Milli(min(Timestamp)) AS firstMs, toUnixTimestamp64Milli(max(Timestamp)) AS lastMs
          ${joined} GROUP BY version ORDER BY version DESC`,
+        p,
+      ),
+      this.rows(
+        `SELECT version, toUnixTimestamp(toStartOfDay(Timestamp, 'UTC')) * 1000 AS dayMs, uniqExact(TraceId) AS traces, uniqExactIf(TraceId, ${failed}) AS errorTraces
+         ${joined} GROUP BY version, dayMs`,
         p,
       ),
       this.rows(
@@ -111,6 +116,7 @@ export class ClickHousePromptEvidenceRepository implements PromptEvidenceReposit
         firstSeenMs: num(r.firstMs),
         lastSeenMs: num(r.lastMs),
       })),
+      days: days.map((r) => ({ version: num(r.version), dayMs: num(r.dayMs), traces: num(r.traces), errorTraces: num(r.errorTraces) })),
       tokens: tokens.map((r) => ({ version: num(r.version), model: r.model ? String(r.model) : null, inputTokens: num(r.inputTokens), outputTokens: num(r.outputTokens), costUsd: costOrNull(r.costUsd), unpricedTokens: num(r.unpricedTokens) })),
       errors: errors.map((r) => ({
         version: num(r.version),

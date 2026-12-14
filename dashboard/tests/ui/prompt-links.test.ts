@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { Dark, Notify, QLayout, QPageContainer, Quasar } from "quasar";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { ASSISTANT_API, CURRENT_EXPERIMENT, IDENTITY_API, PROMPT_API, TRACE_API } from "@/dependency-container";
@@ -14,6 +14,9 @@ import { FakePromptApi, promptSummary } from "../fakes-prompts";
 
 const experiment: ExperimentDto = { id: "exp-1", organizationId: "org-1", name: "weather", serviceName: "weather-assistant", myRole: "technical", permissions: permissionsOf("technical"), organizationTheme: EMPTY_THEME };
 
+// jsdom no dibuja canvas
+vi.mock("@/ui/components/EChart.vue", () => ({ default: { name: "EChart", template: "<div />" } }));
+
 async function mountAt(component: object, path: string, props: Record<string, unknown>, { trace = new FakeTraceApi(), prompts = new FakePromptApi() } = {}) {
   const stub = { template: "<div />" };
   const router = createRouter({
@@ -24,7 +27,6 @@ async function mountAt(component: object, path: string, props: Record<string, un
       { path: "/e/:experimentId/traces/:traceId", name: "trace", component: stub },
       { path: "/e/:experimentId/prompts", name: "prompts", component: stub },
       { path: "/e/:experimentId/prompts/:promptId", name: "prompt", component: stub },
-      { path: "/e/:experimentId/overview/breakdown", name: "overview-breakdown", component: stub },
     ],
   });
   await router.push(path);
@@ -106,9 +108,9 @@ describe("opening a prompt from a link", () => {
 });
 
 describe("the traces of a prompt version (ADR-068)", () => {
-  it("opens Compare on the version in the link and links the same search to Conversations", async () => {
+  it("opens Performance on the version in the link and links the same search to Conversations", async () => {
     const { wrapper } = await mountAt(PromptDetailPage, "/e/exp-1/prompts/p1?tab=traces&version=2", { promptId: "p1" });
-    expect(wrapper.find("[data-testid='pane-compare']").exists()).toBe(true);
+    expect(wrapper.find("[data-testid='pane-performance']").exists()).toBe(true);
     const href = wrapper.find("[data-testid='traces-open-all']").attributes("href")!;
     expect(href).toContain("group=flat");
     expect(href).toContain("prompt=weather-system");

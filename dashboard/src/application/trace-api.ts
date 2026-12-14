@@ -1,6 +1,6 @@
 import type {
   AddQueueItemsResponse,
-  BreakdownResponse,
+  CostSplitResponse,
   InterAnnotatorAgreementResponse,
   JudgeHumanAgreementResponse,
   AnnotationQueueDetailResponse,
@@ -57,7 +57,7 @@ import type {
   TranscriptResponse,
 } from "@contract";
 
-export type BreakdownGroup = BreakdownResponse["groupBy"];
+export type CostSplitGroup = CostSplitResponse["groupBy"];
 
 export interface RangeParams {
   from: string;
@@ -216,8 +216,8 @@ export interface TraceApi {
   getOverview(params: RangeParams & { service?: string }, signal?: AbortSignal): Promise<OverviewResponse>;
   /** igual que getOverview pero para un experimento explícito, sin depender del scoping por setExperimentId (comparativa entre agentes) */
   getOverviewForExperiment(experimentId: string, params: RangeParams & { service?: string }, signal?: AbortSignal): Promise<OverviewResponse>;
-  /** Overview › Breakdown: trazas por versión de prompt o por entorno, con coste, errores con su margen y tendencia. */
-  getBreakdown(params: RangeParams & { groupBy: BreakdownGroup }, signal?: AbortSignal): Promise<BreakdownResponse>;
+  /** Gasto en modelos repartido por usuario, versión de prompt o entorno. */
+  getCostSplit(params: RangeParams & { groupBy: CostSplitGroup }, signal?: AbortSignal): Promise<CostSplitResponse>;
   listServices(params: RangeParams, signal?: AbortSignal): Promise<ServicesResponse>;
   /** Commits (versiones del código) vistos en trazas del experimento, el más reciente primero (ADR-065). */
   listRevisions(params: RangeParams, signal?: AbortSignal): Promise<RevisionsResponse>;

@@ -1615,6 +1615,10 @@ export interface VersionEvidenceDto {
   errorTraces: number;
   /** 0-1 */
   errorRate: number;
+  /** semiancho del intervalo del 95 % de `errorRate` (0-1) */
+  errorMargin: number;
+  /** un punto por día (UTC) del rango, el más antiguo primero */
+  days: { day: string; traces: number; errorTraces: number }[];
   latencyMs: { p50: number; p95: number };
   inputTokens: number;
   outputTokens: number;
@@ -1655,37 +1659,12 @@ export interface PromptEvidenceResponse {
   versions: VersionEvidenceDto[];
 }
 
-/** Una fila de Overview › Breakdown: una versión de prompt o un entorno. */
-export interface BreakdownItemDto {
-  key: string;
-  /** entornos donde corrió una versión, o versiones que corrieron en un entorno */
-  related: string[];
-  traces: number;
-  errorTraces: number;
-  /** 0..1 */
-  errorRate: number;
-  /** semiancho del intervalo del 95 % de `errorRate` (0..1) */
-  errorMargin: number;
-  p95Ms: number | null;
-  inputTokens: number;
-  outputTokens: number;
-  /** null si ningún modelo tiene precio */
-  costUsd: number | null;
-  costPerTraceUsd: number | null;
-  /** false: algún modelo no tiene precio, así que `costUsd` es un mínimo */
-  costComplete: boolean;
-  thumbsUpRate: number | null;
-  ratedTraces: number;
-  /** últimos 7 días (UTC), el más antiguo primero */
-  trend: { day: string; traces: number; errorTraces: number }[];
-}
-
-export interface BreakdownResponse {
+/** Gasto en modelos repartido por usuario, versión de prompt o entorno (tarjeta «Where it goes»). */
+export interface CostSplitResponse {
   groupBy: "prompt_version" | "environment" | "user";
   range: { from: string; to: string };
-  /** más trazas primero */
-  items: BreakdownItemDto[];
-  unpricedTokens: number;
+  /** más caro primero; `costUsd` es null si ningún modelo del grupo tiene precio */
+  items: { key: string; costUsd: number | null }[];
 }
 
 /** Grafo global de prompts y fragmentos de un agente: cada arista es un fragmento incluido en un prompt (ADR-073/074). */
