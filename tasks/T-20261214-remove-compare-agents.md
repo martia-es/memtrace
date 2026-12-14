@@ -1,6 +1,6 @@
 ---
 id: T-20261214-remove-compare-agents
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 0ae98686e363
 sessions: 258ef64c-07f1-4b67-9603-74dc1526bf81
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Remove the «Compare agents» view
 
