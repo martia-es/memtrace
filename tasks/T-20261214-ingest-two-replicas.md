@@ -1,6 +1,6 @@
 ---
 id: T-20261214-ingest-two-replicas
-status: verification
+status: done
 phase: Scalability (phase 1)
 depends_on: T-20261214-load-test-ingest
 review: human
@@ -15,6 +15,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 4b5964607122
 sessions: ae5076dc-5ae1-4450-82a6-7590e4cf1482
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Ingest with 1 copy against 2: measure, and keep 2 if it is better
 
@@ -54,10 +56,10 @@ docs-site/platform/operations.md                       says ingest runs 2 copies
 - [x] After the run no test data is left, and the cluster has the copies the repo says | evidence: 0 load-gate experiments and spans, 0 pending mutations; deploy/ingest has 2 ready copies
 
 ## Assumptions
-- [ ] k6 sends to one `kubectl port-forward` per copy, in turns, instead of one to the service
-- [ ] Same load as before: JSON, batches of 100 traces, 5 minutes per level, on the laptop
-- [ ] Traces are deleted after each run, and the first 1-copy batch is discarded because the whole node stalled
-- [ ] `make autoscaling-down` now leaves ingest at 2 copies, and the autoscaling minimum is 2 in the chart too
+- [x] k6 sends to one `kubectl port-forward` per copy, in turns, instead of one to the service | confirmed: Marta 2026-12-14
+- [x] Same load as before: JSON, batches of 100 traces, 5 minutes per level, on the laptop | confirmed: Marta 2026-12-14
+- [x] Traces are deleted after each run, and the first 1-copy batch is discarded because the whole node stalled | confirmed: Marta 2026-12-14
+- [x] `make autoscaling-down` now leaves ingest at 2 copies, and the autoscaling minimum is 2 in the chart too | confirmed: Marta 2026-12-14
 
 ## Next step
 Waiting for Marta: confirm the assumptions, accept, and approve the merge of PR #59.
