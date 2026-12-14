@@ -109,7 +109,7 @@ If your agent records a number on a step — an order total, a rating, the items
 - A number belongs to one step, so picking a second step goes back to counting.
 - When a figure like a total goes up, the chart does not mark it as good or bad: only times and failures are judged.
 - A saved chart remembers the number it measures, and names you gave in the catalog apply to it. Charts saved before this existed keep working unchanged.
-- In the report email, a chart over time is summarized with one figure per series: counts and totals are added, the lowest and highest take the lowest and highest, and averages, times and failure rates are averaged over the period (previously these were added up, which gave figures like a 35 % failure rate for a 5 % daily one).
+- In the report email, a KPI is one figure for the period: counts and totals are added, the lowest and highest take the lowest and highest, and averages, times and failure rates are averaged.
 
 #### Which details are offered
 
@@ -146,7 +146,7 @@ Click **Edit layout** and pick what to add under **Add a block**:
 
 **Save layout** commits the changes; **Cancel** discards them.
 
-**Send by email** sends everyone you list a text summary of the report — one table of values per chart, in the report's order, recomputed at send time — directly to their inbox. Tabs, sections and text blocks are not included yet, and there's no PDF or image attachment yet; it's a quick way to share current numbers without opening the dashboard.
+**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another and sections are expanded; blocks keep their columns, KPI figures, tables and text are real text, and charts travel inside the message as images. It always uses the light theme and is written in Spanish. There is no PDF attachment.
 
 ## Evaluations
 

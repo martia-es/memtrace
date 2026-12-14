@@ -2,7 +2,7 @@
   "name": "memtrace-api",
   "version": "0.1.0",
   "private": true,
-  "description": "API de consulta de MemTrace (pieza 4): \u00fanico punto de acceso al almac\u00e9n de trazas",
+  "description": "API de consulta de MemTrace (pieza 4): único punto de acceso al almacén de trazas",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
@@ -11,11 +11,13 @@
     "test": "vitest run",
     "test:integration": "CLICKHOUSE_INTEGRATION=1 vitest run tests/integration",
     "build:ingest": "esbuild src/ingest/server.ts --bundle --platform=node --target=node24 --format=cjs --external:pg-native --outfile=dist-ingest/ingest.cjs",
-    "build:worker": "esbuild src/worker/probe-health.ts src/worker/purge-traces.ts src/worker/evaluate-alerts.ts src/worker/backfill-experiment-id.ts src/worker/dedupe-otel-traces.ts src/worker/maintain-otel-traces.ts src/worker/rollup-overview.ts src/worker/match-model-quality.ts --bundle --platform=node --target=node24 --format=cjs --external:pg-native --outdir=dist-worker --out-extension:.js=.cjs"
+    "build:worker": "esbuild src/worker/probe-health.ts src/worker/purge-traces.ts src/worker/evaluate-alerts.ts src/worker/backfill-experiment-id.ts src/worker/dedupe-otel-traces.ts src/worker/maintain-otel-traces.ts src/worker/rollup-overview.ts src/worker/match-model-quality.ts --bundle --platform=node --target=node24 --format=cjs --external:pg-native --external:@resvg/resvg-js --outdir=dist-worker --out-extension:.js=.cjs"
   },
   "dependencies": {
     "@auth/pg-adapter": "^1.11.3",
     "@clickhouse/client": "^1.23.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "echarts": "^6.1.0",
     "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "pg": "^8.23.0",

@@ -3,16 +3,15 @@ import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
 import { json, problem } from "@/adapters/inbound/http/problem";
 import { sendMetricReportEmailBody } from "@/adapters/inbound/http/schemas";
-import type { ReportChartSnapshot } from "@/application/ports/email-sender";
-import { getIdentity, getTraceQueryService } from "@/dependency-container";
-import { chartBlocksInOrder } from "@/domain/metric-report";
-import { summarizeSeries, type CustomMetricDefinition } from "@/domain/metrics";
+import { getChartCatalog, getIdentity, getTraceQueryService } from "@/dependency-container";
+import type { StepNames } from "@/domain/chart-presentation";
+import type { CustomMetricDefinition } from "@/domain/metrics";
+import type { EmailBlock, EmailChart, ReportEmail } from "@/domain/report-email";
+import { resolveTimeRange } from "@/domain/time-range";
 
 export const dynamic = "force-dynamic";
 
-/** Envía una instantánea en texto del informe por email (ADR-033): recalcula cada chart ahora mismo
- * (mismo cómputo que ve el dashboard en vivo) y manda una tabla de valores por gráfico, sin PDF ni
- * imagen renderizada — eso queda fuera de alcance de esta ADR. */
+/** Envía el informe por email con su diseño (ADR-107): recalcula ahora cada gráfico, para el periodo que se ve en pantalla. */
 export async function POST(request: Request, context: { params: Promise<{ experimentId: string; reportId: string }> }) {
   return identityGuard(async () => {
     const { experimentId, reportId } = await context.params;
@@ -27,32 +26,45 @@ export async function POST(request: Request, context: { params: Promise<{ experi
     const [report, experiment] = await Promise.all([identityRepository.getMetricReport(experimentId, reportId), identityRepository.getExperiment(experimentId)]);
     if (!report || !experiment) return problem(404, "Not Found", "Report not found");
 
-    const { toEmails } = await parseJsonOrThrow(sendMetricReportEmailBody, request);
+    const { toEmails, from, to } = await parseJsonOrThrow(sendMetricReportEmailBody, request);
+    const { fromMs, toMs } = resolveTimeRange({ from, to }, Date.now());
+    const catalog = await getChartCatalog().list(experiment.id);
+    const stepNames: StepNames = Object.fromEntries(catalog.filter((e) => e.kind === "step" && e.displayName).map((e) => [e.key, e.displayName!]));
 
     const traceQueryService = getTraceQueryService();
-    const charts: ReportChartSnapshot[] = await Promise.all(
-      chartBlocksInOrder(report.layout).map(async (block): Promise<ReportChartSnapshot> => {
-        const c = report.charts.find((chart) => chart.customMetricId === block.customMetricId)!; // el layout ya viene sin gráficos borrados
-        const definition = c.definition as unknown as CustomMetricDefinition; // validada al guardar el gráfico
-        try {
-          const result = await traceQueryService.getCustomMetric({ ...definition, metricAttribute: definition.metricAttribute ?? null, scope: { experimentId: experiment.id, serviceName: experiment.serviceName } });
-          const rows = result.points.length
-            ? result.points
-            : summarizeSeries(result.timeseries, definition.metric);
-          return { name: c.name, rows };
-        } catch {
-          return { name: c.name, rows: [] };
-        }
-      }),
+    // una consulta por gráfico guardado, aunque salga en varios bloques
+    const charts = new Map<string, EmailChart>(
+      await Promise.all(
+        report.charts.map(async (c): Promise<[string, EmailChart]> => {
+          const definition = c.definition as unknown as CustomMetricDefinition; // validada al guardar el gráfico
+          const chart = { name: c.name, chartType: definition.chartType, metric: definition.metric, groupByAttribute: definition.groupByAttribute };
+          try {
+            const result = await traceQueryService.getCustomMetric({ ...definition, metricAttribute: definition.metricAttribute ?? null, from: new Date(fromMs), to: new Date(toMs), scope: { experimentId: experiment.id, serviceName: experiment.serviceName } });
+            return [c.customMetricId, { ...chart, result }];
+          } catch (err) {
+            console.error("[report-email] could not compute a chart:", err);
+            return [c.customMetricId, { ...chart, result: null }];
+          }
+        }),
+      ),
     );
 
-    await emailSender.sendReportSnapshotEmail({
-      to: toEmails,
+    const email: ReportEmail = {
       reportName: report.name,
       experimentName: experiment.name,
-      charts,
+      from: new Date(fromMs),
+      to: new Date(toMs),
       appUrl: new URL(request.url).origin,
-    });
+      tabs: report.layout.tabs.map((tab) => ({
+        title: tab.title,
+        sections: tab.sections.map((section) => ({
+          title: section.title,
+          // el layout ya viene sin gráficos borrados
+          blocks: section.blocks.map((b): EmailBlock => (b.type === "text" ? b : { ...b, type: b.type, chart: charts.get(b.customMetricId)! })),
+        })),
+      })),
+    };
+    await emailSender.sendReportSnapshotEmail({ to: toEmails, report: email, stepNames });
     return json({ status: "ok" });
   });
 }

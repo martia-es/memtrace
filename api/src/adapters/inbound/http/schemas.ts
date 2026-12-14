@@ -154,7 +154,7 @@ export const setMetricReportLayoutBody = z.object({
     .refine((l) => l.tabs.flatMap((t) => t.sections).flatMap((s) => s.blocks).length <= 100, "A report holds at most 100 blocks"),
 });
 
-export const sendMetricReportEmailBody = z.object({ toEmails: z.array(z.string().email()).min(1).max(20) });
+export const sendMetricReportEmailBody = z.object({ ...timeRangeShape, toEmails: z.array(z.string().email()).min(1).max(20) });
 
 /** Evaluación offline (ADR-028). */
 
