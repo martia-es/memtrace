@@ -1,6 +1,6 @@
 ---
 id: T-20261214-report-delete
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/ReportCard.vue
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: b95697e1db11
 sessions: f19764aa-12a6-4c75-b492-af103b1156bd
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Delete a report from the list and while editing
 
@@ -43,8 +45,8 @@ Both open the existing confirmation («Delete report "{name}"? Its saved charts 
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: typecheck clean, 111 files / 1042 tests passed, build finished (chunk size warning only)
 
 ## Assumptions
-- [ ] No design canvas proposal: it is a small change with existing components
-- [ ] If the delete request fails, the error is shown inside the confirmation dialog
+- [x] No design canvas proposal: it is a small change with existing components | confirmed: Marta 2026-12-14
+- [x] If the delete request fails, the error is shown inside the confirmation dialog | confirmed: Marta 2026-12-14
 
 ## Next step
 Not checked in a real browser. Marta: redeploy the dashboard, try it, then confirm the assumptions and accept.
