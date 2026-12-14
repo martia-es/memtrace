@@ -1,6 +1,6 @@
 ---
 id: T-20261213-api-query-limit
-status: verification
+status: done
 phase: Scalability (phase 1)
 depends_on: T-20261213-overview-totals
 review: human
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-13
 fingerprint: 84e8c327c413
 sessions: 22e5400e-2646-4c21-a1a4-20cecf08720d
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Raise the limit of parallel ClickHouse queries per API copy
 
@@ -43,8 +45,8 @@ deploy/helm/memtrace/templates/50-api.yaml          - name: CLICKHOUSE_MAX_CONCU
 - [x] The deployed API runs with 4 and Overview answers | evidence: deployment env is 4; Overview 30 d with 1M traces answered 200 three times (0.86, 0.49, 0.50 s)
 
 ## Assumptions
-- [ ] The inconclusive measurements stay recorded in load-testing/READ-RESULTS.md on the test/load-read branch
-- [ ] 4 was load tested up to 50 users only, next to 3: no worse, 0 % errors (load-testing/READ-RESULTS.md)
+- [x] The inconclusive measurements stay recorded in load-testing/READ-RESULTS.md on the test/load-read branch | confirmed: Marta 2026-12-14
+- [x] 4 was load tested up to 50 users only, next to 3: no worse, 0 % errors (load-testing/READ-RESULTS.md) | confirmed: Marta 2026-12-14
 
 ## Next step
 Waiting for approval of the new definition (value 4).
