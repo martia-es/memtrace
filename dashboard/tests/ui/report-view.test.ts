@@ -59,7 +59,9 @@ describe("report view", () => {
     const { wrapper, saved } = await open(two);
     await wrapper.findAll("button").find((b) => b.text() === "Edit layout")!.trigger("click");
     await flushPromises();
-    await wrapper.find("[data-testid='add-kpi']").trigger("click");
+    await wrapper.find("[data-testid='add-block']").trigger("click");
+    await flushPromises();
+    document.body.querySelector<HTMLElement>("[data-testid='add-kpi']")!.click();
     await flushPromises();
     const builder = wrapper.findComponent(CustomChartsPanel);
     expect(builder.props()).toMatchObject({ embedded: true, numberOnly: true });

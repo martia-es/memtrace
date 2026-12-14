@@ -56,12 +56,18 @@ export const allBlocks = (layout: ReportLayout): ReportBlock[] => layout.tabs.fl
 export const isBlank = (layout: ReportLayout): boolean =>
   !allBlocks(layout).length && !showsTabBar(layout) && layout.tabs.every((t) => t.sections.every((s) => s.title === null));
 
-const bottom = (blocks: ReportBlock[]) => blocks.reduce((max, b) => Math.max(max, b.y + b.h), 0);
+const COLUMNS = 12;
 
-/** Añade un bloque debajo de todo lo que ya hay en la sección. */
+/** Primer hueco libre leyendo de izquierda a derecha y de arriba abajo: así los KPI quedan en fila y las gráficas de dos en dos. */
+function freeSpot(blocks: ReportBlock[], w: number, h: number): { x: number; y: number } {
+  const overlaps = (x: number, y: number) => blocks.some((b) => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h);
+  for (let y = 0; ; y++) for (let x = 0; x + w <= COLUMNS; x++) if (!overlaps(x, y)) return { x, y };
+}
+
 export function addBlock(section: ReportSection, type: ReportBlock["type"], content: Pick<ReportBlock, "customMetricId" | "markdown">): void {
   const id = newId();
-  section.blocks = [...section.blocks, { id, i: id, type, ...content, x: 0, y: bottom(section.blocks), ...SIZES[type] }];
+  const size = SIZES[type];
+  section.blocks = [...section.blocks, { id, i: id, type, ...content, ...freeSpot(section.blocks, size.w, size.h), ...size }];
 }
 
 export function moveBlock(layout: ReportLayout, blockId: string, toSectionId: string): void {
@@ -71,7 +77,7 @@ export function moveBlock(layout: ReportLayout, blockId: string, toSectionId: st
   const block = from?.blocks.find((b) => b.id === blockId);
   if (!from || !to || !block || from === to) return;
   from.blocks = from.blocks.filter((b) => b.id !== blockId);
-  to.blocks = [...to.blocks, { ...block, x: 0, y: bottom(to.blocks) }];
+  to.blocks = [...to.blocks, { ...block, ...freeSpot(to.blocks, block.w, block.h) }];
 }
 
 /** Intercambia un elemento con su vecino; fuera de rango no hace nada. */

@@ -475,8 +475,11 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
     <div class="cc-grid">
       <div class="cc-builder">
         <template v-if="templates.length && !hasSteps">
-          <div class="cc-title">{{ t("customChartsPanel.what_do_you_want_to_know") }}</div>
-          <p class="hint cc-sub">{{ t("customChartsPanel.pick_a_question_we_set_up") }}</p>
+          <div v-if="embedded" class="eyebrow">{{ t("customChartsPanel.step_question") }}</div>
+          <template v-else>
+            <div class="cc-title">{{ t("customChartsPanel.what_do_you_want_to_know") }}</div>
+            <p class="hint cc-sub">{{ t("customChartsPanel.pick_a_question_we_set_up") }}</p>
+          </template>
           <div class="question-list">
             <button v-for="t in visibleQuestions" :key="t.id" type="button" class="question-card" @click="applyTemplate(t)">
               <svg class="q-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10M12 21V4M19 21v-7" /></svg>
@@ -491,8 +494,9 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
             {{ showAllQuestions ? "Show fewer questions" : `Show all ${templates.length} questions` }}
           </Button>
           <div class="cc-divider" />
-          <div class="eyebrow">{{ t("customChartsPanel.or_build_it_yourself") }}</div>
+          <div v-if="!embedded" class="eyebrow">{{ t("customChartsPanel.or_build_it_yourself") }}</div>
         </template>
+        <div v-if="embedded" class="eyebrow">{{ t("customChartsPanel.step_adjust") }}</div>
 
         <div class="folds">
           <div class="fold" :class="{ open: folds.see }">
@@ -615,6 +619,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
         </template>
 
         <template v-else>
+          <div v-if="embedded" class="eyebrow step-preview">{{ t("customChartsPanel.step_preview") }}</div>
           <div class="preview-head">
             <div class="preview-name">
               <TextInput v-model="newChartName" :placeholder="t('customChartsPanel.name_this_chart')" @update:model-value="nameTouched = true" />
@@ -692,13 +697,6 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   border-radius: var(--mt-radius-lg);
   background: var(--mt-card);
   box-shadow: var(--mt-shadow);
-}
-.embedded { container-type: inline-size; }
-.embedded .cc-preview-card { top: 0; }
-/* dentro del panel lateral manda su ancho, no el de la ventana */
-@container (max-width: 760px) {
-  .embedded .cc-grid { grid-template-columns: minmax(0, 1fr); }
-  .embedded .cc-preview-card { position: static; }
 }
 .panel-header {
   display: flex;
@@ -1133,4 +1131,16 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 .preview-foot { background: var(--mt-soft); }
 .saved-section-head .panel-count { background: var(--mt-soft); padding: 1px 8px; border-radius: 999px; }
 .saved-card:hover { border-color: var(--mt-accent); }
+
+/* ---- dentro del panel lateral: una sola columna en tres pasos, con «Save and add» siempre a la vista ---- */
+.embedded .cc-grid { display: block; }
+.embedded .cc-builder { border: none; padding: 0; background: transparent; }
+.embedded .question-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.embedded .cc-preview-card { display: contents; }
+.embedded .cc-preview-card .ghost, .embedded .cc-preview-card.empty > * { display: none; }
+.embedded .step-preview { margin: 14px 0 8px; }
+.embedded .preview-head, .embedded .preview-body { border: 1px solid var(--mt-line); background: var(--mt-card); }
+.embedded .preview-head { border-bottom-color: var(--mt-line-2); }
+.embedded .preview-body { border-top: none; border-radius: 0 0 var(--mt-radius-lg) var(--mt-radius-lg); }
+.embedded .preview-foot { position: sticky; bottom: -16px; z-index: 1; margin: 12px -24px -16px; padding: 12px 24px; }
 </style>

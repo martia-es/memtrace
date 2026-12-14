@@ -14,6 +14,7 @@ import { useTraceApi } from "../composables/useTraceApi";
 import type { MetricReportDto, SavedCustomMetricDto } from "@/application/identity-api";
 import type { RangeParams } from "@/application/trace-api";
 import Button from "./Button.vue";
+import Card from "./Card.vue";
 import CustomChartsPanel from "./CustomChartsPanel.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import SideDrawer from "./SideDrawer.vue";
@@ -104,13 +105,15 @@ const editMode = ref(false);
 const availableCharts = ref<SavedCustomMetricDto[]>([]);
 const savingLayout = ref(false);
 const saveError = ref<Error | null>(null);
-const targetSectionId = ref("");
+/** La sección desde cuyo «+ Add block» se abrió el menú: ahí cae el bloque. */
+const target = ref<ReportSection>();
+const renamingTab = ref(false);
 const picking = ref<"chart" | "kpi" | null>(null);
 /** En el diálogo de bloque: elegir una gráfica guardada o crear una nueva sin salir del informe. */
-const pickMode = ref<"saved" | "new">("saved");
+const pickMode = ref<"saved" | "new">("new");
 const pickModes = computed(() => [
-  { value: "saved", label: t("metricReportView.saved"), testid: "pick-saved" },
   { value: "new", label: t("metricReportView.create_new"), testid: "pick-new" },
+  { value: "saved", label: t("metricReportView.saved"), testid: "pick-saved" },
 ]);
 
 async function enterEdit() {
@@ -139,22 +142,21 @@ const allSections = computed(() =>
     }),
   ),
 );
-const sectionOptions = computed(() => allSections.value.filter((o) => activeTab.value?.sections.some((s) => s.id === o.value)));
-/** Sección donde caen los bloques nuevos: la elegida o la última de la pestaña. */
-const target = computed<ReportSection | undefined>(() => activeTab.value?.sections.find((s) => s.id === targetSectionId.value) ?? activeTab.value?.sections.at(-1));
-
+const drawerTitle = computed(() =>
+  t(picking.value === "kpi" ? "metricReportView.add_kpi_to" : "metricReportView.add_chart_to", { name: allSections.value.find((o) => o.value === target.value?.id)?.label ?? "" }),
+);
 const pickable = computed(() => availableCharts.value.filter((m) => picking.value !== "kpi" || m.definition.chartType === "number"));
 
-function add(kind: "chart" | "kpi" | "text" | "section") {
-  if (!activeTab.value || !target.value) return;
-  if (kind === "section") {
-    const section = newSection(t("metricReportView.new_section"));
-    activeTab.value.sections.push(section);
-    targetSectionId.value = section.id;
-  } else if (kind === "text") addBlock(target.value, "text", { markdown: "" });
+function addSection() {
+  activeTab.value!.sections.push(newSection(t("metricReportView.new_section")));
+}
+
+function add(section: ReportSection, kind: "chart" | "kpi" | "text") {
+  target.value = section;
+  if (kind === "text") addBlock(section, "text", { markdown: "" });
   else {
     picking.value = kind;
-    pickMode.value = pickable.value.length ? "saved" : "new";
+    pickMode.value = "new";
   }
 }
 
@@ -300,27 +302,25 @@ async function sendEmail() {
     <template v-else-if="report && activeTab">
       <TabBar v-if="editMode || showsTabBar(layout)" :tabs="tabItems" :model-value="activeTab.id" @update:model-value="selectTab">
         <template #trailing>
-          <Button v-if="editMode" variant="link" data-testid="add-tab" @click="addTab">+ {{ t("metricReportView.tab") }}</Button>
+          <span v-if="editMode" class="tab-tools">
+            <TextInput v-if="renamingTab" v-model="activeTab.title" class="tab-name" size="sm" maxlength="100" :placeholder="t('metricReportView.tab_name')" :aria-label="t('metricReportView.tab_name')" @keyup.enter="renamingTab = false" @keyup.escape="renamingTab = false" />
+            <Button variant="icon" size="sm" data-testid="rename-tab" :title="t('metricReportView.tab_name')" :aria-label="t('metricReportView.tab_name')" :aria-pressed="renamingTab" @click="renamingTab = !renamingTab"><q-icon :name="renamingTab ? 'check' : 'edit'" size="16px" /></Button>
+            <template v-if="layout.tabs.length > 1">
+              <Button variant="icon" size="sm" :disabled="tabIndex === 0" :aria-label="t('metricReportView.move_tab_left')" @click="shift(layout.tabs, tabIndex, -1)"><q-icon name="arrow_back" size="16px" /></Button>
+              <Button variant="icon" size="sm" :disabled="tabIndex === layout.tabs.length - 1" :aria-label="t('metricReportView.move_tab_right')" @click="shift(layout.tabs, tabIndex, 1)"><q-icon name="arrow_forward" size="16px" /></Button>
+              <Button variant="icon" size="sm" :title="t('metricReportView.delete_tab')" :aria-label="t('metricReportView.delete_tab')" @click="removeTab"><q-icon name="delete" size="16px" /></Button>
+            </template>
+            <Button variant="link" data-testid="add-tab" @click="addTab">+ {{ t("metricReportView.tab") }}</Button>
+          </span>
         </template>
       </TabBar>
 
-      <div v-if="editMode" class="tab-tools">
-        <TextInput v-model="activeTab.title" class="title-input" size="sm" maxlength="100" :placeholder="t('metricReportView.tab_name')" :aria-label="t('metricReportView.tab_name')" />
-        <template v-if="layout.tabs.length > 1">
-          <Button variant="icon" size="sm" :disabled="tabIndex === 0" :aria-label="t('metricReportView.move_tab_left')" @click="shift(layout.tabs, tabIndex, -1)"><q-icon name="arrow_back" size="16px" /></Button>
-          <Button variant="icon" size="sm" :disabled="tabIndex === layout.tabs.length - 1" :aria-label="t('metricReportView.move_tab_right')" @click="shift(layout.tabs, tabIndex, 1)"><q-icon name="arrow_forward" size="16px" /></Button>
-          <Button variant="link" @click="removeTab">{{ t("metricReportView.delete_tab") }}</Button>
-        </template>
-      </div>
-
-      <ReportAddBlock v-if="editMode" :sections="sectionOptions" :target="target?.id ?? ''" @update:target="targetSectionId = $event" @add="add" />
-
-      <section v-for="(section, index) in activeTab.sections" :key="section.id" class="report-section">
+      <component :is="editMode ? Card : 'section'" v-for="(section, index) in activeTab.sections" :key="section.id" v-bind="editMode ? { as: 'section' } : {}" class="report-section" :class="{ editing: editMode }">
         <div v-if="editMode" class="section-head">
           <TextInput class="title-input" size="sm" maxlength="200" :model-value="section.title ?? ''" :placeholder="t('metricReportView.section_without_title')" :aria-label="t('metricReportView.section_title')" @update:model-value="section.title = String($event) || null" />
           <Button variant="icon" size="sm" :disabled="index === 0" :aria-label="t('metricReportView.move_section_up')" @click="shift(activeTab.sections, index, -1)"><q-icon name="arrow_upward" size="16px" /></Button>
           <Button variant="icon" size="sm" :disabled="index === activeTab.sections.length - 1" :aria-label="t('metricReportView.move_section_down')" @click="shift(activeTab.sections, index, 1)"><q-icon name="arrow_downward" size="16px" /></Button>
-          <Button variant="link" @click="removeSection(index)">{{ t("metricReportView.delete_section") }}</Button>
+          <Button variant="icon" size="sm" :title="t('metricReportView.delete_section')" :aria-label="t('metricReportView.delete_section')" @click="removeSection(index)"><q-icon name="delete" size="16px" /></Button>
         </div>
         <Button v-else-if="section.title" variant="link" class="section-toggle" :aria-expanded="!collapsed.has(section.id)" @click="toggleSection(section.id)">
           <q-icon :name="collapsed.has(section.id) ? 'chevron_right' : 'expand_more'" size="18px" />
@@ -341,10 +341,12 @@ async function sendEmail() {
             />
           </GridItem>
         </GridLayout>
-      </section>
+        <ReportAddBlock v-if="editMode" @add="add(section, $event)" />
+      </component>
+      <Button v-if="editMode" variant="link" class="add-section" data-testid="add-section" @click="addSection">+ {{ t("metricReportView.add_section") }}</Button>
     </template>
 
-    <SideDrawer v-if="picking" :title="t(picking === 'kpi' ? 'metricReportView.choose_a_number_chart' : 'metricReportView.add_a_saved_chart')" @close="picking = null">
+    <SideDrawer v-if="picking" :title="drawerTitle" @close="picking = null">
       <SegmentedControl class="pick-modes" tabs :options="pickModes" :model-value="pickMode" @update:model-value="pickMode = $event as typeof pickMode" />
       <CustomChartsPanel v-if="pickMode === 'new'" embedded :number-only="picking === 'kpi'" :experiment-id="experimentId" :range="range" @created="pickCreated" />
       <p v-else-if="!pickable.length" class="hint">{{ t(picking === "kpi" ? "metricReportView.no_number_charts" : "metricReportView.you_don_t_have_any_saved") }}</p>
@@ -380,7 +382,14 @@ async function sendEmail() {
 .report-title, .tab-tools, .section-head, .report-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .report-title h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--mt-ink); letter-spacing: -0.01em; }
 .rename-input { width: 240px; }
-.title-input { width: 260px; }
+.title-input { flex: 1; max-width: 420px; }
+.tab-name { width: 200px; }
+/* el título de sección se lee como título y solo parece un campo al pasar por él o editarlo */
+.title-input :deep(input) { font-size: 14px; font-weight: 700; border-color: transparent; background: transparent; }
+.title-input :deep(input:hover), .title-input :deep(input:focus) { border-color: var(--mt-line); background: var(--mt-card); }
+.section-head .title-input { margin-right: auto; }
+.report-section.editing { gap: 10px; }
+.add-section { align-self: center; }
 .report-section { display: flex; flex-direction: column; gap: 4px; }
 .section-toggle { align-self: flex-start; color: var(--mt-ink); }
 .section-toggle h4 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }

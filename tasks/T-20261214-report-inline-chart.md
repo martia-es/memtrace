@@ -7,13 +7,16 @@ files:
   - dashboard/src/ui/components/CustomChartsPanel.vue
   - dashboard/src/ui/components/SideDrawer.vue
   - dashboard/src/domain/custom-chart-vocabulary.ts
+  - dashboard/src/ui/components/ReportAddBlock.vue
+  - dashboard/src/ui/components/ReportBlockCard.vue
+  - dashboard/src/domain/report-layout.ts
   - dashboard/src/ui/i18n/en.ts
   - dashboard/src/ui/i18n/es.ts
   - dashboard/tests/ui/report-view.test.ts
   - docs-site/platform/dashboard.md
 approved_by: Marta
 approved_on: 2026-12-14
-fingerprint: 44d427cc1e63
+fingerprint: 08f86a29564b
 sessions: 06b81b37-377c-4a0e-9d6f-742a30797401
 ---
 # Create a chart from inside the report editor
@@ -26,20 +29,24 @@ Marta: «es muy lento entonces, tengo que estar constantemente cambiando entre C
 - Q: Tras probar el diálogo, ¿qué cambia? | A: «no me gusta porque necesito que se abra como sidebar a la derecha y que aparezcan todas las ayudas / builder que ya tenemos en CHarts» | by: Marta
 - Q: En «+ KPI» faltan las preguntas que reparten el resultado, ¿qué hago? | A: «que aparezcan solo las preguntas de ese tipo de chart» | by: Marta
 - Q: ¿Cómo quieres ampliar el panel lateral? | A: «Arrastrar el borde» | by: Marta
+- Q: ¿Te encaja la propuesta «Reports · cleaner editor» del artifact (secciones como cajas con su «+ Add block», KPIs en fila, gráficas de dos en dos, panel lateral en una columna y 3 pasos)? | A: «me gusta» | by: Marta
 
 ## Target shape
+Propuesta aprobada: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-InformesEditorLimpio
 ```
-| informe (detrás)      | Add a chart / Add a KPI                      [x] |
-|                       | [ Saved ] [ Create new ]                         |
-|                       | preguntas preparadas      | vista previa         |
-|                       | I want to see / Measured  | cifra, comparación,  |
-|                       | Split by / Only when      | aviso de atípicos    |
-|                       | Customize names           | [Save and add]       |
+Editor
+  título                                   [Cancel] [Save layout]
+  Tab 1 ✎   + Tab                          (el nombre se edita en el sitio)
+  ┌ Volume ✎                        ↑ ↓ ⋯ ┐
+  │ [KPI][KPI][KPI][KPI]                   │
+  │ [gráfica      ][gráfica      ]         │
+  │ ┄┄┄┄┄┄┄┄┄ + Add block ┄┄┄┄┄┄┄┄┄        │  → menú: Chart · KPI · Text
+  └────────────────────────────────────────┘
+               + Add section
+Panel lateral (una columna, «Save and add» fijo abajo)
+  [Create new] [Saved]
+  1 · pregunta   2 · ajustes   3 · vista previa y nombre
 ```
-Panel lateral derecho, casi todo el ancho (hasta 1000 px); en pantallas estrechas se apila.
-En «+ KPI» salen solo preguntas que responden con una cifra, para cada paso que tengas (cuántas veces ocurre, cuántas falla), y no hay «Split by».
-En «+ Saved chart» salen todas las preguntas, como en Charts.
-El panel tiene scroll y se ensancha o estrecha arrastrando su borde izquierdo.
 
 ## Decisions
 - Se reutiliza `CustomChartsPanel` en modo incrustado (sin cabecera ni lista de guardadas); no se duplica el constructor.
@@ -56,14 +63,17 @@ El panel tiene scroll y se ensancha o estrecha arrastrando su borde izquierdo.
 - [ ] El panel tiene las preguntas preparadas, todos los pasos del constructor, la vista previa y «Customize names»
 - [ ] «+ KPI» ofrece preguntas de una cifra para todos los pasos con datos
 - [ ] El panel se ensancha arrastrando el borde y el contenido tiene scroll
+- [ ] El editor sigue la propuesta: secciones en cajas, «+ Add block» por sección, sin el panel «Add a block» ni el selector de sección
+- [ ] Los bloques nuevos entran con tamaño KPI 3/12, gráfica 6/12 y texto 12/12
 
 ## Assumptions
 - [ ] La gráfica nueva queda guardada en Charts aunque luego se pulse «Cancel» en el informe
 - [ ] En «+ KPI» no hay «Split by» ni preguntas con desglose, porque una cifra no se reparte
 - [ ] El enlace «Manage all names and details» no aparece en el panel: sacaría del informe y se perderían los cambios
 - [ ] El ancho elegido no se recuerda al cerrar el panel
+- [ ] Los informes ya guardados conservan sus posiciones y tamaños
 
 ## Next step
-Preguntas de cifra y panel redimensionable implementados (typecheck, build y 461 tests). Marta lo prueba en el navegador; después se marcan los criterios y se fusiona.
+Editor y panel rehechos según la propuesta (typecheck, build y tests). Marta lo prueba en el navegador; después se marcan los criterios y se fusiona. Fuera: que el bloque de texto crezca solo al escribir (salía en la maqueta).
 
 ## History

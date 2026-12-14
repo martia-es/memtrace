@@ -131,18 +131,18 @@ While you build, the chart also shows the overall figure compared with the previ
 
 A report puts your saved custom charts, and your own notes, in one named view. Open **Analytics → Reports** and click **+ New report** to create one. Each report has its own page that any teammate with access to this experiment also sees (same visibility as a saved chart).
 
-Click **Edit layout** and pick what to add under **Add a block**:
+Click **Edit layout**. Each section is a box with its own **+ Add block** button:
 
 | Block | What it shows |
 |---|---|
-| **Saved chart** | A chart you saved in Charts, or a new one |
-| **KPI** | One big number: a saved chart of type *number*, or a new one |
+| **Chart** | A new chart, or one you saved in Charts |
+| **KPI** | One big number: a new one, or a saved chart of type *number* |
 | **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
-| **Section** | A title that groups blocks; readers can collapse it |
 
-- You don't need to leave the report to create a chart: **Saved chart** and **KPI** open a side panel; choose **Create new**, build the chart with the same questions and steps as in Charts and click **Save and add**. A KPI is a single figure, so it has no **Split by** and only offers questions answered with one number. Drag the left edge of the panel to make it wider or narrower. It also appears in Charts, even if you then cancel the report changes.
-- Drag and resize blocks freely. To send one to another section or tab, use its **Move to** button.
-- **+ Tab** splits the report into several views. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
+- **Chart** and **KPI** open a side panel. **Create new** goes in three steps (start from a question, adjust it, check and name it) and **Save and add** places it in the section; it also appears in Charts, even if you then cancel the report changes. **Saved** picks an existing one. A KPI is a single figure, so it has no **Split by** and only offers questions answered with one number. Drag the left edge of the panel to make it wider or narrower.
+- **+ Add section** at the bottom adds a section; readers can collapse it. Edit its title in place.
+- New blocks fill the first free space, so KPIs line up in a row and charts sit two by two. Drag and resize them freely; to send one to another section or tab, use its **Move to** button.
+- **+ Tab** splits the report into several views; the pencil next to it renames the current one. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
 - Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.
 
 **Save layout** commits the changes; **Cancel** discards them.

@@ -14,6 +14,12 @@ describe("report layout", () => {
     expect(isBlank(l)).toBe(false);
   });
 
+  it("puts KPIs in a row and charts two by two", () => {
+    const [section] = layout().tabs[0]!.sections;
+    for (const kind of ["kpi", "kpi", "chart", "chart"] as const) addBlock(section!, kind, { customMetricId: "m" });
+    expect(section!.blocks.map((b) => [b.x, b.y])).toEqual([[0, 0], [3, 0], [6, 0], [0, 4]]);
+  });
+
   it("stacks new blocks and moves them to another section", () => {
     const l = layout();
     const [first] = l.tabs[0]!.sections;
