@@ -7,7 +7,7 @@ import { GridItem, GridLayout } from "grid-layout-plus";
 import EmptyState from "./EmptyState.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import { presentResult } from "../custom-metric-chart-option";
-import { NO_NAMES, buildNames, type NameCatalog } from "@/domain/custom-chart-vocabulary";
+import { NO_NAMES, buildNames, previousRange, singleNumber, type NameCatalog } from "@/domain/custom-chart-vocabulary";
 import { GRID_GAP, ROW_HEIGHT, addBlock, allBlocks, editableCopy, isBlank, moveBlock, newSection, newTab, shift, showsTabBar, type ReportBlock, type ReportLayout, type ReportSection } from "@/domain/report-layout";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTraceApi } from "../composables/useTraceApi";
@@ -73,7 +73,23 @@ async function loadNames() {
   }
 }
 
+/** Lo que acompaña a una cifra: su evolución en el periodo y el valor del periodo anterior. */
+const trends = reactive<Record<string, { previous: number; values: number[] } | null>>({});
+async function loadTrendFor(id: string, definition: CustomMetricDefinitionDto) {
+  const total = { ...definition, groupByAttribute: null };
+  try {
+    const [line, previous] = await Promise.all([
+      api.queryCustomMetric({ ...total, chartType: "line" }, props.range),
+      api.queryCustomMetric(total, previousRange(props.range)),
+    ]);
+    trends[id] = { previous: singleNumber(definition.metric, previous.points), values: line.timeseries.map((b) => singleNumber(definition.metric, b.points)) };
+  } catch {
+    trends[id] = null;
+  }
+}
+
 async function loadResultFor(id: string, definition: CustomMetricDefinitionDto) {
+  if (definition.chartType === "number") void loadTrendFor(id, definition);
   try {
     results[id] = presentResult(await api.queryCustomMetric(definition, props.range), definition, names.value);
   } catch {
@@ -266,7 +282,7 @@ async function sendEmail() {
         </template>
         <template v-else>
           <h3>{{ report?.name }}</h3>
-          <Button variant="link" v-if="!editMode" class="icon-link" :title="t('metricReportView.rename')" @click="renameValue = report?.name ?? ''; renaming = true">{{ t("metricReportView.rename") }}</Button>
+          <Button variant="icon" size="sm" v-if="!editMode" :title="t('metricReportView.rename')" :aria-label="t('metricReportView.rename')" @click="renameValue = report?.name ?? ''; renaming = true"><q-icon name="edit" size="16px" /></Button>
         </template>
       </div>
 
@@ -278,7 +294,7 @@ async function sendEmail() {
         <template v-else>
           <Button size="sm" @click="openSendDialog">{{ t("metricReportView.send_by_email") }}</Button>
           <Button size="sm" @click="enterEdit">{{ t("metricReportView.edit_layout") }}</Button>
-          <Button variant="danger" size="sm" @click="confirmingDelete = true">{{ t("metricReportView.delete") }}</Button>
+          <Button size="sm" class="delete-report" @click="confirmingDelete = true">{{ t("metricReportView.delete") }}</Button>
         </template>
       </div>
     </div>
@@ -322,6 +338,7 @@ async function sendEmail() {
               :block="block"
               :chart="block.customMetricId ? chartById.get(block.customMetricId) : undefined"
               :result="block.customMetricId ? results[block.customMetricId] : undefined"
+              :trend="block.customMetricId ? trends[block.customMetricId] : undefined"
               :edit-mode="editMode"
               :destinations="allSections.filter((o) => o.value !== section.id)"
               @remove="removeBlock(section, block.id)"
@@ -366,6 +383,7 @@ async function sendEmail() {
 </template>
 
 <style scoped>
+.delete-report { color: var(--mt-err-ink); }
 .report-view { display: flex; flex-direction: column; gap: 12px; }
 .report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .report-title, .tab-tools, .section-head, .report-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

@@ -669,6 +669,8 @@ const es: Record<keyof typeof en, string> = {
   "reportAddBlock.kpi_hint": "Un número grande",
   "reportAddBlock.text": "Texto",
   "reportAddBlock.text_hint": "Notas y conclusiones",
+  "reportBlockCard.trend": "Tendencia",
+  "reportBlockCard.vs_previous": "frente al periodo anterior",
   "reportBlockCard.text": "Texto",
   "reportBlockCard.move_to": "Mover a",
   "reportBlockCard.remove": "Quitar",

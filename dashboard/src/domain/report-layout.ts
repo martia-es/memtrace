@@ -37,7 +37,7 @@ export const GRID_GAP = 12;
 /** Alto en píxeles de un bloque de `rows` filas. */
 export const blockHeight = (rows: number): number => rows * ROW_HEIGHT + (rows - 1) * GRID_GAP;
 
-const SIZES: Record<ReportBlock["type"], { w: number; h: number }> = { chart: { w: 6, h: 6 }, kpi: { w: 3, h: 2 }, text: { w: 12, h: 2 } };
+const SIZES: Record<ReportBlock["type"], { w: number; h: number }> = { chart: { w: 6, h: 6 }, kpi: { w: 3, h: 3 }, text: { w: 12, h: 2 } };
 
 // `crypto.randomUUID` solo existe en contextos seguros y el dashboard puede servirse por http.
 export const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

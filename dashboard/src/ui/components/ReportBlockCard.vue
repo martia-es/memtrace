@@ -3,9 +3,9 @@
 import { computed } from "vue";
 import { useQuasar } from "quasar";
 import type { CustomMetricDefinitionDto, CustomMetricPointDto } from "@contract";
-import { formatMetricValue, singleNumber } from "@/domain/custom-chart-vocabulary";
+import { describeChange, formatMetricValue, singleNumber } from "@/domain/custom-chart-vocabulary";
 import { blockHeight, type ReportBlock } from "@/domain/report-layout";
-import { customMetricChartOption } from "../custom-metric-chart-option";
+import { breakdownRows, customMetricChartOption, sparklineOption } from "../custom-metric-chart-option";
 import Button from "./Button.vue";
 import Card from "./Card.vue";
 import EChart from "./EChart.vue";
@@ -20,6 +20,7 @@ const props = defineProps<{
   block: ReportBlock;
   chart?: { name: string; definition: CustomMetricDefinitionDto };
   result?: { points: CustomMetricPointDto[]; timeseries: { bucketStart: string; points: CustomMetricPointDto[] }[] } | null;
+  trend?: { previous: number; values: number[] } | null;
   editMode: boolean;
   destinations: { value: string; label: string }[];
 }>();
@@ -32,13 +33,20 @@ const isNumber = computed(() => props.block.type === "kpi" || definition.value?.
 const number = computed(() => (definition.value ? formatMetricValue(definition.value.metric, singleNumber(definition.value.metric, props.result?.points ?? [])) : ""));
 // alto del gráfico en píxeles, calculado desde las filas del bloque (menos cabecera y márgenes): con un 100% de CSS Safari lo dejaba sin altura
 const HEAD_AND_PADDING = 55;
-const plotHeight = computed(() => `${blockHeight(props.block.h) - HEAD_AND_PADDING}px`);
+const plotHeight = computed(() => blockHeight(props.block.h) - HEAD_AND_PADDING);
+const rows = computed(() => (definition.value?.chartType === "pie" && props.result ? breakdownRows(props.result.points, definition.value.metric, $q.dark.isActive) : []));
+/** Con tabla debajo, el donut cede alto a las filas (hasta un mínimo; a partir de ahí el bloque hace scroll). */
+const chartHeight = computed(() => `${Math.max(140, plotHeight.value - rows.value.length * 30)}px`);
+const change = computed(() => {
+  if (!definition.value || !props.trend) return null;
+  return describeChange(definition.value.metric, singleNumber(definition.value.metric, props.result?.points ?? []), props.trend.previous);
+});
 const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard.text") : props.chart?.name));
 </script>
 
 <template>
   <Card padding="none" class="block">
-    <div v-if="editMode || block.type === 'chart'" class="head">
+    <div v-if="editMode || block.type !== 'text'" class="head" :class="{ plain: isNumber, centered: block.type !== 'text' }">
       <span class="name">{{ heading }}</span>
       <span v-if="editMode" class="tools">
         <Button v-if="destinations.length" variant="icon" size="sm" :title="t('reportBlockCard.move_to')" :aria-label="t('reportBlockCard.move_to')">
@@ -59,8 +67,9 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
       <div v-if="!chart || result === null" class="hint">{{ t("reportBlockCard.could_not_load") }}</div>
       <div v-else-if="!result" class="loading"><Spinner size="sm" /></div>
       <div v-else-if="isNumber" class="kpi">
-        <span v-if="block.type === 'kpi' && !editMode" class="kpi-label">{{ chart.name }}</span>
         <strong>{{ number }}</strong>
+        <EChart v-if="block.h >= 3 && trend && trend.values.length > 1" class="spark" :option="sparklineOption(trend.values, $q.dark.isActive)" height="32px" :label="t('reportBlockCard.trend')" />
+        <span v-if="change" class="change"><b :class="change.tone">{{ change.label }}</b> {{ t("reportBlockCard.vs_previous") }}</span>
       </div>
       <table v-else-if="definition!.chartType === 'table'" class="result-table">
         <thead>
@@ -76,7 +85,18 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
           </tr>
         </tbody>
       </table>
-      <EChart v-else :option="customMetricChartOption(result, definition!.chartType, $q.dark.isActive, definition!.metric)" :height="plotHeight" :label="chart.name" />
+      <template v-else>
+        <EChart :option="customMetricChartOption(result, definition!.chartType, $q.dark.isActive, definition!.metric, true)" :height="chartHeight" :label="chart.name" />
+        <table v-if="rows.length" class="result-table breakdown">
+          <tbody>
+            <tr v-for="r in rows" :key="r.label">
+              <td><i class="swatch" :style="{ background: r.color }" />{{ r.label }}</td>
+              <td class="num">{{ r.value }}</td>
+              <td class="num share">{{ r.share }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
     </div>
   </Card>
 </template>
@@ -86,14 +106,25 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; min-height: 36px; border-bottom: 1px solid var(--mt-line-2); flex-shrink: 0; }
 .name { font-size: 12.5px; font-weight: 700; color: var(--mt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: 4px; flex-shrink: 0; }
+/* título centrado; las herramientas de edición van flotando a la derecha para no descentrarlo */
+.head.centered { position: relative; justify-content: center; min-height: 44px; padding: 6px 64px; }
+.head.centered .name { font-size: 15px; }
+.head.centered .tools { position: absolute; right: 8px; }
+.head.plain { border-bottom: none; min-height: 34px; }
 .body { flex: 1 1 auto; min-height: 0; padding: 8px 12px; overflow: auto; }
 .editor { height: 100%; }
 .editor :deep(textarea) { height: 100%; resize: none; }
 .hint { font-size: 12px; color: var(--mt-muted); }
 .loading { display: flex; justify-content: center; align-items: center; height: 100%; }
-.kpi { display: flex; flex-direction: column; justify-content: center; height: 100%; }
-.kpi-label { font-size: 11.5px; font-weight: 700; color: var(--mt-muted); }
-.kpi strong { font-size: 28px; font-weight: 700; line-height: 1.2; color: var(--mt-ink); }
+.kpi { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 100%; text-align: center; }
+.kpi strong { font-size: 36px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: var(--mt-ink); font-variant-numeric: tabular-nums; }
+.spark { max-width: 180px; }
+.change { font-size: 12px; color: var(--mt-muted); }
+.change b.good { color: var(--mt-ok-ink, #15803d); }
+.change b.bad { color: var(--mt-err-ink); }
+.breakdown .num { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.breakdown .share { width: 56px; font-weight: 500; color: var(--mt-muted); }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 2px; }
 .result-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .result-table th, .result-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--mt-line-2); }
 .result-table th { font-weight: 700; color: var(--mt-muted); }

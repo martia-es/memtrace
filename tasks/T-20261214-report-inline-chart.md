@@ -10,13 +10,16 @@ files:
   - dashboard/src/ui/components/ReportAddBlock.vue
   - dashboard/src/ui/components/ReportBlockCard.vue
   - dashboard/src/domain/report-layout.ts
+  - dashboard/src/ui/custom-metric-chart-option.ts
+  - dashboard/src/ui/chart-theme.ts
+  - dashboard/tests/ui/custom-metric-chart-option.test.ts
   - dashboard/src/ui/i18n/en.ts
   - dashboard/src/ui/i18n/es.ts
   - dashboard/tests/ui/report-view.test.ts
   - docs-site/platform/dashboard.md
 approved_by: Marta
 approved_on: 2026-12-14
-fingerprint: cc61e1155c68
+fingerprint: 00eeef4b034c
 sessions: 06b81b37-377c-4a0e-9d6f-742a30797401
 ---
 # Create a chart from inside the report editor
@@ -31,6 +34,7 @@ Marta: «es muy lento entonces, tengo que estar constantemente cambiando entre C
 - Q: ¿Cómo quieres ampliar el panel lateral? | A: «Arrastrar el borde» | by: Marta
 - Q: ¿Te encaja la propuesta «Reports · cleaner editor» del artifact (secciones como cajas con su «+ Add block», KPIs en fila, gráficas de dos en dos, panel lateral en una columna y 3 pasos)? | A: «me gusta» | by: Marta
 - Q: ¿Cómo deben verse las secciones del informe? | A: «Las secciones no son secciones comprimibles, se separan por un titulo (h1) grande, pero no se pueden comprimir» | by: Marta
+- Q: ¿Programo la vista del informe como en la propuesta «Reports · view» (botones minimalistas como la app, cifras y gráficas centradas, tendencia y comparación en los KPI, paleta del donut, tabla de desglose)? | A: «venga vale, me gusta, vamos a hacerlo asi!» | by: Marta
 
 ## Target shape
 Propuesta aprobada: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-InformesEditorLimpio
@@ -51,6 +55,18 @@ Panel lateral (una columna, «Save and add» fijo abajo)
 
 Al ver el informe, cada sección con nombre se separa con un título grande y no se puede plegar; el texto del editor deja de decir que es plegable.
 
+Vista del informe (propuesta: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-InformesVista)
+```
+test ✎                        [Send by email] [Edit layout] [Delete]
+Prueba de informe
+│   título KPI   │   título KPI   │   blanco, centrado, cifra en negro,
+│     1,29 s     │     1.284      │   tendencia en gris y
+│   ~~~~~~~~~~   │   ~~~~~~~~~~   │   «▼ 12% vs previous period»
+┌ Tool calls (centrado) ┐ ┌ Model calls over time ┐
+│  donut con total      │ │  barras/líneas        │   misma paleta:
+│  tabla de desglose    │ │  leyenda              │   verde, coral, ámbar
+```
+
 ## Decisions
 - Se reutiliza `CustomChartsPanel` en modo incrustado (sin cabecera ni lista de guardadas); no se duplica el constructor.
 - El panel lateral es un componente `SideDrawer.vue` en `dashboard/src/ui/components/`.
@@ -69,6 +85,7 @@ Al ver el informe, cada sección con nombre se separa con un título grande y no
 - [ ] El editor sigue la propuesta: secciones en cajas, «+ Add block» por sección, sin el panel «Add a block» ni el selector de sección
 - [ ] Los bloques nuevos entran con tamaño KPI 3/12, gráfica 6/12 y texto 12/12
 - [ ] Las secciones no se pliegan y su título es grande
+- [ ] La vista del informe sigue la propuesta «Reports · view»: KPI con tendencia y comparación, gráficas con título centrado, total y desglose
 
 ## Assumptions
 - [ ] La gráfica nueva queda guardada en Charts aunque luego se pulse «Cancel» en el informe
@@ -77,8 +94,10 @@ Al ver el informe, cada sección con nombre se separa con un título grande y no
 - [ ] El ancho elegido no se recuerda al cerrar el panel
 - [ ] Los informes ya guardados conservan sus posiciones y tamaños
 - [ ] Las gráficas nuevas entran más altas (6 filas en vez de 4)
+- [ ] El diseño nuevo se aplica solo a los informes; Charts y el correo se quedan como están
+- [ ] Cada KPI es una tarjeta con su borde (no una franja única), porque en el informe se mueven y redimensionan por separado
 
 ## Next step
-Editor y panel rehechos según la propuesta (typecheck, build y tests). Marta lo prueba en el navegador; después se marcan los criterios y se fusiona. Fuera: que el bloque de texto crezca solo al escribir (salía en la maqueta).
+Vista del informe programada (typecheck, build y 1046 tests). Marta la prueba en el navegador; después se marcan los criterios y se fusiona.
 
 ## History

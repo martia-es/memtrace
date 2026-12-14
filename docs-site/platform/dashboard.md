@@ -145,6 +145,8 @@ Click **Edit layout**. Each section is a box with its own **+ Add block** button
 - **+ Tab** splits the report into several views; the pencil next to it renames the current one. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
 - Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.
 
+In the report, each KPI shows its trend over the selected period and how it changed against the previous one (on KPIs at least three rows tall). A donut shows the total in the middle and a table with each part; percentages appear only for counts and totals.
+
 **Save layout** commits the changes; **Cancel** discards them.
 
 **Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another; blocks keep their columns, KPI figures, tables and text are real text, and charts travel inside the message as images. It always uses the light theme and is written in Spanish. There is no PDF attachment.

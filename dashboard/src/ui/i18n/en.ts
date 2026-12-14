@@ -669,6 +669,8 @@ export default {
   "reportAddBlock.kpi_hint": "One big number",
   "reportAddBlock.text": "Text",
   "reportAddBlock.text_hint": "Notes and conclusions",
+  "reportBlockCard.trend": "Trend",
+  "reportBlockCard.vs_previous": "vs previous period",
   "reportBlockCard.text": "Text",
   "reportBlockCard.move_to": "Move to",
   "reportBlockCard.remove": "Remove",
