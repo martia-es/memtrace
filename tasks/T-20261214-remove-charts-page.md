@@ -1,6 +1,6 @@
 ---
 id: T-20261214-remove-charts-page
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -22,6 +22,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 5908338d83be
 sessions: 754f42af-8283-4e8d-9add-719f2c6a3f62
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Remove the Charts page: everything is done from Reports
 
@@ -59,8 +61,8 @@ Report › edit › + Chart/KPI › side panel
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: typecheck clean, 1052 tests pass, build ok
 
 ## Assumptions
-- [ ] The delete confirmation warns that the chart disappears from every report and that alerts on it stop measuring
-- [ ] The Data catalog link is a button in the header of the Reports list
+- [x] The delete confirmation warns that the chart disappears from every report and that alerts on it stop measuring | confirmed: Marta 2026-12-14
+- [x] The Data catalog link is a button in the header of the Reports list | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta validates the branch feat/remove-charts-page in the browser, `/confirm`, `/accept`; then merge to main.
