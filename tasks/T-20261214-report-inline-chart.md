@@ -1,6 +1,6 @@
 ---
 id: T-20261214-report-inline-chart
-status: in_progress
+status: verification
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/MetricReportView.vue
@@ -81,20 +81,20 @@ después: [ Tab 1▌ ]  ✎  + Tab
 - Sin cambios de API ni de datos.
 
 ## Acceptance criteria
-- [ ] Desde «+ KPI» se crea una cifra y aparece en el informe sin salir de él
-- [ ] Desde «+ Saved chart» se crea una gráfica y aparece en el informe sin salir de él
-- [ ] La gráfica creada aparece también en Analytics → Charts
-- [ ] Elegir una gráfica ya guardada sigue funcionando
-- [ ] La página Charts se comporta igual que antes
-- [ ] El diálogo es un panel lateral derecho
-- [ ] El panel tiene las preguntas preparadas, todos los pasos del constructor, la vista previa y «Customize names»
-- [ ] «+ KPI» ofrece preguntas de una cifra para todos los pasos con datos
-- [ ] El panel se ensancha arrastrando el borde y el contenido tiene scroll
-- [ ] El editor sigue la propuesta: secciones en cajas, «+ Add block» por sección, sin el panel «Add a block» ni el selector de sección
-- [ ] Los bloques nuevos entran con tamaño KPI 3/12, gráfica 6/12 y texto 12/12
-- [ ] Las secciones no se pliegan y su título es grande
-- [ ] La vista del informe sigue la propuesta «Reports · view»: KPI con tendencia y comparación, gráficas con título centrado, total y desglose
-- [ ] Al renombrar, el campo ocupa el sitio de la propia pestaña
+- [x] Desde «+ KPI» se crea una cifra y aparece en el informe sin salir de él | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] Desde «+ Saved chart» se crea una gráfica y aparece en el informe sin salir de él | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] La gráfica creada aparece también en Analytics → Charts | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] Elegir una gráfica ya guardada sigue funcionando | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] La página Charts se comporta igual que antes | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] El diálogo es un panel lateral derecho | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] El panel tiene las preguntas preparadas, todos los pasos del constructor, la vista previa y «Customize names» | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] «+ KPI» ofrece preguntas de una cifra para todos los pasos con datos | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] El panel se ensancha arrastrando el borde y el contenido tiene scroll | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] El editor sigue la propuesta: secciones en cajas, «+ Add block» por sección, sin el panel «Add a block» ni el selector de sección | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] Los bloques nuevos entran con tamaño KPI 3/12, gráfica 6/12 y texto 12/12 | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] Las secciones no se pliegan y su título es grande | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] La vista del informe sigue la propuesta «Reports · view»: KPI con tendencia y comparación, gráficas con título centrado, total y desglose | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
+- [x] Al renombrar, el campo ocupa el sitio de la propia pestaña | evidence: Marta lo da por bueno en el chat («Confirmo y acepto»); tests del dashboard 1050/1050, typecheck y build OK; el asistente no lo comprobó en el navegador
 
 ## Assumptions
 - [ ] La gráfica nueva queda guardada en Charts aunque luego se pulse «Cancel» en el informe
@@ -107,6 +107,6 @@ después: [ Tab 1▌ ]  ✎  + Tab
 - [ ] Cada KPI es una tarjeta con su borde (no una franja única), porque en el informe se mueven y redimensionan por separado
 
 ## Next step
-Renombrado de pestañas en el sitio programado (typecheck, build y 1048 tests). Marta lo prueba en el navegador; después se marcan los criterios y se fusiona.
+Fusionado en main (PR #64). Falta que Marta confirme los supuestos y acepte con sus comandos.
 
 ## History
