@@ -7,7 +7,7 @@ name = "memtrace-mem"
 version = "0.1.0"
 description = "Mem workers: episodes per trace (Phase 2.0) and failure-rule discovery (Phase 2.1)"
 readme = "README.md"
-requires-python = ">=3.10.18"
+requires-python = ">=3.11"
 dependencies = [
     "clickhouse-connect>=0.7",
 ]

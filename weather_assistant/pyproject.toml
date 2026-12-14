@@ -2,7 +2,7 @@
 name = "weather-assistant"
 version = "0.1.0"
 description = "Asistente virtual de tiempo con Pydantic AI, expuesto por API + UI"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "pydantic-ai-slim[google,mcp]>=2.0.0",
     "fastapi>=0.115.0",

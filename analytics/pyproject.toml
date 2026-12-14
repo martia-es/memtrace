@@ -7,7 +7,7 @@ name = "memtrace-topic-extraction"
 version = "0.1.0"
 description = "Async enrichment worker: extracts response topics from ClickHouse traces with BERTopic (ADR-022)"
 readme = "README.md"
-requires-python = ">=3.10.18"
+requires-python = ">=3.11"
 dependencies = [
     "bertopic>=0.16",
     "sentence-transformers>=3.0",

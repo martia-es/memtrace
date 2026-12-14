@@ -4,7 +4,7 @@
 
 ### Changed (breaking)
 - Message content (prompts, completions, arguments and results) is now captured by default. Set `MEMTRACE_CAPTURE_CONTENT=false` to record metadata only.
-- Python 3.10 or later is required; 3.9 is no longer supported.
+- Python 3.11 or later is required; 3.9 and 3.10 are no longer supported (patched dependencies need 3.11).
 - The public modules are now namespaces of the package. Import them from `memtrace` and use the names through them (`evaluation.run_experiment(...)`). There are no compatibility aliases.
 
 | Before | Now |
