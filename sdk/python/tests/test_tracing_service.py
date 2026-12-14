@@ -149,3 +149,23 @@ def test_record_retrieved_chunks_exports_the_text_only_when_content_capture_is_e
             assert chunks[1] == {"text": "Rome", "id": "c2"} and chunks[2] == {"text": "plain"}
         else:
             assert attrs.get("memtrace.retriever.chunks") is None
+
+
+def test_record_retrieved_chunks_keeps_the_rest_of_the_document_metadata():
+    import json
+
+    from memtrace.application.tracing.service import TracingService
+    from memtrace.domain.model import CapturePolicy, StepType
+    from tests.fakes import FakeSpanPort
+
+    class Doc:
+        page_content = "text"
+        metadata = {"source": "faq.pdf", "id": "a1", "page": 3}
+
+    port = FakeSpanPort()
+    service = TracingService(port, capture=CapturePolicy(enabled=True))
+    with service.step("search", StepType.RETRIEVER):
+        service.record_retrieved_chunks([Doc(), {"text": "t", "metadata": {"title": "T"}}])
+    chunks = json.loads(port.spans[0].attributes["memtrace.retriever.chunks"])
+    assert chunks[0] == {"text": "text", "id": "a1", "source": "faq.pdf", "metadata": {"page": 3}}
+    assert chunks[1] == {"text": "t", "metadata": {"title": "T"}}

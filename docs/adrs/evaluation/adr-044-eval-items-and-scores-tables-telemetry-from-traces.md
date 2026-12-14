@@ -54,7 +54,7 @@ Trade-off accepted: telemetry disappears when the trace is deleted by its 30-day
 No table. A retriever span (`memtrace.step_type = retriever`) carries:
 
 * `memtrace.retriever.documents`: number of chunks (already existed).
-* `memtrace.retriever.chunks`: JSON array, in rank order, of `{ "text", "id"?, "source"?, "score"? }`. It is content, so it is exported only when content capture is enabled and is truncated by the capture policy.
+* `memtrace.retriever.chunks`: JSON array, in rank order, of `{ "text", "id"?, "source"?, "score"?, "metadata"? }` (`metadata`: the rest of the document metadata, additive; readers ignore it if absent). It is content, so it is exported only when content capture is enabled and is truncated by the capture policy.
 
 The LangChain callback fills it automatically; for manual instrumentation `memtrace.record_retrieved_chunks(documents)` annotates the current span. Chunks are visible today in the span inspector of the item's trace. **Not decided here**: retrieval metrics (recall@k, MRR) — they need relevance labels (expected chunks) that datasets do not have yet.
 
