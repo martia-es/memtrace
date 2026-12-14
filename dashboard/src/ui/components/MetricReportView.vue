@@ -369,7 +369,7 @@ async function sendEmail() {
 .report-view { display: flex; flex-direction: column; gap: 12px; }
 .report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .report-title, .tab-tools, .section-head, .report-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.report-title h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--mt-ink); letter-spacing: -0.01em; }
+.report-title h3 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.25; color: var(--mt-ink); letter-spacing: -0.02em; }
 .rename-input { width: 240px; }
 .title-input { flex: 1; max-width: 420px; }
 .tab-name { width: 200px; }
@@ -380,7 +380,7 @@ async function sendEmail() {
 .report-section.editing { gap: 10px; }
 .add-section { align-self: center; }
 .report-section { display: flex; flex-direction: column; gap: 4px; }
-.section-title { margin: 16px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--mt-line); font-size: 24px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; color: var(--mt-ink); }
+.section-title { margin: 16px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--mt-line); font-size: 20px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; color: var(--mt-ink); }
 /* el grid añade su margen alrededor: se compensa para alinear los bloques con los títulos */
 .section-grid { margin: 0 -12px; }
 .pick-modes { align-self: flex-start; margin-bottom: 12px; }
