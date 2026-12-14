@@ -579,6 +579,7 @@ export default {
   "errorOverviewCard.involved": "Involved",
   "errorOverviewCard.technical_detail": "Technical detail",
   "errorOverviewCard.last_seen_when": "last seen {when}",
+  "reportCard.actions": "Actions for {name}",
   "reportCard.no_charts_yet": "No charts yet",
   "reportCard.updated_when": "Updated {when}",
   "attribute-visibility.category": "Category",

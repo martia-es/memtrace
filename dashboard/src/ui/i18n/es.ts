@@ -579,6 +579,7 @@ const es: Record<keyof typeof en, string> = {
   "errorOverviewCard.involved": "Implicados",
   "errorOverviewCard.technical_detail": "Detalle técnico",
   "errorOverviewCard.last_seen_when": "visto por última vez {when}",
+  "reportCard.actions": "Acciones de {name}",
   "reportCard.no_charts_yet": "Aún no hay gráficas",
   "reportCard.updated_when": "Actualizado {when}",
   "attribute-visibility.category": "Categoría",

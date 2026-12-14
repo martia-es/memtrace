@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
+import ReportCard from "@/ui/components/ReportCard.vue";
 import MetricReportView from "@/ui/components/MetricReportView.vue";
 import CustomChartsPanel from "@/ui/components/CustomChartsPanel.vue";
 import type { MetricReportDto } from "@/application/identity-api";
@@ -30,10 +31,24 @@ async function open(layout: ReportLayout) {
     global: { plugins: [Quasar, router], provide: { [IDENTITY_API as symbol]: identity, [TRACE_API as symbol]: new FakeTraceApi() } },
   });
   await flushPromises();
-  return { wrapper, saved: () => saved };
+  return { wrapper, identity, saved: () => saved };
 }
 
 describe("report view", () => {
+  it("deletes the report from edit mode after confirming", async () => {
+    const { wrapper, identity } = await open(two);
+    let deleted = "";
+    identity.deleteMetricReport = async (...args: unknown[]) => void (deleted = args[1] as string);
+    await wrapper.findAll("button").find((b) => b.text() === "Edit layout")!.trigger("click");
+    await flushPromises();
+    await wrapper.findAll("button").find((b) => b.text() === "Delete")!.trigger("click");
+    await flushPromises();
+    document.querySelector<HTMLElement>("[data-testid='confirm-delete']")!.click();
+    await flushPromises();
+    expect(deleted).toBe("r");
+    expect(wrapper.emitted("deleted")).toHaveLength(1);
+  });
+
   it("shows tabs, section titles and markdown", async () => {
     const { wrapper } = await open(two);
     expect(wrapper.find("[data-testid='tab-a']").text()).toBe("Overview");
@@ -99,5 +114,37 @@ describe("number questions", () => {
     const found = numberTemplatesFor(["tool", "llm"]);
     expect(found.every((q) => q.definition.chartType === "number" && !q.definition.groupByAttribute)).toBe(true);
     expect(found.map((q) => `${q.definition.stepTypes[0]}|${q.definition.metric}`).sort()).toEqual(["llm|avg_duration", "llm|count", "llm|error_rate", "tool|count", "tool|error_rate"]);
+  });
+});
+
+describe("report card", () => {
+  it("deletes from the card menu without opening the report, and keeps it on cancel", async () => {
+    const identity = new FakeIdentityApi();
+    let calls = 0;
+    identity.deleteMetricReport = async () => void calls++;
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: { template: "<div/>" } }, { path: "/r/:experimentId/:reportId", name: "overview-report", component: { template: "<div/>" } }] });
+    await router.push("/");
+    const wrapper = mount(ReportCard, {
+      attachTo: document.body,
+      props: { experimentId: "e", report: { id: "r", name: "Tool usage", createdAt: "2026-12-14T00:00:00Z", updatedAt: "2026-12-14T00:00:00Z" } },
+      global: { plugins: [Quasar, router], provide: { [IDENTITY_API as symbol]: identity } },
+    });
+    await flushPromises();
+    const click = async (testId: string) => {
+      document.querySelector<HTMLElement>(`[data-testid='${testId}']`)!.click();
+      await flushPromises();
+    };
+    await click("report-menu");
+    await click("report-delete");
+    expect(router.currentRoute.value.path).toBe("/");
+    [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Cancel")!.click();
+    await flushPromises();
+    expect(calls).toBe(0);
+    await click("report-menu");
+    await click("report-delete");
+    await click("confirm-delete");
+    expect(calls).toBe(1);
+    expect(wrapper.emitted("deleted")).toHaveLength(1);
+    wrapper.unmount();
   });
 });
