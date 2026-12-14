@@ -77,12 +77,12 @@ Out of this task: the email with the report design and chart images (second task
 - The migration copies `metric_report_charts` into the document and keeps the old table untouched (nothing is deleted).
 
 ## Acceptance criteria
-- [ ] An existing report shows the same charts in the same positions, with no tab bar or section headers
-- [ ] Tabs and sections can be added, renamed, reordered and deleted, and survive a reload
-- [ ] «Add a block» shows the four preview cards of the mock; chart, KPI and text blocks can be added, resized and removed
+- [x] An existing report shows the same charts in the same positions, with no tab bar or section headers | evidence: migration tried on a throwaway Postgres; Marta tried it in the browser
+- [x] Tabs and sections can be added, renamed, reordered and deleted, and survive a reload | evidence: Marta tried it in the browser
+- [x] «Add a block» shows the four preview cards of the mock; chart, KPI and text blocks can be added, resized and removed | evidence: `tests/ui/report-view.test.ts`; Marta tried it in the browser
 - [x] Text blocks render basic Markdown and never execute HTML or `javascript:` links | evidence: `tests/ui/report-blocks.test.ts` (javascript: stays text, HTML stays text; rendered without v-html)
-- [ ] Deleting a saved chart removes it from the reports that used it without errors (unit test of the pruning passes; to check in the browser)
-- [ ] `npm run typecheck` and `npm test` pass in `api/` and `dashboard/`; Helm parity check passes (tests pass: api 1408, dashboard 1064 with `--testTimeout=60000` because the machine was loaded; parity not run: `helm` is not installed, CI runs it)
+- [x] Deleting a saved chart removes it from the reports that used it without errors | evidence: unit test of the pruning; Marta tried it in the browser («probado y todo ok»)
+- [x] `npm run typecheck` and `npm test` pass in `api/` and `dashboard/`; Helm parity check passes | evidence: after merging main, api 1402 and dashboard 1040 tests pass; «Chart matches Kustomize» passes in PR #55
 - [x] `docs-site/platform/dashboard.md` explains tabs, sections and blocks | evidence: section «Reports» rewritten; `check-md-links.py` OK
 
 ## Assumptions
