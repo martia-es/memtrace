@@ -140,14 +140,16 @@ describe("spanIo tool calls", () => {
 });
 
 describe("spanIo assistant reply", () => {
-  it("reads `reply` and the output that repeats it as the assistant's", () => {
+  it("shows a `reply` repeated by the output only once, as the assistant's", () => {
     const io = spanIo(node({ content: { input: { message: "hola", reply: "no puedo" }, output: "no puedo" } }));
-    expect(io.input.map((b) => b.role)).toEqual(["user", "assistant"]);
+    expect(io.input.map((b) => b.role)).toEqual(["user"]);
+    expect(io.inputJson).toContain("reply");
     expect(io.output[0]!.role).toBe("assistant");
   });
 
   it("keeps a different output as content", () => {
     const io = spanIo(node({ content: { input: { message: "hola", reply: "no puedo" }, output: "ok" } }));
+    expect(io.input.map((b) => b.role)).toEqual(["user", "assistant"]);
     expect(io.output[0]!.role).toBe("other");
   });
 });
