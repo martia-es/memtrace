@@ -1,6 +1,6 @@
 ---
 id: T-20261214-tab-bar-segmented
-status: verification
+status: done
 phase: observability UI
 review: human
 files:
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: f1c9f2edeef6
 sessions: cbe1ba16-00a9-4f6d-8f07-f5c98ae1fb2d
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Segmented tab bar without vertical scroll
 
@@ -42,9 +44,9 @@ Proposal: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-Pestanas
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: all three pass, 113 test files
 
 ## Assumptions
-- [ ] Tabs named by the user (custom report tabs) have no icon
-- [ ] A narrow bar scrolls horizontally without a visible scrollbar
-- [ ] The alerts bell panel grows from 456 to 520 px, with tighter tabs, so its four tabs fit
+- [x] Tabs named by the user (custom report tabs) have no icon | confirmed: Marta 2026-12-14
+- [x] A narrow bar scrolls horizontally without a visible scrollbar | confirmed: Marta 2026-12-14
+- [x] The alerts bell panel grows from 456 to 520 px, with tighter tabs, so its four tabs fit | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta validates (`/confirm`, `/accept`), then merge to main.
