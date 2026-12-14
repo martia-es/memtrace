@@ -8,6 +8,7 @@ RUN npm ci
 COPY dashboard/ ./
 # alias `@contract` (solo tipos): ../api/src/adapters/inbound/http/contract.ts
 COPY api/src/adapters/inbound/http/contract.ts /app/api/src/adapters/inbound/http/contract.ts
+COPY api/src/domain/metric-report.ts /app/api/src/domain/metric-report.ts
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine
