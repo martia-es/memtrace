@@ -7,7 +7,7 @@ name = "memtrace"
 version = "0.1.0"
 description = "Librería de observabilidad y trazabilidad OTel para Agentes de IA"
 readme = "README.md"
-requires-python = ">=3.10.18"
+requires-python = ">=3.11"
 dependencies = [
     "opentelemetry-api>=1.20.0",
     "opentelemetry-sdk>=1.20.0",

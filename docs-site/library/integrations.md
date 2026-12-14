@@ -73,7 +73,7 @@ agent = create_agent(
 - **Traces.** The prompt name and version are written on the current span, so the traces of one version can be filtered in MemTrace.
 - **Version.** Pin one with `prompts.get("weather-system", version=3)` or a tag with `tag="pro"`; see [which version it follows](./prompts#which-version-does-it-follow).
 
-Requires `pip install "memtrace-ai[langchain]"` (LangChain 1.x, Python 3.10+).
+Requires `pip install "memtrace-ai[langchain]"` (LangChain 1.x, Python 3.11+).
 
 For a hand-made chain (LCEL) there is no middleware: resolve the prompt inside the chain, when it runs, never when you build it:
 

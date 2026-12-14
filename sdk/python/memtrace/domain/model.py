@@ -5,7 +5,7 @@ from typing import Any, Optional, Sequence, Tuple, Union
 from memtrace.domain.serialization import DEFAULT_SENSITIVE_KEYS, to_json
 
 
-class StepType(str, Enum):
+class StepType(str, Enum):  # noqa: UP042 -- StrEnum would change what str(StepType.X) returns
     """Kind of agent step. Arbitrary `str` values are accepted too."""
 
     CHAIN = "chain"
