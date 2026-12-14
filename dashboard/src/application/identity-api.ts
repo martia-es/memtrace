@@ -1,3 +1,4 @@
+import type { ReportLayout } from "@/domain/report-layout";
 import type {
   AlertEventsPageDto,
   AlertRuleDto,
@@ -147,15 +148,11 @@ export interface SavedCustomMetricDto {
   createdAt: string;
 }
 
-/** Informe guardado (ADR-035): varios gráficos ya guardados, posicionados en un grid de 12 columnas. */
+/** Gráfico guardado que referencian los bloques de un informe. */
 export interface MetricReportChartDto {
   customMetricId: string;
   name: string;
   definition: CustomMetricDefinitionDto;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
 }
 
 export interface MetricReportSummaryDto {
@@ -166,6 +163,8 @@ export interface MetricReportSummaryDto {
 }
 
 export interface MetricReportDto extends MetricReportSummaryDto {
+  /** Pestañas → secciones → bloques (ADR-107). */
+  layout: ReportLayout;
   charts: MetricReportChartDto[];
 }
 
@@ -301,6 +300,6 @@ export interface IdentityApi {
   getMetricReport(experimentId: string, reportId: string, signal?: AbortSignal): Promise<MetricReportDto>;
   renameMetricReport(experimentId: string, reportId: string, name: string, signal?: AbortSignal): Promise<MetricReportDto>;
   deleteMetricReport(experimentId: string, reportId: string, signal?: AbortSignal): Promise<void>;
-  setMetricReportCharts(experimentId: string, reportId: string, charts: Array<{ customMetricId: string; x: number; y: number; w: number; h: number }>, signal?: AbortSignal): Promise<MetricReportDto>;
+  setMetricReportLayout(experimentId: string, reportId: string, layout: ReportLayout, signal?: AbortSignal): Promise<MetricReportDto>;
   sendMetricReportEmail(experimentId: string, reportId: string, toEmails: string[], signal?: AbortSignal): Promise<void>;
 }

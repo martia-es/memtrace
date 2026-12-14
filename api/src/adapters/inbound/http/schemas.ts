@@ -132,14 +132,27 @@ export const saveCustomMetricBody = z.object({
 export const createMetricReportBody = z.object({ name: z.string().trim().min(1).max(200) });
 export const renameMetricReportBody = z.object({ name: z.string().trim().min(1).max(200) });
 
-const metricReportChartBody = z.object({
-  customMetricId: z.string().uuid(),
+const reportId = z.string().min(1).max(64);
+const reportPosition = {
+  id: reportId,
   x: z.number().int().min(0).max(11),
-  y: z.number().int().min(0),
+  y: z.number().int().min(0).max(10_000),
   w: z.number().int().min(1).max(12),
   h: z.number().int().min(1).max(50),
+};
+const reportBlock = z.discriminatedUnion("type", [
+  z.object({ ...reportPosition, type: z.literal("chart"), customMetricId: z.string().uuid() }),
+  z.object({ ...reportPosition, type: z.literal("kpi"), customMetricId: z.string().uuid() }),
+  z.object({ ...reportPosition, type: z.literal("text"), markdown: z.string().max(5_000) }),
+]);
+const reportSection = z.object({ id: reportId, title: z.string().max(200).nullable(), blocks: z.array(reportBlock).max(50) });
+const reportTab = z.object({ id: reportId, title: z.string().max(100), sections: z.array(reportSection).min(1).max(30) });
+
+export const setMetricReportLayoutBody = z.object({
+  layout: z
+    .object({ tabs: z.array(reportTab).min(1).max(20) })
+    .refine((l) => l.tabs.flatMap((t) => t.sections).flatMap((s) => s.blocks).length <= 100, "A report holds at most 100 blocks"),
 });
-export const setMetricReportChartsBody = z.object({ charts: z.array(metricReportChartBody).max(50) });
 
 export const sendMetricReportEmailBody = z.object({ toEmails: z.array(z.string().email()).min(1).max(20) });
 

@@ -1,3 +1,4 @@
+import type { ReportLayout } from "@/domain/report-layout";
 import { permissionsOf } from "./permissions";
 import type { AgentSecurityDto, AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, MonthCostDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto } from "@contract";
 import type {
@@ -400,14 +401,14 @@ export class FakeIdentityApi implements IdentityApi {
     return { id: "report-1", name, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   }
   async getMetricReport(experimentId: string, reportId: string): Promise<MetricReportDto> {
-    return { id: reportId, name: "report", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), charts: [] };
+    return { id: reportId, name: "report", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), layout: { tabs: [{ id: "tab-1", title: "", sections: [{ id: "section-1", title: null, blocks: [] }] }] }, charts: [] };
   }
   async renameMetricReport(experimentId: string, reportId: string, name: string): Promise<MetricReportDto> {
-    return { id: reportId, name, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), charts: [] };
+    return { id: reportId, name, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), layout: { tabs: [{ id: "tab-1", title: "", sections: [{ id: "section-1", title: null, blocks: [] }] }] }, charts: [] };
   }
   async deleteMetricReport(): Promise<void> {}
-  async setMetricReportCharts(experimentId: string, reportId: string): Promise<MetricReportDto> {
-    return { id: reportId, name: "report", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), charts: [] };
+  async setMetricReportLayout(experimentId: string, reportId: string, _layout: ReportLayout): Promise<MetricReportDto> {
+    return { id: reportId, name: "report", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), layout: { tabs: [{ id: "tab-1", title: "", sections: [{ id: "section-1", title: null, blocks: [] }] }] }, charts: [] };
   }
   async sendMetricReportEmail(): Promise<void> {}
 }

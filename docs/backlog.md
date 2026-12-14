@@ -54,6 +54,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | M13 | [x] | SDK Python | Hecho: `memtrace-ai` publicado en PyPI | A | S |
 | M14 | [ ] | Mem | Atribución a nivel de decisión (idea del paper de IBM, `docs/research/`): además del paso decisivo, clasificar cada decisión del episodio como causa del fallo, recuperación (se equivocó y se corrigió) o ineficiencia (funcionó con rodeos), para generar lecciones de «qué hacer cuando falle X» y de atajo, no solo de «evita X» | B | M |
 | M15 | [ ] | Mem | Vista de grafo de la traza con enlace a cada span (idea de AgentGraph, `docs/research/`); va con el grafo aplazado de ADR-100 | B | L |
+| M16 | [ ] | Informes | El email de un informe con su diseño: pestañas una debajo de otra, secciones, texto, cifras y los gráficos como imágenes (segunda parte de ADR-107; hoy manda tablas de texto) | M | M |
 
 ## 4. Orden propuesto
 

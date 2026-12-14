@@ -1,3 +1,5 @@
+import type { ReportLayout } from "../../../domain/metric-report";
+export type { ReportLayout } from "../../../domain/metric-report";
 /**
  * Contrato HTTP/JSON de `/api/v1` (ADR-009). Es lo único que conoce el dashboard.
  * Solo se admiten cambios aditivos dentro de una versión.
@@ -469,15 +471,11 @@ export interface CustomMetricsListResponse {
   items: SavedCustomMetricDto[];
 }
 
-/** Informe guardado (ADR-033): varias custom_metrics en un grid de 12 columnas. */
+/** Gráfico guardado que referencian los bloques de un informe. */
 export interface MetricReportChartDto {
   customMetricId: string;
   name: string;
   definition: CustomMetricDefinitionDto;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
 }
 
 export interface MetricReportSummaryDto {
@@ -488,6 +486,8 @@ export interface MetricReportSummaryDto {
 }
 
 export interface MetricReportDto extends MetricReportSummaryDto {
+  /** Pestañas → secciones → bloques (ADR-107). */
+  layout: ReportLayout;
   charts: MetricReportChartDto[];
 }
 

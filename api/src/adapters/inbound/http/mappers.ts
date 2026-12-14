@@ -4,7 +4,7 @@ import type { MemPatterns } from "@/application/ports/trace-repository";
 import { classifyAttribute } from "@/domain/attribute-classification";
 import type { AttributeKeyCount, AttributeValueCount, CustomMetricResult, MetricsOverview, ServiceUsage, StepKindCount } from "@/domain/metrics";
 import type { DatasetVersionDiff } from "@/domain/dataset-diff";
-import type { CustomMetric, Dataset, DatasetItem, DatasetRun, DatasetRunWithDataset, DatasetVersion, MetricReport, MetricReportWithCharts } from "@/domain/identity";
+import type { CustomMetric, Dataset, DatasetItem, DatasetRun, DatasetRunWithDataset, DatasetVersion, MetricReport, MetricReportWithLayout } from "@/domain/identity";
 import type { DatasetRunItemResult, ScoreAggregate } from "@/domain/evaluation";
 import type { ScoreConfig } from "@/domain/score-config";
 import type { AnnotationQueue, QueueItem } from "@/domain/annotation-queue";
@@ -302,17 +302,14 @@ export function toMetricReportsListResponse(items: MetricReport[]): MetricReport
   return { items: items.map(toMetricReportSummaryDto) };
 }
 
-export function toMetricReportDto(r: MetricReportWithCharts): MetricReportDto {
+export function toMetricReportDto(r: MetricReportWithLayout): MetricReportDto {
   return {
     ...toMetricReportSummaryDto(r),
+    layout: r.layout,
     charts: r.charts.map((c) => ({
       customMetricId: c.customMetricId,
       name: c.name,
       definition: toCustomMetricDefinitionDto(c.definition),
-      x: c.x,
-      y: c.y,
-      w: c.w,
-      h: c.h,
     })),
   };
 }

@@ -2,64 +2,62 @@
 import TextInput from "@/ui/components/TextInput.vue";
 import type { CustomMetricDefinitionDto, CustomMetricPointDto } from "@contract";
 import { computed, reactive, ref, watch } from "vue";
-import { useQuasar } from "quasar";
+import { useRoute, useRouter } from "vue-router";
 import { GridItem, GridLayout } from "grid-layout-plus";
-import EChart from "./EChart.vue";
 import EmptyState from "./EmptyState.vue";
 import ErrorBanner from "./ErrorBanner.vue";
-import { customMetricChartOption, presentResult } from "../custom-metric-chart-option";
-import { NO_NAMES, buildNames, formatMetricValue, singleNumber, type NameCatalog } from "@/domain/custom-chart-vocabulary";
+import { presentResult } from "../custom-metric-chart-option";
+import { NO_NAMES, buildNames, type NameCatalog } from "@/domain/custom-chart-vocabulary";
+import { addBlock, allBlocks, editableCopy, isBlank, moveBlock, newSection, newTab, shift, showsTabBar, type ReportBlock, type ReportLayout, type ReportSection } from "@/domain/report-layout";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTraceApi } from "../composables/useTraceApi";
 import type { MetricReportDto, SavedCustomMetricDto } from "@/application/identity-api";
 import type { RangeParams } from "@/application/trace-api";
 import Button from "./Button.vue";
 import LoadingState from "./LoadingState.vue";
-import Spinner from "./Spinner.vue";
 import Modal from "./Modal.vue";
+import ReportAddBlock from "./ReportAddBlock.vue";
+import ReportBlockCard from "./ReportBlockCard.vue";
+import TabBar from "./TabBar.vue";
 import { t } from "../i18n";
 
 const props = defineProps<{ experimentId: string; reportId: string; range: RangeParams }>();
 const emit = defineEmits<{ renamed: [name: string]; deleted: [] }>();
 
+type GridBlock = ReportBlock & { i: string };
+
 const identityApi = useIdentityApi();
 const api = useTraceApi();
-const $q = useQuasar();
-
-interface LayoutItem {
-  i: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+const route = useRoute();
+const router = useRouter();
 
 const report = ref<MetricReportDto | null>(null);
 const loading = ref(false);
 const loadError = ref<Error | null>(null);
-const layout = ref<LayoutItem[]>([]);
+/** Copia de trabajo del layout: el grid la modifica y «Cancelar» la descarta. */
+const layout = ref<ReportLayout>({ tabs: [] });
+const collapsed = ref(new Set<string>());
 
 function syncLayoutFromReport() {
-  layout.value = (report.value?.charts ?? []).map((c) => ({ i: c.customMetricId, x: c.x, y: c.y, w: c.w, h: c.h }));
+  if (report.value) layout.value = editableCopy(report.value.layout);
 }
 
 async function loadReport() {
   loading.value = true;
   loadError.value = null;
+  editMode.value = false;
+  collapsed.value = new Set();
   try {
     report.value = await identityApi.getMetricReport(props.experimentId, props.reportId);
     syncLayoutFromReport();
-    // Un informe recién creado no tiene charts: entra directo en modo edición para que el usuario
-    // vea el selector de "añadir gráfico guardado" sin un paso extra (feedback de usuario, ADR-035).
-    if (!layout.value.length) await enterEdit();
+    // Un informe recién creado está vacío: entra directo en edición (feedback de usuario, ADR-035).
+    if (isBlank(layout.value)) await enterEdit();
   } catch (err) {
     loadError.value = err instanceof Error ? err : new Error(t("metricReportView.could_not_load_the_report"));
   } finally {
     loading.value = false;
   }
 }
-watch(() => props.reportId, loadReport, { immediate: true });
-
 type ChartResult = { points: CustomMetricPointDto[]; timeseries: { bucketStart: string; points: CustomMetricPointDto[] }[] };
 const results = reactive<Record<string, ChartResult | null>>({});
 
@@ -88,17 +86,27 @@ async function loadAllResults() {
 }
 watch([report, () => props.range], loadAllResults);
 
-function optionFor(result: ChartResult, type: CustomMetricDefinitionDto["chartType"], metric: CustomMetricDefinitionDto["metric"]) {
-  return customMetricChartOption(result, type, $q.dark.isActive, metric);
+
+// ---- pestañas: la elegida vive en la URL (?tab=) ----
+const activeTab = computed(() => layout.value.tabs.find((tab) => tab.id === route.query.tab) ?? layout.value.tabs[0]);
+const tabIndex = computed(() => layout.value.tabs.indexOf(activeTab.value!));
+const tabLabel = (title: string, index: number) => title || t("metricReportView.tab_n", { n: index + 1 });
+const tabItems = computed(() => layout.value.tabs.map((tab, i) => ({ id: tab.id, label: tabLabel(tab.title, i) })));
+function selectTab(id: string) {
+  void router.replace({ query: { ...route.query, tab: id } });
 }
 
-// ---- modo edición: añadir/quitar charts ya guardados y mover/redimensionar el grid (ADR-035) ----
+// ---- modo edición: pestañas, secciones y bloques (ADR-107) ----
 const editMode = ref(false);
 const availableCharts = ref<SavedCustomMetricDto[]>([]);
 const savingLayout = ref(false);
+const saveError = ref<Error | null>(null);
+const targetSectionId = ref("");
+const picking = ref<"chart" | "kpi" | null>(null);
 
 async function enterEdit() {
   editMode.value = true;
+  saveError.value = null;
   availableCharts.value = await identityApi.listCustomMetrics(props.experimentId);
 }
 
@@ -114,33 +122,79 @@ const chartById = computed(() => {
   return map;
 });
 
-const chartsNotInLayout = computed(() => availableCharts.value.filter((m) => !layout.value.some((l) => l.i === m.id)));
+const allSections = computed(() =>
+  layout.value.tabs.flatMap((tab, i) =>
+    tab.sections.map((section, j) => {
+      const name = section.title || t("metricReportView.section_n", { n: j + 1 });
+      return { value: section.id, label: layout.value.tabs.length > 1 ? `${tabLabel(tab.title, i)} › ${name}` : name };
+    }),
+  ),
+);
+const sectionOptions = computed(() => allSections.value.filter((o) => activeTab.value?.sections.some((s) => s.id === o.value)));
+/** Sección donde caen los bloques nuevos: la elegida o la última de la pestaña. */
+const target = computed<ReportSection | undefined>(() => activeTab.value?.sections.find((s) => s.id === targetSectionId.value) ?? activeTab.value?.sections.at(-1));
 
-function addChart(metric: SavedCustomMetricDto) {
-  const maxY = layout.value.reduce((max, l) => Math.max(max, l.y + l.h), 0);
-  layout.value = [...layout.value, { i: metric.id, x: 0, y: maxY, w: 6, h: 4 }];
+const pickable = computed(() => availableCharts.value.filter((m) => picking.value !== "kpi" || m.definition.chartType === "number"));
+
+function add(kind: "chart" | "kpi" | "text" | "section") {
+  if (!activeTab.value || !target.value) return;
+  if (kind === "section") {
+    const section = newSection(t("metricReportView.new_section"));
+    activeTab.value.sections.push(section);
+    targetSectionId.value = section.id;
+  } else if (kind === "text") addBlock(target.value, "text", { markdown: "" });
+  else picking.value = kind;
+}
+
+function pick(metric: SavedCustomMetricDto) {
+  if (target.value) addBlock(target.value, picking.value!, { customMetricId: metric.id });
+  picking.value = null;
   if (!(metric.id in results)) void loadResultFor(metric.id, metric.definition);
 }
 
-function removeFromLayout(id: string) {
-  layout.value = layout.value.filter((l) => l.i !== id);
+function removeBlock(section: ReportSection, blockId: string) {
+  section.blocks = section.blocks.filter((b) => b.id !== blockId);
+}
+
+function removeSection(index: number) {
+  const sections = activeTab.value!.sections;
+  sections.splice(index, 1);
+  if (!sections.length) sections.push(newSection(null));
+}
+
+function addTab() {
+  const tab = newTab("");
+  layout.value.tabs.push(tab);
+  selectTab(tab.id);
+}
+
+function removeTab() {
+  layout.value.tabs.splice(tabIndex.value, 1);
+  selectTab(layout.value.tabs[0]!.id);
+}
+
+function toggleSection(id: string) {
+  const next = new Set(collapsed.value);
+  if (!next.delete(id)) next.add(id);
+  collapsed.value = next;
 }
 
 async function saveLayout() {
   savingLayout.value = true;
+  saveError.value = null;
   try {
-    report.value = await identityApi.setMetricReportCharts(
-      props.experimentId,
-      props.reportId,
-      layout.value.map((l) => ({ customMetricId: l.i, x: l.x, y: l.y, w: l.w, h: l.h })),
-    );
+    report.value = await identityApi.setMetricReportLayout(props.experimentId, props.reportId, layout.value);
     syncLayoutFromReport();
     editMode.value = false;
+  } catch (err) {
+    saveError.value = err instanceof Error ? err : new Error(String(err));
   } finally {
     savingLayout.value = false;
   }
 }
 
+// declarado al final: `loadReport` usa el estado de edición
+watch(() => props.reportId, loadReport, { immediate: true });
 // ---- renombrar / borrar el informe ----
 const renaming = ref(false);
 const renameValue = ref("");
@@ -218,58 +272,67 @@ async function sendEmail() {
       </div>
     </div>
 
-    <div v-if="editMode" class="add-chart-row">
-      <span class="add-chart-label">{{ t("metricReportView.add_a_saved_chart") }}</span>
-      <div v-if="!availableCharts.length" class="hint">{{ t("metricReportView.you_don_t_have_any_saved") }}</div>
-      <div v-else-if="!chartsNotInLayout.length" class="hint">{{ t("metricReportView.all_your_saved_charts_are_already") }}</div>
-      <div v-else class="add-chart-chips">
-        <Button v-for="m in chartsNotInLayout" :key="m.id" size="sm" @click="addChart(m)">+ {{ m.name }}</Button>
-      </div>
-    </div>
-
+    <ErrorBanner v-if="saveError" :error="saveError" />
     <ErrorBanner v-if="loadError" :error="loadError" @retry="loadReport" />
     <LoadingState v-else-if="loading && !report" size="lg" />
-    <EmptyState v-else-if="report && !layout.length" icon="dashboard" :title="editMode ? t('metricReportView.add_a_chart_to_get_started') : t('metricReportView.no_charts_in_this_report_yet')">
-      <template v-if="editMode">{{ t("metricReportView.use_the_chips_above_to_add") }}</template>
-      <template v-else>
-        <p class="hint">{{ t("metricReportView.add_charts_you_ve_already_saved") }}</p>
-        <Button variant="primary" size="sm" @click="enterEdit">{{ t("metricReportView.edit_layout") }}</Button>
-      </template>
+    <EmptyState v-else-if="report && !editMode && isBlank(layout)" icon="dashboard" :title="t('metricReportView.no_charts_in_this_report_yet')">
+      <p class="hint">{{ t("metricReportView.add_charts_you_ve_already_saved") }}</p>
+      <Button variant="primary" size="sm" @click="enterEdit">{{ t("metricReportView.edit_layout") }}</Button>
     </EmptyState>
 
-    <GridLayout v-else-if="report" v-model:layout="layout" :col-num="12" :row-height="60" :margin="[14, 14]" :is-draggable="editMode" :is-resizable="editMode" :vertical-compact="true" :use-css-transforms="true">
-      <GridItem v-for="item in layout" :key="item.i" :i="item.i" :x="item.x" :y="item.y" :w="item.w" :h="item.h">
-        <div class="report-chart-card">
-          <div class="report-chart-head">
-            <span class="name">{{ chartById.get(item.i)?.name }}</span>
-            <Button variant="icon" size="sm" v-if="editMode" @click="removeFromLayout(item.i)"><q-icon name="close" size="16px" /></Button>
-          </div>
-          <div class="report-chart-body">
-            <template v-if="chartById.get(item.i)">
-              <div v-if="chartById.get(item.i)!.definition.chartType === 'number'" class="number-tile small">
-                {{ formatMetricValue(chartById.get(item.i)!.definition.metric, singleNumber(chartById.get(item.i)!.definition.metric, results[item.i]?.points ?? [])) }}
-              </div>
-              <table v-else-if="chartById.get(item.i)!.definition.chartType === 'table'" class="result-table">
-                <thead>
-                  <tr>
-                    <th>{{ chartById.get(item.i)!.definition.groupByAttribute || t("metricReportView.step") }}</th>
-                    <th>{{ t("metricReportView.value") }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="p in results[item.i]?.points ?? []" :key="p.label">
-                    <td>{{ p.label }}</td>
-                    <td>{{ formatMetricValue(chartById.get(item.i)!.definition.metric, p.value) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <EChart v-else-if="results[item.i]" :option="optionFor(results[item.i]!, chartById.get(item.i)!.definition.chartType, chartById.get(item.i)!.definition.metric)" height="100%" :label="chartById.get(item.i)!.name" />
-              <div v-else class="loading-box small"><Spinner size="sm" /></div>
-            </template>
-          </div>
+    <template v-else-if="report && activeTab">
+      <TabBar v-if="editMode || showsTabBar(layout)" :tabs="tabItems" :model-value="activeTab.id" @update:model-value="selectTab">
+        <template #trailing>
+          <Button v-if="editMode" variant="link" data-testid="add-tab" @click="addTab">+ {{ t("metricReportView.tab") }}</Button>
+        </template>
+      </TabBar>
+
+      <div v-if="editMode" class="tab-tools">
+        <TextInput v-model="activeTab.title" class="title-input" size="sm" maxlength="100" :placeholder="t('metricReportView.tab_name')" :aria-label="t('metricReportView.tab_name')" />
+        <template v-if="layout.tabs.length > 1">
+          <Button variant="icon" size="sm" :disabled="tabIndex === 0" :aria-label="t('metricReportView.move_tab_left')" @click="shift(layout.tabs, tabIndex, -1)"><q-icon name="arrow_back" size="16px" /></Button>
+          <Button variant="icon" size="sm" :disabled="tabIndex === layout.tabs.length - 1" :aria-label="t('metricReportView.move_tab_right')" @click="shift(layout.tabs, tabIndex, 1)"><q-icon name="arrow_forward" size="16px" /></Button>
+          <Button variant="link" @click="removeTab">{{ t("metricReportView.delete_tab") }}</Button>
+        </template>
+      </div>
+
+      <ReportAddBlock v-if="editMode" :sections="sectionOptions" :target="target?.id ?? ''" @update:target="targetSectionId = $event" @add="add" />
+
+      <section v-for="(section, index) in activeTab.sections" :key="section.id" class="report-section">
+        <div v-if="editMode" class="section-head">
+          <TextInput class="title-input" size="sm" maxlength="200" :model-value="section.title ?? ''" :placeholder="t('metricReportView.section_without_title')" :aria-label="t('metricReportView.section_title')" @update:model-value="section.title = String($event) || null" />
+          <Button variant="icon" size="sm" :disabled="index === 0" :aria-label="t('metricReportView.move_section_up')" @click="shift(activeTab.sections, index, -1)"><q-icon name="arrow_upward" size="16px" /></Button>
+          <Button variant="icon" size="sm" :disabled="index === activeTab.sections.length - 1" :aria-label="t('metricReportView.move_section_down')" @click="shift(activeTab.sections, index, 1)"><q-icon name="arrow_downward" size="16px" /></Button>
+          <Button variant="link" @click="removeSection(index)">{{ t("metricReportView.delete_section") }}</Button>
         </div>
-      </GridItem>
-    </GridLayout>
+        <Button v-else-if="section.title" variant="link" class="section-toggle" :aria-expanded="!collapsed.has(section.id)" @click="toggleSection(section.id)">
+          <q-icon :name="collapsed.has(section.id) ? 'chevron_right' : 'expand_more'" size="18px" />
+          <h4>{{ section.title }}</h4>
+        </Button>
+
+        <GridLayout v-if="editMode || !collapsed.has(section.id)" :layout="section.blocks as GridBlock[]" :col-num="12" :row-height="48" :margin="[12, 12]" :is-draggable="editMode" :is-resizable="editMode" :vertical-compact="true" :use-css-transforms="true" class="section-grid">
+          <GridItem v-for="block in section.blocks" :key="block.id" :i="block.id" :x="block.x" :y="block.y" :w="block.w" :h="block.h" drag-ignore-from="button, textarea, input, a">
+            <ReportBlockCard
+              :block="block"
+              :chart="block.customMetricId ? chartById.get(block.customMetricId) : undefined"
+              :result="block.customMetricId ? results[block.customMetricId] : undefined"
+              :edit-mode="editMode"
+              :destinations="allSections.filter((o) => o.value !== section.id)"
+              @remove="removeBlock(section, block.id)"
+              @move="moveBlock(layout, block.id, $event)"
+              @update:markdown="block.markdown = $event"
+            />
+          </GridItem>
+        </GridLayout>
+      </section>
+    </template>
+
+    <Modal v-if="picking" :title="t(picking === 'kpi' ? 'metricReportView.choose_a_number_chart' : 'metricReportView.add_a_saved_chart')" @close="picking = null">
+      <p v-if="!pickable.length" class="hint">{{ t(picking === "kpi" ? "metricReportView.no_number_charts" : "metricReportView.you_don_t_have_any_saved") }}</p>
+      <div v-else class="pick-list">
+        <Button v-for="m in pickable" :key="m.id" @click="pick(m)">{{ m.name }}</Button>
+      </div>
+    </Modal>
 
     <Modal v-if="confirmingDelete" :title="t('metricReportView.delete_report')" @close="confirmingDelete = false">
       <p>{{ t("metricReportView.delete_report_name_its_saved_charts", { name: report?.name ?? "" }) }}</p>
@@ -293,147 +356,17 @@ async function sendEmail() {
 </template>
 
 <style scoped>
-.report-view {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.report-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.report-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.report-title h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--mt-ink);
-  letter-spacing: -0.01em;
-}
-.rename-input {
-  width: 240px;
-}
-
-
-
-.report-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.add-chart-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  background: var(--mt-soft);
-  border-radius: var(--mt-radius-lg);
-}
-.add-chart-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--mt-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
-}
-.add-chart-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hint {
-  font-size: 11.5px;
-  color: var(--mt-muted);
-}
-.loading-box {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 200px;
-}
-.loading-box.small {
-  min-height: 60px;
-}
-.report-chart-card {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-lg);
-  background: var(--mt-card);
-  box-shadow: var(--mt-shadow);
-  overflow: hidden;
-}
-.report-chart-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--mt-line-2);
-  flex-shrink: 0;
-}
-.report-chart-head .name {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--mt-ink);
-}
-.report-chart-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 8px 12px 12px;
-  overflow: auto;
-}
-.number-tile {
-  font-size: 44px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  padding: 10px 4px;
-  color: var(--mt-accent);
-}
-.number-tile.small {
-  font-size: 28px;
-  padding: 4px;
-}
-.result-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-.result-table th,
-.result-table td {
-  text-align: left;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--mt-line-2);
-}
-.result-table th {
-  color: var(--mt-muted);
-  font-weight: 600;
-  font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.error-text {
-  font-size: 12.5px;
-  color: var(--mt-err-ink);
-  margin: 8px 0 0;
-}
-.success-text {
-  font-size: 12.5px;
-  color: var(--mt-accent);
-  margin: 8px 0 0;
-}
+.report-view { display: flex; flex-direction: column; gap: 12px; }
+.report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.report-title, .tab-tools, .section-head, .report-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.report-title h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--mt-ink); letter-spacing: -0.01em; }
+.rename-input { width: 240px; }
+.title-input { width: 260px; }
+.report-section { display: flex; flex-direction: column; gap: 4px; }
+.section-toggle { align-self: flex-start; color: var(--mt-ink); }
+.section-toggle h4 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+/* el grid añade su margen alrededor: se compensa para alinear los bloques con los títulos */
+.section-grid { margin: 0 -12px; }
+.pick-list { display: flex; flex-direction: column; gap: 8px; }
+.hint { font-size: 11.5px; color: var(--mt-muted); }
 </style>

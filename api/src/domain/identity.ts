@@ -1,3 +1,4 @@
+import type { ReportLayout } from "./metric-report";
 /** Modelo de identidad y RBAC de 2 niveles (ADR-013): Organización -> Experimento. */
 
 import type { Permission } from "./permissions";
@@ -145,18 +146,10 @@ export interface MetricReport {
   updatedAt: string;
 }
 
-/** Posición/tamaño de un gráfico dentro del grid de 12 columnas de un informe. */
-export interface MetricReportChartLayout {
-  customMetricId: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-/** Un informe con sus gráficos resueltos (nombre + definición), listo para render o para el email. */
-export interface MetricReportWithCharts extends MetricReport {
-  charts: Array<MetricReportChartLayout & { name: string; definition: Record<string, unknown> }>;
+/** Un informe con su layout (ADR-107) y los gráficos guardados que referencia (nombre + definición). */
+export interface MetricReportWithLayout extends MetricReport {
+  layout: ReportLayout;
+  charts: Array<{ customMetricId: string; name: string; definition: Record<string, unknown> }>;
 }
 
 /** Dataset de evaluación offline (ADR-028): una colección curada de ejemplos para un experimento. */
