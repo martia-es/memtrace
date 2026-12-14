@@ -288,6 +288,22 @@ const BUILT_IN_TEMPLATES: ChartTemplate[] = [
 ];
 
 /** Plantillas aplicables a lo detectado en las trazas, más dos preguntas por cada paso propio del usuario. */
+/** Preguntas que se responden con una sola cifra (bloque KPI): las ya preparadas sin desglose y, para cada paso, cuántas veces ocurre y cuántas falla. */
+export function numberTemplatesFor(stepTypes: string[], names: NameCatalog = NO_NAMES): ChartTemplate[] {
+  const found = templatesFor(stepTypes, names).filter((t) => !t.definition.groupByAttribute);
+  const key = (t: ChartTemplate) => `${t.definition.stepTypes.join()}|${t.definition.metric}`;
+  const seen = new Set(found.map(key));
+  for (const s of stepTypes) {
+    const step = stepLabel(s, names);
+    const extra: ChartTemplate[] = [
+      { id: `number-count-${s}`, question: tr("custom-chart-vocabulary.how_often_does_step_happen", { step }), requires: [s], definition: def({ chartType: "number", stepTypes: [s], metric: "count" }) },
+      { id: `number-fail-${s}`, question: tr("custom-chart-vocabulary.how_often_does_step_fail", { step }), requires: [s], definition: def({ chartType: "number", stepTypes: [s], metric: "error_rate" }) },
+    ];
+    for (const t of extra) if (!seen.has(key(t))) found.push(t);
+  }
+  return found.map((t) => ({ ...t, definition: { ...t.definition, chartType: "number" as const } }));
+}
+
 export function templatesFor(stepTypes: string[], names: NameCatalog = NO_NAMES): ChartTemplate[] {
   const available = new Set(stepTypes);
   const builtIn = BUILT_IN_TEMPLATES.filter((t) => t.requires.every((r) => available.has(r)));

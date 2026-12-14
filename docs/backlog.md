@@ -55,6 +55,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | M14 | [ ] | Mem | Atribución a nivel de decisión (idea del paper de IBM, `docs/research/`): además del paso decisivo, clasificar cada decisión del episodio como causa del fallo, recuperación (se equivocó y se corrigió) o ineficiencia (funcionó con rodeos), para generar lecciones de «qué hacer cuando falle X» y de atajo, no solo de «evita X» | B | M |
 | M15 | [ ] | Mem | Vista de grafo de la traza con enlace a cada span (idea de AgentGraph, `docs/research/`); va con el grafo aplazado de ADR-100 | B | L |
 | M16 | [x] | Informes | Hecho (ADR-107): el email lleva el diseño del informe, con los gráficos dibujados en el servidor. Pendiente: envíos programados y tema de la organización | M | M |
+| M17 | [ ] | Informes | Rendimiento: las gráficas consultan los spans al momento, sin precálculo ni caché (una tarjeta de número son tres consultas). Revisar si un informe tarda más de 2-3 s o con millones de spans: medir con datos generados, después caché corta en la API y totales por hora | B | M |
 
 ## 4. Orden propuesto
 

@@ -31,7 +31,13 @@ export interface ReportLayout {
   tabs: ReportTab[];
 }
 
-const SIZES: Record<ReportBlock["type"], { w: number; h: number }> = { chart: { w: 6, h: 4 }, kpi: { w: 3, h: 2 }, text: { w: 12, h: 2 } };
+/** Medidas del grid en píxeles: alto de una fila y separación entre bloques. */
+export const ROW_HEIGHT = 48;
+export const GRID_GAP = 12;
+/** Alto en píxeles de un bloque de `rows` filas. */
+export const blockHeight = (rows: number): number => rows * ROW_HEIGHT + (rows - 1) * GRID_GAP;
+
+const SIZES: Record<ReportBlock["type"], { w: number; h: number }> = { chart: { w: 6, h: 6 }, kpi: { w: 3, h: 3 }, text: { w: 12, h: 2 } };
 
 // `crypto.randomUUID` solo existe en contextos seguros y el dashboard puede servirse por http.
 export const newId = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -56,12 +62,19 @@ export const allBlocks = (layout: ReportLayout): ReportBlock[] => layout.tabs.fl
 export const isBlank = (layout: ReportLayout): boolean =>
   !allBlocks(layout).length && !showsTabBar(layout) && layout.tabs.every((t) => t.sections.every((s) => s.title === null));
 
-const bottom = (blocks: ReportBlock[]) => blocks.reduce((max, b) => Math.max(max, b.y + b.h), 0);
+const COLUMNS = 12;
 
-/** Añade un bloque debajo de todo lo que ya hay en la sección. */
+/** Primer hueco libre de arriba abajo, compartiendo fila solo con bloques de la misma altura: los KPI quedan en fila y las gráficas de dos en dos. */
+function freeSpot(blocks: ReportBlock[], w: number, h: number): { x: number; y: number } {
+  const overlaps = (x: number, y: number) => blocks.some((b) => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h);
+  const sameRow = (y: number) => blocks.every((b) => b.y + b.h <= y || y + h <= b.y || (b.y === y && b.h === h));
+  for (let y = 0; ; y++) if (sameRow(y)) for (let x = 0; x + w <= COLUMNS; x++) if (!overlaps(x, y)) return { x, y };
+}
+
 export function addBlock(section: ReportSection, type: ReportBlock["type"], content: Pick<ReportBlock, "customMetricId" | "markdown">): void {
   const id = newId();
-  section.blocks = [...section.blocks, { id, i: id, type, ...content, x: 0, y: bottom(section.blocks), ...SIZES[type] }];
+  const size = SIZES[type];
+  section.blocks = [...section.blocks, { id, i: id, type, ...content, ...freeSpot(section.blocks, size.w, size.h), ...size }];
 }
 
 export function moveBlock(layout: ReportLayout, blockId: string, toSectionId: string): void {
@@ -71,7 +84,7 @@ export function moveBlock(layout: ReportLayout, blockId: string, toSectionId: st
   const block = from?.blocks.find((b) => b.id === blockId);
   if (!from || !to || !block || from === to) return;
   from.blocks = from.blocks.filter((b) => b.id !== blockId);
-  to.blocks = [...to.blocks, { ...block, x: 0, y: bottom(to.blocks) }];
+  to.blocks = [...to.blocks, { ...block, ...freeSpot(to.blocks, block.w, block.h) }];
 }
 
 /** Intercambia un elemento con su vecino; fuera de rango no hace nada. */

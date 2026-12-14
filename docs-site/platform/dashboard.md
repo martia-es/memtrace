@@ -131,24 +131,27 @@ While you build, the chart also shows the overall figure compared with the previ
 
 A report puts your saved custom charts, and your own notes, in one named view. Open **Analytics → Reports** and click **+ New report** to create one. Each report has its own page that any teammate with access to this experiment also sees (same visibility as a saved chart).
 
-Click **Edit layout** and pick what to add under **Add a block**:
+Click **Edit layout**. Each section is a box with its own **+ Add block** button:
 
 | Block | What it shows |
 |---|---|
-| **Saved chart** | One of the charts you saved in Charts |
-| **KPI** | One big number, from a saved chart of type *number* |
+| **Chart** | A new chart, or one you saved in Charts |
+| **KPI** | One big number: a new one, or a saved chart of type *number* |
 | **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
-| **Section** | A title that groups blocks; readers can collapse it |
 
-- Drag and resize blocks freely. To send one to another section or tab, use its **Move to** button.
-- **+ Tab** splits the report into several views. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
+- **Chart** and **KPI** open a side panel. **Create new** goes in three steps (start from a question, adjust it, check and name it) and **Save and add** places it in the section; it also appears in Charts, even if you then cancel the report changes. **Saved** picks an existing one. A KPI is a single figure, so it has no **Split by** and only offers questions answered with one number. Drag the left edge of the panel to make it wider or narrower.
+- **+ Add section** at the bottom adds a section. Its title, edited in place, separates it from the rest of the report as a large heading.
+- New blocks fill the first free space, so KPIs line up in a row and charts sit two by two. Drag and resize them freely; to send one to another section or tab, use its **Move to** button.
+- **+ Tab** splits the report into several views; the pencil next to it (or a double click on a tab) renames it in place. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
 - Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.
+
+In the report, each KPI shows its trend over the selected period and how it changed against the previous one (on KPIs at least three rows tall). A donut shows the total in the middle and a table with each part; percentages appear only for counts and totals.
 
 **Save layout** commits the changes; **Cancel** discards them.
 
 To delete a report, open the **⋯** menu on its card in the list, or click **Delete** inside the report (also while editing). It asks for confirmation; your saved charts are kept.
 
-**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another and sections are expanded; blocks keep their columns, KPI figures, tables and text are real text, and charts travel inside the message as images. It always uses the light theme and is written in Spanish. There is no PDF attachment.
+**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another; blocks keep their columns, KPI figures, tables and text are real text, and charts travel inside the message as images. It always uses the light theme and is written in Spanish. There is no PDF attachment.
 
 ## Evaluations
 

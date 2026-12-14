@@ -27,6 +27,7 @@ import {
   describeDefinition,
   findOutlier,
   formatMetricValue,
+  numberTemplatesFor,
   previousRange,
   singleNumber,
   stepLabel,
@@ -41,7 +42,9 @@ import ToggleChip from "./ToggleChip.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import { t, tp } from "../i18n";
 
-const props = defineProps<{ experimentId: string; range: RangeParams }>();
+// `embedded`: solo el constructor, dentro del editor de informes; `numberOnly`: para un bloque KPI, la gráfica es siempre una cifra
+const props = defineProps<{ experimentId: string; range: RangeParams; embedded?: boolean; numberOnly?: boolean }>();
+const emit = defineEmits<{ created: [metric: SavedCustomMetricDto] }>();
 
 const api = useTraceApi();
 const identityApi = useIdentityApi();
@@ -107,15 +110,16 @@ async function loadStepKinds() {
     stepKindsLoading.value = false;
   }
 }
-const templates = computed(() => templatesFor(stepKinds.value.map((s) => s.stepType), names.value));
+// para una cifra solo se ofrecen preguntas que se responden con un número
+const templates = computed(() => (props.numberOnly ? numberTemplatesFor : templatesFor)(stepKinds.value.map((s) => s.stepType), names.value));
 const QUESTIONS_COLLAPSED = 6;
 const showAllQuestions = ref(false);
 const questionsOpen = ref(false);
 const visibleQuestions = computed(() => (showAllQuestions.value ? templates.value : templates.value.slice(0, QUESTIONS_COLLAPSED)));
 
 // ---- estado del builder ----
-const chartType = ref<CustomMetricDefinitionDto["chartType"]>("line");
-const chartTypeTouched = ref(false);
+const chartType = ref<CustomMetricDefinitionDto["chartType"]>(props.numberOnly ? "number" : "line");
+const chartTypeTouched = ref(!!props.numberOnly);
 const selectedSteps = ref<string[]>([]);
 const hasSteps = computed(() => selectedSteps.value.length > 0);
 /** Desglose y condiciones solo tienen sentido sobre un único paso: con varios, la gráfica compara un paso por serie. */
@@ -314,8 +318,8 @@ function resetBuilder() {
   metric.value = "count";
   metricAttribute.value = "";
   groupByAttribute.value = "";
-  chartType.value = "line";
-  chartTypeTouched.value = false;
+  chartType.value = props.numberOnly ? "number" : "line";
+  chartTypeTouched.value = !!props.numberOnly;
   filterRows.value = [];
   attributeKeys.value = [];
   previewResult.value = null;
@@ -354,6 +358,7 @@ const savedLoading = ref(false);
 const saving = ref(false);
 
 async function loadSaved() {
+  if (props.embedded) return;
   savedLoading.value = true;
   try {
     saved.value = await identityApi.listCustomMetrics(props.experimentId);
@@ -375,8 +380,9 @@ async function saveChart() {
   if (!newChartName.value.trim() || !hasSteps.value) return;
   saving.value = true;
   try {
-    await identityApi.createCustomMetric(props.experimentId, newChartName.value.trim(), currentDefinition());
+    const metric = await identityApi.createCustomMetric(props.experimentId, newChartName.value.trim(), currentDefinition());
     resetBuilder();
+    emit("created", metric);
     await loadSaved();
   } finally {
     saving.value = false;
@@ -456,8 +462,8 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 </script>
 
 <template>
-  <section class="detail-panel custom-charts">
-    <div class="panel-header">
+  <section class="custom-charts" :class="embedded ? 'embedded' : 'detail-panel'">
+    <div v-if="!embedded" class="panel-header">
       <div>
         <h3>{{ t("customChartsPanel.custom_charts") }}</h3>
         <span class="panel-hint">{{ t("customChartsPanel.pick_a_question_or_build_your") }}</span>
@@ -469,8 +475,11 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
     <div class="cc-grid">
       <div class="cc-builder">
         <template v-if="templates.length && !hasSteps">
-          <div class="cc-title">{{ t("customChartsPanel.what_do_you_want_to_know") }}</div>
-          <p class="hint cc-sub">{{ t("customChartsPanel.pick_a_question_we_set_up") }}</p>
+          <div v-if="embedded" class="eyebrow">{{ t("customChartsPanel.step_question") }}</div>
+          <template v-else>
+            <div class="cc-title">{{ t("customChartsPanel.what_do_you_want_to_know") }}</div>
+            <p class="hint cc-sub">{{ t("customChartsPanel.pick_a_question_we_set_up") }}</p>
+          </template>
           <div class="question-list">
             <button v-for="t in visibleQuestions" :key="t.id" type="button" class="question-card" @click="applyTemplate(t)">
               <svg class="q-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V10M12 21V4M19 21v-7" /></svg>
@@ -485,8 +494,9 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
             {{ showAllQuestions ? "Show fewer questions" : `Show all ${templates.length} questions` }}
           </Button>
           <div class="cc-divider" />
-          <div class="eyebrow">{{ t("customChartsPanel.or_build_it_yourself") }}</div>
+          <div v-if="!embedded" class="eyebrow">{{ t("customChartsPanel.or_build_it_yourself") }}</div>
         </template>
+        <div v-if="embedded" class="eyebrow">{{ t("customChartsPanel.step_adjust") }}</div>
 
         <div class="folds">
           <div class="fold" :class="{ open: folds.see }">
@@ -502,7 +512,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
                 <span v-else-if="!stepKinds.length" class="hint">{{ t("customChartsPanel.no_activity_in_this_range_yet") }}</span>
                 <template v-for="k in stepKinds" :key="k.stepType">
                   <span v-if="editingStep === k.stepType" class="chip-edit">
-                    <input v-model="stepDraft" type="text" maxlength="80" :placeholder="stepLabel(k.stepType)" :aria-label="t('customChartsPanel.name_for_step', { step: k.stepType })" data-testid="step-rename-input" autofocus @keydown.enter.prevent="commitRename" @keydown.esc.prevent="editingStep = null" @blur="commitRename" />
+                    <input v-model="stepDraft" type="text" maxlength="80" :placeholder="stepLabel(k.stepType)" :aria-label="t('customChartsPanel.name_for_step', { step: k.stepType })" data-testid="step-rename-input" autofocus @keydown.enter.prevent="commitRename" @keydown.esc.stop.prevent="editingStep = null" @blur="commitRename" />
                   </span>
                   <span v-else class="chip-wrap" :class="{ renamed: isRenamed(k.stepType) }">
                     <ToggleChip :pressed="selectedSteps.includes(k.stepType)" :count="k.count.toLocaleString()" @click="toggleStep(k.stepType)">{{ stepLabel(k.stepType, names) }}</ToggleChip>
@@ -532,7 +542,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
             </div>
           </div>
 
-          <div class="fold" :class="{ open: folds.split }">
+          <div v-if="!numberOnly" class="fold" :class="{ open: folds.split }">
             <button type="button" class="fold-head" :aria-expanded="folds.split" data-testid="fold-split" @click="folds.split = !folds.split">
               <span class="fold-label">{{ t("customChartsPanel.split_by_optional") }}</span>
               <span class="fold-summary">{{ splitSummary }}</span>
@@ -584,7 +594,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
             {{ t("customChartsPanel.customize_names") }}
           </Button>
-          <Button v-if="stepKinds.length" variant="link" data-testid="open-catalog-page" @click="router?.push({ name: 'overview-catalog', params: { experimentId } })">{{ t("customChartsPanel.manage_all_names_and_details") }}</Button>
+          <Button v-if="!embedded && stepKinds.length" variant="link" data-testid="open-catalog-page" @click="router?.push({ name: 'overview-catalog', params: { experimentId } })">{{ t("customChartsPanel.manage_all_names_and_details") }}</Button>
         </div>
         <ChartCatalogEditor v-if="showCatalog" :experiment-id="experimentId" :range="range" :entries="catalogEntries" @close="showCatalog = false" @changed="catalogEntries = $event" />
 
@@ -609,12 +619,13 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
         </template>
 
         <template v-else>
+          <div v-if="embedded" class="eyebrow step-preview">{{ t("customChartsPanel.step_preview") }}</div>
           <div class="preview-head">
             <div class="preview-name">
               <TextInput v-model="newChartName" :placeholder="t('customChartsPanel.name_this_chart')" @update:model-value="nameTouched = true" />
               <span class="hint">{{ description }}</span>
             </div>
-            <SegmentedControl class="seg" :aria-label="t('customChartsPanel.chart_type')" :options="CHART_TYPES.map((t) => ({ value: t.value, label: t.label, class: 'seg-btn' }))" :model-value="chartType" @update:model-value="pickChartType($event as typeof chartType)" />
+            <SegmentedControl v-if="!numberOnly" class="seg" :aria-label="t('customChartsPanel.chart_type')" :options="CHART_TYPES.map((t) => ({ value: t.value, label: t.label, class: 'seg-btn' }))" :model-value="chartType" @update:model-value="pickChartType($event as typeof chartType)" />
           </div>
 
           <div class="preview-body" :class="{ stale: previewLoading }">
@@ -645,13 +656,13 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
           <div class="preview-foot">
             <span class="hint foot-hint">{{ chartTypeTouched ? "" : t("customChartsPanel.chart_type_suggested_for_this_data") }}</span>
             <Button @click="resetBuilder">{{ t("customChartsPanel.start_over") }}</Button>
-            <Button variant="primary" :disabled="!previewResult || !newChartName.trim()" :loading="saving" @click="saveChart">{{ t("customChartsPanel.save_to_metrics") }}</Button>
+            <Button variant="primary" :disabled="!previewResult || !newChartName.trim()" :loading="saving" @click="saveChart">{{ t(embedded ? "customChartsPanel.save_and_add" : "customChartsPanel.save_to_metrics") }}</Button>
           </div>
         </template>
       </div>
     </div>
 
-    <div class="saved-section">
+    <div v-if="!embedded" class="saved-section">
       <div class="saved-section-head">
         <h4>{{ t("customChartsPanel.saved_charts") }}</h4>
         <span class="panel-count">{{ saved.length }}</span>
@@ -1120,4 +1131,16 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 .preview-foot { background: var(--mt-soft); }
 .saved-section-head .panel-count { background: var(--mt-soft); padding: 1px 8px; border-radius: 999px; }
 .saved-card:hover { border-color: var(--mt-accent); }
+
+/* ---- dentro del panel lateral: una sola columna en tres pasos, con «Save and add» siempre a la vista ---- */
+.embedded .cc-grid { display: block; }
+.embedded .cc-builder { border: none; padding: 0; background: transparent; }
+.embedded .question-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.embedded .cc-preview-card { display: contents; }
+.embedded .cc-preview-card .ghost, .embedded .cc-preview-card.empty > * { display: none; }
+.embedded .step-preview { margin: 14px 0 8px; }
+.embedded .preview-head, .embedded .preview-body { border: 1px solid var(--mt-line); background: var(--mt-card); }
+.embedded .preview-head { border-bottom-color: var(--mt-line-2); }
+.embedded .preview-body { border-top: none; border-radius: 0 0 var(--mt-radius-lg) var(--mt-radius-lg); }
+.embedded .preview-foot { position: sticky; bottom: -16px; z-index: 1; margin: 12px -24px -16px; padding: 12px 24px; }
 </style>
