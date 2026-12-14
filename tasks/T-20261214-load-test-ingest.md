@@ -1,14 +1,14 @@
 ---
 id: T-20261214-load-test-ingest
-status: definition
+status: in_progress
 phase: Scalability (phase 1)
 depends_on: T-20261212-load-test-read
 files:
   - load-testing/
   - Makefile
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-14
+fingerprint: 93b1f0d1bd1f
 sessions: ae5076dc-5ae1-4450-82a6-7590e4cf1482
 ---
 # Ingest load test: how many traces per second this cluster takes

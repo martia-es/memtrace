@@ -1,6 +1,6 @@
 ---
 id: T-20261212-load-test-read
-status: verification
+status: done
 phase: Scalability (phase 1)
 files:
   - load-testing/
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 6b636f000719
 sessions: 22e5400e-2646-4c21-a1a4-20cecf08720d
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Read load test: how many dashboard users one API copy can serve
 
@@ -50,10 +52,10 @@ The result says: what was measured (up to 50 users), p95, what saturates first, 
 - [x] `make load-clean` leaves no test data, user or session behind | evidence: make load-clean; 0 test traces, 0 rows in overview_hours, overview_dirty_hours and conversation_time_range, 0 test org/user/session in Postgres
 
 ## Assumptions
-- [ ] The test signs in with a fake user and a session inserted only in the local Postgres
-- [ ] Traces are spread over the last 30 days, a few spans each, inserted directly into ClickHouse
-- [ ] k6 runs on the same laptop, so the numbers are a floor, not a production measurement
-- [ ] This task measures only; any fix it reveals gets its own task
+- [x] The test signs in with a fake user and a session inserted only in the local Postgres | confirmed: Marta 2026-12-14
+- [x] Traces are spread over the last 30 days, a few spans each, inserted directly into ClickHouse | confirmed: Marta 2026-12-14
+- [x] k6 runs on the same laptop, so the numbers are a floor, not a production measurement | confirmed: Marta 2026-12-14
+- [x] This task measures only; any fix it reveals gets its own task | confirmed: Marta 2026-12-14
 
 ## Next step
 Waiting for Marta: confirm the assumptions, accept, and approve the merge of test/load-read into main.
