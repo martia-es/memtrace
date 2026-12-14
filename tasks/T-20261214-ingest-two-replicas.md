@@ -1,6 +1,6 @@
 ---
 id: T-20261214-ingest-two-replicas
-status: in_progress
+status: verification
 phase: Scalability (phase 1)
 depends_on: T-20261214-load-test-ingest
 review: human
@@ -48,16 +48,18 @@ docs-site/platform/operations.md                       says ingest runs 2 copies
 - With 2 copies the per-project request limit (600/min) is counted per copy (ADR-092), so the effective limit can double.
 
 ## Acceptance criteria
-- [ ] Both configurations are measured and `load-testing/INGEST-RESULTS.md` has the comparison and what saturates first
-- [ ] Both copies receive traffic in the 2-copy runs
-- [ ] Kustomize and Helm deploy 2 `ingest` copies (autoscaling minimum 2) and `python3 scripts/check-helm-parity.py` passes
-- [ ] After the run no test data is left, and the cluster has the copies the repo says
+- [x] Both configurations are measured and `load-testing/INGEST-RESULTS.md` has the comparison and what saturates first | evidence: 1 and 2 copies at 1,000 and 2,000 traces/s, twice each; neither held 2,000, so 4,000 was not run
+- [x] Both copies receive traffic in the 2-copy runs | evidence: mb_received_per_copy [392, 391], [783, 783]
+- [x] Kustomize and Helm deploy 2 `ingest` copies (autoscaling minimum 2) and `python3 scripts/check-helm-parity.py` passes | evidence: PR #59 check "Chart matches Kustomize" pass
+- [x] After the run no test data is left, and the cluster has the copies the repo says | evidence: 0 load-gate experiments and spans, 0 pending mutations; deploy/ingest has 2 ready copies
 
 ## Assumptions
 - [ ] k6 sends to one `kubectl port-forward` per copy, in turns, instead of one to the service
 - [ ] Same load as before: JSON, batches of 100 traces, 5 minutes per level, on the laptop
+- [ ] Traces are deleted after each run, and the first 1-copy batch is discarded because the whole node stalled
+- [ ] `make autoscaling-down` now leaves ingest at 2 copies, and the autoscaling minimum is 2 in the chart too
 
 ## Next step
-Waiting for approval.
+Waiting for Marta: confirm the assumptions, accept, and approve the merge of PR #59.
 
 ## History
