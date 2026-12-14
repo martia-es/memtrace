@@ -248,3 +248,8 @@ code {
   outline: 2px solid var(--mt-accent);
   outline-offset: 2px;
 }
+
+/* q-layout `container` de Quasar pone un transform que desplaza todo lo position: fixed (menús, paneles) */
+.q-layout-container > .absolute-full {
+  transform: none !important;
+}
