@@ -14,7 +14,6 @@ import { usePermissions } from "../composables/usePermissions";
 import Pill from "../components/Pill.vue";
 import { useQuasar } from "quasar";
 import ApprovalInbox from "../components/ApprovalInbox.vue";
-import AgentCompareView from "../components/AgentCompareView.vue";
 import CustomChartsPanel from "../components/CustomChartsPanel.vue";
 import MetricReportView from "../components/MetricReportView.vue";
 import ReportCard from "../components/ReportCard.vue";
@@ -50,7 +49,6 @@ const { can } = usePermissions();
 const experiments = useAsync((signal) => identityApi.listExperiments(signal));
 void experiments.run();
 
-const agentOptions = computed(() => (experiments.data.value ?? []).map((e) => ({ label: e.name, value: e.id })));
 const goToErrors = () => {
   router.push({ name: "conversations", params: { experimentId: experimentId.value }, query: { ...f.shared.value, hasErrors: "1" } });
 };
@@ -360,12 +358,12 @@ const attentionIcon = { error: "M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 
 const goToFirstAttention = () => attention.value[0]?.go();
 
 // ---- Vistas de la página (ADR-059): cada una tiene su ruta y su entrada de submenú; el router decide cuál se pinta ----
-type View = "summary" | "compare" | "charts" | "reports" | "report";
+type View = "summary" | "charts" | "reports" | "report";
 const view = computed(() => (route.meta.view as View | undefined) ?? "summary");
-const PANEL: Record<View, string> = { summary: "overview", compare: "compare", charts: "custom", reports: "reports", report: "report" };
+const PANEL: Record<View, string> = { summary: "overview", charts: "custom", reports: "reports", report: "report" };
 const activePanel = computed(() => PANEL[view.value]);
 const reportId = computed(() => (view.value === "report" ? String(route.params.reportId) : null));
-const VIEW_TITLES = computed<Record<View, string>>(() => ({ summary: t("nav.overview"), compare: t("nav.compare"), charts: t("nav.charts"), reports: t("nav.reports"), report: t("metricsPage.report") }));
+const VIEW_TITLES = computed<Record<View, string>>(() => ({ summary: t("nav.overview"), charts: t("nav.charts"), reports: t("nav.reports"), report: t("metricsPage.report") }));
 const crumbs = computed(() => {
   const root = { label: t("nav.analytics") };
   if (view.value === "summary") return [{ label: t("nav.overview") }];
@@ -410,30 +408,6 @@ function onReportDeleted() {
   void router.push({ name: "overview-reports", params: { experimentId: experimentId.value } });
 }
 
-// ---- Comparativa entre 2 agentes (superpuesta sobre el mismo rango) ----
-const compareAgentId = ref<string | null>(null);
-const compareOptions = computed(() => agentOptions.value.filter((o) => o.value !== experimentId.value));
-const agentAName = computed(() => experiments.data.value?.find((e) => e.id === experimentId.value)?.name ?? t("metricsPage.this_agent"));
-const agentBName = computed(() => experiments.data.value?.find((e) => e.id === compareAgentId.value)?.name ?? t("metricsPage.agent_b"));
-
-const compareB = useAsync((signal) => api.getOverviewForExperiment(compareAgentId.value as string, f.resolve(), signal));
-function loadCompare() {
-  if (activePanel.value === "compare" && compareAgentId.value) void compareB.run();
-}
-watch([f.rangeSig, compareAgentId, activePanel], loadCompare);
-const compareData = computed(() => compareB.data.value);
-
-watch([activePanel, compareOptions], ([panel]) => {
-  if (panel === "compare" && !compareAgentId.value) compareAgentId.value = compareOptions.value[0]?.value ?? null;
-});
-
-function swapAgents() {
-  const previousA = experimentId.value;
-  if (!compareAgentId.value) return;
-  const nextA = compareAgentId.value;
-  compareAgentId.value = previousA;
-  void router.push({ name: "overview-compare", params: { experimentId: nextA }, query: route.query });
-}
 </script>
 
 <template>
@@ -570,23 +544,6 @@ function swapAgents() {
             </Card>
           </div>
         </template>
-      </TabPanel>
-
-      <TabPanel :active="activePanel === 'compare'" class="metrics-tab-panel">
-        <AgentCompareView
-          :name-a="agentAName"
-          :name-b="agentBName"
-          :a="data"
-          :b="compareData"
-          :options="compareOptions"
-          :agent-b-id="compareAgentId"
-          :loading="compareB.loading.value"
-          :error="compareB.error.value"
-          :long-range="longRange"
-          @update:agent-b-id="(id) => (compareAgentId = id)"
-          @swap="swapAgents"
-          @retry="loadCompare"
-        />
       </TabPanel>
 
       <TabPanel :active="activePanel === 'custom'" class="metrics-tab-panel">
