@@ -7,7 +7,7 @@ const metricsPage = () => import("./pages/MetricsPage.vue");
 const queuesPage = () => import("./pages/AnnotationQueuesPage.vue");
 
 // enlaces guardados de cuando Overview tenía pestañas: /overview?tab=custom|offline
-const LEGACY_TABS: Record<string, string> = { custom: "overview-charts", offline: "trends" };
+const LEGACY_TABS: Record<string, string> = { custom: "overview-reports", offline: "trends" };
 function legacyOverviewTab(to: RouteLocationNormalized) {
   const name = LEGACY_TABS[String(to.query.tab)];
   if (!name) return true;
@@ -49,7 +49,8 @@ export const router = createRouter({
         // enlaces guardados de la antigua vista «Breakdown»: sus cifras están ahora en cada prompt
         { path: "overview/breakdown", redirect: (to) => ({ name: "prompts", params: to.params }) },
         { path: "overview/patterns", name: "overview-patterns", component: () => import("./pages/MemPatternsPage.vue"), meta: { title: "Patterns", section: "patterns" } },
-        { path: "overview/charts", name: "overview-charts", component: metricsPage, meta: { title: "Charts", section: "charts", view: "charts" } },
+        // enlaces guardados de la antigua vista «Charts»: se crean y borran desde los informes
+        { path: "overview/charts", redirect: (to) => ({ name: "overview-reports", params: to.params, query: to.query }) },
         { path: "overview/catalog", name: "overview-catalog", component: () => import("./pages/ChartCatalogPage.vue"), meta: { title: "Data catalog", section: "catalog" } },
         // postura de seguridad del agente (ADR-103): detecciones en producción y runs de red team
         { path: "security", name: "security", component: () => import("./pages/AgentSecurityPage.vue"), meta: { title: "Security", section: "security", timeRange: false } },

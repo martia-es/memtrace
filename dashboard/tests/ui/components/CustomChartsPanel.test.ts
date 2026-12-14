@@ -35,7 +35,7 @@ describe("CustomChartsPanel", () => {
       attachTo: document.body,
     });
     await flushPromises();
-    expect(mounted.text()).toContain("What do you want to know?");
+    expect(mounted.text()).toContain("Start from a question");
 
     await mounted.find("button.mt-btn.v-link").trigger("click");
     const total = mounted.findAll(".question-card").length;
@@ -52,7 +52,7 @@ describe("CustomChartsPanel", () => {
       await mounted.findAll(".pill-row .mt-chip")[i]!.trigger("click");
       await settle();
       expect(vueErrors, `question ${i}`).toEqual([]);
-      for (const part of ["Save to Metrics", "I want to see", "Measured as", "Split by", "questions"]) expect(mounted.text(), `question ${i}`).toContain(part);
+      for (const part of ["Save and add", "I want to see", "Measured as", "Split by", "questions"]) expect(mounted.text(), `question ${i}`).toContain(part);
     }
 
     errors.mockRestore();
@@ -112,10 +112,10 @@ describe("CustomChartsPanel", () => {
     });
     await flushPromises();
     expect(mounted.find("[data-testid='charts-loading']").exists()).toBe(true);
-    expect(mounted.text()).not.toContain("What do you want to know?");
+    expect(mounted.text()).not.toContain("Start from a question");
     release();
     await flushPromises();
     expect(mounted.find("[data-testid='charts-loading']").exists()).toBe(false);
-    expect(mounted.text()).toContain("What do you want to know?");
+    expect(mounted.text()).toContain("Start from a question");
   });
 });

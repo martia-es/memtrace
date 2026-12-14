@@ -84,7 +84,7 @@ Como los pasos custom son spans normales (mismo almacén, mismo `memtrace.step_t
 
 ### Informes guardados: varias custom charts en un grid, compartidos por experimento
 
-Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** con nombre propio y layout de grid libre (arrastrar/redimensionar), que aparece como su propia pestaña en Metrics — visible para cualquiera con acceso al experimento, igual que una gráfica guardada hoy. El informe solo referencia las gráficas (no las duplica): editar una gráfica en Custom charts se refleja en todos los informes que la usan. Incluye envío por email de una instantánea en texto (una tabla de valores por gráfico, recalculada al enviar) — sin PDF ni imagen renderizada, eso queda explícitamente para una futura ADR si se prioriza. Ver [ADR-035](adrs/README.md#retired-adrs).
+Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** con nombre propio y layout de grid libre (arrastrar/redimensionar), que aparece como su propia pestaña en Metrics — visible para cualquiera con acceso al experimento, igual que una gráfica guardada hoy. El informe solo referencia las gráficas (no las duplica): las gráficas se crean y se borran desde el propio informe (ya no hay pantalla Charts) y borrar una la quita de todos los informes que la usan. Incluye envío por email de una instantánea en texto (una tabla de valores por gráfico, recalculada al enviar) — sin PDF ni imagen renderizada, eso queda explícitamente para una futura ADR si se prioriza. Ver [ADR-035](adrs/README.md#retired-adrs).
 
 ### Deliverables Fase 1
 

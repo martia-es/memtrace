@@ -39,7 +39,7 @@ async function openPanel(identity: FakeIdentityApi, role = "technical") {
 }
 
 async function openPage(identity: FakeIdentityApi, role = "technical") {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/e/:experimentId/overview/catalog", name: "overview-catalog", component: { template: "<div />" } }, { path: "/e/:experimentId/overview/charts", name: "overview-charts", component: { template: "<div />" } }] });
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/e/:experimentId/overview/catalog", name: "overview-catalog", component: { template: "<div />" } }, { path: "/e/:experimentId/overview/reports", name: "overview-reports", component: { template: "<div />" } }] });
   await router.push("/e/e1/overview/catalog");
   await router.isReady();
   const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(ChartCatalogPage))) });
@@ -59,7 +59,6 @@ describe("rename right where the step is picked (ADR-079)", () => {
     w.unmount();
     const g = await openPanel(new FakeIdentityApi(), "governance");
     expect(g.find("[data-testid='rename-step-chain']").exists()).toBe(false);
-    expect(g.find("[data-testid='open-catalog-page']").exists()).toBe(false);
   });
 
   it("renames a step in place with Enter and the chip changes at once", async () => {

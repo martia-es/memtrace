@@ -57,7 +57,7 @@ void load();
 
 <template>
   <div class="page">
-    <PageHeader :crumbs="[{ label: t('nav.analytics') }, { label: t('nav.charts'), to: { name: 'overview-charts', params: { experimentId } } }, { label: t('nav.dataCatalog') }]" icon="M4 6h16M4 12h16M4 18h10" :title="t('chartCatalogPage.data_catalog')" />
+    <PageHeader :crumbs="[{ label: t('nav.analytics') }, { label: t('nav.reports'), to: { name: 'overview-reports', params: { experimentId } } }, { label: t('nav.dataCatalog') }]" icon="M4 6h16M4 12h16M4 18h10" :title="t('chartCatalogPage.data_catalog')" />
     <Card padding="none" block class="body" data-testid="catalog-page">
       <p class="intro">
         {{ t("chartCatalogPage.everything_your_agent_reports_that_custo") }}

@@ -205,6 +205,30 @@ function pick(metric: SavedCustomMetricDto) {
   if (!(metric.id in results)) void loadResultFor(metric.id, metric.definition);
 }
 
+// borrar una gráfica guardada la quita de todos los informes (el servidor la poda al leer): aquí también del borrador
+const chartToDelete = ref<SavedCustomMetricDto | null>(null);
+const deletingChart = ref(false);
+const deleteChartError = ref<Error | null>(null);
+function askDeleteChart(metric: SavedCustomMetricDto) {
+  deleteChartError.value = null;
+  chartToDelete.value = metric;
+}
+async function confirmDeleteChart() {
+  const id = chartToDelete.value!.id;
+  deletingChart.value = true;
+  try {
+    await identityApi.deleteCustomMetric(props.experimentId, id);
+    for (const section of layout.value.tabs.flatMap((tab) => tab.sections)) section.blocks = section.blocks.filter((b) => b.customMetricId !== id);
+    availableCharts.value = availableCharts.value.filter((m) => m.id !== id);
+    if (report.value) report.value.charts = report.value.charts.filter((c) => c.customMetricId !== id);
+    chartToDelete.value = null;
+  } catch (err) {
+    deleteChartError.value = err instanceof Error ? err : new Error(t("metricReportView.could_not_delete_the_chart"));
+  } finally {
+    deletingChart.value = false;
+  }
+}
+
 function removeBlock(section: ReportSection, blockId: string) {
   section.blocks = section.blocks.filter((b) => b.id !== blockId);
 }
@@ -387,12 +411,24 @@ async function sendEmail() {
 
     <SideDrawer v-if="picking" :title="drawerTitle" @close="picking = null">
       <SegmentedControl class="pick-modes" tabs :options="pickModes" :model-value="pickMode" @update:model-value="pickMode = $event as typeof pickMode" />
-      <CustomChartsPanel v-if="pickMode === 'new'" embedded :number-only="picking === 'kpi'" :experiment-id="experimentId" :range="range" @created="pickCreated" />
+      <CustomChartsPanel v-if="pickMode === 'new'" :number-only="picking === 'kpi'" :experiment-id="experimentId" :range="range" @created="pickCreated" />
       <p v-else-if="!pickable.length" class="hint">{{ t(picking === "kpi" ? "metricReportView.no_number_charts" : "metricReportView.you_don_t_have_any_saved") }}</p>
       <div v-else class="pick-list">
-        <Button v-for="m in pickable" :key="m.id" @click="pick(m)">{{ m.name }}</Button>
+        <div v-for="m in pickable" :key="m.id" class="pick-row">
+          <Button class="pick-name" @click="pick(m)">{{ m.name }}</Button>
+          <Button variant="icon" size="sm" :data-testid="`delete-chart-${m.id}`" :title="t('metricReportView.delete_chart_name', { name: m.name })" :aria-label="t('metricReportView.delete_chart_name', { name: m.name })" @click="askDeleteChart(m)"><q-icon name="delete_outline" size="16px" /></Button>
+        </div>
       </div>
     </SideDrawer>
+
+    <Modal v-if="chartToDelete" :title="t('metricReportView.delete_chart')" @close="chartToDelete = null">
+      <p>{{ t("metricReportView.delete_chart_warning", { name: chartToDelete.name }) }}</p>
+      <ErrorBanner v-if="deleteChartError" :error="deleteChartError" />
+      <template #footer>
+        <Button @click="chartToDelete = null">{{ t("metricReportView.cancel") }}</Button>
+        <Button variant="danger" :loading="deletingChart" data-testid="confirm-delete-chart" @click="confirmDeleteChart">{{ t("metricReportView.delete") }}</Button>
+      </template>
+    </Modal>
 
     <Modal v-if="confirmingDelete" :title="t('metricReportView.delete_report')" @close="confirmingDelete = false">
       <p>{{ t("metricReportView.delete_report_name_its_saved_charts", { name: report?.name ?? '' }) }}</p>
@@ -437,5 +473,7 @@ async function sendEmail() {
 .section-grid { margin: 0 -12px; }
 .pick-modes { align-self: flex-start; margin-bottom: 12px; }
 .pick-list { display: flex; flex-direction: column; gap: 8px; }
+.pick-row { display: flex; align-items: center; gap: 8px; }
+.pick-name { flex: 1; }
 .hint { font-size: 11.5px; color: var(--mt-muted); }
 </style>
