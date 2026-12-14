@@ -656,6 +656,7 @@ export default {
   "metricReportView.choose_a_number_chart": "Add a KPI",
   "metricReportView.saved": "Saved",
   "metricReportView.create_new": "Create new",
+  "sideDrawer.resize": "Resize panel",
   "metricReportView.no_number_charts": "You don't have any number charts yet. Use \"Create new\".",
   "reportAddBlock.add_a_block": "Add a block",
   "reportAddBlock.add_to": "Add to section",

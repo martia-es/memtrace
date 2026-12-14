@@ -8,6 +8,7 @@ import type { ReportLayout } from "@/domain/report-layout";
 import { Quasar } from "quasar";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
+import { numberTemplatesFor } from "@/domain/custom-chart-vocabulary";
 
 const two: ReportLayout = {
   tabs: [
@@ -63,9 +64,22 @@ describe("report view", () => {
     const builder = wrapper.findComponent(CustomChartsPanel);
     expect(builder.props()).toMatchObject({ embedded: true, numberOnly: true });
     expect(document.body.querySelector("aside[role='dialog']")).not.toBeNull();
+    const resizer = document.body.querySelector<HTMLElement>("[data-testid='drawer-resizer']")!;
+    const before = Number(resizer.getAttribute("aria-valuenow"));
+    resizer.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    await flushPromises();
+    expect(Number(resizer.getAttribute("aria-valuenow"))).toBe(before - 40);
     builder.vm.$emit("created", { id: "m1", name: "Calls", definition: { chartType: "number", stepTypes: ["llm"], metric: "count", metricAttribute: null, groupByAttribute: null, filters: [] } });
     await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
     await flushPromises();
     expect(saved()!.tabs[0]!.sections[0]!.blocks.at(-1)).toMatchObject({ type: "kpi", customMetricId: "m1" });
+  });
+});
+
+describe("number questions", () => {
+  it("offers only single-figure questions, for every step, without repeats", () => {
+    const found = numberTemplatesFor(["tool", "llm"]);
+    expect(found.every((q) => q.definition.chartType === "number" && !q.definition.groupByAttribute)).toBe(true);
+    expect(found.map((q) => `${q.definition.stepTypes[0]}|${q.definition.metric}`).sort()).toEqual(["llm|avg_duration", "llm|count", "llm|error_rate", "tool|count", "tool|error_rate"]);
   });
 });

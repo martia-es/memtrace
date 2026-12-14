@@ -27,6 +27,7 @@ import {
   describeDefinition,
   findOutlier,
   formatMetricValue,
+  numberTemplatesFor,
   previousRange,
   singleNumber,
   stepLabel,
@@ -109,8 +110,8 @@ async function loadStepKinds() {
     stepKindsLoading.value = false;
   }
 }
-// para una cifra solo valen las preguntas que no reparten el resultado
-const templates = computed(() => templatesFor(stepKinds.value.map((s) => s.stepType), names.value).filter((t) => !props.numberOnly || !t.definition.groupByAttribute));
+// para una cifra solo se ofrecen preguntas que se responden con un número
+const templates = computed(() => (props.numberOnly ? numberTemplatesFor : templatesFor)(stepKinds.value.map((s) => s.stepType), names.value));
 const QUESTIONS_COLLAPSED = 6;
 const showAllQuestions = ref(false);
 const questionsOpen = ref(false);
@@ -211,7 +212,7 @@ async function applyTemplate(t: ChartTemplate) {
   metric.value = d.metric;
   metricAttribute.value = d.metricAttribute ?? "";
   groupByAttribute.value = d.groupByAttribute ?? "";
-  chartType.value = props.numberOnly ? "number" : d.chartType;
+  chartType.value = d.chartType;
   chartTypeTouched.value = true;
   filterRows.value = [];
   nameTouched.value = false;
@@ -692,7 +693,13 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   background: var(--mt-card);
   box-shadow: var(--mt-shadow);
 }
+.embedded { container-type: inline-size; }
 .embedded .cc-preview-card { top: 0; }
+/* dentro del panel lateral manda su ancho, no el de la ventana */
+@container (max-width: 760px) {
+  .embedded .cc-grid { grid-template-columns: minmax(0, 1fr); }
+  .embedded .cc-preview-card { position: static; }
+}
 .panel-header {
   display: flex;
   align-items: flex-start;

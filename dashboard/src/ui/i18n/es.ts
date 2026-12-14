@@ -656,6 +656,7 @@ const es: Record<keyof typeof en, string> = {
   "metricReportView.choose_a_number_chart": "Añadir una cifra",
   "metricReportView.saved": "Guardadas",
   "metricReportView.create_new": "Crear nueva",
+  "sideDrawer.resize": "Cambiar el ancho del panel",
   "metricReportView.no_number_charts": "Todavía no tienes gráficas de tipo número. Usa «Crear nueva».",
   "reportAddBlock.add_a_block": "Añadir un bloque",
   "reportAddBlock.add_to": "Añadir a la sección",
