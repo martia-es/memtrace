@@ -1,6 +1,6 @@
 ---
 id: T-20261214-report-card-flaky-test
-status: verification
+status: done
 phase: observability UI
 files:
   - dashboard/tests/ui/report-view.test.ts
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 19bdec86adf5
 sessions: dcf3c2bf-45de-42d5-8775-990dedabe8ea
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # El test de borrar un informe desde su tarjeta deja de fallar a ratos
 
