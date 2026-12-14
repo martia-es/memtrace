@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { ConversationStep } from "@/domain/conversation-steps";
 import { formatCostUsd, formatCount, formatDuration } from "@/domain/format";
 import Pill from "./Pill.vue";
+import DocumentCard from "./DocumentCard.vue";
 import Button from "./Button.vue";
 import { t, tp } from "../i18n";
 
@@ -26,7 +27,6 @@ const openAll = () => (open.value = new Set(props.steps.map((s) => s.spanId)));
 const closeAll = () => (open.value = new Set());
 const allOpen = computed(() => props.steps.every((s) => open.value.has(s.spanId)));
 
-const LOW_SCORE = 0.5;
 const summary = computed(() => {
   const passages = props.steps.reduce((n, s) => n + (s.kind === "retrieval" ? s.chunks.length : 0), 0);
   const tools = props.steps.filter((s) => s.kind === "tool").length;
@@ -87,17 +87,7 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
             <template v-else-if="s.kind === 'retrieval'">
               <p v-if="s.query" class="query">{{ t("conversationSteps.query") }} <code>{{ s.query }}</code></p>
               <ul v-if="s.chunks.length" class="chunks">
-                <li v-for="c in s.chunks" :key="c.rank" class="chunk" :class="{ low: c.score !== null && c.score < LOW_SCORE }" data-testid="step-chunk">
-                  <div class="chunk-body">
-                    <span class="source">{{ c.source ?? `Passage ${c.rank}` }}</span>
-                    <span class="text">{{ c.text || t("conversationSteps.the_text_of_this_passage_was") }}</span>
-                  </div>
-                  <div v-if="c.score !== null" class="score">
-                    <span class="bar"><span :style="{ width: `${pct(c.score)}%` }" /></span>
-                    <span class="mono">{{ c.score.toFixed(2) }}</span>
-                    <Pill v-if="c.score < LOW_SCORE" tone="warn">{{ t("conversationSteps.low_match") }}</Pill>
-                  </div>
-                </li>
+                <li v-for="c in s.chunks" :key="c.rank" data-testid="step-chunk"><DocumentCard :doc="c" /></li>
               </ul>
               <p v-else class="muted">{{ t("conversationSteps.the_passages_are_saved_when_content") }}<code>MEMTRACE_CAPTURE_CONTENT=true</code>).</p>
             </template>
@@ -319,62 +309,6 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.chunk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 170px;
-  gap: 14px;
-  padding: 9px 12px;
-  border: 1px solid var(--mt-line-2);
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-soft-2);
-}
-.chunk.low {
-  opacity: 0.85;
-}
-.chunk-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-.source {
-  font-weight: 700;
-  font-size: 12.5px;
-}
-.text {
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--mt-muted);
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.score {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  font-size: 11.5px;
-}
-.bar {
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--mt-line);
-  overflow: hidden;
-  display: block;
-}
-.bar span {
-  display: block;
-  height: 100%;
-  background: var(--mt-accent);
-}
-.chunk.low .bar span {
-  background: var(--mt-warn);
 }
 .pair {
   display: grid;

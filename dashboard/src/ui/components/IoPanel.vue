@@ -2,6 +2,8 @@
 import { computed, ref } from "vue";
 import type { IoBlock } from "@/domain/span-io";
 import { structuredRows } from "@/domain/structured-view";
+import type { RetrievedDoc } from "@/domain/retrieved-docs";
+import DocumentCard from "./DocumentCard.vue";
 import MessageBlock from "./MessageBlock.vue";
 import StructuredData from "./StructuredData.vue";
 import SegmentedControl from "./SegmentedControl.vue";
@@ -14,6 +16,8 @@ const props = defineProps<{
   badge: string;
   badgeTone?: "neutral" | "error";
   blocks: IoBlock[];
+  /** documents of a retrieval: in the text view they replace the content blocks, errors aside */
+  docs?: RetrievedDoc[];
   json: string;
   /** hint text shown when there is no stored content */
   emptyHint: string;
@@ -21,11 +25,13 @@ const props = defineProps<{
 
 // tool arguments and results (JSON objects) read as a table; chat messages keep their own rendering
 const tableOf = (b: IoBlock) => (b.structured && (b.role === "other" || b.role === "tool") ? structuredRows(b.text) : null);
+const shown = computed(() => (props.docs?.length ? props.blocks.filter((b) => b.role === "error") : props.blocks));
+const empty = computed(() => props.blocks.length === 0 && !props.docs?.length);
 const mode = ref<"text" | "json">("text");
 const MODE_OPTIONS = [{ value: "text", get label() { return t("ioPanel.text"); } }, { value: "json", label: "JSON" }];
 const collapsed = ref(false);
 const copied = ref(false);
-const copyText = computed(() => (mode.value === "json" ? props.json : props.blocks.map((b) => b.text).join("\n\n")));
+const copyText = computed(() => (mode.value === "json" ? props.json : [...shown.value, ...(props.docs ?? [])].map((b) => b.text).join("\n\n")));
 
 async function copy() {
   try {
@@ -48,19 +54,22 @@ async function copy() {
       <Pill :tone="badgeTone === 'error' ? 'error' : 'neutral'">{{ badge }}</Pill>
       <template v-if="!collapsed">
         <SegmentedControl class="toggle" size="sm" :aria-label="t('ioPanel.title_format', { title })" :options="MODE_OPTIONS" :model-value="mode" @update:model-value="mode = $event as 'text' | 'json'" />
-        <Button variant="icon" size="sm" class="mt-round-btn copy" :aria-label="t('ioPanel.copy_title', { title: title.toLowerCase() })" :disabled="blocks.length === 0" @click="copy">
+        <Button variant="icon" size="sm" class="mt-round-btn copy" :aria-label="t('ioPanel.copy_title', { title: title.toLowerCase() })" :disabled="empty" @click="copy">
           <q-icon :name="copied ? 'check' : 'content_copy'" size="14px" />
         </Button>
       </template>
     </div>
     <div v-if="!collapsed" class="body">
-      <p v-if="blocks.length === 0" class="empty">{{ emptyHint }}</p>
+      <p v-if="empty" class="empty">{{ emptyHint }}</p>
       <pre v-else-if="mode === 'json'" class="block mono json">{{ json }}</pre>
       <template v-else>
-        <template v-for="(b, i) in blocks" :key="i">
+        <template v-for="(b, i) in shown" :key="i">
           <StructuredData v-if="tableOf(b)" :rows="tableOf(b)!" />
           <MessageBlock v-else :block="b" />
         </template>
+        <div v-if="docs?.length" class="docs">
+          <DocumentCard v-for="d in docs" :key="`${d.rank}:${d.text}`" :doc="d" />
+        </div>
       </template>
     </div>
   </section>
@@ -113,6 +122,12 @@ h2 {
   flex-direction: column;
   gap: 0;
   padding-right: 8px;
+}
+.docs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
 }
 .json {
   margin: 0;

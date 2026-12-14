@@ -1,15 +1,9 @@
 import type { SpanNodeDto } from "@contract";
+import { retrievedDocs, type RetrievedDoc } from "./retrieved-docs";
 import { humanizeName } from "./review-thread";
 import { spanIo } from "./span-io";
 import { isGuardrailBlock, isGuardrailSpan } from "./trace-summary";
 import { tr } from "./translate";
-
-export interface StepChunk {
-  rank: number;
-  text: string;
-  source: string | null;
-  score: number | null;
-}
 
 export interface StepField {
   key: string;
@@ -29,7 +23,7 @@ interface StepBase {
  */
 export type ConversationStep =
   | (StepBase & { kind: "guardrails"; checks: { spanId: string; name: string; failed: boolean }[] })
-  | (StepBase & { kind: "retrieval"; query: string | null; chunks: StepChunk[] })
+  | (StepBase & { kind: "retrieval"; query: string | null; chunks: RetrievedDoc[] })
   | (StepBase & { kind: "tool"; name: string; label: string; asked: StepField[]; returned: StepField[]; returnedText: string | null })
   | (StepBase & { kind: "reply"; model: string | null; tokens: number | null; costUsd: number | null });
 
@@ -50,23 +44,6 @@ export function fieldsOf(json: string): StepField[] | null {
       .map(([key, value]) => ({ key: key.replace(/_/g, " "), value: show(value) }));
   } catch {
     return null;
-  }
-}
-
-function chunksOf(node: SpanNodeDto): StepChunk[] {
-  const raw = node.attributes["memtrace.retriever.chunks"];
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((c, i) => {
-      if (!c || typeof c !== "object") return [];
-      const o = c as { text?: unknown; source?: unknown; id?: unknown; score?: unknown };
-      const source = typeof o.source === "string" ? o.source : typeof o.id === "string" ? o.id : null;
-      return [{ rank: i + 1, text: typeof o.text === "string" ? o.text : "", source, score: typeof o.score === "number" ? o.score : null }];
-    });
-  } catch {
-    return [];
   }
 }
 
@@ -124,7 +101,7 @@ export function conversationSteps(roots: SpanNodeDto[]): ConversationStep[] {
       return;
     }
     if (node.kind === "retriever") {
-      steps.push({ ...base(node), kind: "retrieval", query: queryOf(node), chunks: chunksOf(node) });
+      steps.push({ ...base(node), kind: "retrieval", query: queryOf(node), chunks: retrievedDocs(node) });
       return;
     }
     if (node.kind === "tool" && !hasDescendantOfKind(node, "retriever")) {
