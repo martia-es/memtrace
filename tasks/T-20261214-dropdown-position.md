@@ -1,6 +1,6 @@
 ---
 id: T-20261214-dropdown-position
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/styles/app.css
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: dab7e5ddb640
 sessions: 9a55480e-a7b7-4d6a-9683-5d3ac683bfe6
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Dropdown menus open away from their button
 
