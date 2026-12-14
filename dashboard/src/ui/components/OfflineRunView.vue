@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import type { DatasetRunItemResultDto, RunListItemDto } from "@contract";
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -30,7 +31,7 @@ const current = computed(() => props.runs.find((r) => r.id === props.runId) ?? p
 
 const section = ref<"summary" | "variability">("summary");
 const repeated = computed(() => (current.value as { executions?: number } | null)?.executions ?? 1);
-const sectionTabs = computed(() => [{ id: "summary", label: t("offlineRunView.summary") }, { id: "variability", label: t("offlineRunView.variability"), ...(repeated.value > 1 ? { count: repeated.value } : {}) }]);
+const sectionTabs = computed(() => [{ id: "summary", label: t("offlineRunView.summary"), icon: TAB_ICONS.info }, { id: "variability", label: t("offlineRunView.variability"), icon: TAB_ICONS.pulse, ...(repeated.value > 1 ? { count: repeated.value } : {}) }]);
 
 const detail = useAsync((signal) => api.getDatasetRun(current.value!.datasetId, current.value!.id, signal));
 const latency = computed(() => (detail.data.value ? summarizeTelemetry(detail.data.value.items) : null));

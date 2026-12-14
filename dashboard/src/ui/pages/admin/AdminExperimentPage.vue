@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../../tab-icons";
 import { computed, onMounted, ref } from "vue";
 import { useQuasar } from "quasar";
 import { useRoute, useRouter } from "vue-router";
@@ -56,13 +57,13 @@ async function refreshKeyCount() {
 onMounted(refreshKeyCount);
 
 const tabs = computed(() => {
-  const list: { id: string; label: string; count?: number }[] = [
-    { id: "connect", label: t("adminExperimentPage.connect") },
-    { id: "keys", label: t("adminExperimentPage.api_keys"), count: keyCount.value ?? undefined },
-    { id: "score-configs", label: t("adminExperimentPage.score_configs") },
+  const list: { id: string; label: string; count?: number; icon?: string }[] = [
+    { id: "connect", label: t("adminExperimentPage.connect"), icon: TAB_ICONS.plug },
+    { id: "keys", label: t("adminExperimentPage.api_keys"), icon: TAB_ICONS.key, count: keyCount.value ?? undefined },
+    { id: "score-configs", label: t("adminExperimentPage.score_configs"), icon: TAB_ICONS.sliders },
   ];
-  if (canApprovals.value) list.push({ id: "approvals", label: t("adminExperimentPage.approvals") });
-  if (canExport.value) list.push({ id: "export", label: t("adminExperimentPage.export") });
+  if (canApprovals.value) list.push({ id: "approvals", label: t("adminExperimentPage.approvals"), icon: TAB_ICONS.check });
+  if (canExport.value) list.push({ id: "export", label: t("adminExperimentPage.export"), icon: TAB_ICONS.download });
   if (canManage.value) {
     list.push({ id: "members", label: t("adminExperimentPage.members"), count: (members.value?.members.length ?? 0) + (members.value?.pendingInvitations.length ?? 0) });
   }

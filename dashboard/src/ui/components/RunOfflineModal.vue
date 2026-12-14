@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import { computed, inject, onMounted, ref } from "vue";
 import { useQuasar } from "quasar";
 import type { AssistantCardDto, DatasetVersionDto } from "@contract";
@@ -169,7 +170,7 @@ function downloadBoth() {
       </div>
 
       <div class="output">
-        <TabBar :tabs="FILES.map((f) => ({ id: f.id, label: f.label }))" :model-value="activeFile" @update:model-value="activeFile = $event">
+        <TabBar :tabs="FILES.map((f) => ({ id: f.id, label: f.label, icon: TAB_ICONS.doc }))" :model-value="activeFile" @update:model-value="activeFile = $event">
         </TabBar>
         <div class="output-actions">
           <Button size="sm" variant="secondary" data-testid="copy" @click="copy">{{ t("runOfflineModal.copy") }}</Button>

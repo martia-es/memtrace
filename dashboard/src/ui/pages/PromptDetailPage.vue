@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useQuasar } from "quasar";
@@ -145,10 +146,10 @@ function startDrawerResize(e: PointerEvent) {
 }
 const activeTab = computed(() => TAB_OF[mode.value]);
 const VIEW_TABS = [
-  { id: "prompt", get label() { return t("promptDetailPage.prompt"); } },
-  { id: "compare", get label() { return t("promptDetailPage.changes"); } },
-  { id: "performance", get label() { return t("promptDetailPage.performance"); } },
-  { id: "test", get label() { return t("promptDetailPage.test"); } },
+  { id: "prompt", get label() { return t("promptDetailPage.prompt"); }, icon: TAB_ICONS.doc },
+  { id: "compare", get label() { return t("promptDetailPage.changes"); }, icon: TAB_ICONS.diff },
+  { id: "performance", get label() { return t("promptDetailPage.performance"); }, icon: TAB_ICONS.chart },
+  { id: "test", get label() { return t("promptDetailPage.test"); }, icon: TAB_ICONS.play },
 ];
 function openTab(id: string) {
   if (TAB_OF[mode.value] !== id) mode.value = TAB_ROOT[id as ViewTab];

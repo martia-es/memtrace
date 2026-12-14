@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import TextInput from "@/ui/components/TextInput.vue";
 import type { DatasetRunSummaryDto, DatasetVersionDto, ScoreAggregateDto } from "@contract";
 import { computed, ref, watch } from "vue";
@@ -45,7 +46,7 @@ function notifyError(action: string, error: unknown) {
   $q.notify({ message: `${action}: ${detail}`, color: "negative", timeout: 4000 });
 }
 
-const DETAIL_TABS = [{ id: "items", get label() { return t("datasetDetailPage.items"); } }, { id: "versions", get label() { return t("datasetDetailPage.versions"); } }, { id: "runs", get label() { return t("datasetDetailPage.runs"); } }];
+const DETAIL_TABS = [{ id: "items", get label() { return t("datasetDetailPage.items"); }, icon: TAB_ICONS.list }, { id: "versions", get label() { return t("datasetDetailPage.versions"); }, icon: TAB_ICONS.history }, { id: "runs", get label() { return t("datasetDetailPage.runs"); }, icon: TAB_ICONS.play }];
 const activeTab = ref<"items" | "versions" | "runs">("items");
 
 // ---- versions (ADR-032): historial puramente informativo, nunca se crean a mano ----
