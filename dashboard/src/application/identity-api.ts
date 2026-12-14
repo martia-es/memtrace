@@ -301,5 +301,5 @@ export interface IdentityApi {
   renameMetricReport(experimentId: string, reportId: string, name: string, signal?: AbortSignal): Promise<MetricReportDto>;
   deleteMetricReport(experimentId: string, reportId: string, signal?: AbortSignal): Promise<void>;
   setMetricReportLayout(experimentId: string, reportId: string, layout: ReportLayout, signal?: AbortSignal): Promise<MetricReportDto>;
-  sendMetricReportEmail(experimentId: string, reportId: string, toEmails: string[], signal?: AbortSignal): Promise<void>;
+  sendMetricReportEmail(experimentId: string, reportId: string, toEmails: string[], range: { from: string; to: string }, signal?: AbortSignal): Promise<void>;
 }

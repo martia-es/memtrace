@@ -28,6 +28,8 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3001 HOSTNAME=0.0.0.0
 # `standalone` ya incluye las dependencias que necesita (también el driver de ClickHouse)
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# fuente de los gráficos que se envían por email: la imagen no trae ninguna del sistema
+COPY --from=build --chown=node:node /app/assets ./assets
 # worker de /health (ADR-053): un solo archivo; lo ejecuta el CronJob `health-probe` con la misma imagen
 COPY --from=build --chown=node:node /app/dist-worker/probe-health.cjs ./worker/probe-health.cjs
 # worker de retención (ADR-084): lo ejecuta el CronJob `retention-purge`

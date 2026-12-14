@@ -234,7 +234,7 @@ async function sendEmail() {
   sending.value = true;
   sendError.value = null;
   try {
-    await identityApi.sendMetricReportEmail(props.experimentId, props.reportId, toEmails);
+    await identityApi.sendMetricReportEmail(props.experimentId, props.reportId, toEmails, props.range);
     sendSuccess.value = true;
   } catch (err) {
     sendError.value = err instanceof Error ? err.message : t("metricReportView.could_not_send_the_email");
@@ -343,7 +343,7 @@ async function sendEmail() {
     </Modal>
 
     <Modal v-if="sendDialogOpen" :title="t('metricReportView.send_name_by_email', { name: report?.name ?? '' })" @close="sendDialogOpen = false">
-      <p class="hint">{{ t("metricReportView.sends_a_text_summary_one_table") }}</p>
+      <p class="hint">{{ t("metricReportView.sends_the_report_as_you_see_it") }}</p>
       <TextInput v-model="sendEmails" :placeholder="t('metricReportView.emails_separated_by_comma')" :aria-label="t('metricReportView.emails')" />
       <p v-if="sendError" class="error-text">{{ sendError }}</p>
       <p v-if="sendSuccess" class="success-text">{{ t("metricReportView.sent") }}</p>

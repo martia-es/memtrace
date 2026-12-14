@@ -1,23 +1,8 @@
 import { Resend } from "resend";
-import type { AlertEmail, BudgetEmail, EmailSender, ReportChartSnapshot } from "@/application/ports/email-sender";
+import type { AlertEmail, BudgetEmail, EmailSender } from "@/application/ports/email-sender";
+import type { StepNames } from "@/domain/chart-presentation";
+import type { ReportEmail } from "@/domain/report-email";
 import { alertEmailContent, budgetEmailContent } from "./alert-emails";
-
-function reportSnapshotHtml(reportName: string, experimentName: string, charts: ReportChartSnapshot[], appUrl: string): string {
-  const tables = charts
-    .map(
-      (c) => `<h3 style="margin:20px 0 8px;font-size:15px;">${c.name}</h3>
-<table style="width:100%;border-collapse:collapse;font-size:13px;">
-  <tbody>
-    ${c.rows.map((r) => `<tr><td style="padding:4px 8px;border-bottom:1px solid #eee;">${r.label}</td><td style="padding:4px 8px;border-bottom:1px solid #eee;text-align:right;">${r.value.toLocaleString()}</td></tr>`).join("\n")}
-  </tbody>
-</table>`,
-    )
-    .join("\n");
-
-  return `<p>Instantánea del informe <strong>${reportName}</strong> de <strong>${experimentName}</strong> en MemTrace.</p>
-${tables}
-<p style="margin-top:20px;"><a href="${appUrl}">Ver el informe en vivo en MemTrace</a></p>`;
-}
 
 /** Se usa cuando no hay RESEND_API_KEY configurada (p.ej. entornos de dev): no debe romper el flujo de invitación. */
 export class NoopEmailSender implements EmailSender {
@@ -60,13 +45,20 @@ export class ResendEmailSender implements EmailSender {
     });
   }
 
-  async sendReportSnapshotEmail(params: { to: string[]; reportName: string; experimentName: string; charts: ReportChartSnapshot[]; appUrl: string }): Promise<void> {
-    await this.resend.emails.send({
+  async sendReportSnapshotEmail(params: { to: string[]; report: ReportEmail; stepNames: StepNames }): Promise<void> {
+    // carga diferida: los workers usan este adaptador para las alertas y su imagen no lleva el binario que dibuja gráficos
+    const { reportEmailContent } = await import("./report-email-content");
+    const { subject, html, text, images } = reportEmailContent(params.report, params.stepNames);
+    const { error } = await this.resend.emails.send({
       from: this.from,
       to: params.to,
-      subject: `Informe "${params.reportName}" — ${params.experimentName} (MemTrace)`,
-      html: reportSnapshotHtml(params.reportName, params.experimentName, params.charts, params.appUrl),
+      subject,
+      html,
+      text,
+      attachments: images.map((i) => ({ filename: `${i.cid}.png`, content: i.content, contentType: "image/png", inlineContentId: i.cid })),
     });
+    // sin esto el dashboard diría «Enviado» aunque el proveedor lo haya rechazado
+    if (error) throw new Error(`could not send the report email: ${error.message}`);
   }
 
   async sendAlertEmail(params: AlertEmail): Promise<number> {

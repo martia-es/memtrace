@@ -343,8 +343,8 @@ export class HttpIdentityApi implements IdentityApi {
     return this.put(`/experiments/${encodeURIComponent(experimentId)}/reports/${encodeURIComponent(reportId)}/layout`, { layout }, signal);
   }
 
-  async sendMetricReportEmail(experimentId: string, reportId: string, toEmails: string[], signal?: AbortSignal): Promise<void> {
-    await this.post(`/experiments/${encodeURIComponent(experimentId)}/reports/${encodeURIComponent(reportId)}/send`, { toEmails }, signal);
+  async sendMetricReportEmail(experimentId: string, reportId: string, toEmails: string[], range: { from: string; to: string }, signal?: AbortSignal): Promise<void> {
+    await this.post(`/experiments/${encodeURIComponent(experimentId)}/reports/${encodeURIComponent(reportId)}/send`, { toEmails, ...range }, signal);
   }
 
   private async get<T>(path: string, signal?: AbortSignal): Promise<T> {

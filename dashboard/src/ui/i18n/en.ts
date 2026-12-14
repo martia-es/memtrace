@@ -627,7 +627,7 @@ export default {
   "metricReportView.add_charts_you_ve_already_saved": "Add charts you've already saved in Charts.",
   "metricReportView.value": "Value",
   "metricReportView.delete_report": "Delete report",
-  "metricReportView.sends_a_text_summary_one_table": "Sends a text summary (one table per chart) over the current time range — no PDF attachment.",
+  "metricReportView.sends_the_report_as_you_see_it": "Sends the report as you see it (tabs, sections and charts) for the period selected on screen.",
   "metricReportView.emails_separated_by_comma": "emails separated by comma",
   "metricReportView.emails": "Emails",
   "metricReportView.sent": "Sent.",

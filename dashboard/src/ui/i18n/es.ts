@@ -627,7 +627,7 @@ const es: Record<keyof typeof en, string> = {
   "metricReportView.add_charts_you_ve_already_saved": "Añade gráficas que ya guardaste en Gráficas.",
   "metricReportView.value": "Valor",
   "metricReportView.delete_report": "Eliminar informe",
-  "metricReportView.sends_a_text_summary_one_table": "Envía un resumen en texto (una tabla por gráfica) del rango de tiempo actual, sin adjunto PDF.",
+  "metricReportView.sends_the_report_as_you_see_it": "Envía el informe tal como lo ves (pestañas, secciones y gráficos) con el periodo elegido en pantalla.",
   "metricReportView.emails_separated_by_comma": "correos separados por comas",
   "metricReportView.emails": "Correos",
   "metricReportView.sent": "Enviado.",

@@ -1,16 +1,12 @@
+import type { StepNames } from "@/domain/chart-presentation";
+import type { ReportEmail } from "@/domain/report-email";
 import type { AlertEventKind, AlertMetric, BudgetLevel, Comparator } from "@/domain/alert";
-
-/** Una fila de un gráfico, ya calculada, para el resumen en texto del email (ADR-033). */
-export interface ReportChartSnapshot {
-  name: string;
-  rows: Array<{ label: string; value: number }>;
-}
 
 /** Puerto de salida: envío de emails (ADR-014). */
 export interface EmailSender {
   sendInvitationEmail(params: { to: string; invitedByName: string; targetName: string; roleLabel: string; appUrl: string }): Promise<void>;
-  /** Instantánea de un informe (ADR-033): tabla de valores por gráfico, no una imagen renderizada. */
-  sendReportSnapshotEmail(params: { to: string[]; reportName: string; experimentName: string; charts: ReportChartSnapshot[]; appUrl: string }): Promise<void>;
+  /** Un informe con su diseño (ADR-107): las imágenes de los gráficos viajan dentro del email. */
+  sendReportSnapshotEmail(params: { to: string[]; report: ReportEmail; stepNames: StepNames }): Promise<void>;
   /**
    * Aviso de una alerta (ADR-086). Un email por destinatario: nadie ve las direcciones de los demás. Sin contenido de trazas.
    * Devuelve a cuántas direcciones se envió de verdad (0 sin proveedor de correo): el evaluador lo guarda en el historial.
