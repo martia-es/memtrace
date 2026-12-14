@@ -65,8 +65,8 @@ View the live report in MemTrace →
 - Every name and text written by a person is escaped (today report and chart names are not).
 
 ## Acceptance criteria
-- [ ] The email received shows tabs, sections, KPI, text and charts in the same order and columns as the report
-- [ ] Charts show the same values, colours and business names as on screen, for the period selected
+- [x] The email received shows tabs, sections, KPI, text and charts in the same order and columns as the report | evidence: Marta sent a real email («probado y todo ok»)
+- [x] Charts show the same values, colours and business names as on screen, for the period selected | evidence: same real email
 - [x] The API image builds and draws the charts inside the container (the font is found) | evidence: `docker build` OK; inside the container resvg renders text with the bundled font (1393 bytes against 176 without it)
 - [x] HTML in a report name, chart name or text block arrives as text | evidence: `tests/adapters/report-email.test.ts`
 - [x] A chart that fails to compute shows a notice in its place and the email is still sent | evidence: same test (content); the route catches the error per chart
