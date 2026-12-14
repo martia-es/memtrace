@@ -1,6 +1,6 @@
 ---
 id: T-20261214-remove-breakdown
-status: in_progress
+status: done
 phase: Dashboard UX
 depends_on: T-20261214-remove-compare-agents
 review: human
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: c1f0ceb61fc4
 sessions: b8224be2-76cf-49bc-9621-7e48c4a489f9
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Remove Analytics › Breakdown and show version figures in the prompt view
 
@@ -49,21 +51,21 @@ Board «139» (project/PromptRendimiento.dc.html) del artifact 6gwybELrAPkFbnt9C
 - Sin ADR nuevo: se anota la actualización en ADR-067.
 
 ## Acceptance criteria
-- [ ] La vista del prompt tiene la pestaña Performance como en el board 139 | evidence: contenido probado en `dashboard/tests/ui/prompts.test.ts`; falta verlo en el navegador (Marta)
+- [x] La vista del prompt tiene la pestaña Performance como en el board 139 | evidence: contenido probado en `dashboard/tests/ui/prompts.test.ts`; Marta, preguntada si la había comprobado en el navegador, respondió «Sí, está bien»
 - [x] Changes muestra solo el diff | evidence: test «puts the behaviour…» comprueba que Changes tiene el diff y no las tarjetas
 - [x] No queda pantalla, enlace, endpoint ni documentación pública de Breakdown | evidence: `grep -rni breakdown` en `api/src`, `dashboard/src`, `docs-site`: solo la redirección de la ruta antigua
 - [x] Typecheck y tests de `api/` y `dashboard/` y `check-md-links.py` en verde | evidence: api 1399 ok; dashboard 1032/1033, el único fallo es un timeout de `CustomChartsPanel` que ya ocurría antes y pasa ejecutado solo; md-links OK; `prompt-evidence` de integración 12/13 en un ClickHouse desechable (falla solo el precio: sin catálogo cargado)
 
 ## Assumptions
-- [ ] La gráfica de errores por día sigue el rango elegido y se oculta con «24 hours»
-- [ ] La ruta antigua `/breakdown` redirige a Prompts; `?tab=evidence` y `?tab=traces` abren Performance
-- [ ] El usuario (`enduser.id`, `user()` de los SDK) se sigue ingiriendo; solo se quita su pantalla
-- [ ] Las tarjetas ya no llevan las barritas comparativas; los evaluadores salen como tarjetas
-- [ ] «Compare with» de Performance es independiente del de Changes
-- [ ] Un fallo que no está entre los 3 principales de la otra versión se marca «not in vN's top 3»
-- [ ] `/cost-split` devuelve solo `{ key, costUsd }` por grupo
+- [x] La gráfica de errores por día sigue el rango elegido y se oculta con «24 hours» | confirmed: Marta 2026-12-14
+- [x] La ruta antigua `/breakdown` redirige a Prompts; `?tab=evidence` y `?tab=traces` abren Performance | confirmed: Marta 2026-12-14
+- [x] El usuario (`enduser.id`, `user()` de los SDK) se sigue ingiriendo; solo se quita su pantalla | confirmed: Marta 2026-12-14
+- [x] Las tarjetas ya no llevan las barritas comparativas; los evaluadores salen como tarjetas | confirmed: Marta 2026-12-14
+- [x] «Compare with» de Performance es independiente del de Changes | confirmed: Marta 2026-12-14
+- [x] Un fallo que no está entre los 3 principales de la otra versión se marca «not in vN's top 3» | confirmed: Marta 2026-12-14
+- [x] `/cost-split` devuelve solo `{ key, costUsd }` por grupo | confirmed: Marta 2026-12-14
 
 ## Next step
-Marta valida en el navegador, `/confirm` y `/accept`; después fusionar a main.
+`/accept` de Marta. El código ya está en main (PR #53); después, fusionar el cierre de la tarea.
 
 ## History
