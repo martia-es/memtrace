@@ -14,6 +14,8 @@ import { useTraceApi } from "../composables/useTraceApi";
 import type { MetricReportDto, SavedCustomMetricDto } from "@/application/identity-api";
 import type { RangeParams } from "@/application/trace-api";
 import Button from "./Button.vue";
+import CustomChartsPanel from "./CustomChartsPanel.vue";
+import SegmentedControl from "./SegmentedControl.vue";
 import LoadingState from "./LoadingState.vue";
 import Modal from "./Modal.vue";
 import ReportAddBlock from "./ReportAddBlock.vue";
@@ -103,6 +105,12 @@ const savingLayout = ref(false);
 const saveError = ref<Error | null>(null);
 const targetSectionId = ref("");
 const picking = ref<"chart" | "kpi" | null>(null);
+/** En el diálogo de bloque: elegir una gráfica guardada o crear una nueva sin salir del informe. */
+const pickMode = ref<"saved" | "new">("saved");
+const pickModes = computed(() => [
+  { value: "saved", label: t("metricReportView.saved"), testid: "pick-saved" },
+  { value: "new", label: t("metricReportView.create_new"), testid: "pick-new" },
+]);
 
 async function enterEdit() {
   editMode.value = true;
@@ -143,7 +151,15 @@ function add(kind: "chart" | "kpi" | "text" | "section") {
     activeTab.value.sections.push(section);
     targetSectionId.value = section.id;
   } else if (kind === "text") addBlock(target.value, "text", { markdown: "" });
-  else picking.value = kind;
+  else {
+    picking.value = kind;
+    pickMode.value = pickable.value.length ? "saved" : "new";
+  }
+}
+
+function pickCreated(metric: SavedCustomMetricDto) {
+  availableCharts.value = [...availableCharts.value, metric];
+  pick(metric);
 }
 
 function pick(metric: SavedCustomMetricDto) {
@@ -327,8 +343,10 @@ async function sendEmail() {
       </section>
     </template>
 
-    <Modal v-if="picking" :title="t(picking === 'kpi' ? 'metricReportView.choose_a_number_chart' : 'metricReportView.add_a_saved_chart')" @close="picking = null">
-      <p v-if="!pickable.length" class="hint">{{ t(picking === "kpi" ? "metricReportView.no_number_charts" : "metricReportView.you_don_t_have_any_saved") }}</p>
+    <Modal v-if="picking" :title="t(picking === 'kpi' ? 'metricReportView.choose_a_number_chart' : 'metricReportView.add_a_saved_chart')" :wide="pickMode === 'new'" @close="picking = null">
+      <SegmentedControl class="pick-modes" tabs :options="pickModes" :model-value="pickMode" @update:model-value="pickMode = $event as typeof pickMode" />
+      <CustomChartsPanel v-if="pickMode === 'new'" embedded :number-only="picking === 'kpi'" :experiment-id="experimentId" :range="range" @created="pickCreated" />
+      <p v-else-if="!pickable.length" class="hint">{{ t(picking === "kpi" ? "metricReportView.no_number_charts" : "metricReportView.you_don_t_have_any_saved") }}</p>
       <div v-else class="pick-list">
         <Button v-for="m in pickable" :key="m.id" @click="pick(m)">{{ m.name }}</Button>
       </div>
@@ -367,6 +385,7 @@ async function sendEmail() {
 .section-toggle h4 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
 /* el grid añade su margen alrededor: se compensa para alinear los bloques con los títulos */
 .section-grid { margin: 0 -12px; }
+.pick-modes { align-self: flex-start; margin-bottom: 12px; }
 .pick-list { display: flex; flex-direction: column; gap: 8px; }
 .hint { font-size: 11.5px; color: var(--mt-muted); }
 </style>

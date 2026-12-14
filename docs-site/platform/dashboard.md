@@ -135,11 +135,12 @@ Click **Edit layout** and pick what to add under **Add a block**:
 
 | Block | What it shows |
 |---|---|
-| **Saved chart** | One of the charts you saved in Charts |
-| **KPI** | One big number, from a saved chart of type *number* |
+| **Saved chart** | A chart you saved in Charts, or a new one |
+| **KPI** | One big number: a saved chart of type *number*, or a new one |
 | **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
 | **Section** | A title that groups blocks; readers can collapse it |
 
+- You don't need to leave the report to create a chart: for **Saved chart** and **KPI**, choose **Create new**, build it and click **Save and add**. It also appears in Charts, even if you then cancel the report changes.
 - Drag and resize blocks freely. To send one to another section or tab, use its **Move to** button.
 - **+ Tab** splits the report into several views. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
 - Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.

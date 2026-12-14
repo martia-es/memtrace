@@ -2,6 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import MetricReportView from "@/ui/components/MetricReportView.vue";
+import CustomChartsPanel from "@/ui/components/CustomChartsPanel.vue";
 import type { MetricReportDto } from "@/application/identity-api";
 import type { ReportLayout } from "@/domain/report-layout";
 import { Quasar } from "quasar";
@@ -51,5 +52,19 @@ describe("report view", () => {
     await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
     await flushPromises();
     expect(saved()!.tabs[0]!.sections.map((s) => s.title)).toEqual(["Volume", "New section"]);
+  });
+
+  it("creates a number chart inside the report and adds it as a KPI", async () => {
+    const { wrapper, saved } = await open(two);
+    await wrapper.findAll("button").find((b) => b.text() === "Edit layout")!.trigger("click");
+    await flushPromises();
+    await wrapper.find("[data-testid='add-kpi']").trigger("click");
+    await flushPromises();
+    const builder = wrapper.findComponent(CustomChartsPanel);
+    expect(builder.props()).toMatchObject({ embedded: true, numberOnly: true });
+    builder.vm.$emit("created", { id: "m1", name: "Calls", definition: { chartType: "number", stepTypes: ["llm"], metric: "count", metricAttribute: null, groupByAttribute: null, filters: [] } });
+    await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
+    await flushPromises();
+    expect(saved()!.tabs[0]!.sections[0]!.blocks.at(-1)).toMatchObject({ type: "kpi", customMetricId: "m1" });
   });
 });
