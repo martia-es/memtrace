@@ -40,7 +40,11 @@ export function conversationTurns(blocks: IoBlock[]): Turn[] {
       turns.push({ kind: "action", summary: describeCall(call) });
     }
     if (block.hideText || !block.text.trim()) continue;
-    turns.push({ kind: block.role === "user" ? "user" : "message", text: block.text });
+    const kind = block.role === "user" ? "user" : "message";
+    // a span that records the reply both in its input and its output (a guardrail's blocked message) says it once
+    const last = turns.at(-1);
+    if (kind === "message" && last?.kind === "message" && last.text === block.text) continue;
+    turns.push({ kind, text: block.text });
   }
   // the reply under review is what the assistant said after the user's last message, never a tool call, tool data or
   // an earlier turn of the history

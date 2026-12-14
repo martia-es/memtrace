@@ -226,13 +226,14 @@ function single(label: string, value: unknown): IoBlock[] {
 }
 
 /** A flat object of simple values (what `@trace_step` records: `{"message": "..."}`) as one labelled block per key.
- * Nested values keep the generic JSON rendering; the JSON tab always shows the raw data. */
+ * Nested values keep the generic JSON rendering; the JSON tab always shows the raw data.
+ * `message` is what the user wrote, so the conversation reads it as theirs. */
 function fromFlatObject(value: unknown): IoBlock[] | null {
   const obj = typeof value === "string" && value.trimStart().startsWith("{") ? asObject(value) : value;
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
   const entries = Object.entries(obj as Record<string, unknown>);
   if (entries.length === 0 || entries.some(([, v]) => v !== null && typeof v === "object")) return null;
-  return entries.map(([key, v]) => ({ label: key, text: v === null ? "null" : String(v), structured: false, role: "other", calls: [] }));
+  return entries.map(([key, v]) => ({ label: key, text: v === null ? "null" : String(v), structured: false, role: key === "message" ? "user" : "other", calls: [] }));
 }
 
 function messagesIn(value: unknown): unknown {

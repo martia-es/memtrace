@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { conversationTurns, foldForReview, humanizeName } from "@/domain/review-thread";
-import { langchainAdapter } from "@/domain/span-io";
+import { langchainAdapter, spanIo } from "@/domain/span-io";
 
 describe("conversationTurns", () => {
+  it("reads a blocked message as the user's, with the reply only once", () => {
+    const content = { input: { message: "Mi correo es [EMAIL]", reply: "No proceso datos personales." }, output: "No proceso datos personales." };
+    const io = spanIo({ attributes: {}, content } as unknown as Parameters<typeof spanIo>[0]);
+    expect(conversationTurns([...io.input, ...io.output])).toEqual([
+      { kind: "user", text: "Mi correo es [EMAIL]" },
+      { kind: "answer", text: "No proceso datos personales." },
+    ]);
+  });
+
   const messages = [
     { role: "system", content: "You are a weather bot" },
     { role: "user", content: "Que tiempo va a hacer hoy en Almeria?" },
