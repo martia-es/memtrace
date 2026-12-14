@@ -1,6 +1,6 @@
 ---
 id: T-20261214-retrieval-doc-metadata
-status: in_progress
+status: verification
 phase: observability UI
 depends_on: T-20261214-retrieval-doc-cards
 review: human
@@ -58,10 +58,10 @@ Show more
 - [x] SDK and dashboard checks pass (ruff, mypy, pytest, typecheck, tests, build) | evidence: all clean, links check OK
 
 ## Assumptions
-- [ ] `metadata` holds the document's metadata keys except `source` and `score` (and `id` when it is already the chunk id); for plain dicts, only what is under `metadata`.
-- [ ] Values that are not text, numbers or booleans are shown as compact JSON.
-- [ ] No limit on the number of metadata keys beyond the existing capture truncation.
-- [ ] A document with only an id is now titled «Document N», with `id` as a label (before, the id was shown as its source).
+- [x] `metadata` holds the document's metadata keys except `source` and `score` (and `id` when it is already the chunk id); for plain dicts, only what is under `metadata`. | confirmed: Marta 2026-12-14
+- [x] Values that are not text, numbers or booleans are shown as compact JSON. | confirmed: Marta 2026-12-14
+- [x] No limit on the number of metadata keys beyond the existing capture truncation. | confirmed: Marta 2026-12-14
+- [x] A document with only an id is now titled «Document N», with `id` as a label (before, the id was shown as its source). | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta validates the branch, `/confirm`, `/accept`; then merge to main.
