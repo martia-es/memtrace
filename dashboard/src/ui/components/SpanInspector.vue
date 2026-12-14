@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import { kindMeta } from "@/domain/meta";
 import { genAiRows, spanIo, type IoBlock } from "@/domain/span-io";
+import { retrievedDocs } from "@/domain/retrieved-docs";
 import IoPanel from "./IoPanel.vue";
 import Card from "./Card.vue";
 import SegmentedControl from "./SegmentedControl.vue";
@@ -53,6 +54,7 @@ const cur = computed(() => {
     kind: kindMeta(n.kind),
     io,
     output,
+    docs: retrievedDocs(n),
     inBadge: chat ? `${io.input.length} ${io.input.length === 1 ? "message" : "messages"}` : n.content?.toolArguments !== undefined ? "arguments" : "input",
     outBadge: n.status.code === "error" ? "error" : n.content?.outputMessages !== undefined ? "response" : n.content?.toolResult !== undefined ? "result" : "output",
     stats: [
@@ -108,7 +110,7 @@ const tabs = computed(() => [
 
     <div class="body">
       <div class="slot"><IoPanel :title="t('spanInspector.input')" :badge="cur.inBadge" :blocks="cur.io.input" :json="cur.io.inputJson" :empty-hint="emptyHint" /></div>
-      <div class="slot"><IoPanel :title="t('spanInspector.output')" :badge="cur.outBadge" :badge-tone="node.status.code === 'error' ? 'error' : 'neutral'" :blocks="cur.output" :json="cur.io.outputJson" :empty-hint="emptyHint" /></div>
+      <div class="slot"><IoPanel :title="t('spanInspector.output')" :badge="cur.outBadge" :badge-tone="node.status.code === 'error' ? 'error' : 'neutral'" :blocks="cur.output" :docs="cur.docs" :json="cur.io.outputJson" :empty-hint="emptyHint" /></div>
 
       <section class="tabs" :aria-label="t('spanInspector.span_metadata')">
         <SegmentedControl tabs :options="tabs.map((t) => ({ value: t.key, label: t.label, count: t.count }))" :model-value="tab" @update:model-value="tab = $event as Tab" />
