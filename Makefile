@@ -16,7 +16,7 @@ MEM_IMAGE ?= localhost/memtrace/mem:dev
 MEM_DISCOVERY_IMAGE ?= localhost/memtrace/mem-discovery:dev
 
 .DEFAULT_GOAL := help
-.PHONY: load-seed load-read load-clean help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
+.PHONY: load-seed load-read load-clean load-ingest help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -279,6 +279,9 @@ load-read: ## Prueba de carga de lectura (necesita k6 y load-seed): sube usuario
 
 load-clean: ## Borra los datos, el usuario y la sesión de la prueba de carga de lectura
 	$(PYTHON) load-testing/seed_read_data.py --namespace $(NS) --clean
+
+load-ingest: ## Prueba de carga de ingesta (necesita k6): sube las trazas/s hasta que un nivel no se aguante y borra sus datos
+	$(PYTHON) load-testing/run_ingest.py --namespace $(NS)
 
 db-reset: ## BORRA las tablas de Postgres y ClickHouse (conserva el clúster) y relanza las migraciones (pide confirmación)
 	@read -p "Esto borra TODAS las tablas de Postgres y ClickHouse (trazas, datasets, usuarios...). ¿Seguro? [y/N] " ans; \
