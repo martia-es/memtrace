@@ -14,7 +14,6 @@ import { usePermissions } from "../composables/usePermissions";
 import Pill from "../components/Pill.vue";
 import { useQuasar } from "quasar";
 import ApprovalInbox from "../components/ApprovalInbox.vue";
-import CustomChartsPanel from "../components/CustomChartsPanel.vue";
 import MetricReportView from "../components/MetricReportView.vue";
 import ReportCard from "../components/ReportCard.vue";
 import ErrorOverviewCard from "../components/ErrorOverviewCard.vue";
@@ -358,12 +357,12 @@ const attentionIcon = { error: "M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 
 const goToFirstAttention = () => attention.value[0]?.go();
 
 // ---- Vistas de la página (ADR-059): cada una tiene su ruta y su entrada de submenú; el router decide cuál se pinta ----
-type View = "summary" | "charts" | "reports" | "report";
+type View = "summary" | "reports" | "report";
 const view = computed(() => (route.meta.view as View | undefined) ?? "summary");
-const PANEL: Record<View, string> = { summary: "overview", charts: "custom", reports: "reports", report: "report" };
+const PANEL: Record<View, string> = { summary: "overview", reports: "reports", report: "report" };
 const activePanel = computed(() => PANEL[view.value]);
 const reportId = computed(() => (view.value === "report" ? String(route.params.reportId) : null));
-const VIEW_TITLES = computed<Record<View, string>>(() => ({ summary: t("nav.overview"), charts: t("nav.charts"), reports: t("nav.reports"), report: t("metricsPage.report") }));
+const VIEW_TITLES = computed<Record<View, string>>(() => ({ summary: t("nav.overview"), reports: t("nav.reports"), report: t("metricsPage.report") }));
 const crumbs = computed(() => {
   const root = { label: t("nav.analytics") };
   if (view.value === "summary") return [{ label: t("nav.overview") }];
@@ -546,14 +545,10 @@ function onReportDeleted() {
         </template>
       </TabPanel>
 
-      <TabPanel :active="activePanel === 'custom'" class="metrics-tab-panel">
-        <router-link class="catalog-link" :to="{ name: 'overview-catalog', params: { experimentId } }" data-testid="catalog-link">{{ t("metricsPage.chart_catalog_link") }}</router-link>
-        <CustomChartsPanel :experiment-id="experimentId" :range="customChartsRange" />
-      </TabPanel>
-
       <TabPanel :active="activePanel === 'reports'" class="metrics-tab-panel">
         <div class="reports-head">
           <p class="reports-hint">{{ t("metricsPage.a_report_is_a_saved_set") }}</p>
+          <Button size="sm" data-testid="catalog-link" @click="router.push({ name: 'overview-catalog', params: { experimentId } })">{{ t("nav.dataCatalog") }}</Button>
           <Button size="sm" class="add-report-btn mt-new" data-testid="new-report" @click="openCreateReport">{{ t("metricsPage.new_report") }}</Button>
         </div>
         <ErrorBanner v-if="reports.error.value" :error="reports.error.value" @retry="reports.run()" />
@@ -579,12 +574,6 @@ function onReportDeleted() {
 </template>
 
 <style scoped>
-.catalog-link {
-  display: inline-block;
-  margin-bottom: 10px;
-  font-size: 12px;
-  color: var(--mt-accent-text);
-}
 .page {
   box-sizing: border-box;
   display: flex;

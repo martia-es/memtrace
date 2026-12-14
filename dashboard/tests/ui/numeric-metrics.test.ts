@@ -176,7 +176,7 @@ describe("measuring a number in the builder (ADR-078, phase 3)", () => {
     await pickTool(w);
     await chooseOption(measuredAs(w).element, "[data-testid='metric-select']", "Total of a number");
     await settle();
-    const save = w.findAll("button").find((b) => b.text().includes("Save to Metrics"))!;
+    const save = w.findAll("button").find((b) => b.text().includes("Save and add"))!;
     await save.trigger("click");
     await settle();
     expect(identity.created).toHaveLength(1);

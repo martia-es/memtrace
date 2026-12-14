@@ -95,7 +95,7 @@ describe("report view", () => {
     document.body.querySelector<HTMLElement>("[data-testid='add-kpi']")!.click();
     await flushPromises();
     const builder = wrapper.findComponent(CustomChartsPanel);
-    expect(builder.props()).toMatchObject({ embedded: true, numberOnly: true });
+    expect(builder.props()).toMatchObject({ numberOnly: true });
     expect(document.body.querySelector("aside[role='dialog']")).not.toBeNull();
     const resizer = document.body.querySelector<HTMLElement>("[data-testid='drawer-resizer']")!;
     const before = Number(resizer.getAttribute("aria-valuenow"));
@@ -106,6 +106,32 @@ describe("report view", () => {
     await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
     await flushPromises();
     expect(saved()!.tabs[0]!.sections[0]!.blocks.at(-1)).toMatchObject({ type: "kpi", customMetricId: "m1" });
+  });
+
+  it("deletes a saved chart from the Saved tab only after confirming, and removes its blocks", async () => {
+    const withChart: ReportLayout = { tabs: [{ id: "a", title: "", sections: [{ id: "s1", title: null, blocks: [{ id: "b1", type: "chart", customMetricId: "m1", x: 0, y: 0, w: 6, h: 4 }] }] }] };
+    const { wrapper, identity, saved } = await open(withChart);
+    let deleted = "";
+    identity.listCustomMetrics = async () => [{ id: "m1", name: "Calls", definition: { chartType: "line", stepTypes: ["llm"], metric: "count", metricAttribute: null, groupByAttribute: null, filters: [] } }] as never;
+    identity.deleteCustomMetric = async (...args: unknown[]) => void (deleted = args[1] as string);
+    const click = async (testid: string) => {
+      document.body.querySelector<HTMLElement>(`[data-testid='${testid}']`)!.click();
+      await flushPromises();
+    };
+    await wrapper.findAll("button").find((b) => b.text() === "Edit layout")!.trigger("click");
+    await flushPromises();
+    await wrapper.find("[data-testid='add-block']").trigger("click");
+    await flushPromises();
+    await click("add-chart");
+    await click("pick-saved");
+    await click("delete-chart-m1");
+    expect(deleted).toBe("");
+    await click("confirm-delete-chart");
+    expect(deleted).toBe("m1");
+    expect(document.body.querySelector("[data-testid='delete-chart-m1']")).toBeNull();
+    await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
+    await flushPromises();
+    expect(saved()!.tabs[0]!.sections[0]!.blocks).toEqual([]);
   });
 });
 

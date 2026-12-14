@@ -10,7 +10,7 @@ The sidebar groups its entries by what you want to do, under three small heading
 |---|---|---|
 | **Observe** | **Overview** | How the assistant is doing right now, and what needs attention |
 | | **Conversations** | Browse and read what your assistants did |
-| | **Analytics** | Dig deeper: **Charts** and **Reports** |
+| | **Analytics** | Dig deeper: **Patterns** and **Reports** |
 | **Watch** | **Alerts & budget** | Rules that warn you, the monthly cost budget and what has fired |
 | **Improve** | **Review** | Your inbox of conversations waiting for a human review |
 | | **Prompts** | Versions of your prompts and where each one runs |
@@ -53,7 +53,7 @@ Each span is a step: an LLM call, a tool, a retriever or an agent. Spans are col
 
 ## Overview
 
-The sidebar groups its pages in submenus. **Overview** is the summary page; **Analytics** opens **Charts** and **Reports**; each one is its own page with its own link, so you can bookmark or share it. The time range applies to all of them: from 15 minutes to **1 year** (presets 15 min, 1 h, 6 h, 24 h, 7 d, 30 d, 90 d and 1 y, or a custom range of up to 365 days). The range you pick is kept while you move between pages, switch experiment or go to another section, until you change it or close the browser tab. Traces older than the [retention period](data-protection#how-long-traces-are-kept) of the agent no longer exist, so a longer range shows only what is kept. In **Errors**, the comparison with the previous period is hidden when that period is older than the retention.
+The sidebar groups its pages in submenus. **Overview** is the summary page; **Analytics** opens **Patterns** and **Reports**; each one is its own page with its own link, so you can bookmark or share it. The time range applies to all of them: from 15 minutes to **1 year** (presets 15 min, 1 h, 6 h, 24 h, 7 d, 30 d, 90 d and 1 y, or a custom range of up to 365 days). The range you pick is kept while you move between pages, switch experiment or go to another section, until you change it or close the browser tab. Traces older than the [retention period](data-protection#how-long-traces-are-kept) of the agent no longer exist, so a longer range shows only what is kept. In **Errors**, the comparison with the previous period is hidden when that period is older than the retention.
 
 ### Summary
 
@@ -79,9 +79,35 @@ At the bottom, three cards: **Models** (p95 latency and cost per model), **Human
 
 Below, when anything failed, **What is going wrong** explains the failures by cause in plain language, without reading traces: *AI provider usage limit reached*, *A service took too long to respond*, *An external service was unavailable*, *Access or credentials problem*, *Conversation too long for the model*, *Answer blocked by safety filters*, and so on. Each cause shows how many conversations it affects (and what share of the total), when it last happened, which tools or models are involved, and whether it grew or shrank compared with the previous period of the same length. Click a cause to see what it means, what to do and who to ask, plus the technical detail for your technical colleagues. Failures that match no known cause appear as *A tool failed for an unrecognised reason*; the technical team can use the detail to add a rule for them. Only the deepest failing step of each execution is counted, so one broken tool is not counted again in the steps that contain it. No AI is involved: the causes come from a fixed set of rules.
 
-### Charts
+### Reports
 
-A builder for charts over what your assistant does — model calls, tool calls and your own [custom steps](/library/tracing#custom-step-trees-fine-grained-non-llm-steps). It never requires writing a query, and it uses plain names (for example "Model calls" or "Tool calls") instead of technical ones.
+A report puts your charts, and your own notes, in one named view. Open **Analytics → Reports** and click **+ New report** to create one. Each report has its own page that any teammate with access to this experiment also sees (saved charts are shared the same way).
+
+Click **Edit layout**. Each section is a box with its own **+ Add block** button:
+
+| Block | What it shows |
+|---|---|
+| **Chart** | A new chart, or one you saved before |
+| **KPI** | One big number: a new one, or a saved chart of type *number* |
+| **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
+
+- **Chart** and **KPI** open a side panel. **Create new** goes in three steps (start from a question, adjust it, check and name it; see [Charts in a report](#charts-in-a-report)) and **Save and add** places it in the section; the chart stays saved, even if you then cancel the report changes. **Saved** picks an existing one. A KPI is a single figure, so it has no **Split by** and only offers questions answered with one number. Drag the left edge of the panel to make it wider or narrower.
+- **+ Add section** at the bottom adds a section. Its title, edited in place, separates it from the rest of the report as a large heading.
+- New blocks fill the first free space, so KPIs line up in a row and charts sit two by two. Drag and resize them freely; to send one to another section or tab, use its **Move to** button.
+- **+ Tab** splits the report into several views; the pencil next to it (or a double click on a tab) renames it in place. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
+- Deleting a saved chart removes its blocks from every report.
+
+In the report, each KPI shows its trend over the selected period and how it changed against the previous one (on KPIs at least three rows tall). A donut shows the total in the middle and a table with each part; percentages appear only for counts and totals.
+
+**Save layout** commits the changes; **Cancel** discards them.
+
+To delete a report, open the **⋯** menu on its card in the list, or click **Delete** inside the report (also while editing). It asks for confirmation; your saved charts are kept.
+
+**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another; every block takes the full width (consecutive KPIs share a row), and empty tabs are left out. KPI figures, tables, text and bar charts are real text (a pie chart shows as bars with each share of the total); line and area charts travel inside the message as images. A button at the top opens the live report. It always uses the light theme and is written in Spanish. There is no PDF attachment.
+
+### Charts in a report
+
+Charts are created from a report (**+ Add block → Chart** or **KPI → Create new**), with a builder for charts over what your assistant does — model calls, tool calls and your own [custom steps](/library/tracing#custom-step-trees-fine-grained-non-llm-steps). It never requires writing a query, and it uses plain names (for example "Model calls" or "Tool calls") instead of technical ones.
 
 **Start from a question.** The first thing you see is a list of questions such as "Which tools fail the most?" or "How many model calls do I make each day?", each one showing how much data it is based on. Picking one fills the chart in for you. They only appear when your traces contain the data they need, and each custom step you instrumented gets its own "how often does it happen / fail" questions. Once you start building, the questions shrink to a row of pills so you can switch at any time.
 
@@ -89,16 +115,18 @@ Or build one from the panel on the left, with the result on the right. The four 
 
 1. **I want to see…** — pick what happened (found in your traces for the selected time range, with how many times it happened). Pick several to compare them in one chart, for example your input guardrail and your tool calls: you get one line or bar per step, all measured the same way. Splitting by a detail and **Only when…** conditions apply to a single step, so they are available again when you pick just one. **Measured as…** how many times, how long it takes (average or in the slowest 5%), the % that fail or, when the step carries numbers, the **total**, **average**, **lowest** or **highest** of one of them (see [Measuring a number](#measuring-a-number)). Optionally **split by** a detail such as the tool or the model; the list offers the details that make sense to group by and hides the rest (see [Which details are offered](#which-details-are-offered)), which **Show more details** brings back. Add **Only when…** conditions to restrict it to certain values of a detail.
 2. **See it** — the chart updates as you go. Choose over time, bars, pie, area, a single number or a table from the selector above the chart; one is suggested for you, and a sentence under the name describes exactly what the chart shows.
-3. **Save it** — the name is suggested for you; edit it at the top of the chart and click **Save to Metrics**. The chart appears under **Saved charts** every time you open the page, and can be added to a report (below).
+3. **Save it** — the name is suggested for you; edit it at the top of the chart and click **Save and add**. The chart goes into the section and is kept under **Saved**, so any report can use it.
+
+**Delete a saved chart** with the bin next to it under **Saved**. After you confirm, it disappears from every report that uses it and alerts on it stop measuring. This cannot be undone.
 
 **Rename things.** The names come from your agent's code, so a step called `input_guardrail` shows as "Input guardrail". If your team calls it something else you can change it in three places, all editing the same names:
 
 - **Right on the step.** Each step in **I want to see…** has a small pencil. Click it, type the name and press Enter (Esc cancels, empty goes back to the automatic name). A step with your own name has a dashed outline.
 - **Customize names**, the button below the four controls: a window with every step and detail, so you can rename several without leaving the builder.
 - **Alerts & budget**: the agent's alerts, monthly cost budget and what has fired; the bell at the top right counts what is firing now. See [Alerts and cost budgets](/platform/alerts).
-- **Analytics › Charts › Data catalog** (the link above the builder): the same list as a full page with a search box. Edits there are held until you press **Save changes** (or **Discard** to drop them); rows with pending changes are marked on the left. Without the `catalog:manage` permission you can look at it but not change it.
+- **Analytics › Reports › Data catalog** (the button above the list of reports): the same list as a full page with a search box. Edits there are held until you press **Save changes** (or **Discard** to drop them); rows with pending changes are marked on the left. Without the `catalog:manage` permission you can look at it but not change it.
 
-In the list, type the name you want for each step and each detail (the hidden ones stay out until you tick **Show hidden details**). The field shows the automatic name until you write your own; empty it, or press **Reset**, to go back. A new name applies everywhere at once: the builder, its questions, the sentence under the chart, the **Saved charts** and the [reports](#reports), including charts you saved before renaming, because they remember the technical key and not the name. Two steps (or two details) cannot share a name. The names belong to the experiment, so everyone who opens it sees them. You need the `catalog:manage` permission, which the `technical` and `business` roles have.
+In the list, type the name you want for each step and each detail (the hidden ones stay out until you tick **Show hidden details**). The field shows the automatic name until you write your own; empty it, or press **Reset**, to go back. A new name applies everywhere at once: the builder, its questions, the sentence under the chart, the saved charts and the [reports](#reports), including charts you saved before renaming, because they remember the technical key and not the name. Two steps (or two details) cannot share a name. The names belong to the experiment, so everyone who opens it sees them. You need the `catalog:manage` permission, which the `technical` and `business` roles have.
 
 #### Measuring a number
 
@@ -126,32 +154,6 @@ MemTrace looks at the values of each detail in the selected period and decides, 
 **Show N more details** shows the hidden ones; a detail you already picked stays visible. To decide yourself, open **Customize names** or the **Data catalog** page: each detail shows what it looks like, how many different values it has and, if hidden, why. Its selector offers **Automatic**, **Always show** and **Always hide**. Your choice wins over the automatic one, applies to the whole experiment and needs the `catalog:manage` permission. A rating from 1 to 5 counts as a category even though its values are numbers. **Reset** on a name does not undo an **Always show** or **Always hide**.
 
 While you build, the chart also shows the overall figure compared with the previous period of the same length (for example "4.9% ▲ +2.3 pts vs previous period"). When you split failure rates or times by a detail and one value stands out, a highlight tells you which one ("refund_lookup fails 2.3× more than the others").
-
-### Reports
-
-A report puts your saved custom charts, and your own notes, in one named view. Open **Analytics → Reports** and click **+ New report** to create one. Each report has its own page that any teammate with access to this experiment also sees (same visibility as a saved chart).
-
-Click **Edit layout**. Each section is a box with its own **+ Add block** button:
-
-| Block | What it shows |
-|---|---|
-| **Chart** | A new chart, or one you saved in Charts |
-| **KPI** | One big number: a new one, or a saved chart of type *number* |
-| **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
-
-- **Chart** and **KPI** open a side panel. **Create new** goes in three steps (start from a question, adjust it, check and name it) and **Save and add** places it in the section; it also appears in Charts, even if you then cancel the report changes. **Saved** picks an existing one. A KPI is a single figure, so it has no **Split by** and only offers questions answered with one number. Drag the left edge of the panel to make it wider or narrower.
-- **+ Add section** at the bottom adds a section. Its title, edited in place, separates it from the rest of the report as a large heading.
-- New blocks fill the first free space, so KPIs line up in a row and charts sit two by two. Drag and resize them freely; to send one to another section or tab, use its **Move to** button.
-- **+ Tab** splits the report into several views; the pencil next to it (or a double click on a tab) renames it in place. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
-- Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.
-
-In the report, each KPI shows its trend over the selected period and how it changed against the previous one (on KPIs at least three rows tall). A donut shows the total in the middle and a table with each part; percentages appear only for counts and totals.
-
-**Save layout** commits the changes; **Cancel** discards them.
-
-To delete a report, open the **⋯** menu on its card in the list, or click **Delete** inside the report (also while editing). It asks for confirmation; your saved charts are kept.
-
-**Send by email** sends the report to everyone you list, with its design, for the period selected on screen and recalculated at send time. An email has no clickable tabs, so every tab goes one under another; every block takes the full width (consecutive KPIs share a row), and empty tabs are left out. KPI figures, tables, text and bar charts are real text (a pie chart shows as bars with each share of the total); line and area charts travel inside the message as images. A button at the top opens the live report. It always uses the light theme and is written in Spanish. There is no PDF attachment.
 
 ## Evaluations
 
