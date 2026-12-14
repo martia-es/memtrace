@@ -227,13 +227,13 @@ function single(label: string, value: unknown): IoBlock[] {
 
 /** A flat object of simple values (what `@trace_step` records: `{"message": "..."}`) as one labelled block per key.
  * Nested values keep the generic JSON rendering; the JSON tab always shows the raw data.
- * `message` is what the user wrote, so the conversation reads it as theirs. */
+ * `message` is what the user wrote and `reply` what the assistant answered, so each reads as theirs. */
 function fromFlatObject(value: unknown): IoBlock[] | null {
   const obj = typeof value === "string" && value.trimStart().startsWith("{") ? asObject(value) : value;
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
   const entries = Object.entries(obj as Record<string, unknown>);
   if (entries.length === 0 || entries.some(([, v]) => v !== null && typeof v === "object")) return null;
-  return entries.map(([key, v]) => ({ label: key, text: v === null ? "null" : String(v), structured: false, role: key === "message" ? "user" : "other", calls: [] }));
+  return entries.map(([key, v]) => ({ label: key, text: v === null ? "null" : String(v), structured: false, role: key === "message" ? "user" : key === "reply" ? "assistant" : "other", calls: [] }));
 }
 
 function messagesIn(value: unknown): unknown {
@@ -286,7 +286,10 @@ export function spanIo(node: SpanNodeDto): SpanIo {
   };
   const input = pick(c.inputMessages, c.toolArguments, c.input, "arguments", "input");
   const output = pick(c.outputMessages, c.toolResult, c.output, "result", "output");
-  return { input: input.blocks, output: output.blocks, inputJson: raw(input.raw), outputJson: raw(output.raw) };
+  // A plain text output that repeats the `reply` of the input is the assistant's answer too
+  const reply = input.blocks.find((b) => b.label === "reply" && b.role === "assistant")?.text;
+  const answered = output.blocks.map((b): IoBlock => (typeof output.raw === "string" && b.text === reply ? { ...b, role: "assistant" } : b));
+  return { input: input.blocks, output: answered, inputJson: raw(input.raw), outputJson: raw(output.raw) };
 }
 
 const raw = (value: unknown): string => (value === undefined ? "" : pretty(value));
