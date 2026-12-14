@@ -16,7 +16,7 @@ MEM_IMAGE ?= localhost/memtrace/mem:dev
 MEM_DISCOVERY_IMAGE ?= localhost/memtrace/mem-discovery:dev
 
 .DEFAULT_GOAL := help
-.PHONY: help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
+.PHONY: load-seed load-read load-clean help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -270,6 +270,15 @@ restore-test: ## Restaura la última copia de Postgres y de ClickHouse en bases 
 
 load-gate: ## Puerta de rendimiento (ADR-096): manda carga al clúster y falla si se pierden spans o se superan los umbrales (load-testing/thresholds.json)
 	$(PYTHON) load-testing/load_gate.py --namespace $(NS)
+
+load-seed: ## Prueba de carga de lectura: crea un proyecto aparte con 1 millón de trazas falsas
+	$(PYTHON) load-testing/seed_read_data.py --namespace $(NS)
+
+load-read: ## Prueba de carga de lectura (necesita k6 y load-seed): sube usuarios hasta que el p95 pase de 500 ms
+	$(PYTHON) load-testing/run_read.py --namespace $(NS)
+
+load-clean: ## Borra los datos, el usuario y la sesión de la prueba de carga de lectura
+	$(PYTHON) load-testing/seed_read_data.py --namespace $(NS) --clean
 
 db-reset: ## BORRA las tablas de Postgres y ClickHouse (conserva el clúster) y relanza las migraciones (pide confirmación)
 	@read -p "Esto borra TODAS las tablas de Postgres y ClickHouse (trazas, datasets, usuarios...). ¿Seguro? [y/N] " ans; \
