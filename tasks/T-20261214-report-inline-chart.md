@@ -16,7 +16,7 @@ files:
   - docs-site/platform/dashboard.md
 approved_by: Marta
 approved_on: 2026-12-14
-fingerprint: 08f86a29564b
+fingerprint: cc61e1155c68
 sessions: 06b81b37-377c-4a0e-9d6f-742a30797401
 ---
 # Create a chart from inside the report editor
@@ -30,6 +30,7 @@ Marta: «es muy lento entonces, tengo que estar constantemente cambiando entre C
 - Q: En «+ KPI» faltan las preguntas que reparten el resultado, ¿qué hago? | A: «que aparezcan solo las preguntas de ese tipo de chart» | by: Marta
 - Q: ¿Cómo quieres ampliar el panel lateral? | A: «Arrastrar el borde» | by: Marta
 - Q: ¿Te encaja la propuesta «Reports · cleaner editor» del artifact (secciones como cajas con su «+ Add block», KPIs en fila, gráficas de dos en dos, panel lateral en una columna y 3 pasos)? | A: «me gusta» | by: Marta
+- Q: ¿Cómo deben verse las secciones del informe? | A: «Las secciones no son secciones comprimibles, se separan por un titulo (h1) grande, pero no se pueden comprimir» | by: Marta
 
 ## Target shape
 Propuesta aprobada: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-InformesEditorLimpio
@@ -48,6 +49,8 @@ Panel lateral (una columna, «Save and add» fijo abajo)
   1 · pregunta   2 · ajustes   3 · vista previa y nombre
 ```
 
+Al ver el informe, cada sección con nombre se separa con un título grande y no se puede plegar; el texto del editor deja de decir que es plegable.
+
 ## Decisions
 - Se reutiliza `CustomChartsPanel` en modo incrustado (sin cabecera ni lista de guardadas); no se duplica el constructor.
 - El panel lateral es un componente `SideDrawer.vue` en `dashboard/src/ui/components/`.
@@ -65,6 +68,7 @@ Panel lateral (una columna, «Save and add» fijo abajo)
 - [ ] El panel se ensancha arrastrando el borde y el contenido tiene scroll
 - [ ] El editor sigue la propuesta: secciones en cajas, «+ Add block» por sección, sin el panel «Add a block» ni el selector de sección
 - [ ] Los bloques nuevos entran con tamaño KPI 3/12, gráfica 6/12 y texto 12/12
+- [ ] Las secciones no se pliegan y su título es grande
 
 ## Assumptions
 - [ ] La gráfica nueva queda guardada en Charts aunque luego se pulse «Cancel» en el informe

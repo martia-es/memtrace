@@ -40,7 +40,6 @@ const loading = ref(false);
 const loadError = ref<Error | null>(null);
 /** Copia de trabajo del layout: el grid la modifica y «Cancelar» la descarta. */
 const layout = ref<ReportLayout>({ tabs: [] });
-const collapsed = ref(new Set<string>());
 
 function syncLayoutFromReport() {
   if (report.value) layout.value = editableCopy(report.value.layout);
@@ -50,7 +49,6 @@ async function loadReport() {
   loading.value = true;
   loadError.value = null;
   editMode.value = false;
-  collapsed.value = new Set();
   try {
     report.value = await identityApi.getMetricReport(props.experimentId, props.reportId);
     syncLayoutFromReport();
@@ -192,12 +190,6 @@ function removeTab() {
   selectTab(layout.value.tabs[0]!.id);
 }
 
-function toggleSection(id: string) {
-  const next = new Set(collapsed.value);
-  if (!next.delete(id)) next.add(id);
-  collapsed.value = next;
-}
-
 async function saveLayout() {
   savingLayout.value = true;
   saveError.value = null;
@@ -322,12 +314,9 @@ async function sendEmail() {
           <Button variant="icon" size="sm" :disabled="index === activeTab.sections.length - 1" :aria-label="t('metricReportView.move_section_down')" @click="shift(activeTab.sections, index, 1)"><q-icon name="arrow_downward" size="16px" /></Button>
           <Button variant="icon" size="sm" :title="t('metricReportView.delete_section')" :aria-label="t('metricReportView.delete_section')" @click="removeSection(index)"><q-icon name="delete" size="16px" /></Button>
         </div>
-        <Button v-else-if="section.title" variant="link" class="section-toggle" :aria-expanded="!collapsed.has(section.id)" @click="toggleSection(section.id)">
-          <q-icon :name="collapsed.has(section.id) ? 'chevron_right' : 'expand_more'" size="18px" />
-          <h4>{{ section.title }}</h4>
-        </Button>
+        <h2 v-else-if="section.title" class="section-title">{{ section.title }}</h2>
 
-        <GridLayout v-if="editMode || !collapsed.has(section.id)" :layout="section.blocks as GridBlock[]" :col-num="12" :row-height="ROW_HEIGHT" :margin="[GRID_GAP, GRID_GAP]" :is-draggable="editMode" :is-resizable="editMode" :vertical-compact="true" :use-css-transforms="true" class="section-grid">
+        <GridLayout :layout="section.blocks as GridBlock[]" :col-num="12" :row-height="ROW_HEIGHT" :margin="[GRID_GAP, GRID_GAP]" :is-draggable="editMode" :is-resizable="editMode" :vertical-compact="true" :use-css-transforms="true" class="section-grid">
           <GridItem v-for="block in section.blocks" :key="block.id" :i="block.id" :x="block.x" :y="block.y" :w="block.w" :h="block.h" drag-ignore-from="button, textarea, input, a">
             <ReportBlockCard
               :block="block"
@@ -391,8 +380,7 @@ async function sendEmail() {
 .report-section.editing { gap: 10px; }
 .add-section { align-self: center; }
 .report-section { display: flex; flex-direction: column; gap: 4px; }
-.section-toggle { align-self: flex-start; color: var(--mt-ink); }
-.section-toggle h4 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.4; }
+.section-title { margin: 16px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--mt-line); font-size: 24px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; color: var(--mt-ink); }
 /* el grid añade su margen alrededor: se compensa para alinear los bloques con los títulos */
 .section-grid { margin: 0 -12px; }
 .pick-modes { align-self: flex-start; margin-bottom: 12px; }

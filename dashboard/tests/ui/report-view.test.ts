@@ -34,12 +34,12 @@ async function open(layout: ReportLayout) {
 }
 
 describe("report view", () => {
-  it("shows tabs, a collapsible section and markdown", async () => {
+  it("shows tabs, section titles and markdown", async () => {
     const { wrapper } = await open(two);
     expect(wrapper.find("[data-testid='tab-a']").text()).toBe("Overview");
     expect(wrapper.find("strong").text()).toBe("Notes");
-    await wrapper.find("[aria-expanded='true']").trigger("click");
-    expect(wrapper.text()).not.toContain("Notes here");
+    expect(wrapper.find("h2").text()).toBe("Volume");
+    expect(wrapper.find("[aria-expanded]").exists()).toBe(false);
     await wrapper.find("[data-testid='tab-b']").trigger("click");
     await flushPromises();
     expect(wrapper.text()).not.toContain("Volume");
