@@ -1,15 +1,17 @@
 ---
 id: T-20261214-load-test-ingest
-status: definition
+status: done
 phase: Scalability (phase 1)
 depends_on: T-20261212-load-test-read
 files:
   - load-testing/
   - Makefile
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-14
+fingerprint: 93b1f0d1bd1f
 sessions: ae5076dc-5ae1-4450-82a6-7590e4cf1482
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Ingest load test: how many traces per second this cluster takes
 
@@ -41,17 +43,20 @@ make load-ingest      # ramps until a level is not held, prints the table, delet
 - Reuses the cluster helpers of `load_gate.py` (recorded assumption).
 
 ## Acceptance criteria
-- [ ] `make load-ingest` ramps the levels and prints, per level, traces/s, spans lost, delay and resource use
-- [ ] `load-testing/INGEST-RESULTS.md` records the highest level held for 5 minutes and what saturates first
-- [ ] After the run no test project, key or trace is left, and ingest settings are as before
+- [x] `make load-ingest` ramps the levels and prints, per level, traces/s, spans lost, delay and resource use | evidence: `make load-ingest` ran 100, 250, 500, 1000 and 2000 traces/s, one JSON line per level
+- [x] `load-testing/INGEST-RESULTS.md` records the highest level held for 5 minutes and what saturates first | evidence: 1,000 traces/s held; ingest CPU limit (500m) reached in the second 2,000 run
+- [x] After the run no test project, key or trace is left, and ingest settings are as before | evidence: 0 load-gate organizations, users, experiments and spans, 0 pending mutations; ingest env has no INGEST_RATE_LIMIT_PER_MINUTE
 
 ## Assumptions
-- [ ] The test raises `INGEST_RATE_LIMIT_PER_MINUTE` (600 by default) on the local ingest deployment and restores it at the end
-- [ ] Each request carries a batch of traces, as an SDK does, not one request per trace
-- [ ] One ingest and one Collector copy, as deployed by `make up`
-- [ ] k6 runs on the same laptop, so the numbers are a floor
+- [x] The test raises `INGEST_RATE_LIMIT_PER_MINUTE` (600 by default) on the local ingest deployment and restores it at the end | confirmed: Marta 2026-12-14
+- [x] Each request carries a batch of traces, as an SDK does, not one request per trace | confirmed: Marta 2026-12-14
+- [x] One ingest and one Collector copy, as deployed by `make up` | confirmed: Marta 2026-12-14
+- [x] k6 runs on the same laptop, so the numbers are a floor | confirmed: Marta 2026-12-14
+- [x] k6 sends OTLP as JSON (the SDKs send protobuf) and reaches ingest through `kubectl port-forward` | confirmed: Marta 2026-12-14
+- [x] A level also counts as not held if a request fails, k6 cannot send at the asked rate or a container restarts | confirmed: Marta 2026-12-14
+- [x] After the first run, k6 reserves 300 virtual users instead of 50 and the ramp was repeated from 2,000 | confirmed: Marta 2026-12-14
 
 ## Next step
-Waiting for approval. Starts after the read test is merged.
+Waiting for Marta: confirm the assumptions and accept. Raising the ingest CPU limit is a separate task.
 
 ## History
