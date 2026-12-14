@@ -8,7 +8,7 @@ import EmptyState from "./EmptyState.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import { presentResult } from "../custom-metric-chart-option";
 import { NO_NAMES, buildNames, type NameCatalog } from "@/domain/custom-chart-vocabulary";
-import { addBlock, allBlocks, editableCopy, isBlank, moveBlock, newSection, newTab, shift, showsTabBar, type ReportBlock, type ReportLayout, type ReportSection } from "@/domain/report-layout";
+import { GRID_GAP, ROW_HEIGHT, addBlock, allBlocks, editableCopy, isBlank, moveBlock, newSection, newTab, shift, showsTabBar, type ReportBlock, type ReportLayout, type ReportSection } from "@/domain/report-layout";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTraceApi } from "../composables/useTraceApi";
 import type { MetricReportDto, SavedCustomMetricDto } from "@/application/identity-api";
@@ -327,7 +327,7 @@ async function sendEmail() {
           <h4>{{ section.title }}</h4>
         </Button>
 
-        <GridLayout v-if="editMode || !collapsed.has(section.id)" :layout="section.blocks as GridBlock[]" :col-num="12" :row-height="48" :margin="[12, 12]" :is-draggable="editMode" :is-resizable="editMode" :vertical-compact="true" :use-css-transforms="true" class="section-grid">
+        <GridLayout v-if="editMode || !collapsed.has(section.id)" :layout="section.blocks as GridBlock[]" :col-num="12" :row-height="ROW_HEIGHT" :margin="[GRID_GAP, GRID_GAP]" :is-draggable="editMode" :is-resizable="editMode" :vertical-compact="true" :use-css-transforms="true" class="section-grid">
           <GridItem v-for="block in section.blocks" :key="block.id" :i="block.id" :x="block.x" :y="block.y" :w="block.w" :h="block.h" drag-ignore-from="button, textarea, input, a">
             <ReportBlockCard
               :block="block"

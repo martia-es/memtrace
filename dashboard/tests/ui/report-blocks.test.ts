@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseInline, parseMarkdown } from "@/domain/markdown";
-import { addBlock, isBlank, moveBlock, newSection, showsTabBar, type ReportLayout } from "@/domain/report-layout";
+import { addBlock, blockHeight, isBlank, moveBlock, newSection, showsTabBar, type ReportLayout } from "@/domain/report-layout";
 
 const layout = (): ReportLayout => ({ tabs: [{ id: "t", title: "", sections: [{ id: "a", title: null, blocks: [] }] }] });
 
@@ -12,6 +12,10 @@ describe("report layout", () => {
     l.tabs[0]!.title = "Overview";
     expect(showsTabBar(l)).toBe(true);
     expect(isBlank(l)).toBe(false);
+  });
+
+  it("knows the pixel height of a block", () => {
+    expect([blockHeight(1), blockHeight(6)]).toEqual([48, 348]);
   });
 
   it("puts KPIs in a row and charts two by two", () => {

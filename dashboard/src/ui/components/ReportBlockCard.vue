@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { useQuasar } from "quasar";
 import type { CustomMetricDefinitionDto, CustomMetricPointDto } from "@contract";
 import { formatMetricValue, singleNumber } from "@/domain/custom-chart-vocabulary";
-import type { ReportBlock } from "@/domain/report-layout";
+import { blockHeight, type ReportBlock } from "@/domain/report-layout";
 import { customMetricChartOption } from "../custom-metric-chart-option";
 import Button from "./Button.vue";
 import Card from "./Card.vue";
@@ -30,6 +30,9 @@ const definition = computed(() => props.chart?.definition);
 /** Un bloque KPI, o un gráfico guardado de tipo número, se pinta como una sola cifra. */
 const isNumber = computed(() => props.block.type === "kpi" || definition.value?.chartType === "number");
 const number = computed(() => (definition.value ? formatMetricValue(definition.value.metric, singleNumber(definition.value.metric, props.result?.points ?? [])) : ""));
+// alto del gráfico en píxeles, calculado desde las filas del bloque (menos cabecera y márgenes): con un 100% de CSS Safari lo dejaba sin altura
+const HEAD_AND_PADDING = 55;
+const plotHeight = computed(() => `${blockHeight(props.block.h) - HEAD_AND_PADDING}px`);
 const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard.text") : props.chart?.name));
 </script>
 
@@ -73,9 +76,7 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
           </tr>
         </tbody>
       </table>
-      <div v-else class="plot">
-        <EChart :option="customMetricChartOption(result, definition!.chartType, $q.dark.isActive, definition!.metric)" height="100%" :label="chart.name" />
-      </div>
+      <EChart v-else :option="customMetricChartOption(result, definition!.chartType, $q.dark.isActive, definition!.metric)" :height="plotHeight" :label="chart.name" />
     </div>
   </Card>
 </template>
@@ -85,9 +86,7 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; min-height: 36px; border-bottom: 1px solid var(--mt-line-2); flex-shrink: 0; }
 .name { font-size: 12.5px; font-weight: 700; color: var(--mt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: 4px; flex-shrink: 0; }
-.body { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 12px; overflow: auto; }
-/* con altura definida: en Safari un 100% dentro de un hijo flex se queda en 0 y ECharts dibuja a 100px */
-.plot { position: absolute; inset: 8px 12px; }
+.body { flex: 1 1 auto; min-height: 0; padding: 8px 12px; overflow: auto; }
 .editor { height: 100%; }
 .editor :deep(textarea) { height: 100%; resize: none; }
 .hint { font-size: 12px; color: var(--mt-muted); }
