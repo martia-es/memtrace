@@ -46,7 +46,7 @@ Un `<button>` crudo solo se admite en las interioridades de estos componentes y 
 
 ### Librería de componentes compartida (`@martia_es/*`)
 
-El aspecto de `Button`, `Pill`, `Card`, `FormField`, `EmptyState`, `ErrorBanner`, `Checkbox`, `Radio`, `Switch`, `TabBar`, `ToggleChip`, `SegmentedControl`, `DataTable`, `Menu`/`MenuItem`, `Modal`, `TextInput`, `Select`, `FilterPill`, `Disclosure` y `Spinner` lo pone `@martia_es/css`; cada componente conserva su contrato propio (props, `v-model`, slots, `to`, `loading`) y sus clases `mt-*`, de las que dependen las páginas.
+El aspecto de `Button`, `Pill`, `Card`, `FormField`, `EmptyState`, `ErrorBanner`, `Checkbox`, `Radio`, `Switch`, `ToggleChip`, `SegmentedControl`, `DataTable`, `Menu`/`MenuItem`, `Modal`, `TextInput`, `Select`, `FilterPill`, `Disclosure` y `Spinner` lo pone `@martia_es/css`; cada componente conserva su contrato propio (props, `v-model`, slots, `to`, `loading`) y sus clases `mt-*`, de las que dependen las páginas. `TabBar` es la excepción: pinta su propio aspecto segmentado con los tokens `--mt-*` (carril `--mt-line-2`, activa como ficha blanca, `icon` opcional por pestaña, rutas en `ui/tab-icons.ts`; las pestañas que nombra la persona no llevan icono) y nunca hace scroll vertical.
 
 - **Filas apiladas:** una fila que agrupa varias trazas (Conversations) lleva debajo dos «hojas» (`tr.stack`) y una `Pill` neutra con el número. La librería no tiene este patrón: es CSS de la página con tokens `--mt-*`.
 - **Tokens:** `--martia-*` se resuelve a `--mt-*` en `src/styles/martia-bridge.css`, declarado en `body` (no en `:root`, porque el modo oscuro redefine `--mt-*` en `body.body--dark`). El modo oscuro y el tema por organización siguen mandando sin cambios.

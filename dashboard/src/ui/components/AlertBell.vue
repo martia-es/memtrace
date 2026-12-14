@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useIdentityApi } from "../composables/useIdentityApi";
@@ -76,11 +77,11 @@ const emailCount = computed(() => {
   const mine = [...items.value, ...earlier.value].filter((n) => n.experimentId === manageExperimentId.value);
   return Math.max(0, ...mine.map((n) => n.recipients));
 });
-const tabs = computed<Array<{ id: Tab; label: string; count: number }>>(() => [
-  { id: "all", label: t("bell.tab.all"), count: items.value.length + earlier.value.length + (pendingModels.value.total > 0 ? 1 : 0) },
-  { id: "firing", label: t("bell.tab.firing"), count: items.value.length },
-  { id: "budget", label: t("bell.tab.budget"), count: budgetItems.value.length },
-  ...(pendingModels.value.total > 0 ? [{ id: "models" as Tab, label: t("bell.tab.models"), count: pendingModels.value.total }] : []),
+const tabs = computed<Array<{ id: Tab; label: string; count: number; icon: string }>>(() => [
+  { id: "all", label: t("bell.tab.all"), icon: TAB_ICONS.list, count: items.value.length + earlier.value.length + (pendingModels.value.total > 0 ? 1 : 0) },
+  { id: "firing", label: t("bell.tab.firing"), icon: TAB_ICONS.bell, count: items.value.length },
+  { id: "budget", label: t("bell.tab.budget"), icon: TAB_ICONS.money, count: budgetItems.value.length },
+  ...(pendingModels.value.total > 0 ? [{ id: "models" as Tab, label: t("bell.tab.models"), icon: TAB_ICONS.sliders, count: pendingModels.value.total }] : []),
 ]);
 /** «Review matches» lleva a Model pricing con el panel de confirmación abierto */
 function reviewModels() {
@@ -178,10 +179,11 @@ const label = computed(() => {
 .bell { position: relative; display: inline-flex; }
 .badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--mt-err-ink, #b42318); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
 .badge.calm { background: var(--mt-accent); }
-.bell-menu { width: 456px; max-width: calc(100vw - 16px); padding: 0; }
+.bell-menu { width: 520px; max-width: calc(100vw - 16px); padding: 0; }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 4px; }
 .head-title { font-size: 18px; font-weight: 800; }
 .tabs { padding: 0 10px; }
+.tabs :deep(.tab) { padding: 0 10px; }
 .tabs.alarmed :deep([data-testid='tab-firing'] .tab-count) { background: var(--mt-err-ink, #b42318); color: #fff; font-weight: 700; }
 .tabs :deep(.tab-count) { min-width: 18px; padding: 0 5px; box-sizing: border-box; text-align: center; }
 .none, .title { margin: 0; padding: 8px 18px; font-size: 12px; color: var(--mt-muted); }

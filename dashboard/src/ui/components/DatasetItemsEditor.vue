@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import TextInput from "@/ui/components/TextInput.vue";
 import type { DatasetItemDto } from "@contract";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -62,7 +63,7 @@ const activeText = computed(() => {
 const detailPreviews = computed(() => (detailRow.value ? { input: previewOf(detailRow.value, 0), expected: previewOf(detailRow.value, 1) } : null));
 const detailTabs = computed(() => {
   const hasChat = !!(detailPreviews.value?.input || detailPreviews.value?.expected);
-  return [...(hasChat ? [{ id: "messages", label: t("datasetItemsEditor.messages") }, { id: "json", label: t("datasetItemsEditor.json_as_saved") }] : []), { id: "metadata", label: t("datasetItemsEditor.metadata") }];
+  return [...(hasChat ? [{ id: "messages", label: t("datasetItemsEditor.messages"), icon: TAB_ICONS.chat }, { id: "json", label: t("datasetItemsEditor.json_as_saved"), icon: TAB_ICONS.braces }] : []), { id: "metadata", label: t("datasetItemsEditor.metadata"), icon: TAB_ICONS.info }];
 });
 const chatCount = computed(() => rows.value.filter((r) => !r.removed && rowState(r) !== "empty" && (previewOf(r, 0) || previewOf(r, 1))).length);
 

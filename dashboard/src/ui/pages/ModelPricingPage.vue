@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import TextInput from "@/ui/components/TextInput.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -101,8 +102,8 @@ function reload() {
 /** Dos pestañas: el gasto de tus modelos (`in_use`) y el catálogo, con sus filtros. */
 const tab = computed(() => (scope.value === "in_use" ? "in_use" : "catalog"));
 const tabs = computed(() => [
-  { id: "in_use", label: t("modelPricingPage.in_use"), count: experiment.value ? counts.value.inUse : undefined },
-  { id: "catalog", label: t("modelPricingPage.full_catalog") },
+  { id: "in_use", label: t("modelPricingPage.in_use"), icon: TAB_ICONS.check, count: experiment.value ? counts.value.inUse : undefined },
+  { id: "catalog", label: t("modelPricingPage.full_catalog"), icon: TAB_ICONS.list },
 ]);
 const usage = useAsync((signal) => identity.getModelUsage(experiment.value!.id, signal));
 watch(experiment, (e) => e && void usage.run(), { immediate: true });

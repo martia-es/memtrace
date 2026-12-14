@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import TopbarSlot from "../components/TopbarSlot.vue";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -75,8 +76,8 @@ const { can } = usePermissions();
 const canTechnical = computed(() => can("trace:read_technical"));
 const tab = computed<"conversation" | "trace">(() => (!canTechnical.value || route.query.tab === "conversation" ? "conversation" : "trace"));
 const viewTabs = computed(() => [
-  { id: "conversation", label: t("traceDetailPage.conversation") },
-  ...(canTechnical.value ? [{ id: "trace", label: t("traceDetailPage.technical_trace"), count: formatCount(trace.data.value?.spanCount ?? 0) }] : []),
+  { id: "conversation", label: t("traceDetailPage.conversation"), icon: TAB_ICONS.chat },
+  ...(canTechnical.value ? [{ id: "trace", label: t("traceDetailPage.technical_trace"), icon: TAB_ICONS.trace, count: formatCount(trace.data.value?.spanCount ?? 0) }] : []),
 ]);
 const setTab = (value: "conversation" | "trace") => void router.replace({ query: { ...route.query, tab: value === "trace" ? undefined : value } });
 const turns = computed(() => conversationTurns(traceThread(roots.value)));
@@ -386,7 +387,6 @@ h2 {
 }
 .tabs-hint {
   margin-left: auto;
-  padding-bottom: 9px;
   font-size: 12px;
   color: var(--mt-muted);
 }

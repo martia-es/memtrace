@@ -1,0 +1,21 @@
+/** Trazos SVG (viewBox 24×24, solo línea) para los iconos de `TabBar`. */
+export const TAB_ICONS = {
+  chat: "M4 5h16v11H9l-5 4z",
+  trace: "M3 5h12M7 12h12M11 19h10",
+  doc: "M6 3h9l4 4v14H6zM9 12h7M9 16h7",
+  diff: "M12 4v10M7 9h10M7 20h10",
+  chart: "M4 20V10M10 20V4M16 20v-8M22 20H2",
+  play: "M7 4l12 8-12 8z",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  history: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2",
+  pulse: "M3 12h4l3-8 4 16 3-8h4",
+  check: "M5 12l5 5L20 7",
+  sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4",
+  braces: "M8 3H6v7l-2 2 2 2v7h2M16 3h2v7l2 2-2 2v7h-2",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
+  plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+  key: "M15 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM11 13l-8 8M6 18l3 3",
+  download: "M12 3v12M7 11l5 5 5-5M4 21h16",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+  money: "M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7",
+} as const;

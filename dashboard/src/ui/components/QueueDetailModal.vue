@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TAB_ICONS } from "../tab-icons";
 import TextInput from "@/ui/components/TextInput.vue";
 import { useRoute } from "vue-router";
 import { computed, ref } from "vue";
@@ -43,7 +44,7 @@ const judgeMetrics = computed(() => judgeAgreement.data.value?.metrics ?? []);
 const required = ref<number | null>(null);
 // el perfil técnico (admin) trabaja por pestañas (ADR-050); quien solo revisa ve el resumen de siempre
 type Tab = "summary" | "results" | "settings";
-const TABS: Array<{ id: Tab; label: string }> = [{ id: "summary", get label() { return t("queueDetailModal.summary"); } }, { id: "results", get label() { return t("queueDetailModal.results"); } }, { id: "settings", get label() { return t("common.settings"); } }];
+const TABS: Array<{ id: Tab; label: string; icon: string }> = [{ id: "summary", get label() { return t("queueDetailModal.summary"); }, icon: TAB_ICONS.info }, { id: "results", get label() { return t("queueDetailModal.results"); }, icon: TAB_ICONS.chart }, { id: "settings", get label() { return t("common.settings"); }, icon: TAB_ICONS.sliders }];
 const tab = ref<Tab>(props.initialTab ?? "summary");
 const showSummary = computed(() => !props.canManage || tab.value === "summary");
 const showSettings = computed(() => !props.canManage || tab.value === "settings");
