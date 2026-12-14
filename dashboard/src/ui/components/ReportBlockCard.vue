@@ -73,7 +73,9 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
           </tr>
         </tbody>
       </table>
-      <EChart v-else :option="customMetricChartOption(result, definition!.chartType, $q.dark.isActive, definition!.metric)" height="100%" :label="chart.name" />
+      <div v-else class="plot">
+        <EChart :option="customMetricChartOption(result, definition!.chartType, $q.dark.isActive, definition!.metric)" height="100%" :label="chart.name" />
+      </div>
     </div>
   </Card>
 </template>
@@ -83,7 +85,9 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; min-height: 36px; border-bottom: 1px solid var(--mt-line-2); flex-shrink: 0; }
 .name { font-size: 12.5px; font-weight: 700; color: var(--mt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: 4px; flex-shrink: 0; }
-.body { flex: 1 1 auto; min-height: 0; padding: 8px 12px; overflow: auto; }
+.body { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 12px; overflow: auto; }
+/* con altura definida: en Safari un 100% dentro de un hijo flex se queda en 0 y ECharts dibuja a 100px */
+.plot { position: absolute; inset: 8px 12px; }
 .editor { height: 100%; }
 .editor :deep(textarea) { height: 100%; resize: none; }
 .hint { font-size: 12px; color: var(--mt-muted); }

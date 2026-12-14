@@ -72,6 +72,7 @@ Panel lateral (una columna, «Save and add» fijo abajo)
 - [ ] El enlace «Manage all names and details» no aparece en el panel: sacaría del informe y se perderían los cambios
 - [ ] El ancho elegido no se recuerda al cerrar el panel
 - [ ] Los informes ya guardados conservan sus posiciones y tamaños
+- [ ] Las gráficas nuevas entran más altas (6 filas en vez de 4)
 
 ## Next step
 Editor y panel rehechos según la propuesta (typecheck, build y tests). Marta lo prueba en el navegador; después se marcan los criterios y se fusiona. Fuera: que el bloque de texto crezca solo al escribir (salía en la maqueta).
