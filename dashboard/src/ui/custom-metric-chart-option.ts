@@ -58,6 +58,8 @@ export function customMetricChartOption(
       backgroundColor: "transparent",
       textStyle: { color: c.text },
       grid: { left: 6, right: 6, top: 28, bottom: 6, containLabel: true },
+      // sin esto la leyenda usa los colores de ECharts y no casa con las líneas
+      color: [...colors],
       legend: { top: 0, textStyle: { color: c.text, fontSize: 11 } },
       tooltip: { trigger: "axis", valueFormatter: fmt },
       xAxis: { type: "category", data: xData, axisLabel: { color: c.muted, fontSize: 11 }, axisLine: { lineStyle: { color: c.grid } } },
