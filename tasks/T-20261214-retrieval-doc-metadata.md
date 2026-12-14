@@ -1,6 +1,6 @@
 ---
 id: T-20261214-retrieval-doc-metadata
-status: verification
+status: done
 phase: observability UI
 depends_on: T-20261214-retrieval-doc-cards
 review: human
@@ -22,6 +22,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 2028ab3fe3b2
 sessions: 0197bf3e-0b9b-4671-8b24-fa8202b7e4fd
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Name, content and metadata of each retrieved document
 
