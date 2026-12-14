@@ -112,10 +112,11 @@ def llm_attributes(
 
 
 def retrieved_chunks(documents: Any) -> list:
-    """Normalizes retrieved documents into `{"text", "id"?, "source"?, "score"?}` dicts (ADR-044).
+    """Normalizes retrieved documents into `{"text", "id"?, "source"?, "score"?, "metadata"?}` dicts (ADR-044).
 
     Accepts plain strings, mappings (`text`/`content`/`page_content`, `id`, `source`, `score`) and
-    document-like objects with `page_content` and `metadata` (LangChain `Document`). Rank is the list position.
+    document-like objects with `page_content` and `metadata` (LangChain `Document`). `metadata` keeps the rest of the
+    document metadata. Rank is the list position.
     """
     chunks = []
     for doc in documents or []:
@@ -124,15 +125,20 @@ def retrieved_chunks(documents: Any) -> list:
             continue
         if isinstance(doc, Mapping):
             text = doc.get("text", doc.get("content", doc.get("page_content")))
-            meta: Mapping[str, Any] = {**(doc.get("metadata") or {}), **doc}
+            extra: Mapping[str, Any] = doc.get("metadata") or {}
+            meta: Mapping[str, Any] = {**extra, **doc}
             doc_id = doc.get("id")
         else:
             text = getattr(doc, "page_content", None)
-            meta = getattr(doc, "metadata", None) or {}
+            extra = meta = getattr(doc, "metadata", None) or {}
             doc_id = getattr(doc, "id", None) or meta.get("id")
-        chunk = {"text": text if isinstance(text, str) else ("" if text is None else str(text))}
+        chunk: dict[str, Any] = {"text": text if isinstance(text, str) else ("" if text is None else str(text))}
         for key, value in (("id", doc_id), ("source", meta.get("source")), ("score", meta.get("score"))):
             if value is not None:
                 chunk[key] = value
+        # what already has its own field is not repeated
+        rest = {str(k): v for k, v in extra.items() if k not in ("source", "score") and not (k == "id" and v == doc_id)}
+        if rest:
+            chunk["metadata"] = rest
         chunks.append(chunk)
     return chunks

@@ -440,7 +440,7 @@ A retrieved chunk counts as relevant when its `id` or `source` is in `relevant_d
 
 Items without `relevant_docs` get no score instead of a misleading zero.
 
-The chunks are read from your retriever calls while the item runs: LangChain retrievers do this automatically, and otherwise call `memtrace.record_retrieved_chunks(documents)` inside a `retriever` step. They are recorded on the span as `memtrace.retriever.chunks`, in rank order, with `text`, and `id` / `source` / `score` when known. The text is exported only when [content capture](./configuration#privacy-and-content-capture) is on. The metrics work with or without it.
+The chunks are read from your retriever calls while the item runs: LangChain retrievers do this automatically, and otherwise call `memtrace.record_retrieved_chunks(documents)` inside a `retriever` step. They are recorded on the span as `memtrace.retriever.chunks`, in rank order, with `text`, and `id` / `source` / `score` / `metadata` when known. The text and metadata are exported only when [content capture](./configuration#privacy-and-content-capture) is on. The metrics work with or without it.
 
 ## LLM-as-judge evaluators
 

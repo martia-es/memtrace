@@ -5,18 +5,22 @@ import DocumentCard from "@/ui/components/DocumentCard.vue";
 import IoPanel from "@/ui/components/IoPanel.vue";
 
 const global = { plugins: [Quasar] };
-const doc = { rank: 1, text: "long text", source: "faq.md", score: 0.3 };
+const doc = { rank: 1, text: "long text", source: "faq.md", score: 0.3, name: "faq.md", metadata: [["page", "3"]] as [string, string][] };
 
 describe("DocumentCard", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("shows number, source, score and low match", () => {
+  it("shows name, metadata, score and low match", () => {
     const card = mount(DocumentCard, { props: { doc }, global });
-    expect(card.text()).toContain("Document 1");
     expect(card.text()).toContain("faq.md");
+    expect(card.text()).toContain("page: 3");
     expect(card.text()).toContain("0.30");
     expect(card.text()).toContain("Low match");
     expect(card.text()).not.toContain("Show more");
+  });
+
+  it("falls back to the document number without a name", () => {
+    expect(mount(DocumentCard, { props: { doc: { ...doc, name: null } }, global }).text()).toContain("Document 1");
   });
 
   it("offers Show more only when the text is clipped", async () => {

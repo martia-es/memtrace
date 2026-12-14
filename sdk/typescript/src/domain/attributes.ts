@@ -113,10 +113,10 @@ export function sanitize(attrs: Attributes): Record<string, ReturnType<typeof sa
   );
 }
 
-export interface RetrievedChunkData { text: string; id?: string | number; source?: string; score?: number }
+export interface RetrievedChunkData { text: string; id?: string | number; source?: string; score?: number; metadata?: Record<string, unknown> }
 
 /**
- * Normalizes retrieved documents into `{text, id?, source?, score?}` (ADR-044). Accepts strings, objects (`text` / `content` /
+ * Normalizes retrieved documents into `{text, id?, source?, score?, metadata?}` (ADR-044). Accepts strings, objects (`text` / `content` /
  * `pageContent` / `page_content`, `id`, `source`, `score`, with extra data under `metadata`) and LangChain.js `Document`s.
  */
 export function retrievedChunks(documents: unknown): RetrievedChunkData[] {
@@ -131,6 +131,9 @@ export function retrievedChunks(documents: unknown): RetrievedChunkData[] {
     for (const [key, value] of [["id", d.id ?? meta.id], ["source", meta.source], ["score", meta.score]] as const) {
       if (value !== undefined && value !== null) (chunk as unknown as Record<string, unknown>)[key] = value;
     }
+    // what already has its own field is not repeated
+    const rest = Object.entries((d.metadata ?? {}) as Record<string, unknown>).filter(([k, v]) => k !== "source" && k !== "score" && !(k === "id" && v === chunk.id));
+    if (rest.length > 0) chunk.metadata = Object.fromEntries(rest);
     chunks.push(chunk);
   }
   return chunks;

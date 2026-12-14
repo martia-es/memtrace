@@ -31,9 +31,9 @@ describe("conversationSteps", () => {
     const [step] = conversationSteps([root]);
     expect(step).toMatchObject({ kind: "retrieval", query: "hand luggage", durationMs: 184 });
     expect(step!.kind === "retrieval" && step!.chunks).toEqual([
-      { rank: 1, text: "Cabin bag 10 kg", source: "baggage", score: 0.91 },
-      { rank: 2, text: "Check-in closes", source: "checkin", score: 0.4 },
-      { rank: 3, text: "no score", source: null, score: null },
+      { rank: 1, text: "Cabin bag 10 kg", source: "baggage", score: 0.91, name: "baggage", metadata: [] },
+      { rank: 2, text: "Check-in closes", source: null, score: 0.4, name: null, metadata: [["id", "checkin"]] },
+      { rank: 3, text: "no score", source: null, score: null, name: null, metadata: [] },
     ]);
   });
 

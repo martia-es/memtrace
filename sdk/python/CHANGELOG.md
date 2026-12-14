@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Retrieved chunks keep the document `metadata` (only with content capture on), shown in the dashboard.
+
 ### Changed (breaking)
 - Message content (prompts, completions, arguments and results) is now captured by default. Set `MEMTRACE_CAPTURE_CONTENT=false` to record metadata only.
 - Python 3.11 or later is required; 3.9 and 3.10 are no longer supported (patched dependencies need 3.11).

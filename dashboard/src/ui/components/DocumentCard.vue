@@ -6,7 +6,7 @@ import Button from "./Button.vue";
 import Pill from "./Pill.vue";
 import { t } from "../i18n";
 
-/** One retrieved document: its number, source and score when the trace has them, and the text clamped to 3 lines. */
+/** One retrieved document: its name (or number) and score, the text clamped to 3 lines and its metadata as labels. */
 defineProps<{ doc: RetrievedDoc }>();
 
 const LOW_SCORE = 0.5;
@@ -33,8 +33,7 @@ onBeforeUnmount(() => observer?.disconnect());
   <Card as="article" padding="sm" gap="sm" class="doc" :class="{ low: doc.score !== null && doc.score < LOW_SCORE }" data-testid="document-card">
     <div class="head">
       <q-icon name="description" size="16px" class="icon" />
-      <span class="name">{{ t("documentCard.title", { n: doc.rank }) }}</span>
-      <span v-if="doc.source" class="source mono" :title="doc.source">{{ doc.source }}</span>
+      <span class="name" :title="doc.name ?? undefined">{{ doc.name ?? t("documentCard.title", { n: doc.rank }) }}</span>
       <span v-if="doc.score !== null" class="score">
         <Pill v-if="doc.score < LOW_SCORE" tone="warn">{{ t("conversationSteps.low_match") }}</Pill>
         <span class="bar"><span :style="{ width: `${pct(doc.score)}%` }" /></span>
@@ -43,6 +42,9 @@ onBeforeUnmount(() => observer?.disconnect());
     </div>
     <p ref="body" class="text" :class="{ clamp: !expanded }">{{ doc.text || t("conversationSteps.the_text_of_this_passage_was") }}</p>
     <Button v-if="clipped" variant="link" class="more" :aria-expanded="expanded" @click="expanded = !expanded">{{ expanded ? t("documentCard.show_less") : t("documentCard.show_more") }}</Button>
+    <div v-if="doc.metadata.length" class="meta" data-testid="document-metadata">
+      <Pill v-for="[k, v] in doc.metadata" :key="k" mono :title="`${k}: ${v}`">{{ k }}: {{ v }}</Pill>
+    </div>
   </Card>
 </template>
 
@@ -62,11 +64,6 @@ onBeforeUnmount(() => observer?.disconnect());
 }
 .name {
   font-weight: 700;
-  white-space: nowrap;
-}
-.source {
-  color: var(--mt-muted);
-  font-size: 11.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -107,6 +104,16 @@ onBeforeUnmount(() => observer?.disconnect());
   line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.meta > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .more {
   align-self: flex-start;
