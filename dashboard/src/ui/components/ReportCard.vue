@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { formatDateTime } from "@/domain/format";
 import type { ChartKind } from "@/domain/custom-chart-vocabulary";
 import type { MetricReportDto, MetricReportSummaryDto } from "@/application/identity-api";
+import { allBlocks, type ReportBlock } from "@/domain/report-layout";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import Spinner from "./Spinner.vue";
 import Card from "./Card.vue";
@@ -25,8 +26,17 @@ onMounted(async () => {
 });
 
 const GRID_COLS = 12;
-const charts = computed(() => detail.value?.charts ?? []);
-const rows = computed(() => Math.max(1, ...charts.value.map((c) => c.y + c.h)));
+/** La maqueta enseña la primera pestaña, con sus secciones apiladas. */
+const blocks = computed(() => {
+  let offset = 0;
+  return (detail.value?.layout.tabs[0]?.sections ?? []).flatMap((section) => {
+    const placed = section.blocks.map((b) => ({ ...b, y: b.y + offset }));
+    offset = Math.max(offset, ...placed.map((b) => b.y + b.h));
+    return placed;
+  });
+});
+const rows = computed(() => Math.max(1, ...blocks.value.map((b) => b.y + b.h)));
+const chartCount = computed(() => (detail.value ? allBlocks(detail.value.layout).filter((b) => b.type !== "text").length : 0));
 
 /** Posición en % del lienzo: la maqueta respeta el layout real del informe. */
 function boxStyle(c: { x: number; y: number; w: number; h: number }) {
@@ -42,17 +52,19 @@ const BARS = [45, 80, 60, 95, 55];
 const LINE = "0,70 20,50 40,60 60,25 80,40 100,10";
 const AREA = "0,100 0,70 20,50 40,60 60,25 80,40 100,10 100,100";
 
-function kind(c: { definition: { chartType: ChartKind } }): ChartKind {
-  return c.definition.chartType;
+function kind(b: ReportBlock): ChartKind | "text" {
+  if (b.type === "text") return "text";
+  if (b.type === "kpi") return "number";
+  return detail.value?.charts.find((c) => c.customMetricId === b.customMetricId)?.definition.chartType ?? "table";
 }
 </script>
 
 <template>
   <Card as="router-link" padding="none" block :to="{ name: 'overview-report', params: { experimentId, reportId: report.id } }" class="report-card" data-testid="report-link">
-    <div class="preview" :class="{ empty: !loading && !charts.length }">
+    <div class="preview" :class="{ empty: !loading && !blocks.length }">
       <Spinner v-if="loading" size="sm" />
-      <span v-else-if="!charts.length" class="preview-empty">{{ t("reportCard.no_charts_yet") }}</span>
-      <div v-for="c in charts" v-else :key="c.customMetricId" class="mini" :style="boxStyle(c)">
+      <span v-else-if="!blocks.length" class="preview-empty">{{ t("reportCard.no_charts_yet") }}</span>
+      <div v-for="c in blocks" v-else :key="c.id" class="mini" :style="boxStyle(c)">
         <div v-if="kind(c) === 'bar'" class="mini-bars">
           <i v-for="(h, i) in BARS" :key="i" :style="{ height: `${h}%` }" />
         </div>
@@ -68,7 +80,7 @@ function kind(c: { definition: { chartType: ChartKind } }): ChartKind {
     <div class="info">
       <div class="name">{{ report.name }}</div>
       <div class="meta">
-        <span>{{ loading ? "…" : `${charts.length} ${charts.length === 1 ? "chart" : "charts"}` }}</span>
+        <span>{{ loading ? "…" : `${chartCount} ${chartCount === 1 ? "chart" : "charts"}` }}</span>
         <span>{{ t("reportCard.updated_when", { when: formatDateTime(report.updatedAt) }) }}</span>
       </div>
     </div>

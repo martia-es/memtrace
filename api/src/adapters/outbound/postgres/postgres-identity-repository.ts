@@ -1,3 +1,4 @@
+import { chartBlocksInOrder, emptyReportLayout, pruneMissingCharts, type ReportLayout } from "@/domain/metric-report";
 import { PARTNER_DENIED_PERMISSIONS } from "@/domain/partnership";
 import type { Pool } from "pg";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
@@ -21,8 +22,7 @@ import type {
   ExperimentSummary,
   Member,
   MetricReport,
-  MetricReportChartLayout,
-  MetricReportWithCharts,
+  MetricReportWithLayout,
   OrgRole,
   Organization,
   OrganizationSummary,
@@ -507,42 +507,26 @@ export class PostgresIdentityRepository implements IdentityRepository {
     return toMetricReport(row);
   }
 
-  async getMetricReport(experimentId: string, reportId: string): Promise<MetricReportWithCharts | null> {
-    const { rows: reportRows } = await this.pool.query<{ id: string; experiment_id: string; name: string; created_at: string; updated_at: string }>(
-      `SELECT id, experiment_id, name, created_at, updated_at FROM metric_reports WHERE id = $1 AND experiment_id = $2`,
+  async getMetricReport(experimentId: string, reportId: string): Promise<MetricReportWithLayout | null> {
+    const { rows: reportRows } = await this.pool.query<{ id: string; experiment_id: string; name: string; created_at: string; updated_at: string; layout: ReportLayout | null }>(
+      `SELECT id, experiment_id, name, created_at, updated_at, layout FROM metric_reports WHERE id = $1 AND experiment_id = $2`,
       [reportId, experimentId],
     );
     const reportRow = reportRows[0];
     if (!reportRow) return null;
 
-    const { rows: chartRows } = await this.pool.query<{
-      custom_metric_id: string;
-      name: string;
-      definition: unknown;
-      grid_x: number;
-      grid_y: number;
-      grid_w: number;
-      grid_h: number;
-    }>(
-      `SELECT rc.custom_metric_id, cm.name, cm.definition, rc.grid_x, rc.grid_y, rc.grid_w, rc.grid_h
-         FROM metric_report_charts rc
-         JOIN custom_metrics cm ON cm.id = rc.custom_metric_id
-        WHERE rc.report_id = $1
-        ORDER BY rc.grid_y, rc.grid_x`,
-      [reportId],
+    const layout = reportRow.layout ?? emptyReportLayout();
+    const ids = [...new Set(chartBlocksInOrder(layout).map((b) => b.customMetricId))];
+    // Solo gráficos de este experimento: un id ajeno en el documento no puede revelar su definición.
+    const { rows: chartRows } = await this.pool.query<{ id: string; name: string; definition: unknown }>(
+      `SELECT id, name, definition FROM custom_metrics WHERE experiment_id = $1 AND id = ANY($2::uuid[])`,
+      [experimentId, ids],
     );
 
     return {
       ...toMetricReport(reportRow),
-      charts: chartRows.map((r) => ({
-        customMetricId: r.custom_metric_id,
-        name: r.name,
-        definition: r.definition as Record<string, unknown>,
-        x: r.grid_x,
-        y: r.grid_y,
-        w: r.grid_w,
-        h: r.grid_h,
-      })),
+      layout: pruneMissingCharts(layout, new Set(chartRows.map((r) => r.id))),
+      charts: chartRows.map((r) => ({ customMetricId: r.id, name: r.name, definition: r.definition as Record<string, unknown> })),
     };
   }
 
@@ -554,30 +538,8 @@ export class PostgresIdentityRepository implements IdentityRepository {
     await this.pool.query(`DELETE FROM metric_reports WHERE id = $1 AND experiment_id = $2`, [reportId, experimentId]);
   }
 
-  async setMetricReportCharts(experimentId: string, reportId: string, charts: MetricReportChartLayout[]): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      await client.query("BEGIN");
-      // el report tiene que pertenecer al experimento del caller antes de tocar nada
-      const { rows } = await client.query(`SELECT 1 FROM metric_reports WHERE id = $1 AND experiment_id = $2`, [reportId, experimentId]);
-      if (!rows[0]) throw new Error("metric report not found for this experiment");
-
-      await client.query(`DELETE FROM metric_report_charts WHERE report_id = $1`, [reportId]);
-      for (const c of charts) {
-        await client.query(
-          `INSERT INTO metric_report_charts (report_id, custom_metric_id, grid_x, grid_y, grid_w, grid_h)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [reportId, c.customMetricId, c.x, c.y, c.w, c.h],
-        );
-      }
-      await client.query(`UPDATE metric_reports SET updated_at = now() WHERE id = $1`, [reportId]);
-      await client.query("COMMIT");
-    } catch (err) {
-      await client.query("ROLLBACK");
-      throw err;
-    } finally {
-      client.release();
-    }
+  async setMetricReportLayout(experimentId: string, reportId: string, layout: ReportLayout): Promise<void> {
+    await this.pool.query(`UPDATE metric_reports SET layout = $1, updated_at = now() WHERE id = $2 AND experiment_id = $3`, [JSON.stringify(layout), reportId, experimentId]);
   }
 
   async listDatasets(experimentId: string): Promise<Dataset[]> {

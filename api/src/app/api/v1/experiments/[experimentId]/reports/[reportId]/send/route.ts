@@ -5,6 +5,7 @@ import { json, problem } from "@/adapters/inbound/http/problem";
 import { sendMetricReportEmailBody } from "@/adapters/inbound/http/schemas";
 import type { ReportChartSnapshot } from "@/application/ports/email-sender";
 import { getIdentity, getTraceQueryService } from "@/dependency-container";
+import { chartBlocksInOrder } from "@/domain/metric-report";
 import { summarizeSeries, type CustomMetricDefinition } from "@/domain/metrics";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,8 @@ export async function POST(request: Request, context: { params: Promise<{ experi
 
     const traceQueryService = getTraceQueryService();
     const charts: ReportChartSnapshot[] = await Promise.all(
-      report.charts.map(async (c): Promise<ReportChartSnapshot> => {
+      chartBlocksInOrder(report.layout).map(async (block): Promise<ReportChartSnapshot> => {
+        const c = report.charts.find((chart) => chart.customMetricId === block.customMetricId)!; // el layout ya viene sin gráficos borrados
         const definition = c.definition as unknown as CustomMetricDefinition; // validada al guardar el gráfico
         try {
           const result = await traceQueryService.getCustomMetric({ ...definition, metricAttribute: definition.metricAttribute ?? null, scope: { experimentId: experiment.id, serviceName: experiment.serviceName } });

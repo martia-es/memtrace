@@ -1,3 +1,4 @@
+import type { ReportLayout } from "@/domain/metric-report";
 import type {
   ApiKey,
   CustomMetric,
@@ -16,8 +17,7 @@ import type {
   ExperimentSummary,
   Member,
   MetricReport,
-  MetricReportChartLayout,
-  MetricReportWithCharts,
+  MetricReportWithLayout,
   Organization,
   OrganizationSummary,
   OrganizationTheme,
@@ -94,11 +94,11 @@ export interface IdentityRepository {
   listMetricReports(experimentId: string): Promise<MetricReport[]>;
   createMetricReport(experimentId: string, createdByUserId: string, name: string): Promise<MetricReport>;
   /** `null` si no existe o no pertenece a ese experimento. */
-  getMetricReport(experimentId: string, reportId: string): Promise<MetricReportWithCharts | null>;
+  getMetricReport(experimentId: string, reportId: string): Promise<MetricReportWithLayout | null>;
   renameMetricReport(experimentId: string, reportId: string, name: string): Promise<void>;
   deleteMetricReport(experimentId: string, reportId: string): Promise<void>;
   /** Reemplaza por completo el layout: el editor de grid siempre envía el conjunto entero al guardar. */
-  setMetricReportCharts(experimentId: string, reportId: string, charts: MetricReportChartLayout[]): Promise<void>;
+  setMetricReportLayout(experimentId: string, reportId: string, layout: ReportLayout): Promise<void>;
 
 /** Datasets de evaluación offline del experimento (ADR-028), más recientes primero. Crear un
    * dataset crea también su versión 1.0 (vacía) en la misma transacción (ADR-031). */

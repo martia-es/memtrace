@@ -1,3 +1,4 @@
+import type { ReportLayout } from "@/domain/report-layout";
 import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
 import type {
@@ -338,13 +339,8 @@ export class HttpIdentityApi implements IdentityApi {
     if (!response.ok) throw await toApiError(response);
   }
 
-  setMetricReportCharts(
-    experimentId: string,
-    reportId: string,
-    charts: Array<{ customMetricId: string; x: number; y: number; w: number; h: number }>,
-    signal?: AbortSignal,
-  ): Promise<MetricReportDto> {
-    return this.put(`/experiments/${encodeURIComponent(experimentId)}/reports/${encodeURIComponent(reportId)}/charts`, { charts }, signal);
+  setMetricReportLayout(experimentId: string, reportId: string, layout: ReportLayout, signal?: AbortSignal): Promise<MetricReportDto> {
+    return this.put(`/experiments/${encodeURIComponent(experimentId)}/reports/${encodeURIComponent(reportId)}/layout`, { layout }, signal);
   }
 
   async sendMetricReportEmail(experimentId: string, reportId: string, toEmails: string[], signal?: AbortSignal): Promise<void> {

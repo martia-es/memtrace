@@ -80,6 +80,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 104 | Mem Lessons — Data Model, States and Permissions | [governance/adr-104-mem-lessons-data-model-states-and-permissions.md](governance/adr-104-mem-lessons-data-model-states-and-permissions.md) |
 | 105 | Mem Cause Taxonomy and Discovery by LLM Classification (deferred) | [evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md](evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md) |
 | 106 | Hourly Totals for Overview and Errors | [storage/adr-106-hourly-totals-for-overview-and-errors.md](storage/adr-106-hourly-totals-for-overview-and-errors.md) |
+| 107 | Report Layout Stored as One Document | [ui/adr-107-report-layout-document.md](ui/adr-107-report-layout-document.md) |
 
 ## Retired ADRs
 

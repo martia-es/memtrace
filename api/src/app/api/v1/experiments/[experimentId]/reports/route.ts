@@ -23,7 +23,7 @@ export async function GET(_request: Request, context: { params: Promise<{ experi
   });
 }
 
-/** Crea un informe vacío (sin charts); se le añaden con PUT .../charts (ADR-033). */
+/** Crea un informe vacío (sin charts); se le añaden con PUT .../layout (ADR-033). */
 export async function POST(request: Request, context: { params: Promise<{ experimentId: string }> }) {
   return identityGuard(async () => {
     const { experimentId } = await context.params;

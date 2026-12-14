@@ -143,11 +143,24 @@ While you build, the chart also shows the overall figure compared with the previ
 
 ### Reports
 
-A report groups several of your saved custom charts into one named view, laid out on a free grid — you choose where each chart sits and how big it is. Open **Analytics → Reports** and click **+ New report** to create one. The page lists every report, and each one opens on its own page that any teammate with access to this experiment also sees (same visibility as a saved chart).
+A report puts your saved custom charts, and your own notes, in one named view. Open **Analytics → Reports** and click **+ New report** to create one. Each report has its own page that any teammate with access to this experiment also sees (same visibility as a saved chart).
 
-Click **Edit layout** on a report's page to drag and resize its charts, or add more from your already-saved charts — nothing is duplicated, a report only arranges charts you saved in Charts, so editing a chart there updates it everywhere it's used. **Save layout** commits the arrangement; **Cancel** discards it.
+Click **Edit layout** and pick what to add under **Add a block**:
 
-**Send by email** sends everyone you list a text summary of the report — one table of values per chart, recomputed at send time — directly to their inbox. There's no PDF or image attachment yet; it's a quick way to share current numbers without opening the dashboard.
+| Block | What it shows |
+|---|---|
+| **Saved chart** | One of the charts you saved in Charts |
+| **KPI** | One big number, from a saved chart of type *number* |
+| **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
+| **Section** | A title that groups blocks; readers can collapse it |
+
+- Drag and resize blocks freely. To send one to another section or tab, use its **Move to** button.
+- **+ Tab** splits the report into several views. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
+- Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.
+
+**Save layout** commits the changes; **Cancel** discards them.
+
+**Send by email** sends everyone you list a text summary of the report — one table of values per chart, in the report's order, recomputed at send time — directly to their inbox. Tabs, sections and text blocks are not included yet, and there's no PDF or image attachment yet; it's a quick way to share current numbers without opening the dashboard.
 
 ## Evaluations
 
