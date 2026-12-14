@@ -58,10 +58,11 @@ export const isBlank = (layout: ReportLayout): boolean =>
 
 const COLUMNS = 12;
 
-/** Primer hueco libre leyendo de izquierda a derecha y de arriba abajo: así los KPI quedan en fila y las gráficas de dos en dos. */
+/** Primer hueco libre de arriba abajo, compartiendo fila solo con bloques de la misma altura: los KPI quedan en fila y las gráficas de dos en dos. */
 function freeSpot(blocks: ReportBlock[], w: number, h: number): { x: number; y: number } {
   const overlaps = (x: number, y: number) => blocks.some((b) => x < b.x + b.w && b.x < x + w && y < b.y + b.h && b.y < y + h);
-  for (let y = 0; ; y++) for (let x = 0; x + w <= COLUMNS; x++) if (!overlaps(x, y)) return { x, y };
+  const sameRow = (y: number) => blocks.every((b) => b.y + b.h <= y || y + h <= b.y || (b.y === y && b.h === h));
+  for (let y = 0; ; y++) if (sameRow(y)) for (let x = 0; x + w <= COLUMNS; x++) if (!overlaps(x, y)) return { x, y };
 }
 
 export function addBlock(section: ReportSection, type: ReportBlock["type"], content: Pick<ReportBlock, "customMetricId" | "markdown">): void {
