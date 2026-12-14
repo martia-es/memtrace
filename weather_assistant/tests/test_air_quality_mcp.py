@@ -52,8 +52,9 @@ def mock_open_meteo(monkeypatch):
 
 
 @pytest.fixture
-def spans():
+def spans(monkeypatch):
     memtrace.shutdown()
+    monkeypatch.setenv("MEMTRACE_ENABLED", "true")
     exporter = InMemorySpanExporter()
     memtrace.init_tracer(service_name="weather-test", span_exporter=exporter)
     enable_pydantic_ai_instrumentation()
