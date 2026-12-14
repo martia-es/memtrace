@@ -35,3 +35,28 @@ Kubernetes lo reinició. La causa es una lectura de esos datos, no algo aislado 
 ## Siguiente paso
 
 Una tarea aparte: subir el límite de CPU de `ingest` (o poner dos copias) y repetir desde 1.000, con protobuf si se puede.
+
+## 2026-12-14 · 1 copia de `ingest` frente a 2 (mismo portátil)
+
+`make load-ingest COPIES=1` y `COPIES=2`: 1.000 y 2.000 trazas/s, dos pasadas de 5 minutos, borrando las trazas entre
+pasadas y con un `port-forward` por copia (con 2, cada una recibió la mitad). La CPU por copia sigue en 500m.
+
+| Copias | Trazas/s | Pasada | Perdidos | Peticiones fallidas | Retraso | p95 petición | Reinicios | Aguanta |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1.000 | 1 | 0 | 0 | 1 s | 86 ms | ninguno | sí |
+| 1 | 1.000 | 2 | 0 | 0 | 2 s | 95 ms | ninguno | sí |
+| 1 | 2.000 | 1 | 0 | 1.485 | 1 s | 8.262 ms | `ingest` | no |
+| 1 | 2.000 | 2 | 0 | 4.948 | 0 s | 6.286 ms | `ingest` | no |
+| 2 | 1.000 | 1 | 0 | 0 | 0 s | 150 ms | ninguno | sí |
+| 2 | 1.000 | 2 | 0 | 0 | 3 s | 960 ms | ninguno | sí |
+| 2 | 2.000 | 1 | 0 | 0 | 256 s | 2.860 ms | Collector escritor (`OOMKilled`, 1 GiB) | no |
+| 2 | 2.000 | 2 | 0 | 1 | 28 s | 3.651 ms | ninguno | no |
+
+Con 2 copias `ingest` deja de caerse a 2.000 trazas/s (de miles de peticiones fallidas a 0 y 1), pero el nivel sigue sin
+aguantarse: el techo estricto es 1.000 con 1 y con 2 copias. Lo siguiente en fallar fue una vez la memoria del Collector
+escritor. ClickHouse no pasó de 1,8 núcleos en estas pasadas.
+
+Descartada: una primera tanda con 1 copia en la que se atascó el nodo entero (fallaron las sondas de todos los pods y se
+reiniciaron ClickHouse, los Collectors, Postgres y la API), con el portátil muy cargado. Ni 1.000 se aguantó. No se sabe la
+causa; por eso se repitió. Da idea de cuánto varían las cifras en este entorno.
+

@@ -7,7 +7,7 @@ metadata:
   name: ingest
   namespace: memtrace
 spec:
-  replicas: 1
+  replicas: 2                 # con una, a 2.000 trazas/s se reinicia y rechaza peticiones (load-testing/INGEST-RESULTS.md)
   selector:
     matchLabels:
       app: ingest

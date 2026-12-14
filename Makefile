@@ -128,9 +128,10 @@ autoscaling: ## Activa el autoescalado (ADR-098): HPA por CPU en ingest y el Col
 	kubectl apply -k k8s/autoscaling
 	@kubectl get hpa,scaledobject -n $(NS)
 
-autoscaling-down: ## Quita el autoescalado y deja cada pieza con 1 réplica
+autoscaling-down: ## Quita el autoescalado y deja las réplicas de los manifiestos (ingest 2, Collectors 1)
 	kubectl delete -k k8s/autoscaling --ignore-not-found
-	kubectl scale deployment/ingest deployment/otel-collector deployment/otel-collector-writer --replicas=1 -n $(NS)
+	kubectl scale deployment/ingest --replicas=2 -n $(NS)
+	kubectl scale deployment/otel-collector deployment/otel-collector-writer --replicas=1 -n $(NS)
 
 monitoring: ## Despliega Prometheus y Grafana (opcional, ADR-098) y abre Grafana en http://localhost:3000 (admin / memtrace-grafana-dev-only)
 	kubectl apply -k k8s/monitoring
@@ -280,8 +281,8 @@ load-read: ## Prueba de carga de lectura (necesita k6 y load-seed): sube usuario
 load-clean: ## Borra los datos, el usuario y la sesión de la prueba de carga de lectura
 	$(PYTHON) load-testing/seed_read_data.py --namespace $(NS) --clean
 
-load-ingest: ## Prueba de carga de ingesta (necesita k6): sube las trazas/s hasta que un nivel no se aguante y borra sus datos
-	$(PYTHON) load-testing/run_ingest.py --namespace $(NS)
+load-ingest: ## Prueba de carga de ingesta (necesita k6): sube las trazas/s hasta que un nivel falle (COPIES=2 para probar con dos copias de ingest) y borra sus datos
+	$(PYTHON) load-testing/run_ingest.py --namespace $(NS) --copies $(or $(COPIES),1)
 
 db-reset: ## BORRA las tablas de Postgres y ClickHouse (conserva el clúster) y relanza las migraciones (pide confirmación)
 	@read -p "Esto borra TODAS las tablas de Postgres y ClickHouse (trazas, datasets, usuarios...). ¿Seguro? [y/N] " ans; \

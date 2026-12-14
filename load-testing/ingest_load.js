@@ -1,10 +1,12 @@
 // Escenario de k6 para la ingesta: manda por OTLP/HTTP (JSON) lotes de trazas como las de un agente real (5 spans:
 // agente, 2 búsquedas, 1 llamada al modelo y 1 validación), a un ritmo fijo de trazas por segundo.
-// Lo lanza run_ingest.py, que pone BASE, API_KEY, SERVICE, LEVEL, RATE (trazas/s), BATCH (trazas por petición) y DURATION.
+// Lo lanza run_ingest.py, que pone BASES (un túnel por copia de ingest, separados por comas), API_KEY, SERVICE, LEVEL, RATE (trazas/s), BATCH (trazas por petición) y DURATION.
 import http from "k6/http";
+import exec from "k6/execution";
 import { Counter } from "k6/metrics";
 
 const BATCH = Number(__ENV.BATCH);
+const BASES = __ENV.BASES.split(",");
 const sent = new Counter("spans_sent");
 const failed = new Counter("requests_failed");
 
@@ -86,7 +88,8 @@ export default function () {
       },
     ],
   });
-  const res = http.post(`${__ENV.BASE}/api/v1/ingest/v1/traces`, body, {
+  const base = BASES[exec.scenario.iterationInTest % BASES.length]; // por turnos entre las copias
+  const res = http.post(`${base}/api/v1/ingest/v1/traces`, body, {
     headers: { "content-type": "application/json", authorization: `Bearer ${__ENV.API_KEY}` },
   });
   if (res.status === 200) sent.add(spans.length);

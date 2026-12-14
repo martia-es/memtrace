@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Prueba de carga de ingesta: sube las trazas por segundo hasta que un nivel no se aguanta.
+"""Prueba de carga de ingesta: sube las trazas por segundo hasta que un nivel falla en todas sus pasadas.
 
-  python3 load-testing/run_ingest.py [--levels 100,250,500] [--duration 300] [--report informe.json]
+  python3 load-testing/run_ingest.py [--copies 2] [--runs 2] [--levels 1000,2000] [--duration 300]
 
 Un nivel se aguanta si durante todo el nivel no se pierde ningún span, no se rechaza ninguna petición, k6 llega al ritmo
 pedido y lo enviado está en ClickHouse menos de 60 s después de terminar. Necesita k6 y `kubectl` apuntando al clúster.
-Crea un proyecto y una API key propios, sube el límite de peticiones de `ingest` mientras dura y al final lo deja todo
-como estaba.
+Crea un proyecto y una API key propios, sube el límite de peticiones de `ingest` y pone las copias pedidas mientras dura,
+y al final lo deja todo como estaba. Borra las trazas después de cada pasada, para que todas empiecen igual.
 """
 
 import argparse
@@ -17,6 +17,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -43,7 +44,9 @@ def containers(cl):
             continue
         for c in pod.get("containers", []):
             if c["name"] in PARTS:
-                out[c["name"]] = (c["cpu"].get("usageNanoCores", 0) / 1e9, c["memory"].get("workingSetBytes", 0) / 1024**2)
+                cpu, mem = c["cpu"].get("usageNanoCores", 0) / 1e9, c["memory"].get("workingSetBytes", 0) / 1024**2
+                old = out.get(c["name"], (0, 0))  # con varias copias, la que más gasta
+                out[c["name"]] = (max(cpu, old[0]), max(mem, old[1]))
     return out
 
 
@@ -93,13 +96,36 @@ def free_gb(cl):
     return int(out.splitlines()[-1].split()[3]) / 1024**2
 
 
-def run_level(cl, rate, a, creds):
-    level = f"lvl-{rate}"
+def ingest_pods(cl):
+    pods = json.loads(cl.kubectl("get", "pods", "-l", "app=ingest", "-o", "json"))["items"]
+    return sorted(
+        p["metadata"]["name"]
+        for p in pods
+        if "deletionTimestamp" not in p["metadata"]
+        and any(c["type"] == "Ready" and c["status"] == "True" for c in p["status"].get("conditions", []))
+    )
+
+
+def received_bytes(base):
+    """Bytes que esa copia ha reenviado al Collector: sirve para comprobar que todas reciben carga."""
+    try:
+        body = urllib.request.urlopen(f"{base}/metrics", timeout=10).read().decode()
+    except OSError:
+        return None
+    for line in body.splitlines():
+        if line.startswith("memtrace_ingest_forwarded_bytes_total"):
+            return float(line.split()[-1])
+    return 0.0
+
+
+def run_level(cl, rate, run, bases, a, creds):
+    level = f"lvl-{rate}-r{run}"
     env = {
-        "BASE": f"http://127.0.0.1:{PORT}", "API_KEY": creds["api_key"], "SERVICE": creds["service"],
+        "BASES": ",".join(bases), "API_KEY": creds["api_key"], "SERVICE": creds["service"],
         "LEVEL": level, "RATE": rate, "BATCH": a.batch, "DURATION": f"{a.duration}s",
     }
     crashed_before = restarts(cl)
+    bytes_before = [received_bytes(b) for b in bases]
     sampler = Sampler(cl)
     with tempfile.NamedTemporaryFile(suffix=".json") as summary:
         args = ["k6", "run", "--quiet", "--summary-export", summary.name]
@@ -122,8 +148,15 @@ def run_level(cl, rate, a, creds):
             break
         time.sleep(3)
     after = restarts(cl)
+    received = [
+        None if now is None or before is None else round((now - before) / 1024**2)
+        for before, now in zip(bytes_before, (received_bytes(b) for b in bases))
+    ]
     result = {
+        "copies": len(bases),
         "traces_per_second": rate,
+        "run": run,
+        "mb_received_per_copy": received,
         "achieved_traces_per_second": round(sent / 5 / a.duration),
         "spans_sent": sent,
         "spans_lost": max(sent - seen, 0),
@@ -147,11 +180,7 @@ def run_level(cl, rate, a, creds):
     return result
 
 
-def cleanup(cl, service, run_id):
-    cl.psql(f"""
-DELETE FROM organizations WHERE name = 'Load gate {run_id}';
-DELETE FROM users WHERE email = 'load-gate-{run_id}@example.test';
-""")
+def delete_traces(cl, service):
     for table in TABLES:
         where = (
             f"TraceId IN (SELECT TraceId FROM memtrace.otel_traces WHERE ServiceName = '{service}')"
@@ -166,7 +195,13 @@ DELETE FROM users WHERE email = 'load-gate-{run_id}@example.test';
                 print(f"AVISO: el borrado de {table} sigue en curso (system.mutations)")
                 break
             time.sleep(5)
-    print("Limpio: proyecto, API key y trazas de la prueba eliminados")
+
+
+def delete_project(cl, run_id):
+    cl.psql(f"""
+DELETE FROM organizations WHERE name = 'Load gate {run_id}';
+DELETE FROM users WHERE email = 'load-gate-{run_id}@example.test';
+""")
 
 
 def set_limit(cl, value):
@@ -174,47 +209,71 @@ def set_limit(cl, value):
     cl.kubectl("rollout", "status", "deploy/ingest", "--timeout=180s")
 
 
+def scale(cl, copies):
+    cl.kubectl("scale", "deploy/ingest", f"--replicas={copies}")
+    cl.kubectl("rollout", "status", "deploy/ingest", "--timeout=180s")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--namespace", default="memtrace")
-    ap.add_argument("--levels", default="100,250,500,1000,2000,4000,8000,10000", help="trazas por segundo")
-    ap.add_argument("--duration", type=int, default=300, help="segundos por nivel")
+    ap.add_argument("--levels", default="1000,2000,4000", help="trazas por segundo")
+    ap.add_argument("--copies", type=int, default=1, help="copias de ingest durante la prueba")
+    ap.add_argument("--runs", type=int, default=2, help="pasadas de cada nivel")
+    ap.add_argument("--duration", type=int, default=300, help="segundos por pasada")
     ap.add_argument("--batch", type=int, default=100, help="trazas por petición (100 = 500 spans, un lote del SDK)")
     ap.add_argument("--report", help="escribe el informe en JSON")
     a = ap.parse_args()
 
     cl = Cluster(a.namespace)
     run_id = secrets.token_hex(3)
-    previous = cl.kubectl(
+    previous_limit = cl.kubectl(
         "get", "deploy", "ingest", "-o",
         f'jsonpath={{.spec.template.spec.containers[0].env[?(@.name=="{LIMIT_VAR}")].value}}',
     )
+    previous_copies = int(cl.kubectl("get", "deploy", "ingest", "-o", "jsonpath={.spec.replicas}"))
     creds = bootstrap(cl, run_id)
     results = []
     try:
         set_limit(cl, 1_000_000)
+        scale(cl, a.copies)
         for rate in [int(x) for x in a.levels.split(",")]:
-            if free_gb(cl) < MIN_FREE_GB:
-                print(f"Quedan menos de {MIN_FREE_GB} GB de disco: se para aquí")
-                break
-            cl.forward("svc/ingest", PORT, 3002)  # túnel nuevo por nivel: uno saturado puede quedarse colgado
-            try:
-                result = run_level(cl, rate, a, creds)
-            except SystemExit as e:  # el clúster deja de responder: es un resultado, no un fallo del script
-                print(f"{rate:>6} trazas/s · el clúster dejó de responder ({e})")
-                break
-            cl.close()
-            cl.forwards.clear()
-            results.append(result)
-            print(json.dumps(result), flush=True)
-            if a.report:
-                Path(a.report).write_text(json.dumps(results, indent=2))
-            if not result["held"]:
+            held = []
+            for run in range(1, a.runs + 1):
+                if free_gb(cl) < MIN_FREE_GB:
+                    print(f"Quedan menos de {MIN_FREE_GB} GB de disco: se para aquí")
+                    return
+                pods = ingest_pods(cl)
+                if len(pods) != a.copies:
+                    print(f"Hay {len(pods)} copias de ingest listas y se pedían {a.copies}: se para aquí")
+                    return
+                bases = []
+                for i, pod in enumerate(pods):  # túneles nuevos en cada pasada: uno saturado puede quedarse colgado
+                    cl.forward(f"pod/{pod}", PORT + i, 3002)
+                    bases.append(f"http://127.0.0.1:{PORT + i}")
+                try:
+                    result = run_level(cl, rate, run, bases, a, creds)
+                except SystemExit as e:  # el clúster deja de responder: es un resultado, no un fallo del script
+                    print(f"{rate:>6} trazas/s · el clúster dejó de responder ({e})")
+                    return
+                cl.close()
+                cl.forwards.clear()
+                results.append(result)
+                held.append(result["held"])
+                print(json.dumps(result), flush=True)
+                if a.report:
+                    Path(a.report).write_text(json.dumps(results, indent=2))
+                delete_traces(cl, creds["service"])
+                scale(cl, a.copies)  # si una copia se reinició, se espera a que vuelva
+            if not any(held):
                 break
     finally:
         cl.close()
-        set_limit(cl, previous)
-        cleanup(cl, creds["service"], run_id)
+        scale(cl, previous_copies)
+        set_limit(cl, previous_limit)
+        delete_traces(cl, creds["service"])
+        delete_project(cl, run_id)
+        print("Limpio: proyecto, API key y trazas de la prueba eliminados")
 
 
 if __name__ == "__main__":
