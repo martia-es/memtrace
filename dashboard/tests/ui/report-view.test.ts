@@ -157,6 +157,8 @@ describe("report card", () => {
     });
     await flushPromises();
     const click = async (testId: string) => {
+      // Vue ignores a click fired in the same millisecond its listener was attached (the menu that just opened)
+      await new Promise((resolve) => setTimeout(resolve, 5));
       document.querySelector<HTMLElement>(`[data-testid='${testId}']`)!.click();
       await flushPromises();
     };
