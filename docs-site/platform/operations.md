@@ -182,6 +182,8 @@ With three nodes, one can fail or be updated without losing data or stopping ing
 
 **Use a managed Kafka** (Amazon MSK, Confluent Cloud, Azure Event Hubs with its Kafka endpoint) or another Kafka-compatible broker such as Redpanda: set `broker.external.bootstrapServers` to its addresses, separated by commas. The chart then does not deploy Kafka. Adjust `networkPolicy` (its rules point at the chart's own pods) and, if your broker requires it, authentication in the Collectors.
 
+`ingest` runs **2 copies** by default, so one can restart or be replaced while the other keeps receiving. The request limit per project (600 per minute, `INGEST_RATE_LIMIT_PER_MINUTE`) is counted by each copy, so a project can send up to that much to every copy.
+
 Scale the stateless parts with `kubectl scale`:
 
 ```bash
@@ -189,7 +191,7 @@ kubectl -n memtrace scale deployment/ingest deployment/otel-collector --replicas
 kubectl -n memtrace scale deployment/otel-collector-writer --replicas=4
 ```
 
-**Autoscaling (optional).** `autoscaling.enabled=true` scales `ingest` and the entry Collector by CPU (needs metrics-server) and the writer by the lag of its group in Kafka with KEDA (`autoscaling.writer.mode: keda`, KEDA installed) or by CPU (`mode: hpa`). Locally: `make metrics-server`, `make keda`, `make autoscaling`. Keep `autoscaling.writer.max` at or below `broker.partitions`.
+**Autoscaling (optional).** `autoscaling.enabled=true` scales `ingest` (never below 2 copies) and the entry Collector by CPU (needs metrics-server) and the writer by the lag of its group in Kafka with KEDA (`autoscaling.writer.mode: keda`, KEDA installed) or by CPU (`mode: hpa`). Locally: `make metrics-server`, `make keda`, `make autoscaling`. Keep `autoscaling.writer.max` at or below `broker.partitions`.
 
 **At-least-once delivery, without duplicates you can see.** To never lose a trace, a retry can write the same one twice (a killed pod, an agent that retries after a timeout). MemTrace stores each span once: copies are folded in the background and every read collapses them, so counts, costs and error rates are not inflated.
 

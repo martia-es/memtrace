@@ -227,7 +227,7 @@ monitoring:
 # `keda.namespace` sea el suyo) o, sin KEDA, por CPU (`mode: hpa`). El máximo del escritor no debe pasar de `broker.partitions`.
 autoscaling:
   enabled: false
-  ingest: { min: 1, max: 6, cpu: 70 }
+  ingest: { min: 2, max: 6, cpu: 70 }
   entryCollector: { min: 1, max: 6, cpu: 70 }
   writer:
     mode: keda
