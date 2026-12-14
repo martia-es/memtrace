@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TextInput from "@/ui/components/TextInput.vue";
 import type { CustomMetricDefinitionDto, CustomMetricPointDto } from "@contract";
-import { computed, reactive, ref, watch } from "vue";
+import { computed, nextTick, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { GridItem, GridLayout } from "grid-layout-plus";
 import EmptyState from "./EmptyState.vue";
@@ -121,7 +121,27 @@ const savingLayout = ref(false);
 const saveError = ref<Error | null>(null);
 /** La sección desde cuyo «+ Add block» se abrió el menú: ahí cae el bloque. */
 const target = ref<ReportSection>();
-const renamingTab = ref(false);
+/** Pestaña que se está renombrando: el campo ocupa su sitio; Enter o salir guardan, Esc deja el nombre anterior. */
+const renamingTab = ref<string>();
+const tabDraft = ref("");
+const tabInput = ref<{ $el: HTMLElement }>();
+async function startTabRename(id: string) {
+  const tab = layout.value.tabs.find((x) => x.id === id);
+  if (!editMode.value || !tab) return;
+  selectTab(id);
+  tabDraft.value = tab.title || tabLabel("", layout.value.tabs.indexOf(tab));
+  renamingTab.value = id;
+  await nextTick();
+  tabInput.value?.$el.querySelector("input")?.select();
+}
+function endTabRename(save: boolean) {
+  const tab = layout.value.tabs.find((x) => x.id === renamingTab.value);
+  renamingTab.value = undefined;
+  if (!tab || !save) return;
+  const name = tabDraft.value.trim();
+  // dejar el nombre automático («Tab 1») es no ponerle nombre
+  tab.title = name === tabLabel("", layout.value.tabs.indexOf(tab)) ? "" : name;
+}
 const picking = ref<"chart" | "kpi" | null>(null);
 /** En el diálogo de bloque: elegir una gráfica guardada o crear una nueva sin salir del informe. */
 const pickMode = ref<"saved" | "new">("new");
@@ -308,11 +328,13 @@ async function sendEmail() {
     </EmptyState>
 
     <template v-else-if="report && activeTab">
-      <TabBar v-if="editMode || showsTabBar(layout)" :tabs="tabItems" :model-value="activeTab.id" @update:model-value="selectTab">
+      <TabBar v-if="editMode || showsTabBar(layout)" :tabs="tabItems" :model-value="activeTab.id" :editing="renamingTab" @update:model-value="selectTab" @rename="startTabRename">
+        <template #editing>
+          <TextInput ref="tabInput" v-model="tabDraft" class="tab-name" size="sm" maxlength="100" :aria-label="t('metricReportView.tab_name')" data-testid="tab-name" @enter="endTabRename(true)" @escape="endTabRename(false)" @blur="endTabRename(true)" />
+        </template>
         <template #trailing>
           <span v-if="editMode" class="tab-tools">
-            <TextInput v-if="renamingTab" v-model="activeTab.title" class="tab-name" size="sm" maxlength="100" :placeholder="t('metricReportView.tab_name')" :aria-label="t('metricReportView.tab_name')" @keyup.enter="renamingTab = false" @keyup.escape="renamingTab = false" />
-            <Button variant="icon" size="sm" data-testid="rename-tab" :title="t('metricReportView.tab_name')" :aria-label="t('metricReportView.tab_name')" :aria-pressed="renamingTab" @click="renamingTab = !renamingTab"><q-icon :name="renamingTab ? 'check' : 'edit'" size="16px" /></Button>
+            <Button variant="icon" size="sm" data-testid="rename-tab" :title="t('metricReportView.rename_tab')" :aria-label="t('metricReportView.rename_tab')" @click="startTabRename(activeTab.id)"><q-icon name="edit" size="16px" /></Button>
             <template v-if="layout.tabs.length > 1">
               <Button variant="icon" size="sm" :disabled="tabIndex === 0" :aria-label="t('metricReportView.move_tab_left')" @click="shift(layout.tabs, tabIndex, -1)"><q-icon name="arrow_back" size="16px" /></Button>
               <Button variant="icon" size="sm" :disabled="tabIndex === layout.tabs.length - 1" :aria-label="t('metricReportView.move_tab_right')" @click="shift(layout.tabs, tabIndex, 1)"><q-icon name="arrow_forward" size="16px" /></Button>

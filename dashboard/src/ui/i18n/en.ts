@@ -641,6 +641,7 @@ export default {
   "metricReportView.could_not_send_the_email": "Could not send the email",
   "metricReportView.tab": "Tab",
   "metricReportView.tab_n": "Tab {n}",
+  "metricReportView.rename_tab": "Rename tab",
   "metricReportView.tab_name": "Tab name",
   "metricReportView.move_tab_left": "Move tab left",
   "metricReportView.move_tab_right": "Move tab right",

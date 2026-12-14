@@ -45,6 +45,22 @@ describe("report view", () => {
     expect(wrapper.text()).not.toContain("Volume");
   });
 
+  it("renames a tab in place of the tab itself", async () => {
+    const { wrapper, saved } = await open(two);
+    await wrapper.findAll("button").find((b) => b.text() === "Edit layout")!.trigger("click");
+    await flushPromises();
+    await wrapper.find("[data-testid='tab-a']").trigger("dblclick");
+    await flushPromises();
+    expect(wrapper.find("[data-testid='tab-a']").exists()).toBe(false);
+    const input = wrapper.find("[data-testid='tab-name']");
+    expect((input.element as HTMLInputElement).value).toBe("Overview");
+    await input.setValue("Costs");
+    await input.trigger("keydown.enter");
+    await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
+    await flushPromises();
+    expect(saved()!.tabs[0]!.title).toBe("Costs");
+  });
+
   it("adds a section in edit mode and saves the whole layout", async () => {
     const { wrapper, saved } = await open(two);
     await wrapper.findAll("button").find((b) => b.text() === "Edit layout")!.trigger("click");

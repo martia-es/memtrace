@@ -641,6 +641,7 @@ const es: Record<keyof typeof en, string> = {
   "metricReportView.could_not_send_the_email": "No se pudo enviar el correo",
   "metricReportView.tab": "Pestaña",
   "metricReportView.tab_n": "Pestaña {n}",
+  "metricReportView.rename_tab": "Renombrar pestaña",
   "metricReportView.tab_name": "Nombre de la pestaña",
   "metricReportView.move_tab_left": "Mover la pestaña a la izquierda",
   "metricReportView.move_tab_right": "Mover la pestaña a la derecha",

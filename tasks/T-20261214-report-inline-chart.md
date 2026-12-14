@@ -13,13 +13,14 @@ files:
   - dashboard/src/ui/custom-metric-chart-option.ts
   - dashboard/src/ui/chart-theme.ts
   - dashboard/tests/ui/custom-metric-chart-option.test.ts
+  - dashboard/src/ui/components/TabBar.vue
   - dashboard/src/ui/i18n/en.ts
   - dashboard/src/ui/i18n/es.ts
   - dashboard/tests/ui/report-view.test.ts
   - docs-site/platform/dashboard.md
 approved_by: Marta
 approved_on: 2026-12-14
-fingerprint: 00eeef4b034c
+fingerprint: 55ad7be1b746
 sessions: 06b81b37-377c-4a0e-9d6f-742a30797401
 ---
 # Create a chart from inside the report editor
@@ -35,6 +36,7 @@ Marta: «es muy lento entonces, tengo que estar constantemente cambiando entre C
 - Q: ¿Te encaja la propuesta «Reports · cleaner editor» del artifact (secciones como cajas con su «+ Add block», KPIs en fila, gráficas de dos en dos, panel lateral en una columna y 3 pasos)? | A: «me gusta» | by: Marta
 - Q: ¿Cómo deben verse las secciones del informe? | A: «Las secciones no son secciones comprimibles, se separan por un titulo (h1) grande, pero no se pueden comprimir» | by: Marta
 - Q: ¿Programo la vista del informe como en la propuesta «Reports · view» (botones minimalistas como la app, cifras y gráficas centradas, tendencia y comparación en los KPI, paleta del donut, tabla de desglose)? | A: «venga vale, me gusta, vamos a hacerlo asi!» | by: Marta
+- Q: ¿Qué falla al renombrar una pestaña? | A: «esta muy mal hecho no se entiende que voy a modificar el nombre de la tab» | by: Marta
 
 ## Target shape
 Propuesta aprobada: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-InformesEditorLimpio
@@ -67,6 +69,12 @@ Prueba de informe
 │  tabla de desglose    │ │  leyenda              │   verde, coral, ámbar
 ```
 
+Renombrar una pestaña: el lápiz (o doble clic) convierte la propia pestaña en un campo con su nombre seleccionado; Enter o salir del campo guarda, Esc cancela.
+```
+antes:   [Tab 1] [ Tab name     ] ✓  + Tab
+después: [ Tab 1▌ ]  ✎  + Tab
+```
+
 ## Decisions
 - Se reutiliza `CustomChartsPanel` en modo incrustado (sin cabecera ni lista de guardadas); no se duplica el constructor.
 - El panel lateral es un componente `SideDrawer.vue` en `dashboard/src/ui/components/`.
@@ -86,6 +94,7 @@ Prueba de informe
 - [ ] Los bloques nuevos entran con tamaño KPI 3/12, gráfica 6/12 y texto 12/12
 - [ ] Las secciones no se pliegan y su título es grande
 - [ ] La vista del informe sigue la propuesta «Reports · view»: KPI con tendencia y comparación, gráficas con título centrado, total y desglose
+- [ ] Al renombrar, el campo ocupa el sitio de la propia pestaña
 
 ## Assumptions
 - [ ] La gráfica nueva queda guardada en Charts aunque luego se pulse «Cancel» en el informe
@@ -98,6 +107,6 @@ Prueba de informe
 - [ ] Cada KPI es una tarjeta con su borde (no una franja única), porque en el informe se mueven y redimensionan por separado
 
 ## Next step
-Vista del informe programada (typecheck, build y 1046 tests). Marta la prueba en el navegador; después se marcan los criterios y se fusiona.
+Renombrado de pestañas en el sitio programado (typecheck, build y 1048 tests). Marta lo prueba en el navegador; después se marcan los criterios y se fusiona.
 
 ## History
