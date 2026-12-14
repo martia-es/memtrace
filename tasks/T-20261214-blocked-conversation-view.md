@@ -1,6 +1,6 @@
 ---
 id: T-20261214-blocked-conversation-view
-status: verification
+status: done
 phase: observability UI
 files:
   - dashboard/src/domain/span-io.ts
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 7752814222fa
 sessions: dcf3c2bf-45de-42d5-8775-990dedabe8ea
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # La conversación de un mensaje bloqueado se lee bien
 
@@ -32,8 +34,8 @@ Funciona con las trazas ya guardadas.
 - [x] `npm run typecheck` y `npm test` en dashboard pasan | evidence: typecheck y build OK; 1052 de 1053 tests. El que falla (report-view, borrar desde la tarjeta) falla igual en main (fca0a07), ajeno a este cambio
 
 ## Assumptions
-- [ ] La clave `message` de una entrada plana se trata como mensaje del usuario
-- [ ] Una respuesta idéntica a la inmediatamente anterior no se repite
+- [x] La clave `message` de una entrada plana se trata como mensaje del usuario | confirmed: Marta 2026-12-14
+- [x] Una respuesta idéntica a la inmediatamente anterior no se repite | confirmed: Marta 2026-12-14
 
 ## Next step
 Validación de Marta en http://localhost:8080 (dashboard ya redesplegado); tras aceptar, fusionar `fix/blocked-conversation-view` a main.
