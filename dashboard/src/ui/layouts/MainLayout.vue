@@ -53,7 +53,6 @@ const NAV: readonly NavGroup[] = [
     children: [
       { name: "overview-breakdown", label: "nav.breakdown", sections: ["breakdown"] },
       { name: "overview-patterns", label: "nav.patterns", sections: ["patterns"] },
-      { name: "overview-compare", label: "nav.compare", sections: ["compare"] },
       { name: "overview-charts", label: "nav.charts", sections: ["charts", "catalog"] },
       { name: "overview-reports", label: "nav.reports", sections: ["reports"] },
     ],

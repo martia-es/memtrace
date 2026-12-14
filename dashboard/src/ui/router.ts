@@ -6,8 +6,8 @@ import { locale, routeTitle } from "./i18n";
 const metricsPage = () => import("./pages/MetricsPage.vue");
 const queuesPage = () => import("./pages/AnnotationQueuesPage.vue");
 
-// enlaces guardados de cuando Overview tenía pestañas: /overview?tab=compare|custom|offline
-const LEGACY_TABS: Record<string, string> = { compare: "overview-compare", custom: "overview-charts", offline: "trends" };
+// enlaces guardados de cuando Overview tenía pestañas: /overview?tab=custom|offline
+const LEGACY_TABS: Record<string, string> = { custom: "overview-charts", offline: "trends" };
 function legacyOverviewTab(to: RouteLocationNormalized) {
   const name = LEGACY_TABS[String(to.query.tab)];
   if (!name) return true;
@@ -44,7 +44,8 @@ export const router = createRouter({
         { path: "traces/:traceId", name: "trace", component: () => import("./pages/TraceDetailPage.vue"), props: true, meta: { title: "Trace", section: "conversations", framed: true } },
         // Overview: una sola página con varias vistas; cada una tiene su URL y su entrada de submenú (ADR-059)
         { path: "overview", name: "overview", component: metricsPage, beforeEnter: legacyOverviewTab, meta: { title: "Overview", section: "overview", view: "summary" } },
-        { path: "overview/compare", name: "overview-compare", component: metricsPage, meta: { title: "Compare", section: "compare", view: "compare" } },
+        // enlaces guardados de la antigua vista «Compare agents»
+        { path: "overview/compare", redirect: (to) => ({ name: "overview", params: to.params, query: to.query }) },
         { path: "overview/breakdown", name: "overview-breakdown", component: () => import("./pages/BreakdownPage.vue"), meta: { title: "Breakdown", section: "breakdown" } },
         { path: "overview/patterns", name: "overview-patterns", component: () => import("./pages/MemPatternsPage.vue"), meta: { title: "Patterns", section: "patterns" } },
         { path: "overview/charts", name: "overview-charts", component: metricsPage, meta: { title: "Charts", section: "charts", view: "charts" } },
