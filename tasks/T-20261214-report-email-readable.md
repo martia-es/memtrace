@@ -1,6 +1,6 @@
 ---
 id: T-20261214-report-email-readable
-status: verification
+status: done
 phase: Dashboard UX
 depends_on: T-20261214-report-email
 review: human
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 7095513c043b
 sessions: 06b81b37-377c-4a0e-9d6f-742a30797401
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Readable report email
 
@@ -49,10 +51,10 @@ Tab title
 - [x] `docs-site/platform/dashboard.md` describes the new layout | evidence: paragraph rewritten; check-md-links OK (186)
 
 ## Assumptions
-- [ ] Pie charts become bars showing the percentage of the total; bar charts show the value
-- [ ] The horizontal bars are HTML tables (real text), not images; only line and area charts stay as images
-- [ ] At most four KPIs per row
-- [ ] Sections with no blocks are left out too, and bars are sorted from highest to lowest
+- [x] Pie charts become bars showing the percentage of the total; bar charts show the value | confirmed: Marta 2026-12-14
+- [x] The horizontal bars are HTML tables (real text), not images; only line and area charts stay as images | confirmed: Marta 2026-12-14
+- [x] At most four KPIs per row | confirmed: Marta 2026-12-14
+- [x] Sections with no blocks are left out too, and bars are sorted from highest to lowest | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta sends a real report after `make api` from the worktree and checks it in Gmail; then merge. Not checked in a real email client.
