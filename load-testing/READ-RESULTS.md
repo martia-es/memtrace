@@ -74,3 +74,10 @@ con más memoria. El tope sigue en 3.
 
 El 4 no sale peor. La diferencia a 50 usuarios no es concluyente: con 3 ya se habían medido 638 ms en otra pasada.
 No se probó con 100 para no volver a colgar el clúster.
+
+## Cierre (2026-12-14)
+
+Lo medido llega hasta 50 usuarios con el tope de 4 consultas por copia de la API: p95 de 1033 ms y 0 % de errores (con
+25, 636 ms). No se estima la cifra para 20.000: las pasadas varían mucho entre sí, con 100 usuarios el clúster kind
+(6 GB) deja de responder y extrapolar desde ahí mediría el portátil, no MemTrace. Para saberlo hace falta un entorno con
+más memoria y el generador fuera de él.

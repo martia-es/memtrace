@@ -90,7 +90,8 @@ def clean(cl):
 DELETE FROM organizations WHERE name = '{NAME}';
 DELETE FROM users WHERE email = '{EMAIL}';
 """)
-    for table in ("otel_traces_trace_id_ts", "conversation_time_range", "otel_traces"):
+    # los totales por hora (ADR-106) van después de los spans: es lo derivado de ellos
+    for table in ("otel_traces_trace_id_ts", "conversation_time_range", "otel_traces", "overview_dirty_hours", "overview_hours"):
         # la tabla auxiliar no tiene ServiceName: se borran sus filas por TraceId antes que los spans
         where = (
             f"TraceId IN (SELECT TraceId FROM memtrace.otel_traces WHERE ServiceName = '{SERVICE}')"
