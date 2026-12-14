@@ -16,6 +16,7 @@ import type { RangeParams } from "@/application/trace-api";
 import Button from "./Button.vue";
 import CustomChartsPanel from "./CustomChartsPanel.vue";
 import SegmentedControl from "./SegmentedControl.vue";
+import SideDrawer from "./SideDrawer.vue";
 import LoadingState from "./LoadingState.vue";
 import Modal from "./Modal.vue";
 import ReportAddBlock from "./ReportAddBlock.vue";
@@ -343,14 +344,14 @@ async function sendEmail() {
       </section>
     </template>
 
-    <Modal v-if="picking" :title="t(picking === 'kpi' ? 'metricReportView.choose_a_number_chart' : 'metricReportView.add_a_saved_chart')" :wide="pickMode === 'new'" @close="picking = null">
+    <SideDrawer v-if="picking" :title="t(picking === 'kpi' ? 'metricReportView.choose_a_number_chart' : 'metricReportView.add_a_saved_chart')" @close="picking = null">
       <SegmentedControl class="pick-modes" tabs :options="pickModes" :model-value="pickMode" @update:model-value="pickMode = $event as typeof pickMode" />
       <CustomChartsPanel v-if="pickMode === 'new'" embedded :number-only="picking === 'kpi'" :experiment-id="experimentId" :range="range" @created="pickCreated" />
       <p v-else-if="!pickable.length" class="hint">{{ t(picking === "kpi" ? "metricReportView.no_number_charts" : "metricReportView.you_don_t_have_any_saved") }}</p>
       <div v-else class="pick-list">
         <Button v-for="m in pickable" :key="m.id" @click="pick(m)">{{ m.name }}</Button>
       </div>
-    </Modal>
+    </SideDrawer>
 
     <Modal v-if="confirmingDelete" :title="t('metricReportView.delete_report')" @close="confirmingDelete = false">
       <p>{{ t("metricReportView.delete_report_name_its_saved_charts", { name: report?.name ?? "" }) }}</p>

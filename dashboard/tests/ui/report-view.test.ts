@@ -62,6 +62,7 @@ describe("report view", () => {
     await flushPromises();
     const builder = wrapper.findComponent(CustomChartsPanel);
     expect(builder.props()).toMatchObject({ embedded: true, numberOnly: true });
+    expect(document.body.querySelector("aside[role='dialog']")).not.toBeNull();
     builder.vm.$emit("created", { id: "m1", name: "Calls", definition: { chartType: "number", stepTypes: ["llm"], metric: "count", metricAttribute: null, groupByAttribute: null, filters: [] } });
     await wrapper.findAll("button").find((b) => b.text() === "Save layout")!.trigger("click");
     await flushPromises();

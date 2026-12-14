@@ -140,7 +140,7 @@ Click **Edit layout** and pick what to add under **Add a block**:
 | **Text** | Notes or conclusions, with basic Markdown: `# subtitles`, `**bold**`, `*italic*`, lists and links |
 | **Section** | A title that groups blocks; readers can collapse it |
 
-- You don't need to leave the report to create a chart: for **Saved chart** and **KPI**, choose **Create new**, build it and click **Save and add**. It also appears in Charts, even if you then cancel the report changes.
+- You don't need to leave the report to create a chart: **Saved chart** and **KPI** open a side panel; choose **Create new**, build the chart with the same questions and steps as in Charts and click **Save and add**. A KPI is a single figure, so it has no **Split by**. It also appears in Charts, even if you then cancel the report changes.
 - Drag and resize blocks freely. To send one to another section or tab, use its **Move to** button.
 - **+ Tab** splits the report into several views. The tab bar only shows when there is more than one tab or the only one has a name; the tab you are on is part of the page address, so you can share it.
 - Editing a chart in Charts updates it in every report that uses it, and deleting it removes its blocks.

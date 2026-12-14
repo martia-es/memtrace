@@ -109,8 +109,8 @@ async function loadStepKinds() {
     stepKindsLoading.value = false;
   }
 }
-// las preguntas preparadas dibujan gráficas: para una cifra no se ofrecen
-const templates = computed(() => (props.numberOnly ? [] : templatesFor(stepKinds.value.map((s) => s.stepType), names.value)));
+// para una cifra solo valen las preguntas que no reparten el resultado
+const templates = computed(() => templatesFor(stepKinds.value.map((s) => s.stepType), names.value).filter((t) => !props.numberOnly || !t.definition.groupByAttribute));
 const QUESTIONS_COLLAPSED = 6;
 const showAllQuestions = ref(false);
 const questionsOpen = ref(false);
@@ -211,7 +211,7 @@ async function applyTemplate(t: ChartTemplate) {
   metric.value = d.metric;
   metricAttribute.value = d.metricAttribute ?? "";
   groupByAttribute.value = d.groupByAttribute ?? "";
-  chartType.value = d.chartType;
+  chartType.value = props.numberOnly ? "number" : d.chartType;
   chartTypeTouched.value = true;
   filterRows.value = [];
   nameTouched.value = false;
@@ -584,12 +584,12 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
           </div>
         </div>
 
-        <div v-if="!embedded && can('catalog:manage')" class="catalog-links">
+        <div v-if="can('catalog:manage')" class="catalog-links">
           <Button size="sm" data-testid="open-catalog" @click="showCatalog = true">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
             {{ t("customChartsPanel.customize_names") }}
           </Button>
-          <Button v-if="stepKinds.length" variant="link" data-testid="open-catalog-page" @click="router?.push({ name: 'overview-catalog', params: { experimentId } })">{{ t("customChartsPanel.manage_all_names_and_details") }}</Button>
+          <Button v-if="!embedded && stepKinds.length" variant="link" data-testid="open-catalog-page" @click="router?.push({ name: 'overview-catalog', params: { experimentId } })">{{ t("customChartsPanel.manage_all_names_and_details") }}</Button>
         </div>
         <ChartCatalogEditor v-if="showCatalog" :experiment-id="experimentId" :range="range" :entries="catalogEntries" @close="showCatalog = false" @changed="catalogEntries = $event" />
 
