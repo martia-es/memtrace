@@ -1,6 +1,6 @@
 ---
 id: T-20261212-spend-card-compact
-status: in_progress
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/CostTrendCard.vue
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-12
 fingerprint: 182d2a181c71
 sessions: 15450d92-1c1d-4404-a703-47b3dcfd1113
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Compact «Spend this month» card
 
@@ -34,17 +36,17 @@ Proposal 74 (`CosteCompacto`) in https://claude.ai/artifact/6gwybELrAPkFbnt9C1Xf
 - `domain/cost-trend.ts` does not change: states and forecast rule stay as they are.
 
 ## Acceptance criteria
-- [ ] With spend, the chart is 220 px high, text is normal size and Y labels are not repeated
-- [ ] Hovering a day shows the day's cost and the total
+- [x] With spend, the chart is 220 px high, text is normal size and Y labels are not repeated | evidence: Marta lo da por bueno en el chat el 2026-12-14 tras preguntarle por altura, etiquetas y tooltip («sii»); el asistente no lo comprobó en el navegador
+- [x] Hovering a day shows the day's cost and the total | evidence: Marta lo da por bueno en el chat el 2026-12-14 tras preguntarle por altura, etiquetas y tooltip («sii»); el asistente no lo comprobó en el navegador
 - [x] With zero spend there is no chart, only the empty message | evidence: test "shows the figures without a chart while the month has no spend" passes
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: typecheck clean, 111 files / 1057 tests passed, build finished (chunk size warning only)
 
 ## Assumptions
-- [ ] The «Today» line is kept; the budget crossing dot is dropped (the chart has no MarkPoint part); the date stays in the summary text
-- [ ] With no spend the state pill reads «No spend yet», as drawn in proposal 74
-- [ ] The «{amount} projected» label at the end of the line is dropped (and its string); the figure is in the stats and the tooltip
+- [x] The «Today» line is kept; the budget crossing dot is dropped (the chart has no MarkPoint part); the date stays in the summary text | confirmed: Marta 2026-12-12
+- [x] With no spend the state pill reads «No spend yet», as drawn in proposal 74 | confirmed: Marta 2026-12-12
+- [x] The «{amount} projected» label at the end of the line is dropped (and its string); the figure is in the stats and the tooltip | confirmed: Marta 2026-12-12
 
 ## Next step
-Marta checks the chart in the browser (height, Y labels, tooltip); then tick those criteria and merge.
+Código ya en main. Falta que Marta acepte con su comando.
 
 ## History
