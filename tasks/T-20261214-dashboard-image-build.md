@@ -1,6 +1,6 @@
 ---
 id: T-20261214-dashboard-image-build
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/Dockerfile
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 00e4a87621a2
 sessions: 644348e0-9174-4ada-b3a4-5ca2bfbb49c1
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Dashboard image build fails
 
