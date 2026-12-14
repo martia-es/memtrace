@@ -1,6 +1,6 @@
 ---
 id: T-20261214-report-blocks
-status: in_progress
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -31,6 +31,8 @@ approved_by: Marta
 approved_on: 2026-12-14
 fingerprint: 6f50683b32b3
 sessions: e5655c14-11cd-4dbf-b532-8dcae7941fd3
+accepted_by: Marta
+accepted_on: 2026-12-14
 ---
 # Reports with tabs, sections and blocks
 
@@ -86,13 +88,13 @@ Out of this task: the email with the report design and chart images (second task
 - [x] `docs-site/platform/dashboard.md` explains tabs, sections and blocks | evidence: section «Reports» rewritten; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] The tab bar is hidden while there is a single unnamed tab
-- [ ] Sections can be collapsed while viewing; the collapsed state is not saved
-- [ ] A block is moved between sections or tabs with a «Move to» menu, not by dragging across them
-- [ ] The Markdown renderer is a small one of our own (bold, italic, lists, links, subtitles), with no new dependency
-- [ ] The same saved chart may appear in several blocks of a report
-- [ ] New blocks go to the last section of the current tab; with several sections a selector in «Add a block» chooses another
-- [ ] KPI blocks have no header: chart name above the big number
+- [x] The tab bar is hidden while there is a single unnamed tab | confirmed: Marta 2026-12-14
+- [x] Sections can be collapsed while viewing; the collapsed state is not saved | confirmed: Marta 2026-12-14
+- [x] A block is moved between sections or tabs with a «Move to» menu, not by dragging across them | confirmed: Marta 2026-12-14
+- [x] The Markdown renderer is a small one of our own (bold, italic, lists, links, subtitles), with no new dependency | confirmed: Marta 2026-12-14
+- [x] The same saved chart may appear in several blocks of a report | confirmed: Marta 2026-12-14
+- [x] New blocks go to the last section of the current tab; with several sections a selector in «Add a block» chooses another | confirmed: Marta 2026-12-14
+- [x] KPI blocks have no header: chart name above the big number | confirmed: Marta 2026-12-14
 
 ## Next step
 Marta checks it in the browser (`make api dashboard migrate-postgres` from the worktree), then the remaining criteria are ticked and it is merged. Migration 057 was tried on a throwaway Postgres (old charts copied with their positions, running it twice changes nothing).
