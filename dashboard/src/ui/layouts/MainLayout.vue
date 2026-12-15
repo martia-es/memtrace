@@ -53,7 +53,7 @@ const OTLP_ENDPOINT = import.meta.env.VITE_OTLP_ENDPOINT ?? "http://localhost:43
 // Navegación por intención (ADR-048, ampliado): tres bloques con título (Observe / Watch / Improve) y submenús en vez de
 // pestañas dentro de cada página (ADR-059). Cada hijo es una ruta con su propia URL; "sections" son los meta.section que lo
 // dejan activo. Un grupo con un solo hijo se pinta como un item plano. "heading" abre un bloque nuevo en ese grupo.
-interface NavChild { name: string; label: MessageKey; sections: readonly string[] }
+interface NavChild { name: string; label: MessageKey; sections: readonly string[]; securityOnly?: boolean }
 interface NavGroup { id: string; label: MessageKey; icon: string; heading?: MessageKey; children: readonly NavChild[] }
 const NAV: readonly NavGroup[] = [
   { id: "overview", label: "nav.overview", heading: "nav.observe", icon: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", children: [{ name: "overview", label: "nav.overview", sections: ["overview"] }] },
@@ -85,6 +85,7 @@ const NAV: readonly NavGroup[] = [
       { name: "datasets", label: "nav.datasets", sections: ["datasets"] },
       { name: "runs", label: "nav.runs", sections: ["runs"] },
       { name: "trends", label: "nav.qualityTrends", sections: ["trends"] },
+      { name: "red-team", label: "nav.redTeam", sections: ["red-team"], securityOnly: true },
     ],
   },
 ];
@@ -138,7 +139,11 @@ const navCanSeeSecurity = computed(() => {
   const experiment = experimentOptions.value.find((e) => e.id === navExperimentId.value);
   return hasPermission(experiment, "assistant:manage") || hasPermission(experiment, "governance:read");
 });
-const visibleNav = computed(() => NAV.filter((g) => g.id !== "security" || navCanSeeSecurity.value));
+const visibleNav = computed(() =>
+  NAV.filter((g) => g.id !== "security" || navCanSeeSecurity.value).map((g) =>
+    navCanSeeSecurity.value ? g : { ...g, children: g.children.filter((c) => !c.securityOnly) },
+  ),
+);
 // quien no tiene `experiment:read` (p. ej. un org_admin sin rol de trabajo) solo ve Admin (ADR-052)
 const navCanRead = computed(() => hasPermission(experimentOptions.value.find((e) => e.id === navExperimentId.value), "experiment:read"));
 

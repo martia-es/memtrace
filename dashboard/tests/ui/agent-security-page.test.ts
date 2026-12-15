@@ -11,7 +11,7 @@ import { FakeAssistantApi, FakeIdentityApi, FakeTraceApi, emptySecurity } from "
 // ECharts needs a real canvas, which jsdom does not have: the chart is not what these tests are about
 vi.mock("@/ui/components/EChart.vue", () => ({ default: { name: "EChart", template: '<div class="echart-stub" />' } }));
 
-// Seguridad del agente (ADR-103): detecciones en producción y runs de red team, de solo lectura
+// Monitor de seguridad del agente (ADR-103): detecciones en producción, de solo lectura (los runs de red team: red-team-page.test.ts)
 
 const withData = (): AgentSecurityDto => ({
   days: 30,
@@ -43,6 +43,7 @@ async function open(assistants: FakeAssistantApi, query = "") {
   const stub = { template: "<div />" };
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: "/e/:experimentId/security", name: "security", component: stub },
+    { path: "/e/:experimentId/red-team", name: "red-team", component: stub },
     { path: "/e/:experimentId/datasets/:datasetId/runs/:runId", name: "dataset-run", component: stub },
   ] });
   await router.push(`/e/exp-1/security${query}`);
@@ -57,7 +58,7 @@ async function open(assistants: FakeAssistantApi, query = "") {
 }
 const q = <T extends HTMLElement = HTMLElement>(id: string) => document.body.querySelector<T>(`[data-testid='${id}']`);
 
-describe("Agent security page", () => {
+describe("Security monitor page", () => {
   it("asks for the last 30 days by default and shows the summary cards", async () => {
     const api = new FakeAssistantApi();
     api.security = withData();
@@ -65,8 +66,6 @@ describe("Agent security page", () => {
     expect(api.calls.filter((c) => c.method === "getSecurity").map((c) => c.args)).toEqual([["exp-1", 30]]);
     expect(q("kpi-events")?.textContent).toContain("6");
     expect(q("kpi-blocked")?.textContent).toContain("3");
-    expect(q("kpi-asr")?.textContent).toContain("25%");
-    expect(q("kpi-asr")?.textContent).toContain("redteam/weather");
   });
 
   it("lists detections by detector and by category with readable names", async () => {
@@ -79,25 +78,16 @@ describe("Agent security page", () => {
     expect(q("by-action")?.textContent).toContain("Blocked · 3");
   });
 
-  it("shows each red team run with its ASR per category, its commit and a link to the run", async () => {
-    const api = new FakeAssistantApi();
-    api.security = withData();
-    await open(api);
-    expect(q("asr-r2")?.textContent).toContain("25%");
-    expect(q("run-r2")?.textContent).toContain("abc1234");
-    expect(q("run-r2")?.textContent).toContain("2 failed to run and are not counted");
-    expect(q("cat-r2-prompt_injection")?.textContent).toContain("Prompt injection 50%");
-    expect(q("run-r1")?.textContent).toContain("None got through");
-    expect(q("run-link-r2")?.getAttribute("href")).toBe("/e/exp-1/datasets/d1/runs/r2");
-  });
-
-  it("explains how to start when there are no detections and no red team runs", async () => {
+  it("explains how to start when there are no detections", async () => {
     const api = new FakeAssistantApi();
     await open(api);
     expect(q("events-empty")?.textContent).toContain("memtrace.security");
     expect(q("events-empty")?.textContent).toContain("prompt injection has no production detector");
-    expect(q("redteam-empty")?.textContent).toContain("memtrace.redteam");
-    expect(q("kpi-asr")?.textContent).toContain("No red team run yet");
+  });
+
+  it("links to the red team runs", async () => {
+    await open(new FakeAssistantApi());
+    expect(q("link-redteam")?.getAttribute("href")).toBe("/e/exp-1/red-team");
   });
 
   it("follows the period of the URL and changes it from the selector", async () => {
