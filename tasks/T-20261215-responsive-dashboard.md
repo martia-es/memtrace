@@ -1,6 +1,6 @@
 ---
 id: T-20261215-responsive-dashboard
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-15
 fingerprint: f470fe085449
 sessions: 01e3db8e-1a14-474f-a459-9dd652a8d8ab
+accepted_by: Marta
+accepted_on: 2026-12-15
 ---
 # Responsive dashboard: hidden overlay menu and every screen usable on small screens
 
@@ -56,10 +58,10 @@ Every page (overview, conversations, trace, analytics, alerts, security, review,
 - [x] The responsive convention is written in `docs/ui-conventions.md` | evidence: section «Vista compacta»; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] Pages were adjusted from their CSS, without seeing them in a browser: some spots may still overflow at 375px.
-- [ ] Fixed widths over 200px in shared components became `min(Npx, 100%)`; pages without grids (Trends, PartnerClients, ChartCatalog, AssistantDetail, Admin members/experiment) were not changed because no fixed width was found.
-- [ ] `docs-site/` not updated: the change is layout only and the public docs say nothing about screen sizes.
-- [ ] Seen, not fixed: `MainLayout.vue` reads `navCanRead` inside a watch declared before it (`immediate: true`); it only fails if the layout mounts with an experiment route already resolved.
+- [x] Pages were adjusted from their CSS, without seeing them in a browser: some spots may still overflow at 375px. | confirmed: Marta 2026-12-15
+- [x] Fixed widths over 200px in shared components became `min(Npx, 100%)`; pages without grids (Trends, PartnerClients, ChartCatalog, AssistantDetail, Admin members/experiment) were not changed because no fixed width was found. | confirmed: Marta 2026-12-15
+- [x] `docs-site/` not updated: the change is layout only and the public docs say nothing about screen sizes. | confirmed: Marta 2026-12-15
+- [x] Seen, not fixed: `MainLayout.vue` reads `navCanRead` inside a watch declared before it (`immediate: true`); it only fails if the layout mounts with an experiment route already resolved. | confirmed: Marta 2026-12-15
 
 ## Next step
 Marta validates with the test plan, then `/confirm` and `/accept`; merge after that.
