@@ -34,6 +34,8 @@ Every run uploaded by the SDK appears under **Evaluations → Runs**, and under 
 
 Each run records the exact dataset version it read.
 
+Every run also has a **type**, shown as a badge in the list: **Quality** (the default) or **Red team** (runs made with the library's `redteam` module). The **Type** filter next to **Dataset** shows only one of them. Red team runs are also summarized, with their attack success rate, under **Evaluations → Red team** (see [Agent security](/platform/agent-security)).
+
 ## Offline evals
 
 **Evaluations → Trends** has three views over completed runs. To open **Compare runs** with two runs already chosen, tick them in **Evaluations → Runs** and choose **Compare runs**.

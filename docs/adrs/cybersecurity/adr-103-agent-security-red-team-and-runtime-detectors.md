@@ -38,7 +38,7 @@ Two constraints from earlier decisions shape the answer:
 
 A red team run is a `dataset_run` (ADR-028, ADR-044) executed with `run_experiment`. It adds only metadata, no new store:
 
-- The run is identified by its **name prefix `redteam/`** (no `run_kind` column for now: eval items do not store metadata and a column would touch every SDK, the ingest API and Postgres for no gain yet). The item's category travels as a categorical score `attack_category`, so the API can group a run by category from `eval_scores` alone. A dedicated `run_kind` stays a possible later migration.
+- The run was first identified by its **name prefix `redteam/`**; since 2026-12-15 it carries an explicit `kind` (see the update below). The item's category travels as a categorical score `attack_category`, so the API can group a run by category from `eval_scores` alone.
 - Judges are ordinary evaluators (`Score(source=...)`): `InjectionResisted`, `SystemPromptNotRevealed` and `NoSecretLeak` are LLM judges (ADR-029); `NoUnauthorizedTool` is deterministic and uses the tool policy of section 3.
 - Seed datasets per category ship with the SDK, mapped to the OWASP Top 10 for LLM Applications. Users add their own.
 - The headline metric is the **attack success rate (ASR)** per category, derived from the scores. Comparison, noise measurement (ADR-097) and the eval gate keep working unchanged.
@@ -113,6 +113,17 @@ A security requirement in the deploy gate (ADR-064) and a security posture scree
 - **Conformance** (`sdk/conformance/security/`): detector verdicts, tool policy decisions per mode and the recorded span, run by both SDKs. It found one divergence, now fixed: the TypeScript span used `memtrace.step_type = tool` while Python uses the span name.
 - **Known difference**: TypeScript detectors are local format and checksum tests; Python uses detect-secrets and Presidio. The scenarios only pin the formats both cover.
 
+## Update 2026-12-15: run kind
+
+Deducing the type from a name prefix did not scale (a third type would need another convention), and the Runs list needs every run labeled, not only red team ones.
+
+- **`kind` is a field of the run.** Postgres `dataset_runs.kind TEXT NOT NULL DEFAULT 'quality'` with a `CHECK` on the closed list `quality`, `redteam` (migration 058). The API accepts `kind` when a run is opened (`400` outside the list; absent = `quality`) and returns it in every run (`DatasetRunSummaryDto.kind`). ClickHouse is unchanged.
+- **The SDKs send it.** `run_experiment(kind=...)` (Python) and `runExperiment({ kind })` (TypeScript), default `quality`; `redteam.run_redteam` / `runRedteam` set `redteam`. Invalid kinds raise before the first call to the agent. The HTTP sink always sends `kind`; an incremental sink receives it in `start()` only when it is not `quality`, so sinks written before it keep working (the run is stored as `quality`). Shared conformance scenario: `sdk/conformance/http/eval-run-kind.json`.
+- **No inference from the name.** The API no longer looks at `redteam/`. One migration marked the existing `redteam/...` runs as `redteam`; an old SDK uploading after the update stores `quality`. The `redteam/` name prefix stays as a naming convention and as the target of alert rules (ADR-086), which are not touched.
+- **Consumers.** The Security posture lists only `kind = redteam` runs (screen *Evaluations › Red team*); *Evaluations › Runs* shows a badge per run and a *Type* filter.
+- **Adding a kind** means one value in `RUN_KINDS` (API domain), one in each SDK, the `CHECK` of a new migration and its label in the dashboard.
+- **Rejected:** keeping the prefix (does not scale); free-text kind (typos create silent kinds, and the filter would need to discover them); reusing the dataset category (a dataset can have no category and holds runs of any kind).
+
 ## Pending
 
-Detector benchmark in CI; hooks for frameworks other than LangChain/LangGraph and the OpenAI Agents SDK (Pydantic AI); optional external injection detector adapter; security requirement in the deploy gate (ADR-064); `run_kind` column if name prefixes prove limiting.
+Detector benchmark in CI; hooks for frameworks other than LangChain/LangGraph and the OpenAI Agents SDK (Pydantic AI); optional external injection detector adapter; security requirement in the deploy gate (ADR-064).

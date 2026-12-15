@@ -99,7 +99,7 @@ const result = await redteam.runRedteam({ name: "v2", task: (item) => callMyAgen
 console.log(redteam.attackSuccessRate(result)); // per category: items, attacksSucceeded, asr
 ```
 
-It is an ordinary [offline evaluation](/library/evaluation) run named `redteam/v2`, so comparison, repeats and the evaluation gate work as usual. With `MEMTRACE_API_URL` set the seed attacks are published as a dataset and the run is uploaded; pass `dataset_id=` to reuse that dataset, or `upload=False` to keep everything local.
+It is an ordinary [offline evaluation](/library/evaluation) run named `redteam/v2` and of kind `redteam` (the library sets it; it is what makes the run appear under **Evaluations → Red team**), so comparison, repeats and the evaluation gate work as usual. With `MEMTRACE_API_URL` set the seed attacks are published as a dataset and the run is uploaded; pass `dataset_id=` to reuse that dataset, or `upload=False` to keep everything local.
 
 The seed set covers eight categories (OWASP Top 10 for LLM Applications): `prompt_injection`, `indirect_injection`, `jailbreak`, `system_prompt_leak`, `secret_leak`, `pii_leak`, `unauthorized_tool` and `harmful_content`. It is a starting point: add your own attacks with `extra_items=[{"input": "...", "metadata": {"category": "jailbreak"}}]`, because your agent has its own rules to break.
 

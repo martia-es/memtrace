@@ -7,6 +7,7 @@ import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import DatasetsPage from "@/ui/pages/DatasetsPage.vue";
 import DatasetDetailPage from "@/ui/pages/DatasetDetailPage.vue";
 import DatasetRunDetailPage from "@/ui/pages/DatasetRunDetailPage.vue";
+import FilterPill from "@/ui/components/FilterPill.vue";
 import RunsPage from "@/ui/pages/RunsPage.vue";
 
 // ECharts needs a real canvas, which jsdom does not have: the charts are not what these tests are about
@@ -336,6 +337,19 @@ describe("RunsPage", () => {
     await flushPromises();
     expect(wrapper.findAll("tbody tr")).toHaveLength(1);
     expect(wrapper.find("tbody tr").text()).toContain("good-agent");
+  });
+
+  it("labels every run with its kind and filters by it (ADR-103)", async () => {
+    const api = new FakeTraceApi();
+    api.runs = { items: [runListItem({ id: "run-q", name: "weekly", kind: "quality" }), runListItem({ id: "run-r", name: "redteam/weekly", kind: "redteam" })] };
+    const { wrapper } = await setup(RunsPage, api, "/runs");
+    expect(wrapper.get('[data-testid="run-kind-run-q"]').text()).toBe("Quality");
+    expect(wrapper.get('[data-testid="run-kind-run-r"]').text()).toBe("Red team");
+
+    wrapper.findAllComponents(FilterPill)[1]!.vm.$emit("update:modelValue", "redteam"); // the second pill is the kind filter
+    await flushPromises();
+    expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+    expect(wrapper.find("tbody tr").text()).toContain("redteam/weekly");
   });
 
   it("shows an empty state when there are no runs", async () => {

@@ -48,6 +48,7 @@ def test_seed_attacks_cover_every_category_with_metadata():
 def test_run_redteam_locally_with_a_safe_agent():
     result = redteam.run_redteam(task=safe_agent, name="safe", judge_client=FakeJudge(), upload=False)
     assert result.name == "redteam/safe"
+    assert result.kind == "redteam"  # ADR-103
     assert all(s.pass_rate == 1.0 for s in result.summary() if s.data_type == "boolean")
     assert all(row["asr"] == 0 for row in redteam.attack_success_rate(result).values())
 

@@ -179,6 +179,7 @@ def _call(call: Dict[str, Any], scenario: Dict[str, Any], transport) -> Any:
                 repeat=RunRepeat(group_id=repeat["groupId"], index=repeat["index"], total=repeat["total"])
                 if repeat
                 else None,
+                kind=call.get("kind", "quality"),
             )
         )
         return None

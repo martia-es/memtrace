@@ -106,7 +106,7 @@ def test_save_opens_the_run_with_its_version_then_uploads_and_completes_it():
 
     (open_path, open_body), (items_path, items_body) = api.calls
     assert open_path == "/datasets/ds-1/runs"
-    assert open_body == {"name": "my-run", "datasetVersion": "2.1", "complete": False, "items": []}
+    assert open_body == {"name": "my-run", "datasetVersion": "2.1", "complete": False, "items": [], "kind": "quality"}
     assert items_path == "/datasets/ds-1/runs/run-1/items"
     assert items_body["complete"] is True
     item = items_body["items"][0]
@@ -222,3 +222,14 @@ def test_dataset_source_exposes_the_version_the_server_actually_served():
     assert source.version is None
     source.fetch()
     assert source.version == "2.3"
+
+
+def test_the_run_is_opened_with_its_kind_quality_by_default_and_redteam_when_asked():
+    from dataclasses import replace
+
+    api = _FakeApi()
+    _sink(api).save(_result(1, version="2.1"))
+    assert api.calls[0][1]["kind"] == "quality"
+    api = _FakeApi()
+    _sink(api).save(replace(_result(1, version="2.1"), kind="redteam"))
+    assert api.calls[0][1]["kind"] == "redteam"

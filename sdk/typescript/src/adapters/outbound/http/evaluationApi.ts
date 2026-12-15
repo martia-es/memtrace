@@ -1,5 +1,5 @@
 /** Datasets and experiment results over the experiment's API. */
-import type { EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score } from "../../../domain/evaluation.js";
+import { DEFAULT_RUN_KIND, type EvalItem, type EvalItemResult, type ExperimentResult, type RunKind, type RunRepeat, type Score } from "../../../domain/evaluation.js";
 import { resolveRevision } from "../../../application/settings.js";
 import type { DatasetPublisher } from "../../../ports/outbound/datasets.js";
 import type { DatasetSource, IncrementalResultsSink } from "../../../ports/outbound/evaluation.js";
@@ -88,7 +88,7 @@ export class MemTraceResultsSink implements IncrementalResultsSink {
     this.http = new HttpClient(options);
   }
 
-  async start({ name, datasetVersion, repeat }: { name: string; datasetVersion?: string; repeat?: RunRepeat }): Promise<void> {
+  async start({ name, datasetVersion, repeat, kind = DEFAULT_RUN_KIND }: { name: string; datasetVersion?: string; repeat?: RunRepeat; kind?: RunKind }): Promise<void> {
     const version = this.version ?? datasetVersion;
     if (!version || !VERSION.test(version)) {
       throw new Error(
@@ -98,7 +98,7 @@ export class MemTraceResultsSink implements IncrementalResultsSink {
     }
     this.version = version;
     this.pending = [];
-    const body: Record<string, unknown> = { name, datasetVersion: version, complete: false, items: [] };
+    const body: Record<string, unknown> = { name, datasetVersion: version, complete: false, items: [], kind }; // kind: ADR-103
     if (repeat) body.runGroup = { id: repeat.groupId, index: repeat.index, total: repeat.total }; // one of N executions of the same run (ADR-097)
     const { sha, dirty } = resolveRevision();
     if (sha) body.revision = { sha, dirty: dirty ?? null }; // the commit that was evaluated (ADR-065)
@@ -119,7 +119,7 @@ export class MemTraceResultsSink implements IncrementalResultsSink {
 
   /** One-shot upload of a finished result. */
   async save(result: ExperimentResult): Promise<void> {
-    await this.start({ name: result.name, datasetVersion: result.datasetVersion, repeat: result.repeat });
+    await this.start({ name: result.name, datasetVersion: result.datasetVersion, repeat: result.repeat, kind: result.kind });
     result.items.forEach((item, index) => this.pending.push({ itemIndex: index, ...serializeItem(item) }));
     await this.finish(result);
   }

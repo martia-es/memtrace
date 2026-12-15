@@ -10,7 +10,7 @@ const GROUP = "7d9f6c44-0f5a-4d6e-9d0e-2d1c5a2b9e11";
 
 const run = (id: string, over: Partial<DatasetRunWithDataset> = {}): DatasetRunWithDataset => ({
   id, datasetId: "ds-1", datasetVersionId: "v1", versionMajor: 1, versionMinor: 2, name: "r", itemCount: 2, status: "completed",
-  createdAt: "2026-10-12T10:00:00Z", revision: null, revisionDirty: null, runGroup: null, datasetName: "D", ...over,
+  createdAt: "2026-10-12T10:00:00Z", revision: null, revisionDirty: null, runGroup: null, kind: "quality", datasetName: "D", ...over,
 });
 const inGroup = (id: string, index: number, over: Partial<DatasetRunWithDataset> = {}) => run(id, { runGroup: { id: GROUP, index, total: 3 }, ...over });
 const agg = (datasetRunId: string, passRate: number): ScoreAggregate => ({ datasetRunId, name: "acc", dataType: "boolean", passRate, average: null, count: 2, judges: [] });

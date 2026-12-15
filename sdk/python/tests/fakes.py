@@ -96,7 +96,8 @@ class FakeIncrementalSink(IncrementalResultsSink):
         self.finished: Optional[ExperimentResult] = None
         self._fail = {"add": fail_add, "finish": fail_finish, "start": fail_start}
 
-    def start(self, *, name, dataset_version, repeat=None):
+    def start(self, *, name, dataset_version, repeat=None, kind="quality"):
+        self.kinds_seen = getattr(self, "kinds_seen", []) + [kind]
         if self._fail["start"]:
             raise RuntimeError("api down")
         self.events.append("start")

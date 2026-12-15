@@ -17,6 +17,8 @@ from typing import Any, Callable, ContextManager, Iterable, Mapping, Optional, S
 from memtrace.application.evaluation.dataset_sources import InMemoryDatasetSource
 from memtrace.application.evaluation.retrieval_capture import retrieval_scope
 from memtrace.domain.evaluation import (
+    DEFAULT_RUN_KIND,
+    RUN_KINDS,
     EvalItem,
     EvalItemResult,
     ExperimentResult,
@@ -105,6 +107,11 @@ def _accepts_repeat(start: Callable[..., Any]) -> bool:
     return "repeat" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
 
 
+def _accepts_kind(start: Callable[..., Any]) -> bool:
+    params = inspect.signature(start).parameters
+    return "kind" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+
+
 def run_experiment(
     *,
     data: Union[DatasetSource, Iterable[Union[Mapping[str, Any], EvalItem]]],
@@ -115,6 +122,7 @@ def run_experiment(
     max_workers: int = 4,
     item_scope: Optional[ItemScope] = None,
     repeats: int = 1,
+    kind: str = DEFAULT_RUN_KIND,
 ) -> Union[ExperimentResult, RepeatedExperimentResult]:
     """Runs `task` against every item of `data` and scores each output with `evaluators`.
 
@@ -134,7 +142,13 @@ def run_experiment(
     `RepeatedExperimentResult` holding one `ExperimentResult` per execution. Each execution is uploaded as
     its own run and they are grouped in the dashboard. It multiplies time and tokens by `repeats`. The
     dataset is read once, so every execution sees exactly the same items; executions run one after another.
+
+    `kind` (default `"quality"`): the kind of run, shown as a badge in the dashboard and used to filter runs
+    (ADR-103). `"redteam"` marks an attack run; `memtrace.redteam` sets it for you. Any other value raises
+    `ValueError`. A sink whose `start()` does not accept `kind` still works, but stores the run as `quality`.
     """
+    if kind not in RUN_KINDS:
+        raise ValueError(f"kind must be one of {', '.join(RUN_KINDS)}; got {kind!r}")
     if not isinstance(repeats, int) or isinstance(repeats, bool) or not 1 <= repeats <= MAX_REPEATS:
         raise ValueError(f"repeats must be an integer between 1 and {MAX_REPEATS}; got {repeats!r}")
     source = _resolve_source(data)
@@ -161,6 +175,7 @@ def run_experiment(
             max_workers,
             item_scope,
             RunRepeat(group_id=group_id, index=i, total=repeats) if repeats > 1 else None,
+            kind,
         )
         for i in range(1, repeats + 1)
     ]
@@ -180,12 +195,22 @@ def _execute_once(
     max_workers: int,
     item_scope: Optional[ItemScope],
     repeat: Optional[RunRepeat],
+    kind: str = DEFAULT_RUN_KIND,
 ) -> ExperimentResult:
     if incremental is not None:
+        extra: dict = {}
         if repeat is not None:
-            incremental.start(name=name, dataset_version=dataset_version, repeat=repeat)  # type: ignore[call-arg]
-        else:
-            incremental.start(name=name, dataset_version=dataset_version)
+            extra["repeat"] = repeat
+        if kind != DEFAULT_RUN_KIND:
+            if _accepts_kind(incremental.start):
+                extra["kind"] = kind
+            else:
+                logger.warning(
+                    "[MemTrace] this sink's start() does not accept `kind`: run %r will be stored as %r (ADR-103)",
+                    name,
+                    DEFAULT_RUN_KIND,
+                )
+        incremental.start(name=name, dataset_version=dataset_version, **extra)
 
     results: list = [None] * len(items)
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
@@ -201,7 +226,7 @@ def _execute_once(
                 except Exception as exc:
                     logger.warning("[MemTrace] sink.add raised, continuing the experiment: %s", exc)
 
-    result = ExperimentResult(name=name, items=results, dataset_version=dataset_version, repeat=repeat)
+    result = ExperimentResult(name=name, items=results, dataset_version=dataset_version, repeat=repeat, kind=kind)
     try:
         if incremental is not None:
             incremental.finish(result)

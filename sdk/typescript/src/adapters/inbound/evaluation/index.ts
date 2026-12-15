@@ -4,7 +4,7 @@ export { contains, evaluator, exactMatch } from "../../../application/evaluators
 export { HitRate, MRR, RecallAtK, recallAtK, reciprocalRank } from "../../../application/evaluators/retrieval.js";
 export {
   ExperimentResult, RepeatedExperimentResult, type EvalItem, type EvalItemResult, type EvaluatorArgs, type RepeatedScoreSummary,
-  type RetrievedChunk, type RunRepeat, type Score, type ScoreDataType, type ScoreSource, type ScoreSummary,
+  type RetrievedChunk, type RunKind, type RunRepeat, type Score, type ScoreDataType, type ScoreSource, type ScoreSummary,
 } from "../../../domain/evaluation.js";
 export type {
   DatasetSource, Evaluator, EvaluatorLike, IncrementalResultsSink, LLMClient, LLMReply, ResultsSink, TaskFunction,

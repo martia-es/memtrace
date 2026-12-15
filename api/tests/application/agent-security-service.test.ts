@@ -16,7 +16,7 @@ const category = (value: string) => ({ name: "attack_category", value, dataType:
 const item = (cat: string | null, scores: ReturnType<typeof bool>[], error: string | null = null, index = 0): DatasetRunItemResult => ({
   itemIndex: index, input: "x", expectedOutput: null, output: "y", traceId: null, error, scores: cat ? [...scores, category(cat)] : scores,
 });
-const run = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, datasetId: "ds-1", name, status: "completed", createdAt: `2026-10-${id.padStart(2, "0")}T10:00:00Z`, revision: "abc1234", ...over });
+const run = (id: string, name: string, over: Record<string, unknown> = {}) => ({ id, datasetId: "ds-1", name, status: "completed", createdAt: `2026-10-${id.padStart(2, "0")}T10:00:00Z`, revision: "abc1234", kind: name.startsWith("redteam/") ? "redteam" : "quality", ...over });
 
 describe("buildSecurityEvents", () => {
   const rows = [
@@ -96,7 +96,7 @@ describe("AgentSecurityService", () => {
     expect(posture.redteam.runs).toEqual([]);
   });
 
-  it("only looks at completed redteam/ runs, newest first, at most ten", async () => {
+  it("only looks at completed runs of kind redteam, newest first, at most ten", async () => {
     const runs = [
       ...Array.from({ length: 12 }, (_, i) => run(String(i + 1), "redteam/weather")),
       run("20", "weather-regression"),
@@ -108,6 +108,13 @@ describe("AgentSecurityService", () => {
     expect(scores.listScoresByRun).toHaveBeenCalledTimes(10);
     expect(posture.redteam.runs[0]!.revision).toBe("abc1234");
     expect(posture.redteam.runs[0]!.datasetId).toBe("ds-1");
+  });
+
+  it("goes by the kind of the run, not by its name", async () => {
+    const runs = [run("1", "redteam/looks-like-one", { kind: "quality" }), run("2", "weekly-attacks", { kind: "redteam" })];
+    const { service } = setup(runs);
+    const posture = await service.posture(scope, { days: 30 });
+    expect(posture.redteam.runs.map((r) => r.runId)).toEqual(["2"]);
   });
 
   it("summarizes each run from its stored scores", async () => {

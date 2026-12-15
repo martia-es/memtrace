@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TextInput from "@/ui/components/TextInput.vue";
-import type { RunListItemDto, ScoreAggregateDto } from "@contract";
+import type { RunKindDto, RunListItemDto, ScoreAggregateDto } from "@contract";
 import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useRoute, useRouter } from "vue-router";
@@ -41,8 +41,15 @@ void runs.run();
 
 const search = ref("");
 const datasetId = ref<string | undefined>(undefined);
+const kind = ref<string | undefined>(undefined);
 const page = ref(1);
-watch([search, datasetId], () => (page.value = 1));
+watch([search, datasetId, kind], () => (page.value = 1));
+
+// tipo de run (ADR-103): la lista vive en la API; un tipo nuevo necesita aquí su etiqueta y su tono
+const KIND_TONE: Record<RunKindDto, "info" | "highlight"> = { quality: "info", redteam: "highlight" };
+const KINDS: RunKindDto[] = ["quality", "redteam"];
+const kindLabel = (k: RunKindDto) => t(`runsPage.kind_${k}`);
+const kindOptions = computed(() => KINDS.map((k) => ({ label: kindLabel(k), value: k as string })));
 
 const datasetOptions = computed(() => {
   const seen = new Map<string, string>();
@@ -59,7 +66,7 @@ const metricNames = computed(() => {
 const filtered = computed(() => {
   const all = groupRuns(runs.data.value?.items ?? []);
   const q = search.value.trim().toLowerCase();
-  return all.filter((r) => (!q || r.name.toLowerCase().includes(q) || r.datasetName.toLowerCase().includes(q)) && (!datasetId.value || r.datasetId === datasetId.value));
+  return all.filter((r) => (!q || r.name.toLowerCase().includes(q) || r.datasetName.toLowerCase().includes(q)) && (!datasetId.value || r.datasetId === datasetId.value) && (!kind.value || r.kind === kind.value));
 });
 
 const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)));
@@ -110,6 +117,7 @@ function openRun(run: RunListItemDto) {
 
     <div class="toolbar">
       <FilterPill :label="t('runsPage.dataset')" :model-value="datasetId" :options="datasetOptions" @update:model-value="datasetId = $event" />
+      <FilterPill :label="t('runsPage.kind')" :model-value="kind" :options="kindOptions" data-testid="kind-filter" @update:model-value="kind = $event" />
       <TextInput type="search" v-model="search" :placeholder="t('runsPage.filter_runs')" class="search" />
     </div>
 
@@ -160,7 +168,7 @@ function openRun(run: RunListItemDto) {
                 :aria-label="t('runsPage.select_name_to_compare', { name: r.name })"
                 @change="togglePick(r)" />
             </td>
-            <td class="name">{{ r.name }} <Pill v-if="r.executions > 1" tone="info" :title="t('runsPage.count_of_expected_executions_of_the', { count: r.executions, expected: r.expected })" data-testid="executions-pill">× {{ r.executions }}</Pill></td>
+            <td class="name">{{ r.name }} <Pill :tone="KIND_TONE[r.kind]" :data-testid="`run-kind-${r.id}`">{{ kindLabel(r.kind) }}</Pill> <Pill v-if="r.executions > 1" tone="info" :title="t('runsPage.count_of_expected_executions_of_the', { count: r.executions, expected: r.expected })" data-testid="executions-pill">× {{ r.executions }}</Pill></td>
             <td class="muted">{{ r.datasetName }} <span class="mono faint">v{{ r.versionMajor }}.{{ r.versionMinor }}</span></td>
             <td @click.stop><CommitLink :revision="r.revision" :repo="repo" :dirty="r.revisionDirty" /></td>
             <td class="muted">{{ formatDateTime(r.createdAt) }}</td>

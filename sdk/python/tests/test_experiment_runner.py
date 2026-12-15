@@ -379,3 +379,37 @@ def test_noise_is_none_when_it_cannot_be_estimated():
         name="n", executions=[run_experiment(data=ITEMS, task=_echo_task, evaluators=[_ExactMatch()], name="n")]
     )
     assert one.summary()[0].noise is None
+
+
+# --- kind of run (ADR-103) ----------------------------------------------------------------------------------------
+
+
+def test_the_kind_defaults_to_quality_and_is_recorded_on_the_result():
+    result = run_experiment(data=ITEMS, task=_echo_task, evaluators=[], name="plain")
+    assert result.kind == "quality"
+    assert run_experiment(data=ITEMS, task=_echo_task, evaluators=[], name="a", kind="redteam").kind == "redteam"
+
+
+def test_a_kind_outside_the_list_is_rejected_before_spending_any_call():
+    calls = []
+    with pytest.raises(ValueError, match="kind"):
+        run_experiment(data=ITEMS, task=lambda *, item: calls.append(1), evaluators=[], name="x", kind="red-team")
+    assert calls == []
+
+
+def test_a_sink_gets_the_kind_only_when_it_is_not_the_default():
+    plain, attacks = FakeIncrementalSink(), FakeIncrementalSink()
+    run_experiment(data=ITEMS, task=_echo_task, evaluators=[], name="p", sink=plain)
+    run_experiment(data=ITEMS, task=_echo_task, evaluators=[], name="a", sink=attacks, kind="redteam")
+    assert plain.kinds_seen == ["quality"]
+    assert attacks.kinds_seen == ["redteam"]
+
+
+def test_a_custom_sink_that_cannot_take_kind_still_works():
+    class OldSink(IncrementalResultsSink):
+        def start(self, *, name, dataset_version): ...
+        def add(self, index, item_result): ...
+        def finish(self, result): ...
+
+    result = run_experiment(data=ITEMS, task=_echo_task, evaluators=[], name="x", sink=OldSink(), kind="redteam")
+    assert len(result.items) == 2

@@ -55,8 +55,20 @@ export interface RunRepeat {
   total: number;
 }
 
+/** Kind of an evaluation run (ADR-103): the API validates the same closed list. A new kind is added here, in the API and in the dashboard. */
+export const RUN_KINDS = ["quality", "redteam"] as const;
+export type RunKind = (typeof RUN_KINDS)[number];
+export const DEFAULT_RUN_KIND: RunKind = "quality";
+
 export class ExperimentResult {
-  constructor(readonly name: string, readonly items: EvalItemResult[], readonly datasetVersion?: string, readonly repeat?: RunRepeat) {}
+  constructor(
+    readonly name: string,
+    readonly items: EvalItemResult[],
+    readonly datasetVersion?: string,
+    readonly repeat?: RunRepeat,
+    /** `quality` unless `runExperiment({ kind })` said otherwise (ADR-103). */
+    readonly kind: RunKind = DEFAULT_RUN_KIND,
+  ) {}
 
   /** Items whose task threw (they have no scores). */
   get errorCount(): number {

@@ -163,6 +163,30 @@ describe("runExperiment repeats (ADR-097)", () => {
   });
 });
 
+describe("runExperiment kind (ADR-103)", () => {
+  const rows = [{ input: "q", expectedOutput: "a" }];
+  const agent = () => "a";
+
+  it("defaults to quality and records the kind on the result", async () => {
+    expect((await runExperiment({ data: rows, task: agent, evaluators: [], name: "k", sink: null })).kind).toBe("quality");
+    expect((await runExperiment({ data: rows, task: agent, evaluators: [], name: "k", sink: null, kind: "redteam" })).kind).toBe("redteam");
+  });
+
+  it("hands the kind to an incremental sink only when it is not the default", async () => {
+    const kinds: unknown[] = [];
+    const sink: IncrementalResultsSink = { start: (args) => { kinds.push(args.kind); }, add: () => {}, finish: () => {} };
+    await runExperiment({ data: rows, task: agent, evaluators: [], name: "k", sink });
+    await runExperiment({ data: rows, task: agent, evaluators: [], name: "k", sink, kind: "redteam" });
+    expect(kinds).toEqual([undefined, "redteam"]);
+  });
+
+  it("rejects a kind outside the list before spending an agent call", async () => {
+    let calls = 0;
+    await expect(runExperiment({ data: rows, task: () => { calls++; return ""; }, evaluators: [], name: "k", sink: null, kind: "red-team" as never })).rejects.toThrow("kind");
+    expect(calls).toBe(0);
+  });
+});
+
 describe("Faithfulness", () => {
   it("needs a context on the item", () => {
     expect(() => new Faithfulness({ client: { complete: async () => "" } }).buildPrompt({ input: "q", output: "a" })).toThrow("context");

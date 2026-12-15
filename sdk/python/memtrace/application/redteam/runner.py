@@ -89,4 +89,5 @@ def run_attacks(
         with redteam_context():  # runs in the worker thread: detections inside are not production events
             return task(item=item)
 
+    run_kwargs["kind"] = "redteam"  # the dashboard lists these runs under Evaluations > Red team (ADR-103)
     return run_experiment(data=data, task=tagged_task, evaluators=chosen, name=f"{RUN_PREFIX}{name}", **run_kwargs)

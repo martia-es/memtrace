@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  ExperimentResult, RepeatedExperimentResult, type EvalItem, type EvalItemResult, type RetrievedChunk, type RunRepeat, type Score,
+  DEFAULT_RUN_KIND, ExperimentResult, RepeatedExperimentResult, RUN_KINDS, type EvalItem, type EvalItemResult, type RetrievedChunk, type RunKind, type RunRepeat, type Score,
 } from "../../domain/evaluation.js";
 import { getTracing } from "../../ports/inbound/tracing.js";
 import {
@@ -24,9 +24,17 @@ export interface ExperimentRun {
   sink?: ResultsSink | IncrementalResultsSink | null;
   maxWorkers?: number;
   repeats?: number;
+  /** Kind of run (ADR-103): `quality` (default) or `redteam`. Anything else throws a `RangeError`. */
+  kind?: RunKind;
 }
 
 export const MAX_REPEATS = 10;
+
+export function checkKind(kind: string): void {
+  if (!(RUN_KINDS as readonly string[]).includes(kind)) {
+    throw new RangeError(`kind must be one of ${RUN_KINDS.join(", ")}; got ${JSON.stringify(kind)}`);
+  }
+}
 
 export function checkRepeats(repeats: number): void {
   if (!Number.isInteger(repeats) || repeats < 1 || repeats > MAX_REPEATS) {
@@ -72,8 +80,9 @@ async function runItem(item: EvalItem, task: TaskFunction, evaluators: Evaluator
 
 /** Runs `task` against every item of `source` and scores each output with `evaluators`. */
 export async function runDataset(run: ExperimentRun): Promise<ExperimentResult | RepeatedExperimentResult> {
-  const { source, task, evaluators, name, sink, maxWorkers = 4, repeats = 1 } = run;
+  const { source, task, evaluators, name, sink, maxWorkers = 4, repeats = 1, kind = DEFAULT_RUN_KIND } = run;
   checkRepeats(repeats);
+  checkKind(kind);
   const resolved = evaluators.map(asEvaluator);
   const items = await source.fetch(); // read once: every execution sees exactly the same items
   const datasetVersion = source.version;
@@ -83,7 +92,7 @@ export async function runDataset(run: ExperimentRun): Promise<ExperimentResult |
   const executions: ExperimentResult[] = [];
   for (let index = 1; index <= repeats; index++) {
     const repeat: RunRepeat | undefined = repeats > 1 ? { groupId, index, total: repeats } : undefined;
-    executions.push(await executeOnce(items, datasetVersion, task, resolved, name, sink, incremental, maxWorkers, repeat));
+    executions.push(await executeOnce(items, datasetVersion, task, resolved, name, sink, incremental, maxWorkers, repeat, kind));
   }
   return repeats === 1 ? executions[0]! : new RepeatedExperimentResult(name, executions, datasetVersion);
 }
@@ -91,9 +100,12 @@ export async function runDataset(run: ExperimentRun): Promise<ExperimentResult |
 async function executeOnce(
   items: EvalItem[], datasetVersion: string | undefined, task: TaskFunction, resolved: Evaluator[], name: string,
   sink: ResultsSink | IncrementalResultsSink | null | undefined, incremental: IncrementalResultsSink | undefined,
-  maxWorkers: number, repeat: RunRepeat | undefined,
+  maxWorkers: number, repeat: RunRepeat | undefined, kind: RunKind,
 ): Promise<ExperimentResult> {
-  if (incremental) await incremental.start(repeat ? { name, datasetVersion, repeat } : { name, datasetVersion });
+  if (incremental) {
+    // `repeat` and a non-default `kind` are only passed when they apply, so a sink written before them keeps working
+    await incremental.start({ name, datasetVersion, ...(repeat ? { repeat } : {}), ...(kind !== DEFAULT_RUN_KIND ? { kind } : {}) });
+  }
 
   const results: EvalItemResult[] = new Array(items.length);
   let next = 0;
@@ -107,7 +119,7 @@ async function executeOnce(
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(maxWorkers, items.length)) }, worker));
 
-  const result = new ExperimentResult(name, results, datasetVersion, repeat);
+  const result = new ExperimentResult(name, results, datasetVersion, repeat, kind);
   try {
     if (incremental) await incremental.finish(result);
     else if (sink && "save" in sink) await sink.save(result);

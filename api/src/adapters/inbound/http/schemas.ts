@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DATASET_CATEGORIES } from "@/domain/identity";
+import { DATASET_CATEGORIES, RUN_KINDS } from "@/domain/identity";
 import { ValidationError } from "@/domain/errors";
 import { ATTRIBUTE_METRICS } from "@/domain/metrics";
 import type { ConversationCursor } from "@/domain/conversation";
@@ -234,6 +234,8 @@ export const submitDatasetRunBody = z
     revision: z.object({ sha: z.string().regex(/^[0-9a-fA-F]{7,64}$/), dirty: z.boolean().nullable().default(null) }).nullable().default(null),
     /** ejecución `index` de un run lanzado con `repeats=total` (ADR-097); sin él, una sola ejecución */
     runGroup: z.object({ id: z.string().uuid(), index: z.number().int().min(1), total: z.number().int().min(2).max(10) }).refine((g) => g.index <= g.total, { message: "index must not exceed total", path: ["index"] }).nullable().default(null),
+    /** tipo de run (ADR-103): lista cerrada; sin él, `quality` */
+    kind: z.enum(RUN_KINDS).default("quality"),
   })
   .refine((b) => b.items.length > 0 || !b.complete, { message: "items must not be empty for a completed run", path: ["items"] });
 

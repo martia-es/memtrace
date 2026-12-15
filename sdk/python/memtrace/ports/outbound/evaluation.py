@@ -69,7 +69,10 @@ class IncrementalResultsSink(ABC):
 
         With `repeats > 1` it is called once per execution and also receives `repeat=RunRepeat(...)`
         (ADR-097). A sink used with `repeats > 1` must accept that keyword; `run_experiment` refuses to
-        start otherwise. Sinks never used with repetitions need no change."""
+        start otherwise. Sinks never used with repetitions need no change.
+
+        A run whose kind is not the default `quality` (e.g. `redteam`) also receives `kind=...` (ADR-103). A sink
+        whose `start()` does not accept it keeps working, but the run is then stored as `quality`."""
         ...
 
     @abstractmethod

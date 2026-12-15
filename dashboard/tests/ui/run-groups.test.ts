@@ -5,7 +5,7 @@ import { groupRuns } from "@/ui/run-groups";
 const G = "7d9f6c44-0f5a-4d6e-9d0e-2d1c5a2b9e11";
 const run = (id: string, over: Partial<RunListItemDto> = {}): RunListItemDto => ({
   id, name: "prompt-v7", versionMajor: 1, versionMinor: 2, itemCount: 10, status: "completed", createdAt: "2026-10-12T10:00:00Z",
-  revision: null, revisionDirty: null, runGroup: null, aggregates: [], datasetId: "ds", datasetName: "D", ...over,
+  revision: null, revisionDirty: null, runGroup: null, kind: "quality", aggregates: [], datasetId: "ds", datasetName: "D", ...over,
 });
 const acc = (passRate: number) => [{ name: "acc", dataType: "boolean" as const, passRate, average: null, count: 10, judges: [] }];
 const exec = (id: string, index: number, passRate: number, over: Partial<RunListItemDto> = {}) =>
