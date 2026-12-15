@@ -3,14 +3,14 @@ import { Dark, Notify, QLayout, QPageContainer, Quasar } from "quasar";
 import { defineComponent, h } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { IDENTITY_API, TRACE_API } from "@/dependency-container";
+import { ASSISTANT_API, IDENTITY_API, TRACE_API } from "@/dependency-container";
 import OfflineCompareView from "@/ui/components/OfflineCompareView.vue";
 import OfflineRunView from "@/ui/components/OfflineRunView.vue";
 import RunVariability from "@/ui/components/RunVariability.vue";
 import RunsPage from "@/ui/pages/RunsPage.vue";
 
 vi.mock("@/ui/components/EChart.vue", () => ({ default: { name: "EChart", template: '<div class="echart-stub" />' } }));
-import { FakeIdentityApi, FakeTraceApi, runListItem, scoreAggregate } from "../fakes";
+import { FakeAssistantApi, FakeIdentityApi, FakeTraceApi, runListItem, scoreAggregate } from "../fakes";
 import type { RunNoiseComparisonResponse, RunVariabilityResponse } from "@contract";
 
 async function mountWith(component: object, props: object, api: FakeTraceApi) {
@@ -18,7 +18,7 @@ async function mountWith(component: object, props: object, api: FakeTraceApi) {
   await router.push("/");
   await router.isReady();
   const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component, props))) });
-  const wrapper = mount(Host, { global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi() } } });
+  const wrapper = mount(Host, { global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi(), [ASSISTANT_API as symbol]: new FakeAssistantApi() } } });
   await flushPromises();
   return wrapper;
 }

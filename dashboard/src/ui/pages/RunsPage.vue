@@ -5,6 +5,7 @@ import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useRoute, useRouter } from "vue-router";
 import { formatDateTime, formatPercent } from "@/domain/format";
+import { DEFAULT_PERIOD, asrTone, humanize, worstCategory } from "@/domain/agent-security";
 import { aggregateTone, aggregatePillTone, aggregateValueLabel } from "@/domain/evaluation";
 import { groupRuns } from "../run-groups";
 import { buildOfflineSeries, offlineEvalChartOption, summarizeEvaluators, type EvaluatorSummary } from "../offline-eval-chart-option";
@@ -16,6 +17,7 @@ import FilterPill from "../components/FilterPill.vue";
 import PageHeader from "../components/PageHeader.vue";
 import { useAsync } from "../composables/useAsync";
 import { useTraceApi } from "../composables/useTraceApi";
+import { useAssistantApi } from "../composables/useAssistantApi";
 import { useExperimentRepo } from "../composables/useExperimentRepo";
 import CommitLink from "../components/CommitLink.vue";
 import Button from "../components/Button.vue";
@@ -41,7 +43,9 @@ void runs.run();
 
 const search = ref("");
 const datasetId = ref<string | undefined>(undefined);
-const kind = ref<string | undefined>(undefined);
+// el tipo vive en la URL (`?kind=redteam`): Security monitor enlaza aquí ya filtrado
+const kind = ref<string | undefined>(typeof route.query.kind === "string" ? route.query.kind : undefined);
+watch(kind, (value) => void router.replace({ query: { ...route.query, kind: value } }));
 const page = ref(1);
 watch([search, datasetId, kind], () => (page.value = 1));
 
@@ -49,6 +53,17 @@ watch([search, datasetId, kind], () => (page.value = 1));
 const KIND_TONE: Record<RunKindDto, "info" | "highlight"> = { quality: "info", redteam: "highlight" };
 const KINDS: RunKindDto[] = ["quality", "redteam"];
 const kindLabel = (k: RunKindDto) => t(`runsPage.kind_${k}`);
+// ASR (tasa de éxito del ataque, ADR-103) de los runs de red team: sale del endpoint de seguridad, que solo conoce los 10 más recientes.
+// Sin permiso de seguridad (403) o sin runs de red team no se pide ni se muestra la columna.
+const assistantApi = useAssistantApi();
+const security = useAsync((signal) => assistantApi.getSecurity(route.params.experimentId as string, DEFAULT_PERIOD, signal));
+watch(
+  () => (runs.data.value?.items ?? []).some((r) => r.kind === "redteam"),
+  (any) => { if (any && !security.data.value) void security.run(); },
+  { immediate: true },
+);
+const asrByRun = computed(() => new Map((security.data.value?.redteam.runs ?? []).map((r) => [r.runId, r])));
+const showAsr = computed(() => kind.value === "redteam" && security.data.value !== null && security.data.value !== undefined);
 const kindOptions = computed(() => KINDS.map((k) => ({ label: kindLabel(k), value: k as string })));
 
 const datasetOptions = computed(() => {
@@ -151,6 +166,7 @@ function openRun(run: RunListItemDto) {
             <th>{{ t("runsPage.code_version") }}</th>
             <th>{{ t("runsPage.when") }}</th>
             <th v-for="m in metricNames" :key="m" class="center">{{ m }}</th>
+            <th v-if="showAsr" :title="t('runsPage.asr_help')">{{ t("runsPage.asr") }}</th>
             <th class="num">{{ t("runsPage.items") }}</th>
             <th>{{ t("runsPage.status") }}</th>
           </tr>
@@ -176,6 +192,13 @@ function openRun(run: RunListItemDto) {
               <Pill v-if="metricCell(r, m)" :tone="aggregatePillTone(aggregateTone(metricCell(r, m)!))">
                 {{ aggregateValueLabel(metricCell(r, m)!) }}
               </Pill>
+              <span v-else class="muted">–</span>
+            </td>
+            <td v-if="showAsr" :data-testid="`run-asr-${r.id}`">
+              <template v-if="asrByRun.get(r.id)">
+                <Pill :tone="asrTone(asrByRun.get(r.id)!.asr)">{{ asrByRun.get(r.id)!.asr === null ? "–" : formatPercent(asrByRun.get(r.id)!.asr!) }}</Pill>
+                <span v-if="worstCategory(asrByRun.get(r.id)!)" class="muted small"> {{ humanize(worstCategory(asrByRun.get(r.id)!)!.category) }} {{ formatPercent(worstCategory(asrByRun.get(r.id)!)!.asr ?? 0) }}</span>
+              </template>
               <span v-else class="muted">–</span>
             </td>
             <td class="num mono">{{ r.itemCount }}</td>
@@ -263,6 +286,9 @@ function openRun(run: RunListItemDto) {
 }
 .muted {
   color: var(--mt-muted);
+}
+.small {
+  font-size: 12px;
 }
 .table-card {
   flex: 1;

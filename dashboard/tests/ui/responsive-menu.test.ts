@@ -28,7 +28,7 @@ async function openLayout(compact: boolean, identity: FakeIdentityApi = new Fake
     history: createMemoryHistory(),
     routes: [
       { path: "/admin", name: "admin", meta: { section: "admin", title: "Admin", framed: true }, component: { template: "<div />" } },
-      ...["conversations", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends", "red-team"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
+      ...["conversations", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       ...["assistants", "model-pricing"].map((name) => ({ path: `/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       { path: "/", name: "home", component: { template: "<div />" } },
       { path: "/e/:experimentId/overview", name: "overview", meta: { section: "overview", title: "Overview", framed: true }, component: { template: "<div />" } },
@@ -89,7 +89,7 @@ describe("menú en vista compacta", () => {
     expect(q("sidebar")?.classList.contains("open")).toBe(false);
   });
 
-  it("Security monitor cuelga de Watch y Red team de Evaluations", async () => {
+  it("Security monitor cuelga de Watch y Evaluations ya no tiene Red team (es un tipo de run)", async () => {
     class TechnicalIdentity extends FakeIdentityApi {
       async listExperiments(): ReturnType<FakeIdentityApi["listExperiments"]> {
         return [{ id: "exp-1", organizationId: "org-1", name: "exp", serviceName: "svc", myRole: "technical", permissions: permissionsOf("technical"), organizationTheme: EMPTY_THEME }] as Awaited<ReturnType<FakeIdentityApi["listExperiments"]>>;
@@ -98,9 +98,8 @@ describe("menú en vista compacta", () => {
     const router = await openLayout(false, new TechnicalIdentity());
     const nav = () => document.body.querySelector("nav")!;
     expect(q("nav-security")?.textContent).toContain("Security monitor");
-    expect(nav().textContent).not.toContain("Red team");
     await router.push("/e/exp-1/datasets");
     await flushPromises();
-    expect(nav().querySelector("[aria-label='Evaluations']")?.textContent).toContain("Red team");
+    expect(nav().querySelector("[aria-label='Evaluations']")?.textContent).not.toContain("Red team");
   });
 });

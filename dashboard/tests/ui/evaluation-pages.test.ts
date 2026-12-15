@@ -3,7 +3,7 @@ import { Dark, Notify, QLayout, QPageContainer, Quasar } from "quasar";
 import { defineComponent, h } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { IDENTITY_API, TRACE_API } from "@/dependency-container";
+import { ASSISTANT_API, IDENTITY_API, TRACE_API } from "@/dependency-container";
 import DatasetsPage from "@/ui/pages/DatasetsPage.vue";
 import DatasetDetailPage from "@/ui/pages/DatasetDetailPage.vue";
 import DatasetRunDetailPage from "@/ui/pages/DatasetRunDetailPage.vue";
@@ -13,9 +13,9 @@ import RunsPage from "@/ui/pages/RunsPage.vue";
 // ECharts needs a real canvas, which jsdom does not have: the charts are not what these tests are about
 vi.mock("@/ui/components/EChart.vue", () => ({ default: { name: "EChart", template: '<div class="echart-stub" />' } }));
 import { chooseOption, optionLabels } from "./select";
-import { FakeIdentityApi, FakeTraceApi, datasetDto, datasetItemDto, datasetRunItem, datasetRunSummary, datasetVersionDto, runListItem, scoreAggregate } from "../fakes";
+import { FakeAssistantApi, FakeIdentityApi, FakeTraceApi, datasetDto, datasetItemDto, datasetRunItem, datasetRunSummary, datasetVersionDto, runListItem, scoreAggregate } from "../fakes";
 
-async function setup(component: object, api: FakeTraceApi, path: string) {
+async function setup(component: object, api: FakeTraceApi, path: string, assistants = new FakeAssistantApi()) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -32,7 +32,7 @@ async function setup(component: object, api: FakeTraceApi, path: string) {
   await router.isReady();
   const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component))) });
   const wrapper = mount(Host, {
-    global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi() } },
+    global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi(), [ASSISTANT_API as symbol]: assistants } },
   });
   await flushPromises();
   return { wrapper, router };
@@ -350,6 +350,52 @@ describe("RunsPage", () => {
     await flushPromises();
     expect(wrapper.findAll("tbody tr")).toHaveLength(1);
     expect(wrapper.find("tbody tr").text()).toContain("redteam/weekly");
+  });
+
+  describe("attack success rate of red team runs (ADR-103)", () => {
+    const attackRun = { runId: "r2", datasetId: "ds-1", name: "redteam/weekly", createdAt: "2026-10-25T10:00:00Z", revision: null, items: 8, errored: 0, attacksSucceeded: 2, asr: 0.25,
+      byCategory: [{ category: "prompt_injection", items: 4, attacksSucceeded: 2, asr: 0.5 }, { category: "jailbreak", items: 4, attacksSucceeded: 0, asr: 0 }] };
+    const runs = { items: [runListItem({ id: "r2", name: "redteam/weekly", kind: "redteam" }), runListItem({ id: "q1", name: "weekly", kind: "quality" })] };
+    const assistantsWithAttacks = () => {
+      const assistants = new FakeAssistantApi();
+      assistants.security = { ...assistants.security, redteam: { runs: [attackRun] } };
+      return assistants;
+    };
+
+    it("shows the ASR and the weakest category of each run once the type is Red team", async () => {
+      const api = new FakeTraceApi();
+      api.runs = runs;
+      const { wrapper } = await setup(RunsPage, api, "/runs?kind=redteam", assistantsWithAttacks());
+      expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+      expect(wrapper.get('[data-testid="run-asr-r2"]').text()).toContain("25%");
+      expect(wrapper.get('[data-testid="run-asr-r2"]').text()).toContain("Prompt injection 50%");
+    });
+
+    it("has no ASR column for the other types", async () => {
+      const api = new FakeTraceApi();
+      api.runs = runs;
+      const { wrapper } = await setup(RunsPage, api, "/runs", assistantsWithAttacks());
+      expect(wrapper.find('[data-testid="run-asr-r2"]').exists()).toBe(false);
+      expect(wrapper.findAll("tbody tr")).toHaveLength(2);
+    });
+
+    it("keeps working, without the column, when the person cannot read security", async () => {
+      const api = new FakeTraceApi();
+      api.runs = runs;
+      const assistants = new FakeAssistantApi();
+      assistants.security = new Error("403");
+      const { wrapper } = await setup(RunsPage, api, "/runs?kind=redteam", assistants);
+      expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+      expect(wrapper.find('[data-testid="run-asr-r2"]').exists()).toBe(false);
+    });
+
+    it("does not ask for security when there are no red team runs", async () => {
+      const api = new FakeTraceApi();
+      api.runs = { items: [runListItem({ id: "q1", kind: "quality" })] };
+      const assistants = new FakeAssistantApi();
+      await setup(RunsPage, api, "/runs", assistants);
+      expect(assistants.calls.filter((c) => c.method === "getSecurity")).toHaveLength(0);
+    });
   });
 
   it("shows an empty state when there are no runs", async () => {

@@ -52,9 +52,8 @@ export const router = createRouter({
         // enlaces guardados de la antigua vista «Charts»: se crean y borran desde los informes
         { path: "overview/charts", redirect: (to) => ({ name: "overview-reports", params: to.params, query: to.query }) },
         { path: "overview/catalog", name: "overview-catalog", component: () => import("./pages/ChartCatalogPage.vue"), meta: { title: "Data catalog", section: "catalog" } },
-        // seguridad del agente (ADR-103): detecciones en producción (Watch) y runs de red team (Evaluations)
+        // seguridad del agente (ADR-103): detecciones en producción (Watch); los runs de red team se ven en Evaluations › Runs con el tipo «Red team»
         { path: "security", name: "security", component: () => import("./pages/AgentSecurityPage.vue"), meta: { title: "Security monitor", section: "security", timeRange: false } },
-        { path: "red-team", name: "red-team", component: () => import("./pages/RedTeamPage.vue"), meta: { title: "Red team", section: "red-team", timeRange: false } },
         { path: "alerts", name: "alerts", component: () => import("./pages/AlertsPage.vue"), meta: { title: "Alerts", section: "alerts", timeRange: false } },
         { path: "overview/reports", name: "overview-reports", component: metricsPage, meta: { title: "Reports", section: "reports", view: "reports" } },
         { path: "overview/reports/:reportId", name: "overview-report", component: metricsPage, meta: { title: "Report", section: "reports", view: "report" } },
