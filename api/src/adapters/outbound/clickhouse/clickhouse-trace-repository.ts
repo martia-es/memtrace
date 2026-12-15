@@ -780,6 +780,13 @@ export class ClickHouseTraceRepository implements TraceRepository {
       where.push("startsWith(Revision, {revision:String})");
       p.revision = q.revision.toLowerCase();
     }
+    if (q.harness) {
+      where.push(
+        `ConversationId IN (SELECT ConversationId FROM ${this.spans} WHERE ${TENANT_SQL} AND ConversationId != '' AND Harness = {harness:String} AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({toWithWindowMs:Int64}))`,
+      );
+      p.harness = q.harness;
+      p.toWithWindowMs = q.toMs + TRACE_WINDOW_MS;
+    }
     if (q.promptName) {
       // el prompt lo marca el span que lo usa (no la raíz del turno): la conversación entra si algún span suyo lo usó (ADR-068)
       const version = q.promptVersion ? " AND PromptVersion = {promptVersion:UInt32}" : "";
@@ -843,7 +850,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
               groupUniqArrayIf(5)(${TOOL_NAME}, ${OP} = 'execute_tool') AS tools,
               groupUniqArrayIf(3)(${TOOL_NAME}, ${OP} = 'execute_tool' AND StatusCode = ${ERROR}) AS failedTools,
               uniqExactIf(SpanId, ${KIND} = 'retriever') AS retrievals,
-              uniqExactIf(SpanId, SpanName = 'guardrail.blocked') AS guardrailBlocks
+              uniqExactIf(SpanId, SpanName = 'guardrail.blocked') AS guardrailBlocks,
+              anyIf(Harness, Harness != '') AS harness,
+              uniqExactIf(SpanId, ${attr("weldon.approval.decision")} = 'rejected' OR ${attr("weldon.sandbox.denied")} = 'true') AS permissionsDenied,
+              uniqExactIf(${attr("container.id")}, ${attr("container.id")} != '') AS sandboxCount
        FROM ${this.spans} WHERE ConversationId IN {ids:Array(String)} AND ${TENANT_SQL} AND ${clause} GROUP BY ConversationId`,
       { ...params, ...tenantParams(scope), ids },
     );
@@ -867,6 +877,9 @@ export class ClickHouseTraceRepository implements TraceRepository {
           retrievals: num(r.retrievals),
           guardrailBlocks: num(r.guardrailBlocks),
         },
+        harness: String(r.harness ?? "") || null,
+        permissionsDenied: num(r.permissionsDenied),
+        sandboxCount: num(r.sandboxCount),
       });
     }
     return result;

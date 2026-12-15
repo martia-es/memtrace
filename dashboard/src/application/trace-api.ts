@@ -100,6 +100,8 @@ export interface ListConversationsParams extends RangeParams {
   text?: string;
   /** solo lo generado por este commit (completo o prefijo, ADR-065) */
   revision?: string;
+  /** solo las conversaciones de este harness */
+  harness?: string;
   promptName?: string;
   promptVersion?: number;
   limit?: number;

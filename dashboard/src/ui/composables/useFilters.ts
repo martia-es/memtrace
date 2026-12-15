@@ -64,6 +64,8 @@ export function useFilters() {
   const text = computed(() => first(route.query.q));
   /** versión del código (SHA completo o prefijo, ADR-065) */
   const revision = computed(() => first(route.query.rev));
+  /** harness que generó la conversación (`service.name` de los spans con señal de harness) */
+  const harness = computed(() => first(route.query.harness));
   /** prompt del registro y, opcionalmente, su versión (ADR-068): `?prompt=weather-system&pv=2` */
   const prompt = computed(() => first(route.query.prompt));
   const promptVersion = computed(() => {
@@ -100,6 +102,7 @@ export function useFilters() {
     model,
     text,
     revision,
+    harness,
     prompt,
     promptVersion,
     group,
@@ -120,13 +123,14 @@ export function useFilters() {
     setModel: (value: string | undefined) => update({ model: value }),
     setText: (value: string | undefined) => update({ q: value?.trim() || undefined }),
     setRevision: (value: string | undefined) => update({ rev: value?.trim() || undefined }),
+    setHarness: (value: string | undefined) => update({ harness: value?.trim() || undefined }),
     setPrompt: (name: string | undefined, version?: number) => update({ prompt: name || undefined, pv: name && version ? String(version) : undefined }),
     setGroup: (value: "conversation" | "flat") => update({ group: value === "flat" ? "flat" : undefined }),
     setHasErrors: (value: boolean) => update({ hasErrors: value ? "1" : undefined }),
     /** vistas rápidas de la lista (ADR-048): las dos condiciones se aplican en un único cambio de URL */
     setQuickView: (value: "all" | "errors" | "slow") => update({ hasErrors: value === "errors" ? "1" : undefined, min: value === "slow" ? "5000" : undefined }),
-    /** quita de una vez los filtros de la lista (texto, errores, lentas, versión y prompt); el rango y el servicio se quedan */
-    clearListFilters: () => update({ q: undefined, hasErrors: undefined, min: undefined, rev: undefined, prompt: undefined, pv: undefined }),
+    /** quita de una vez los filtros de la lista (texto, errores, lentas, versión, harness y prompt); el rango y el servicio se quedan */
+    clearListFilters: () => update({ q: undefined, hasErrors: undefined, min: undefined, rev: undefined, harness: undefined, prompt: undefined, pv: undefined }),
     setConversation: (value: string | undefined) => update({ conversation: value }),
     setMinDuration: (value: number | undefined) => update({ min: value ? String(value) : undefined }),
     /** query que se conserva al navegar entre secciones */

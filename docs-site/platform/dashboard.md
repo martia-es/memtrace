@@ -190,6 +190,12 @@ The MemTrace logo and the colors of charts and spans do not change. The chat wit
 
 The chat with an assistant (the **Talk** button) can be shown in three ways: a floating **bubble**, a **side panel** that moves the page aside instead of covering it, or **full screen** in a new browser tab. Use the icons in the chat header to switch between the views your organization allows; your choice is remembered in this browser. Switching to full screen keeps the current conversation.
 
+## Harnesses
+
+Coding agents and agent harnesses (Weldon, and others as they are connected) report more than model calls: tasks, approvals, sandboxes and changes. MemTrace treats one harness session as a conversation, so they appear in **Conversations** with nothing extra to set up. A conversation counts as a harness conversation when its spans carry harness attributes (today, any `weldon.*` attribute); the harness is the spans' `service.name`.
+
+In the list, the **Harness** column shows which harness produced each conversation (a dash when none), and how many actions it stopped (*2 denied*: commands that were refused outside a sandbox and task results that were rejected). When at least one conversation has a harness, a **Harness** dropdown appears next to the code-version one and keeps only that harness's conversations; the choice is kept in the URL.
+
 ## Code version
 
-Every trace shows the **commit** of the code that produced it: next to the status in the trace detail (a link to the commit when the assistant declares its repository), and under the trace id in the traces list. In **Conversations** the *All versions* dropdown lists the commits that produced traces in the selected range, with how many traces each one has, and keeps only the conversations and traces of the one you pick. Traces without a commit are still listed; they just have no version. See [Code version on every trace](../library/configuration#code-version-on-every-trace) to make your assistant send it.
+Every trace shows the **commit** of the code that produced it: next to the status in the trace detail (a link to the commit when the assistant declares its repository), and under the trace id in the traces list. In **Conversations** the *All versions* dropdown lists the commits that produced traces in the selected range, with how many traces each one has, and keeps only the conversations and traces of the one you pick. Traces without a commit are still listed; they just have no version. Both OTel names are read for the commit: `vcs.ref.head.revision` (current) and `vcs.repository.ref.revision` (the one the MemTrace SDKs send). See [Code version on every trace](../library/configuration#code-version-on-every-trace) to make your assistant send it.

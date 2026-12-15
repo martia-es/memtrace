@@ -5,7 +5,7 @@ import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
-import { FakeIdentityApi, FakeTraceApi, summary } from "../fakes";
+import { conversation, FakeIdentityApi, FakeTraceApi, summary } from "../fakes";
 import { chooseOption, optionLabels } from "./select";
 
 const A = "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901";
@@ -58,6 +58,37 @@ describe("filter by code version in Conversations (ADR-065)", () => {
   it("keeps a filter that arrives in the URL visible even if that commit is outside the range", async () => {
     const { wrapper } = await mountList(api(), `/conversations?group=flat&rev=${"c".repeat(40)}`);
     expect(wrapper.get("[data-testid=revision-filter]").text()).toContain("ccccccc (not in this range)");
+  });
+});
+
+describe("harness column and filter in Conversations", () => {
+  const api = () => {
+    const a = new FakeTraceApi();
+    a.conversationPages = [{ items: [conversation({ conversationId: "c-weldon", harness: "weldon", permissionsDenied: 2 }), conversation({ conversationId: "c-plain" })], nextCursor: null }];
+    return a;
+  };
+
+  it("shows the harness and its denied permissions, and a dash when the conversation has no harness", async () => {
+    const { wrapper } = await mountList(api(), "/conversations");
+    expect(wrapper.get("[data-testid=harness-pill]").text()).toBe("weldon");
+    expect(wrapper.get("[data-testid=permissions-denied]").text()).toBe("2 denied");
+    expect(wrapper.findAll("[data-testid=harness-pill]")).toHaveLength(1);
+  });
+
+  it("filters by the chosen harness and writes it in the URL", async () => {
+    const a = api();
+    const { wrapper, router } = await mountList(a, "/conversations");
+    await chooseOption(wrapper.element, "[data-testid=harness-filter]", "weldon");
+    await flushPromises();
+    expect(router.currentRoute.value.query.harness).toBe("weldon");
+    expect(a.conversationCalls.at(-1)).toMatchObject({ harness: "weldon" });
+  });
+
+  it("hides the harness filter when no conversation has a harness", async () => {
+    const a = new FakeTraceApi();
+    a.conversationPages = [{ items: [conversation()], nextCursor: null }];
+    const { wrapper } = await mountList(a, "/conversations");
+    expect(wrapper.find("[data-testid=harness-filter]").exists()).toBe(false);
   });
 });
 

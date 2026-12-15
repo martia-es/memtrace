@@ -119,7 +119,7 @@ describe("other endpoints", () => {
 describe("conversations endpoints", () => {
   const summary = (id: string) => ({
     conversationId: id, serviceNames: ["svc"], startTimeUs: 1_790_000_000_000_000, lastActivityUs: 1_790_000_060_000_000,
-    turnCount: 2, errorTurns: 1, failedSpans: 2, totalTokens: 30, activeMs: 1500.5, prompts: [], story: { toolCalls: 0, tools: [], failedTools: [], retrievals: 0, guardrailBlocks: 0 },
+    turnCount: 2, errorTurns: 1, failedSpans: 2, totalTokens: 30, activeMs: 1500.5, prompts: [], story: { toolCalls: 0, tools: [], failedTools: [], retrievals: 0, guardrailBlocks: 0 }, harness: null, permissionsDenied: 0, sandboxCount: 0,
   });
 
   it("lists conversations with ISO dates and a cursor that round-trips", async () => {
@@ -146,6 +146,15 @@ describe("conversations endpoints", () => {
     expect(repo.lastConversationQuery).toMatchObject({ promptName: "weather-system", promptVersion: 2 });
     expect((await response.json()).items[0].prompts).toEqual([{ name: "weather-system", version: 2 }]);
     expect((await handlers.listConversations(get("/conversations?promptName=Bad%20Name"), SCOPE)).status).toBe(400);
+  });
+
+  it("filters conversations by harness and exposes the harness, denied permissions and sandboxes", async () => {
+    const { repo, handlers } = setup();
+    repo.conversationPage = { items: [{ ...summary("c1"), harness: "weldon", permissionsDenied: 2, sandboxCount: 1 }], nextCursor: null };
+    const response = await handlers.listConversations(get("/conversations?harness=weldon"), SCOPE);
+    expect(repo.lastConversationQuery).toMatchObject({ harness: "weldon" });
+    expect((await response.json()).items[0]).toMatchObject({ harness: "weldon", permissionsDenied: 2, sandboxCount: 1 });
+    expect((await handlers.listConversations(get("/conversations?harness="), SCOPE)).status).toBe(400);
   });
 
   it("rejects an invalid cursor or limit", async () => {

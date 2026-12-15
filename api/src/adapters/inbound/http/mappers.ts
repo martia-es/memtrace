@@ -117,6 +117,9 @@ export function toConversationSummaryDto(c: ConversationListItem): ConversationS
     costUsd: c.costUsd,
     prompts: c.prompts,
     story: c.story,
+    harness: c.harness,
+    permissionsDenied: c.permissionsDenied,
+    sandboxCount: c.sandboxCount,
   };
 }
 

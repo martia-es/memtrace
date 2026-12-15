@@ -167,6 +167,12 @@ export interface ConversationSummaryDto {
   costUsd: number | null;
   /** hechos para redactar la frase de la fila; el texto lo compone el dashboard */
   story: { toolCalls: number; tools: string[]; failedTools: string[]; retrievals: number; guardrailBlocks: number };
+  /** harness que la generó; null si no es de un harness */
+  harness: string | null;
+  /** acciones que el harness frenó (comandos y resultados rechazados) */
+  permissionsDenied: number;
+  /** sandboxes distintos donde se ejecutó algo */
+  sandboxCount: number;
 }
 
 /** Mensajes de la conversación por turno; vacío si el agente no capturó contenido (ADR-013). */

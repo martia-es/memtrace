@@ -57,6 +57,7 @@ export interface ListConversationsInput {
   hasErrors?: boolean;
   text?: string;
   revision?: string;
+  harness?: string;
   promptName?: string;
   promptVersion?: number;
   limit?: number;
@@ -126,7 +127,7 @@ export class TraceQueryService {
 
   listConversations(input: ListConversationsInput): Promise<Page<ConversationListItem, ConversationCursor>> {
     // las entradas inválidas fallan ya, no dentro de la promesa
-    const query = { ...resolveTimeRange(input, this.now()), scope: input.scope, hasErrors: input.hasErrors, text: input.text, revision: input.revision, promptName: input.promptName, promptVersion: input.promptVersion, limit: this.pageSize(input.limit), cursor: input.cursor };
+    const query = { ...resolveTimeRange(input, this.now()), scope: input.scope, hasErrors: input.hasErrors, text: input.text, revision: input.revision, harness: input.harness, promptName: input.promptName, promptVersion: input.promptVersion, limit: this.pageSize(input.limit), cursor: input.cursor };
     return this.repository.listConversations(query).then(async (page) => ({ items: await this.withHighlights(input.scope, page.items), nextCursor: page.nextCursor }));
   }
 

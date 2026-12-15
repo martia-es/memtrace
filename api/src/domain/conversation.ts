@@ -30,6 +30,12 @@ export interface ConversationSummary {
   /** versiones de prompt del registro que usó algún turno, la más reciente primero */
   prompts: PromptRef[];
   story: ConversationStory;
+  /** harness que la generó (`service.name` de los spans con señal de harness); `null` si no es de un harness */
+  harness: string | null;
+  /** acciones que el harness frenó: comandos sin aislar rechazados y resultados de tarea rechazados */
+  permissionsDenied: number;
+  /** sandboxes distintos (`container.id`) donde se ejecutó algo */
+  sandboxCount: number;
 }
 
 /** Lo que el repositorio lee para dar título y coste a una conversación; el precio lo aplica el servicio (ADR-025). */

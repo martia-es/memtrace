@@ -58,7 +58,7 @@ const traces = usePagedList<TraceSummaryDto>({
 });
 const conversations = usePagedList<ConversationSummaryDto>({
   key: (c) => c.conversationId,
-  load: (cursor, signal) => api.listConversations({ ...f.resolve(), service: f.service.value, hasErrors: f.hasErrors.value || undefined, text: f.text.value, revision: f.revision.value, promptName: f.prompt.value, promptVersion: f.promptVersion.value, limit: PAGE_SIZE, cursor }, signal),
+  load: (cursor, signal) => api.listConversations({ ...f.resolve(), service: f.service.value, hasErrors: f.hasErrors.value || undefined, text: f.text.value, revision: f.revision.value, harness: f.harness.value, promptName: f.prompt.value, promptVersion: f.promptVersion.value, limit: PAGE_SIZE, cursor }, signal),
   merge: mergeLatestConversations,
   onLoaded: () => liveRefresh.touch(),
 });
@@ -88,7 +88,7 @@ const liveRefresh = useLiveRefresh(
   },
   { isBusy: () => active.value.loading.value || active.value.moreLoading.value },
 );
-watch([f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.prompt, f.promptVersion, grouped], reload, { immediate: true });
+watch([f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion, grouped], reload, { immediate: true });
 
 const convStatus = (c: ConversationSummaryDto) => (c.errorTurns > 0 ? "error" : c.failedSpans > 0 ? "warn" : "ok");
 /** barra de color a la izquierda de la fila (diseño): error y valoración baja destacan; con fallos internos, aviso */
@@ -155,6 +155,14 @@ const versionOptions = computed(() => {
   return options;
 });
 const selectedVersion = computed(() => versionOptions.value.find((o) => o.value && f.revision.value && (o.value.startsWith(f.revision.value.toLowerCase()) || f.revision.value.toLowerCase().startsWith(o.value)))?.value ?? "");
+// ---- harness: se elige entre los que han aparecido en las conversaciones cargadas ----
+const knownHarnesses = ref(new Set<string>());
+watch(() => conversations.items.value, (items) => items.forEach((c) => c.harness && knownHarnesses.value.add(c.harness)), { immediate: true });
+const harnessOptions = computed(() => {
+  const names = new Set(knownHarnesses.value);
+  if (f.harness.value) names.add(f.harness.value); // un filtro que llega por la URL sigue visible y se puede quitar
+  return [{ label: t("conversationsPage.all_harnesses"), value: "" }, ...[...names].sort().map((name) => ({ label: name, value: name }))];
+});
 const repo = useExperimentRepo(experimentId);
 
 // ---- vistas rápidas (ADR-048): atajos a los filtros que más se usan ----
@@ -171,7 +179,7 @@ const quickViews = computed(() => {
 
 // ---- vista previa: un clic selecciona, doble clic o Enter abre el detalle ----
 const selected = ref<{ kind: "conversation" | "trace"; id: string } | null>(null);
-watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.prompt, f.promptVersion], () => (selected.value = null));
+watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion], () => (selected.value = null));
 const transcript = useAsync((signal) => api.getTranscript(selected.value!.id, signal));
 watch(selected, (s) => {
   if (s?.kind === "conversation") void transcript.run();
@@ -242,7 +250,7 @@ const footer = computed(() => {
 });
 
 // ---- sin resultados: qué filtros lo causan y cómo salir, en vez de un hueco en blanco ----
-const hasListFilters = computed(() => Boolean(f.text.value || f.hasErrors.value || f.minDurationMs.value || f.revision.value || f.prompt.value));
+const hasListFilters = computed(() => Boolean(f.text.value || f.hasErrors.value || f.minDurationMs.value || f.revision.value || f.harness.value || f.prompt.value));
 const noResults = computed(() => !active.value.loading.value && active.value.items.value.length === 0 && !active.value.error.value);
 /** Rangos más amplios que el actual (como mucho tres), para ofrecerlos como salida. */
 const widerRanges = computed(() => {
@@ -276,6 +284,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
       <button v-if="f.prompt.value" type="button" class="prompt-filter" data-testid="prompt-filter" :title="t('conversationsPage.remove_the_prompt_filter')" @click="f.setPrompt(undefined)">
         {{ t("conversationsPage.prompt") }} <b>{{ f.prompt.value }}{{ f.promptVersion.value ? ` v${f.promptVersion.value}` : "" }}</b> ✕
       </button>
+      <Select v-if="harnessOptions.length > 1" :model-value="f.harness.value ?? ''" :options="harnessOptions" class="version" :aria-label="t('conversationsPage.filter_by_harness')" data-testid="harness-filter" @update:model-value="(v: string) => f.setHarness(v)" />
       <Select :model-value="selectedVersion" :options="versionOptions" :loading="revisions.loading.value" class="version" :aria-label="t('conversationsPage.filter_by_code_version')" data-testid="revision-filter" @update:model-value="(v: string) => f.setRevision(v)" />
       <TextInput type="search" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
     </div>
@@ -287,7 +296,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
         <div class="list">
           <DataTable v-if="grouped && conversations.items.value.length" class="conversations" sticky nowrap>
             <thead>
-              <tr><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.active_time") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.annotation") }}</th><th>{{ t("conversationsPage.user_feedback") }}</th></tr>
+              <tr><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.harness") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.active_time") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.annotation") }}</th><th>{{ t("conversationsPage.user_feedback") }}</th></tr>
             </thead>
             <tbody>
               <template v-for="c in conversations.items.value" :key="c.conversationId">
@@ -308,6 +317,13 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                   <span class="story" :class="`story-${conversationStory(c).tone}`" :title="conversationStory(c).text">{{ conversationStory(c).text }}</span>
                 </td>
                 <td><PromptChips :prompts="c.prompts" :max="2" /></td>
+                <td>
+                  <span v-if="c.harness" class="harness-cell">
+                    <Pill tone="info" data-testid="harness-pill">{{ c.harness }}</Pill>
+                    <Pill v-if="c.permissionsDenied" tone="warn" data-testid="permissions-denied">{{ t("conversationsPage.permissions_denied", { count: c.permissionsDenied }) }}</Pill>
+                  </span>
+                  <span v-else class="muted">–</span>
+                </td>
                 <td class="muted mono">{{ formatDateTime(c.lastActivity) }}</td>
                 <td class="num mono">{{ formatDuration(c.activeMs) }}</td>
                 <td class="num mono">{{ c.totalTokens ? formatCount(c.totalTokens) : "–" }}</td>
@@ -318,7 +334,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
               </tr>
               <!-- hojas bajo la fila: la conversación agrupa varias trazas -->
               <tr v-if="c.turnCount > 1" class="stack" aria-hidden="true">
-                <td colspan="9"><span class="sheet" /><span class="sheet" /></td>
+                <td colspan="10"><span class="sheet" /><span class="sheet" /></td>
               </tr>
               </template>
             </tbody>
@@ -467,6 +483,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
   margin-bottom: 6px;
 }
 .version { width: 260px; }
+.harness-cell { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .search {
   margin: 0 0 6px auto;
   width: 280px;
