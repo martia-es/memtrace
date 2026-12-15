@@ -91,7 +91,7 @@ const actionTone = (action: string) => (action === "blocked" ? "error" : action 
         </template>
       </Card>
 
-      <router-link :to="{ name: 'red-team', params: { experimentId } }" class="cross-link" data-testid="link-redteam">{{ t("securityPage.link_redteam") }}</router-link>
+      <router-link :to="{ name: 'runs', params: { experimentId }, query: { kind: 'redteam' } }" class="cross-link" data-testid="link-redteam">{{ t("securityPage.link_redteam") }}</router-link>
     </template>
   </div>
 </template>

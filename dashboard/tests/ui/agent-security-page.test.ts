@@ -11,7 +11,7 @@ import { FakeAssistantApi, FakeIdentityApi, FakeTraceApi, emptySecurity } from "
 // ECharts needs a real canvas, which jsdom does not have: the chart is not what these tests are about
 vi.mock("@/ui/components/EChart.vue", () => ({ default: { name: "EChart", template: '<div class="echart-stub" />' } }));
 
-// Monitor de seguridad del agente (ADR-103): detecciones en producción, de solo lectura (los runs de red team: red-team-page.test.ts)
+// Monitor de seguridad del agente (ADR-103): detecciones en producción, de solo lectura (el ASR de los runs de red team: evaluation-pages.test.ts)
 
 const withData = (): AgentSecurityDto => ({
   days: 30,
@@ -43,7 +43,7 @@ async function open(assistants: FakeAssistantApi, query = "") {
   const stub = { template: "<div />" };
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: "/e/:experimentId/security", name: "security", component: stub },
-    { path: "/e/:experimentId/red-team", name: "red-team", component: stub },
+    { path: "/e/:experimentId/runs", name: "runs", component: stub },
     { path: "/e/:experimentId/datasets/:datasetId/runs/:runId", name: "dataset-run", component: stub },
   ] });
   await router.push(`/e/exp-1/security${query}`);
@@ -87,7 +87,7 @@ describe("Security monitor page", () => {
 
   it("links to the red team runs", async () => {
     await open(new FakeAssistantApi());
-    expect(q("link-redteam")?.getAttribute("href")).toBe("/e/exp-1/red-team");
+    expect(q("link-redteam")?.getAttribute("href")).toBe("/e/exp-1/runs?kind=redteam");
   });
 
   it("follows the period of the URL and changes it from the selector", async () => {

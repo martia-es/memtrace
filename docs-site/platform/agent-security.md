@@ -1,27 +1,26 @@
 # Agent security
 
-Security of an agent is split in two screens: **Security monitor** (in **Watch**) shows what the agent's own detectors found while it was serving real conversations, and **Red team** (in **Evaluations**) shows how it held up against the attack sets you ran against it. Everything on it comes from data your agent already sends. MemTrace reads and counts it; it never calls your agent and never shows the text that was detected.
+Security of an agent has two parts: the **Security monitor** screen (in **Watch**) shows what the agent's own detectors found while it was serving real conversations, and the **Red team** runs (in **Evaluations → Runs**) show how it held up against the attack sets you ran against it. Everything comes from data your agent already sends. MemTrace reads and counts it; it never calls your agent and never shows the text that was detected.
 
 You add the detectors and run the attacks from your code, with the [`memtrace.security` and `memtrace.redteam` modules of the library](/library/security). This page explains what you see once they do.
 
 ## Who sees it
 
-The **Security monitor** entry (in **Watch**) and the **Red team** entry (in **Evaluations**) appear for people with the `assistant:manage` permission on the agent (the `technical` profile) or `governance:read` in its organization. Everyone else does not see them, and the API answers `403`.
+The **Security monitor** entry (in **Watch**) appears, and the attack success rate shows in **Runs**, for people with the `assistant:manage` permission on the agent (the `technical` profile) or `governance:read` in its organization. Everyone else does not see them (Runs works as usual, without that column), and the API answers `403`.
 
-## What the screens show
+## What it shows
 
 **Security monitor** (Watch)
 
 - **Period.** 7, 30 or 90 days. The choice is kept in the address (`?days=`).
 - **Two cards.** *Detections* found in the period, and how many of them were *Blocked* (the agent stopped).
 - **Detections per day.** One bar per day (UTC). Under it, the count by action (*observed*, *warned*, *blocked*) and two tables: by detector and by category.
+- **A link to the red team runs**, which opens **Evaluations → Runs** already filtered by the *Red team* type.
 
-**Red team** (Evaluations)
+**Red team runs** (Evaluations → Runs)
 
-- **One card.** The *Attack success rate* of the latest red team run.
-- **Red team runs.** The 10 most recent completed runs, with their commit, how many attacks they made, how many got through, the **attack success rate (ASR)** and the ASR of every category. A run name opens the usual run page, where you can read each item.
-
-Each screen has a small link to the other.
+- Choose the **Type** *Red team*. A column **ASR** appears with the **attack success rate** of each run and, next to it, its weakest category (for example *Prompt injection 50%*). A run name opens the usual run page, where you can read each item.
+- The ASR is available for the 10 most recent completed red team runs; older ones show a dash.
 
 A new agent starts with both screens empty. The empty states tell you what to add; they do not mean the agent is safe.
 
