@@ -199,7 +199,7 @@ function reset() {
   color: var(--mt-muted);
 }
 .text-input {
-  width: 220px;
+  width: min(220px, 100%);
   padding: 7px 10px;
   font: inherit;
   color: var(--mt-ink);

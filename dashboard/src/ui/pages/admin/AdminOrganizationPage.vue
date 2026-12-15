@@ -354,4 +354,9 @@ async function inviteOrgAdmin({ email }: { email: string }) {
 .adm-empty a {
   color: var(--mt-accent);
 }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .exp-grid { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

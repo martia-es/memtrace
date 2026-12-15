@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useFilters } from "../composables/useFilters";
 import { useAsync } from "../composables/useAsync";
@@ -18,6 +18,7 @@ import FilterBar from "../components/FilterBar.vue";
 import LiveControl from "../components/LiveControl.vue";
 import { liveSeconds, liveUpdatedAt, requestRefresh, setRefreshSeconds } from "../composables/useLiveRefresh";
 import { useTopbar } from "../composables/useTopbar";
+import { useIsCompact } from "../composables/useIsCompact";
 import Button from "../components/Button.vue";
 import LoadingState from "../components/LoadingState.vue";
 import { useSettingsNav, withGroupHeaders } from "../composables/useSettingsNav";
@@ -28,7 +29,18 @@ const router = useRouter();
 const f = useFilters();
 const { shared } = f;
 const identityApi = useIdentityApi();
-const isCollapsed = ref(false);
+// vista compacta (<900px): el menú se oculta del todo y se abre superpuesto (ver docs/ui-conventions.md)
+const compact = useIsCompact();
+const menuOpen = ref(false);
+const userCollapsed = ref(false);
+// en compacto el panel siempre muestra textos: el modo iconos solo existe en escritorio
+const isCollapsed = computed(() => userCollapsed.value && !compact.value);
+const closeMenu = () => (menuOpen.value = false);
+watch(() => route.fullPath, closeMenu);
+watch(compact, (c) => { if (!c) closeMenu(); });
+const onKeydown = (e: KeyboardEvent) => { if (e.key === "Escape" && menuOpen.value) closeMenu(); };
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 const experiments = useAsync((signal) => identityApi.listExperiments(signal));
 void experiments.run().then(() => setKnownThemes(experiments.data.value ?? []));
 // el catálogo de asistentes (ADR-053) pide `governance:read` en alguna organización
@@ -164,8 +176,9 @@ function switchExperiment(experimentId: string | null) {
 </script>
 
 <template>
-  <div class="shell">
-    <aside class="sidebar" :class="{ collapsed: isCollapsed }">
+  <div class="shell" :class="{ compact }">
+    <div v-if="compact && menuOpen" class="backdrop" data-testid="menu-backdrop" @click="closeMenu" />
+    <aside id="main-menu" class="sidebar" :class="{ collapsed: isCollapsed, compact, open: menuOpen }" :inert="compact && !menuOpen ? true : undefined" data-testid="sidebar">
       <div class="sidebar-header">
         <router-link :to="navExperimentId ? { name: 'overview', params: { experimentId: navExperimentId }, query: shared } : { name: 'admin' }" class="brand" aria-label="MemTrace">
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
@@ -173,7 +186,10 @@ function switchExperiment(experimentId: string | null) {
           </svg>
           <span v-if="!isCollapsed">MemTrace</span>
         </router-link>
-        <Button variant="icon" size="sm" class="collapse-btn" :aria-label="isCollapsed ? t('nav.expandMenu') : t('nav.collapseMenu')" @click="isCollapsed = !isCollapsed">
+        <Button v-if="compact" variant="icon" size="sm" class="collapse-btn" :aria-label="t('nav.closeMenu')" data-testid="menu-close" @click="closeMenu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </Button>
+        <Button v-else variant="icon" size="sm" class="collapse-btn" :aria-label="isCollapsed ? t('nav.expandMenu') : t('nav.collapseMenu')" @click="userCollapsed = !userCollapsed">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path :d="isCollapsed ? 'M9 18l6-6-6-6' : 'M15 18l-6-6 6-6'" />
           </svg>
@@ -285,6 +301,9 @@ function switchExperiment(experimentId: string | null) {
     </aside>
     <div class="main-col">
       <header class="topbar">
+        <Button v-if="compact" variant="icon" size="sm" class="menu-btn" :aria-label="t('nav.openMenu')" aria-controls="main-menu" :aria-expanded="menuOpen" data-testid="menu-open" @click="menuOpen = true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </Button>
         <div ref="topbarLeft" class="topbar-left">
           <span v-if="leftCount === 0" class="topbar-title">{{ routeTitle(route.meta.title) }}</span>
         </div>
@@ -580,5 +599,58 @@ function switchExperiment(experimentId: string | null) {
   flex: 1;
   min-height: 0;
   background: transparent;
+}
+/* ---- vista compacta (<900px): menú oculto que se superpone, barra superior en dos filas ---- */
+.shell.compact {
+  height: 100dvh;
+  min-height: 0;
+}
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.45);
+}
+.sidebar.compact {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1001;
+  width: min(280px, 86vw);
+  padding: 0 10px 10px;
+  overflow-y: auto;
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.25);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.25s ease-out, visibility 0s linear 0.25s;
+}
+.sidebar.compact.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.25s ease-out;
+}
+.shell.compact .topbar {
+  height: auto;
+  min-height: 52px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 6px 12px;
+}
+.shell.compact .topbar-left {
+  flex: 1 1 0;
+}
+.shell.compact .topbar-right {
+  flex-wrap: wrap;
+}
+.shell.compact .topbar-filters {
+  order: 10;
+  flex: 0 0 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar.compact, .sidebar.compact.open { transition: none; }
 }
 </style>

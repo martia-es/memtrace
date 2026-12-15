@@ -322,4 +322,9 @@ function openRun(run: RunListItemDto) {
 
 
 
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .toolbar { flex-wrap: wrap; } .search { width: 100%; } .insights { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

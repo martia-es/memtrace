@@ -123,7 +123,7 @@ const tagsOf = (f: PromptSummaryDto) => sortEnvironments(Object.keys(f.tags)).ma
 
 <style scoped>
 .picker {
-  width: 340px;
+  width: min(340px, 100%);
   flex: none;
   display: flex;
   flex-direction: column;

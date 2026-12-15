@@ -625,4 +625,9 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 @media (prefers-reduced-motion: reduce) {
   .item.fresh { animation: none; background: var(--mt-accent-tint); }
 }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .views-row { flex-wrap: wrap; gap: 8px 12px; } .version { width: 100%; } .search { width: 100%; margin: 0 0 6px; }
+}
 </style>

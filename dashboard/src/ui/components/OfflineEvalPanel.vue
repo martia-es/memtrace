@@ -102,7 +102,7 @@ function openRun(run: RunListItemDto) {
 .titles h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 .sub { margin: 4px 0 0; color: var(--mt-muted); font-size: 13px; max-width: 680px; }
 .sub code { font-family: var(--mt-mono); font-size: 12px; background: var(--mt-soft); padding: 1px 5px; border-radius: var(--mt-radius-sm); }
-.filters { min-width: 220px; }
+.filters { min-width: min(220px, 100%); }
 
 .field-label { color: var(--mt-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 .back { align-self: flex-start; }

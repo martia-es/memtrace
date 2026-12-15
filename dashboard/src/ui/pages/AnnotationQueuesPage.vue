@@ -592,4 +592,9 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   font-size: 13px;
 }
 
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0 14px; } .grid.head { display: none; } .grid.row { min-height: 0; padding-top: 12px; padding-bottom: 12px; }
+}
 </style>

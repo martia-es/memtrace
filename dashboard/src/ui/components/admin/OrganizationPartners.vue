@@ -169,6 +169,6 @@ async function revokeGrant(partnershipId: string, grantId: string) {
   flex-wrap: wrap;
 }
 .who {
-  min-width: 220px;
+  min-width: min(220px, 100%);
 }
 </style>

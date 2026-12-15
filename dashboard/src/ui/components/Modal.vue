@@ -28,7 +28,7 @@ const emit = defineEmits<{ close: [] }>();
 
 <style scoped>
 /* Estructura y colores: librería (martia-modal). Aquí, los anchos propios del dashboard y la variante a pantalla casi completa. */
-.modal-card { --w: 440px; overflow: auto; box-shadow: var(--mt-shadow-float); }
+.modal-card { --w: 440px; max-width: calc(100vw - 16px); overflow: auto; box-shadow: var(--mt-shadow-float); }
 .modal-card.medium { --w: 680px; }
 .modal-card.wide { --w: 1100px; }
 .modal-card.full { --w: 1500px; height: calc(100vh - 40px); }

@@ -116,7 +116,7 @@ function openFull() {
 <style scoped>
 .run-view { display: flex; flex-direction: column; flex-shrink: 0; gap: 16px; min-width: 0; font-family: var(--mt-sans); }
 .toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.picker { min-width: 280px; }
+.picker { min-width: min(280px, 100%); }
 .link { background: none; border: 0; cursor: pointer; color: var(--mt-accent-text); font: inherit; font-size: 12.5px; font-weight: 600; }
 .link:hover { text-decoration: underline; }
 .hint { margin: 0; font-size: 12.5px; color: var(--mt-muted); }

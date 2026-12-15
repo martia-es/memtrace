@@ -145,7 +145,7 @@ header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .decisions { flex-direction: column; gap: 2px; }
 .problem { margin: 0; padding: 8px 10px; color: var(--mt-err-ink); background: var(--mt-err-bg); border-radius: var(--mt-radius-sm); }
 .decide, .more { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.decide > :first-child { flex: 1; min-width: 200px; }
+.decide > :first-child { flex: 1; min-width: min(200px, 100%); }
 select { height: 32px; padding: 0 8px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-xs); background: transparent; color: var(--mt-ink); font: inherit; }
 .ghost { height: 32px; padding: 0 14px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: transparent; color: var(--mt-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 

@@ -11,6 +11,8 @@ export default {
   "nav.main": "Main",
   "nav.expandMenu": "Expand menu",
   "nav.collapseMenu": "Collapse menu",
+  "nav.openMenu": "Open menu",
+  "nav.closeMenu": "Close menu",
   "nav.backToApp": "Back to app",
   "nav.allOrganizations": "All organizations",
   "nav.overview": "Overview",

@@ -99,7 +99,7 @@ const cards = computed(() =>
 
 <style scoped>
 .flow { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; overflow-x: auto; }
-.stop { display: flex; align-items: stretch; flex: 1 1 0; min-width: 220px; }
+.stop { display: flex; align-items: stretch; flex: 1 1 0; min-width: min(220px, 100%); }
 .arrow { flex: none; width: 28px; display: flex; align-items: center; justify-content: center; color: var(--mt-faint, var(--mt-muted)); }
 .card { flex: 1; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; background: var(--mt-soft); border-radius: 12px; }
 .card.open { background: var(--mt-accent-soft, var(--mt-soft)); }
