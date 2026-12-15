@@ -38,6 +38,13 @@ describe("judge identity on scores (ADR-043)", () => {
     expect(() => submitDatasetRunBody.parse({ ...body, runGroup: { ...group, id: "not-a-uuid" } })).toThrow();
   });
 
+  it("accepts the kind of the run from a closed list and defaults it to quality (ADR-103)", () => {
+    const body = { name: "r", datasetVersion: "1.0", items: [{ input: "q", scores: [] }] };
+    expect(submitDatasetRunBody.parse(body).kind).toBe("quality");
+    expect(submitDatasetRunBody.parse({ ...body, kind: "redteam" }).kind).toBe("redteam");
+    expect(() => submitDatasetRunBody.parse({ ...body, kind: "red-team" })).toThrow();
+  });
+
   it("writes JudgeModel/JudgePromptHash and the typed ValueNum on eval_scores, and the item text once on eval_items", async () => {
     const inserted: Record<string, Array<Record<string, unknown>>> = {};
     const writeClient = { insert: async (args: { table: string; values: Array<Record<string, unknown>> }) => void (inserted[args.table] = args.values) } as unknown as ClickHouseClient;

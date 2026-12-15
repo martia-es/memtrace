@@ -7,7 +7,7 @@ from memtrace.adapters.outbound.files.local_dataset_source import LocalFileDatas
 from memtrace.application.evaluation.item_scope import item_scope
 from memtrace.application.evaluation.runner import run_experiment as _execute_experiment
 from memtrace.dependency_container import active_service
-from memtrace.domain.evaluation import EvalItem, ExperimentResult, RepeatedExperimentResult
+from memtrace.domain.evaluation import DEFAULT_RUN_KIND, EvalItem, ExperimentResult, RepeatedExperimentResult
 from memtrace.ports.outbound.evaluation import DatasetSource, Evaluator, ResultsSink, TaskFunction
 
 _AUTO = object()
@@ -25,6 +25,7 @@ def run_experiment(
     base_url: Optional[str] = None,
     api_key: Optional[str] = None,
     repeats: int = 1,
+    kind: str = DEFAULT_RUN_KIND,
 ) -> Union[ExperimentResult, RepeatedExperimentResult]:
     """Runs `task` against every item of `data` and scores each output with `evaluators`.
 
@@ -33,6 +34,9 @@ def run_experiment(
     ADR-097). With the default you get an `ExperimentResult` as always; with `repeats=3` a
     `RepeatedExperimentResult` (`.executions`, and `.summary()` with each evaluator's mean and noise). Each
     execution is uploaded as its own run and the dashboard groups them. Costs `repeats` times the time and tokens.
+
+    `kind` (default `"quality"`): the kind of run, shown as a badge in the dashboard and used to filter runs (ADR-103).
+    `"redteam"` marks an attack run (`memtrace.redteam` sets it for you); any other value raises `ValueError`.
 
     `data`: a dataset id (`str`, fetched from MemTrace's query API), a `pathlib.Path` to a local
     `.json`/`.jsonl` file, a `DatasetSource`, or a plain iterable of
@@ -64,6 +68,7 @@ def run_experiment(
         max_workers=max_workers,
         item_scope=item_scope(active_service()),
         repeats=repeats,
+        kind=kind,
     )
 
 

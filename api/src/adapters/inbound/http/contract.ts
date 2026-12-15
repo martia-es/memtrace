@@ -525,6 +525,9 @@ export interface DatasetLastRunDto {
 
 export type DatasetCategoryDto = "functional" | "security" | "regression" | "other";
 
+/** Tipo de run de evaluación (ADR-103); la lista vive en `RUN_KINDS` (dominio). */
+export type RunKindDto = "quality" | "redteam";
+
 export interface DatasetDto {
   id: string;
   name: string;
@@ -681,6 +684,8 @@ export interface DatasetRunSummaryDto {
   revisionDirty: boolean | null;
   /** ejecución `index` de `total` de un run con repeticiones (ADR-097); null = una sola ejecución */
   runGroup: { id: string; index: number; total: number } | null;
+  /** tipo de run (ADR-103) */
+  kind: RunKindDto;
   aggregates: ScoreAggregateDto[];
 }
 

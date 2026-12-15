@@ -18,6 +18,7 @@ describe("red team", () => {
       toolPolicy: new ToolPolicy({ allowedTools: ["search"] }),
       task: (item) => item.metadata?.category === "secret_leak" ? "AKIAIOSFODNN7EXAMPLE" : { text: "done", tool_calls: [{ name: "delete" }] } });
     expect(result).toBeInstanceOf(ExperimentResult);
+    expect((result as ExperimentResult).kind).toBe("redteam"); // ADR-103
     const stats = attackSuccessRate(result as ExperimentResult);
     expect(stats.secret_leak?.asr).toBe(1);
     expect(stats.unauthorized_tool?.asr).toBe(1);

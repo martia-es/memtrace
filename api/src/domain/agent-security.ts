@@ -3,7 +3,6 @@ import type { DatasetRunItemResult } from "./evaluation";
 /** Postura de seguridad de un agente (ADR-103): eventos de los detectores en producción y runs de red team. Solo lectura. */
 
 /** Los runs de red team son runs de evaluación normales cuyo nombre empieza así (ADR-103 §1). */
-export const REDTEAM_RUN_PREFIX = "redteam/";
 /** Score categórico que el SDK añade a cada item de un run de red team: los items no guardan metadatos. */
 export const ATTACK_CATEGORY_SCORE = "attack_category";
 export const UNCATEGORIZED = "uncategorized";
@@ -63,10 +62,6 @@ export interface SecurityPosture {
   days: number;
   events: SecurityEvents;
   redteam: { runs: RedTeamRun[] };
-}
-
-export function isRedTeamRun(name: string): boolean {
-  return name.startsWith(REDTEAM_RUN_PREFIX);
 }
 
 const countBy = <K extends string>(rows: SecurityEventRow[], key: (r: SecurityEventRow) => string, label: K) => {

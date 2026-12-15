@@ -1,4 +1,4 @@
-import type { EvalItem, EvalItemResult, EvaluatorArgs, ExperimentResult, RunRepeat, Score } from "../../domain/evaluation.js";
+import type { EvalItem, EvalItemResult, EvaluatorArgs, ExperimentResult, RunKind, RunRepeat, Score } from "../../domain/evaluation.js";
 
 /** A scoring function with a `name`: `Object.assign((args) => ..., { name: "mine" })`, a class instance with `name`, or a named function. */
 export type Evaluator = ((args: EvaluatorArgs) => Score | Score[] | Promise<Score | Score[]>) & { readonly name: string };
@@ -24,8 +24,11 @@ export interface ResultsSink {
  * arrive as soon as they finish, NOT in dataset order, each with its position.
  */
 export interface IncrementalResultsSink {
-  /** With `repeats > 1` it is called once per execution and also receives `repeat` (ADR-097). */
-  start(args: { name: string; datasetVersion?: string; repeat?: RunRepeat }): Promise<void> | void;
+  /**
+   * With `repeats > 1` it is called once per execution and also receives `repeat` (ADR-097). A run whose kind is not the
+   * default `quality` (e.g. `redteam`) also receives `kind` (ADR-103); a sink that ignores it stores the run as `quality`.
+   */
+  start(args: { name: string; datasetVersion?: string; repeat?: RunRepeat; kind?: RunKind }): Promise<void> | void;
   add(index: number, result: EvalItemResult): Promise<void> | void;
   finish(result: ExperimentResult): Promise<void> | void;
 }

@@ -13,7 +13,7 @@
  * results are uploaded back to that dataset unless you pass your own `sink`.
  */
 import { InMemoryDatasetSource } from "../../../application/evaluation/datasetSources.js";
-import { checkRepeats, runDataset, type ExperimentRun } from "../../../application/evaluation/runner.js";
+import { checkKind, checkRepeats, runDataset, type ExperimentRun } from "../../../application/evaluation/runner.js";
 import type { EvalItem, ExperimentResult, RepeatedExperimentResult } from "../../../domain/evaluation.js";
 import type { DatasetSource } from "../../../ports/outbound/evaluation.js";
 import { LocalFileDatasetSource } from "../../outbound/files/localDatasetSource.js";
@@ -22,7 +22,7 @@ import { MemTraceDatasetSource, MemTraceResultsSink } from "../../outbound/http/
 
 export type DataInput = { datasetId: string; version?: string } | string | DatasetSource | Array<EvalItem | Record<string, any>>;
 
-export interface RunExperimentOptions extends HttpOptions, Omit<ExperimentRun, "source" | "sink" | "repeats"> {
+export interface RunExperimentOptions extends HttpOptions, Omit<ExperimentRun, "source" | "sink" | "repeats" | "kind"> {
   /** A MemTrace dataset (`{ datasetId, version? }`), a path to a `.json` / `.jsonl` file, a `DatasetSource` or plain rows. */
   data: DataInput;
   /** Where results go. Omitted, they upload only when `data` is a MemTrace dataset. `null` keeps them in memory. */
@@ -33,6 +33,8 @@ export interface RunExperimentOptions extends HttpOptions, Omit<ExperimentRun, "
    * Each execution is uploaded as its own run and the dashboard groups them. Multiplies time and tokens by `repeats`.
    */
   repeats?: number;
+  /** Kind of run (ADR-103), shown as a badge in the dashboard and used to filter runs: `quality` (default) or `redteam` (`redteam.runRedteam` sets it for you). */
+  kind?: ExperimentRun["kind"];
 }
 
 const isSource = (data: unknown): data is DatasetSource => typeof data === "object" && data !== null && "fetch" in data;
@@ -44,6 +46,7 @@ export async function runExperiment(options: RunExperimentOptions): Promise<Expe
 export async function runExperiment(options: RunExperimentOptions): Promise<ExperimentResult | RepeatedExperimentResult> {
   const { data } = options;
   checkRepeats(options.repeats ?? 1);
+  checkKind(options.kind ?? "quality");
   const http: HttpOptions = { baseUrl: options.baseUrl, apiKey: options.apiKey, fetch: options.fetch, timeoutMs: options.timeoutMs };
 
   let source: DatasetSource;
@@ -58,6 +61,6 @@ export async function runExperiment(options: RunExperimentOptions): Promise<Expe
   } else {
     source = new InMemoryDatasetSource(data);
   }
-  const { task, evaluators, name, maxWorkers, repeats } = options;
-  return runDataset({ source, sink, task, evaluators, name, maxWorkers, repeats });
+  const { task, evaluators, name, maxWorkers, repeats, kind } = options;
+  return runDataset({ source, sink, task, evaluators, name, maxWorkers, repeats, kind });
 }

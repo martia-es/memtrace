@@ -10,7 +10,7 @@ const V1_0: DatasetVersion = { id: "ver-1", datasetId: "ds-1", major: 1, minor: 
 const V1_1: DatasetVersion = { ...V1_0, id: "ver-2", minor: 1 };
 
 function run(over: Partial<DatasetRun> = {}): DatasetRun {
-  return { id: "run-1", datasetId: "ds-1", datasetVersionId: "ver-1", versionMajor: 1, versionMinor: 0, name: "r", itemCount: 0, status: "running", createdAt: "2026-09-30T00:00:00Z", revision: null, revisionDirty: null, runGroup: null, ...over };
+  return { id: "run-1", datasetId: "ds-1", datasetVersionId: "ver-1", versionMajor: 1, versionMinor: 0, name: "r", itemCount: 0, status: "running", createdAt: "2026-09-30T00:00:00Z", revision: null, revisionDirty: null, runGroup: null, kind: "quality", ...over };
 }
 
 // Solo implementa lo que EvaluationService realmente llama: no tiene sentido escribir un fake

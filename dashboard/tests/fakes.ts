@@ -556,7 +556,7 @@ export function datasetItemDto(overrides: Partial<DatasetItemDto> = {}): Dataset
 }
 
 export function datasetRunSummary(overrides: Partial<DatasetRunSummaryDto> = {}): DatasetRunSummaryDto {
-  return { id: "run-1", name: "toy-agent-v1", versionMajor: 1, versionMinor: 0, itemCount: 3, status: "completed", createdAt: "2026-09-30T22:45:54Z", revision: null, revisionDirty: null, runGroup: null, aggregates: [scoreAggregate()], ...overrides };
+  return { id: "run-1", name: "toy-agent-v1", versionMajor: 1, versionMinor: 0, itemCount: 3, status: "completed", createdAt: "2026-09-30T22:45:54Z", revision: null, revisionDirty: null, runGroup: null, kind: "quality", aggregates: [scoreAggregate()], ...overrides };
 }
 
 export function runListItem(overrides: Partial<RunListItemDto> = {}): RunListItemDto {

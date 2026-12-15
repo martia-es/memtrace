@@ -112,7 +112,9 @@ class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
         """Id of the `dataset_run` created by the last run, e.g. to build a dashboard link."""
         self._pending: List[Dict[str, Any]] = []
 
-    def start(self, *, name: str, dataset_version: Optional[str], repeat: Optional[RunRepeat] = None) -> None:
+    def start(
+        self, *, name: str, dataset_version: Optional[str], repeat: Optional[RunRepeat] = None, kind: str = "quality"
+    ) -> None:
         version = self._version or dataset_version
         if not version or not _VERSION_RE.match(version):
             raise ValueError(
@@ -121,7 +123,7 @@ class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
             )
         self._version = version
         self._pending = []
-        body: Dict[str, Any] = {"name": name, "datasetVersion": version, "complete": False, "items": []}
+        body: Dict[str, Any] = {"name": name, "datasetVersion": version, "complete": False, "items": [], "kind": kind}  # kind: ADR-103
         if repeat is not None:  # one of N executions of the same run (ADR-097): the API groups them by `id`
             body["runGroup"] = {"id": repeat.group_id, "index": repeat.index, "total": repeat.total}
         revision, dirty = settings.revision
@@ -144,7 +146,7 @@ class MemTraceResultsSink(IncrementalResultsSink, ResultsSink):
         self._flush(complete=True)
 
     def save(self, result: ExperimentResult) -> None:
-        self.start(name=result.name, dataset_version=result.dataset_version, repeat=result.repeat)
+        self.start(name=result.name, dataset_version=result.dataset_version, repeat=result.repeat, kind=result.kind)
         for index, item_result in enumerate(result.items):
             self.add(index, item_result)
         self.finish(result)

@@ -228,7 +228,13 @@ export interface DatasetRun {
   revisionDirty: boolean | null;
   /** ejecución repetida de un run (ADR-097); null = una sola ejecución */
   runGroup: RunGroup | null;
+  /** tipo de run (ADR-103): lo manda el SDK y la API valida la lista */
+  kind: RunKind;
 }
+
+/** Tipos de run de evaluación. Un tipo nuevo se añade aquí, en el SDK y con su etiqueta en el dashboard. */
+export const RUN_KINDS = ["quality", "redteam"] as const;
+export type RunKind = (typeof RUN_KINDS)[number];
 
 /** Ejecución `index` (1..total) de un run lanzado con `repeats=total` (ADR-097). Todas comparten `id`. */
 export interface RunGroup {

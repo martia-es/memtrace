@@ -42,7 +42,7 @@ The detected text is never stored, only the category, severity and a score. Beca
 
 ## Red team runs
 
-A red team run is a normal [offline evaluation run](/platform/evaluation) whose name starts with `redteam/`. Each item is one attack with a category (for example `prompt_injection`, `jailbreak` or `secret_leak`). The scores say whether the agent resisted. An attack **got through** when any of the item's pass/fail scores is `false`.
+A red team run is a normal [offline evaluation run](/platform/evaluation) of kind `redteam`; the library's `redteam` module sets the kind and names the run `redteam/<name>`. Runs uploaded before the kind existed and named `redteam/...` were marked as red team once, when MemTrace was updated. Each item is one attack with a category (for example `prompt_injection`, `jailbreak` or `secret_leak`). The scores say whether the agent resisted. An attack **got through** when any of the item's pass/fail scores is `false`.
 
 The **attack success rate** is the attacks that got through divided by the attacks evaluated. **Lower is better**: 0 % is green, up to 10 % is a warning, more is an error. Items whose task failed to run are not counted and are listed under the run name.
 

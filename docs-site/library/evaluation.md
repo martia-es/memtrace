@@ -405,6 +405,22 @@ With `repeats=3` the whole experiment runs three times, one after another, in th
 - Uploaded to MemTrace, each execution is its own run, and they are linked by a shared group.
 - A custom `IncrementalResultsSink` used with `repeats > 1` must accept `repeat=` in `start()`; `run_experiment` refuses to start otherwise, before it spends any call.
 
+## Kind of run
+
+Every run uploaded to MemTrace has a kind, shown as a badge in **Evaluations → Runs** and usable as a filter. It is `quality` unless you say otherwise; the [red team](/library/security#red-team-your-agent) module sets `redteam` for you, so you rarely write it yourself.
+
+```python
+run_experiment(data="<dataset-id>", task=my_agent, evaluators=[...], name="v2")                 # kind="quality"
+run_experiment(data="<dataset-id>", task=my_agent, evaluators=[...], name="v2", kind="redteam")
+```
+
+```ts
+await evaluation.runExperiment({ data: { datasetId }, task, evaluators, name: "v2", kind: "redteam" });
+```
+
+- The accepted kinds are `quality` and `redteam`. Any other value raises an error (`ValueError` / `RangeError`) before the first call to your agent.
+- A custom `IncrementalResultsSink` receives `kind=` in `start()` when it is not `quality`. A sink written before this existed keeps working, but the run is stored as `quality`.
+
 ## Latency, tokens and cost
 
 Call `memtrace.init_tracer()` before `run_experiment`. Every item then runs inside its own trace (an `eval.item` span), and the trace id is saved with the result. The platform reads latency, tokens and cost from that trace. Cost needs a model with a known price.

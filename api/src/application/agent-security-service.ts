@@ -1,7 +1,7 @@
 import type { IdentityRepository } from "@/application/ports/identity-repository";
 import type { ScoreRepository } from "@/application/ports/score-repository";
 import type { SecurityEventRepository } from "@/application/ports/security-event-repository";
-import { MAX_REDTEAM_RUNS, MAX_SECURITY_DAYS, buildSecurityEvents, isRedTeamRun, summarizeRedTeamRun, type SecurityPosture } from "@/domain/agent-security";
+import { MAX_REDTEAM_RUNS, MAX_SECURITY_DAYS, buildSecurityEvents, summarizeRedTeamRun, type SecurityPosture } from "@/domain/agent-security";
 import { ValidationError } from "@/domain/errors";
 import type { TenantScope } from "@/domain/tenant";
 
@@ -30,7 +30,7 @@ export class AgentSecurityService {
       this.identity.listRunsForExperiment(scope.experimentId),
     ]);
     const runs = allRuns
-      .filter((r) => isRedTeamRun(r.name) && r.status === "completed")
+      .filter((r) => r.kind === "redteam" && r.status === "completed")
       // pg returns timestamps as Date at runtime even though the type says string
       .map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

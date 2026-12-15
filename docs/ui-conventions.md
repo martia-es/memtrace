@@ -94,6 +94,7 @@ Tres modos de visualización: `bubble` (ventana flotante), `dock` (panel lateral
 - El texto sale de funciones puras en `domain/eval-script.ts` (`buildEvalScript`, `buildEvalEnv`, `buildEvalInstall`); no hay endpoint nuevo. El host sale del despliegue y el contrato JSON de `chat` de la ficha del agente (ADR-055). Sin chat declarado, el script trae una función para rellenar.
 - El código se pinta con `CodeBlock` (resaltador propio en `domain/code-highlight.ts`, sin dependencias) y los tokens `--mt-code-*` de `app.css`, con valores claros y oscuros. Usarlo para cualquier bloque de código nuevo.
 - Sin runs, **Evaluations › Runs** y la pestaña Runs del dataset muestran `OfflineRunSteps` (tres pasos) en vez de un estado vacío de una línea.
+- Cada run de **Evaluations › Runs** lleva un `Pill` con su tipo (`kind`, ADR-103: Quality = info, Red team = highlight) junto al nombre, y un `FilterPill` «Tipo» en la barra de filtros. Un tipo nuevo se añade a `KINDS`/`KIND_TONE` de `RunsPage.vue` y a sus etiquetas `runsPage.kind_*`.
 - **Nunca lleva secretos**: la API key de MemTrace, la de Anthropic y el token del agente son marcadores `PASTE_…` y el modal avisa de cuáles faltan. Solo se ofrecen métricas que funcionan con el agente corriendo en otro proceso (`exact_match`, `contains`, `Correctness`); Faithfulness y las de retrieval necesitan el contexto en el mismo proceso.
 
 ## 8. Datasets (ficheros y hoja)

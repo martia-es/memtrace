@@ -9,6 +9,11 @@ from typing import Any, Dict, List, Literal, Mapping, Optional, Tuple, Union
 
 ScoreDataType = Literal["numeric", "boolean", "categorical"]
 ScoreSource = Literal["human", "code", "llm_judge"]
+# Kind of an evaluation run (ADR-103): the API validates the same closed list. A new kind is added here, in the API and
+# with its label in the dashboard.
+RunKind = Literal["quality", "redteam"]
+RUN_KINDS: Tuple[str, ...] = ("quality", "redteam")
+DEFAULT_RUN_KIND: RunKind = "quality"
 
 
 @dataclass(frozen=True)
@@ -99,6 +104,8 @@ class ExperimentResult:
     dataset_version: Optional[str] = None
     # Set only on the executions of a `repeats > 1` call (ADR-097); None for a plain single execution.
     repeat: Optional[RunRepeat] = None
+    # Kind of run (ADR-103): `quality` unless `run_experiment(kind=...)` said otherwise.
+    kind: str = DEFAULT_RUN_KIND
 
     @property
     def error_count(self) -> int:
