@@ -1,6 +1,6 @@
 ---
 id: T-20261215-split-security
-status: verification
+status: done
 phase: Seguridad de los agentes observados (roadmap)
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-15
 fingerprint: ac80154415e2
 sessions: a15e70f4-669e-4478-8bbb-33a04c77c934
+accepted_by: Marta
+accepted_on: 2026-12-15
 ---
 # Dividir Security en «Security monitor» (Watch) y «Red team» (Evaluations)
 
@@ -50,8 +52,8 @@ Cada pantalla lleva un enlace pequeño a la otra. Mismo endpoint `assistant/secu
 - [x] docs-site, ui-conventions y roadmap actualizados | evidence: check-md-links.py OK
 
 ## Assumptions
-- [ ] La ruta antigua `security` se queda para Security monitor; la nueva es `red-team`
-- [ ] Los textos es/en se reparten desde las claves `securityPage.*`
+- [x] La ruta antigua `security` se queda para Security monitor; la nueva es `red-team` | confirmed: Marta 2026-12-15
+- [x] Los textos es/en se reparten desde las claves `securityPage.*` | confirmed: Marta 2026-12-15
 
 ## Next step
 Esperar la validación de Marta (`/confirm` y `/accept`) y fusionar a main.
