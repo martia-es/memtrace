@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { Dark, Notify, Quasar } from "quasar";
 import { createMemoryHistory, createRouter } from "vue-router";
+import { EMPTY_THEME } from "@/application/identity-api";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import MainLayout from "@/ui/layouts/MainLayout.vue";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
+import { permissionsOf } from "../permissions";
 
 // Vista compacta (<900px): el menú lateral se oculta del todo y se abre superpuesto (docs/ui-conventions.md)
 
@@ -20,13 +22,13 @@ function setViewport(compact: boolean) {
   window.matchMedia = ((query: string) => ({ matches: compact, media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false, onchange: null })) as typeof window.matchMedia;
 }
 
-async function openLayout(compact: boolean) {
+async function openLayout(compact: boolean, identity: FakeIdentityApi = new FakeIdentityApi()) {
   setViewport(compact);
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: "/admin", name: "admin", meta: { section: "admin", title: "Admin", framed: true }, component: { template: "<div />" } },
-      ...["conversations", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
+      ...["conversations", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends", "red-team"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       ...["assistants", "model-pricing"].map((name) => ({ path: `/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       { path: "/", name: "home", component: { template: "<div />" } },
       { path: "/e/:experimentId/overview", name: "overview", meta: { section: "overview", title: "Overview", framed: true }, component: { template: "<div />" } },
@@ -38,7 +40,7 @@ async function openLayout(compact: boolean) {
   await router.isReady();
   mounted = mount(MainLayout, {
     attachTo: document.body,
-    global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: new FakeIdentityApi() }, stubs: { teleport: true } },
+    global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: identity }, stubs: { teleport: true } },
   });
   await flushPromises();
   await router.push("/e/exp-1/overview");
@@ -85,5 +87,20 @@ describe("menú en vista compacta", () => {
     await router.push("/e/exp-1/other");
     await flushPromises();
     expect(q("sidebar")?.classList.contains("open")).toBe(false);
+  });
+
+  it("Security monitor cuelga de Watch y Red team de Evaluations", async () => {
+    class TechnicalIdentity extends FakeIdentityApi {
+      async listExperiments(): ReturnType<FakeIdentityApi["listExperiments"]> {
+        return [{ id: "exp-1", organizationId: "org-1", name: "exp", serviceName: "svc", myRole: "technical", permissions: permissionsOf("technical"), organizationTheme: EMPTY_THEME }] as Awaited<ReturnType<FakeIdentityApi["listExperiments"]>>;
+      }
+    }
+    const router = await openLayout(false, new TechnicalIdentity());
+    const nav = () => document.body.querySelector("nav")!;
+    expect(q("nav-security")?.textContent).toContain("Security monitor");
+    expect(nav().textContent).not.toContain("Red team");
+    await router.push("/e/exp-1/datasets");
+    await flushPromises();
+    expect(nav().querySelector("[aria-label='Evaluations']")?.textContent).toContain("Red team");
   });
 });
