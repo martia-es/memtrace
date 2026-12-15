@@ -12,6 +12,8 @@ const es: Record<keyof typeof en, string> = {
   "nav.main": "Principal",
   "nav.expandMenu": "Expandir menú",
   "nav.collapseMenu": "Contraer menú",
+  "nav.openMenu": "Abrir menú",
+  "nav.closeMenu": "Cerrar menú",
   "nav.backToApp": "Volver a la aplicación",
   "nav.allOrganizations": "Todas las organizaciones",
   "nav.overview": "Resumen general",

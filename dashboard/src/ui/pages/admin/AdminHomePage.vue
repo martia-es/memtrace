@@ -147,4 +147,9 @@ async function createOrganization() {
   color: var(--mt-muted);
   font-size: 18px;
 }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .org-grid { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

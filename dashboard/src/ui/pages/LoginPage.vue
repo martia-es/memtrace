@@ -374,4 +374,9 @@ async function signIn(provider: "google" | "microsoft") {
     margin-bottom: 8px;
   }
 }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .login-card { width: 100%; max-width: 340px; }
+}
 </style>

@@ -259,7 +259,7 @@ async function save() {
 }
 .trace-id {
   flex: 1;
-  min-width: 260px;
+  min-width: min(260px, 100%);
 }
 .field {
   display: flex;
@@ -447,7 +447,7 @@ async function save() {
   overflow: hidden;
 }
 .failure {
-  width: 310px;
+  width: min(310px, 100%);
   flex: none;
 }
 .editor {

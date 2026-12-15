@@ -592,4 +592,9 @@ kbd {
 .secondary kbd {
   margin-left: 6px;
 }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .cols { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+}
 </style>

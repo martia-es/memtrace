@@ -355,7 +355,7 @@ async function confirmDelete() {
   gap: 8px;
 }
 .search {
-  width: 260px;
+  width: min(260px, 100%);
 }
 .file-input {
   display: none;
@@ -570,5 +570,10 @@ async function confirmDelete() {
 }
 .confirm {
   margin: 0;
+}
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .toolbar { flex-wrap: wrap; } .search { width: 100%; }
 }
 </style>

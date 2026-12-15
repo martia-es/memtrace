@@ -658,4 +658,9 @@ code {
   color: var(--mt-err-ink);
 }
 
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .actions { flex-wrap: wrap; } .search { width: 100%; } .modal-form.split { grid-template-columns: minmax(0, 1fr); }
+}
 </style>

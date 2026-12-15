@@ -27,6 +27,13 @@ Reglas vigentes del dashboard (`dashboard/`). El sistema de diseño de base sigu
 - **La barra superior lleva la acción principal**: buscador, cambio de vista y filtros van en una fila dentro de la página, no en el hueco derecho, para no recortar la miga de pan. Las migas se traducen con `routeTitle` (clave `routeTitle.<texto>`); no repitas el nombre de la página como ancestro.
 - **El selector de experimento no se queda vacío**: en pantallas globales (Assistants, Model pricing, Admin) muestra el experimento de contexto (el último usado), que es al que apuntan los enlaces del sidebar.
 
+### Vista compacta (móvil y tablet vertical)
+
+- **Corte único: 900 px** (`COMPACT_BREAKPOINT` en `useIsCompact.ts`). Por debajo, el menú lateral se oculta del todo y se abre superpuesto; por encima, el sidebar de siempre (fijo, plegable a iconos).
+- **Menú superpuesto**: panel de ~280 px con textos (en compacto nunca hay modo iconos) sobre un fondo atenuado. Se abre con ☰ en la barra superior y se cierra al tocar el fondo, con la X, con Esc o al cambiar de página. Cerrado está `inert`, así que el teclado y los lectores de pantalla no entran en él.
+- **Barra superior**: ☰, título y campana en la primera fila; el rango de fechas y el refresco bajan a una segunda fila con scroll horizontal.
+- **Reglas para pantallas nuevas**: ninguna pantalla debe provocar scroll horizontal de página a 375 px. Las rejillas de varias columnas se apilan con `@media (max-width: 899px)` (un solo bloque al final del `<style>`); los anchos fijos de buscadores y selectores pasan a `100%` y las barras de herramientas llevan `flex-wrap: wrap`; los `min-width` / `width` literales de más de 200 px se escriben `min(Npx, 100%)`. Las tablas ya hacen scroll dentro de su tarjeta (`DataTable`).
+
 ## 3. Componentes propios
 
 Los controles son componentes propios; Quasar queda solo para el armazón de página (`q-layout`, `q-page-container`, `q-page`), los iconos (`q-icon`) y los plugins `Notify` y `Dark`. Un test guardián falla si aparece otro `<q-*>`.

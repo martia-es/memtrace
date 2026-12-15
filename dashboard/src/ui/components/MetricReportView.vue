@@ -458,9 +458,9 @@ async function sendEmail() {
 .report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .report-title, .tab-tools, .section-head, .report-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .report-title h3 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.25; color: var(--mt-ink); letter-spacing: -0.02em; }
-.rename-input { width: 240px; }
+.rename-input { width: min(240px, 100%); }
 .title-input { flex: 1; max-width: 420px; }
-.tab-name { width: 200px; }
+.tab-name { width: min(200px, 100%); }
 /* el título de sección se lee como título y solo parece un campo al pasar por él o editarlo */
 .title-input :deep(input) { font-size: 14px; font-weight: 700; border-color: transparent; background: transparent; }
 .title-input :deep(input:hover), .title-input :deep(input:focus) { border-color: var(--mt-line); background: var(--mt-card); }

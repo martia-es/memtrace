@@ -1647,4 +1647,9 @@ ul.plain {
   overflow-y: auto;
   padding-bottom: 20px;
 }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .split { flex-direction: column; } .side { width: auto; } .events li { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+}
 </style>

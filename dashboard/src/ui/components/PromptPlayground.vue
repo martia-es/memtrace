@@ -303,7 +303,7 @@ async function run() {
   font-size: 11px;
 }
 .trace-id {
-  width: 260px;
+  width: min(260px, 100%);
 }
 .results {
   display: flex;
@@ -315,7 +315,7 @@ async function run() {
 }
 .results > .before {
   flex: none;
-  width: 260px;
+  width: min(260px, 100%);
   border-style: dashed;
   border-color: var(--mt-faint);
   background: transparent;

@@ -316,7 +316,7 @@ const items = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, 
   gap: 8px;
 }
 .search {
-  width: 280px;
+  width: min(280px, 100%);
 }
 .hint {
   margin: 0;
@@ -453,4 +453,9 @@ tr.review { background: color-mix(in srgb, var(--mt-warn-bg) 35%, transparent); 
 .cand-name { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--mt-muted); }
 .attribution { margin: 0; line-height: 1.5; }
 .attribution a { color: var(--mt-accent-text); font-weight: 700; }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .actions { flex-wrap: wrap; } .search { width: 100%; } .quality { min-width: 0; }
+}
 </style>

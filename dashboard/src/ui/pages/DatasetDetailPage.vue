@@ -309,4 +309,9 @@ function openRun(runId: string) {
   white-space: nowrap;
 }
 
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .search { width: 100%; }
+}
 </style>

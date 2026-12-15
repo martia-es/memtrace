@@ -406,7 +406,7 @@ defineExpose({ dirty });
   font-size: 11.5px;
 }
 .search {
-  width: 260px;
+  width: min(260px, 100%);
 }
 .muted {
   color: var(--mt-muted);

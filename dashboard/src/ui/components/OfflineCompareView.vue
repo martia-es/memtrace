@@ -268,7 +268,7 @@ const netVerdict = computed(() => (regressions.value === 0 && improvements.value
 <style scoped>
 .compare { display: flex; flex-direction: column; gap: 16px; font-family: var(--mt-sans); }
 .toolbar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.pick { display: flex; flex-direction: column; gap: 4px; min-width: 260px; }
+.pick { display: flex; flex-direction: column; gap: 4px; min-width: min(260px, 100%); }
 .lbl { color: var(--mt-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 .arrow { padding-bottom: 8px; color: var(--mt-muted); }
 .hint { margin: 0; font-size: 12.5px; color: var(--mt-muted); }
@@ -281,7 +281,7 @@ h3 .hint { font-weight: 400; }
 
 .runs-strip { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; }
 .strip-arrow { align-self: center; font-size: 20px; color: var(--mt-faint); }
-.run-chip { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 3px; padding: 12px 16px; border-radius: var(--mt-radius-lg); border: 1px solid var(--mt-line); border-left-width: 4px; background: var(--mt-card); }
+.run-chip { flex: 1; min-width: min(240px, 100%); display: flex; flex-direction: column; gap: 3px; padding: 12px 16px; border-radius: var(--mt-radius-lg); border: 1px solid var(--mt-line); border-left-width: 4px; background: var(--mt-card); }
 .run-chip.a { border-left-color: var(--mt-faint); }
 .run-chip.b { border-left-color: var(--mt-accent); background: var(--mt-accent-tint); }
 .tag-ab { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mt-muted); }

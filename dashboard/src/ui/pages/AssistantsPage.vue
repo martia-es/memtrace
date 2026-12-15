@@ -182,4 +182,9 @@ const organizationOptions = computed(() => readable.value.map((o) => ({ label: o
 .search { width: 280px; }
 .toggle { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--mt-muted); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: stretch; }
+
+/* vista compacta (<900px): ver docs/ui-conventions.md */
+@media (max-width: 899px) {
+  .page { padding: 12px; } .actions { flex-wrap: wrap; } .org-select { min-width: 0; } .search { width: 100%; } .filters > * { max-width: 100%; } .cards { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
