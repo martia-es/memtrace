@@ -176,3 +176,4 @@ Pantalla `AnnotationQueueReviewPage` (sin endpoint ni almacén nuevos; propuesta
 ## Fotos de personas
 
 Una persona se pinta siempre con `components/assistants/PersonAvatar.vue` (foto, o iniciales si no hay o no carga); no se crean avatares propios.
+- **Vista previa de Conversations** (`ConversationPreview`): se superpone a la página (teletransportada al `body`, posición fija, 100% de alto, fondo oscuro como `SideDrawer`). Se cierra con ✕, Esc o clic en el fondo; su ancho se arrastra desde el borde izquierdo y se recuerda. En tests de la página se usa `stubs: { teleport: true }`.

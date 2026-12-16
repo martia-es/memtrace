@@ -8,7 +8,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => mounted?.unmount());
 
 const mountPreview = () => {
-  mounted = mount(ConversationPreview, { props: { title: "t", subtitle: "s", stats: [], messages: [] }, global: { plugins: [[Quasar, {}]] } });
+  mounted = mount(ConversationPreview, { props: { title: "t", subtitle: "s", stats: [], messages: [] }, global: { stubs: { teleport: true }, plugins: [[Quasar, {}]] } });
   return mounted;
 };
 const widthOf = (w: VueWrapper) => (w.find("aside").element as HTMLElement).style.width;
