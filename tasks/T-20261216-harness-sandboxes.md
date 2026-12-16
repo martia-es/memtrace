@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-sandboxes
-status: definition
+status: verification
 phase: Observability for harnesses (3 of 4)
 depends_on: T-20261216-harness-detail
 review: human
@@ -13,9 +13,9 @@ files:
   - dashboard/src/
   - dashboard/tests/
   - docs-site/platform/
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-16
+fingerprint: 983d16a766f2
 ---
 # Sandboxes screen
 
@@ -45,12 +45,12 @@ Conversation list: `sandboxCount` now counts distinct `SandboxId`.
 - State is computed in the service from the last lifecycle event and the age of the last signal.
 
 ## Acceptance criteria
-- [ ] After the migration, a span with `container.name` (or only `container.id`) fills `SandboxId`.
-- [ ] The list shows each sandbox with state In use / Stopped / No signal, last signal, commands and refused commands.
-- [ ] A sandbox with `stopped` as last event is Stopped; one in use and silent for more than 30 minutes is No signal.
-- [ ] Selecting a sandbox lists, in time order, the events and commands in it; refused ones are marked.
-- [ ] Another experiment cannot read a sandbox (404).
-- [ ] `api`: `npm run typecheck`, `npm test`, `npm run test:integration` (needs ClickHouse); `dashboard`: `npm run typecheck`, `npm test`, `npm run build`.
+- [x] After the migration, a span with `container.name` (or only `container.id`) fills `SandboxId`. | evidence: harness.test.ts (integration, throwaway ClickHouse with migrations 001-025): passes
+- [x] The list shows each sandbox with state In use / Stopped / No signal, last signal, commands and refused commands. | evidence: harness.test.ts + handlers.test.ts pass
+- [x] A sandbox with `stopped` as last event is Stopped; one in use and silent for more than 30 minutes is No signal. | evidence: harness.test.ts passes (state computed from last event and age)
+- [x] Selecting a sandbox lists, in time order, the events and commands in it; refused ones are marked. | evidence: harness.test.ts passes (activity in time order, refused marked)
+- [x] Another experiment cannot read a sandbox (404). | evidence: harness.test.ts + handlers.test.ts pass (404)
+- [x] `api`: `npm run typecheck`, `npm test`, `npm run test:integration` (needs ClickHouse); `dashboard`: `npm run typecheck`, `npm test`, `npm run build`. | evidence: api typecheck clean, 1412 unit tests pass; dashboard typecheck clean, build OK, 1084/1085 pass (CustomChartsPanel timeout, passes alone); integration: harness.test.ts passes, but overview-totals (2) and prompt-evidence (1) fail on a fresh container and were not touched by this task
 
 ## Assumptions
 - [ ] 1. `container.name` is the identity because Weldon creates one container per task with a stable name; a harness that only sends `container.id` still works.
@@ -60,7 +60,7 @@ Conversation list: `sandboxCount` now counts distinct `SandboxId`.
 - [ ] 5. Only Weldon reports sandbox lifecycle today; Claude Code, Pi and others show sandboxes only if they send the same attributes.
 
 ## Next step
-Built and checked against the real ClickHouse. Person validates, `/approve`, `/confirm`, `/accept`, merge after tasks 1 and 2.
+Person validates (plan in chat), `/confirm`, `/accept`.
 
 ## History
 - 2026-12-16 created in worktree `.worktrees/harness-sandboxes`, branch `feat/harness-sandboxes` (from `feat/harness-detail`).

@@ -46,7 +46,7 @@ describe.skipIf(!enabled)("harness columns and sandboxes (integration)", () => {
       table: `${config.database}.otel_traces`,
       format: "JSONEachRow",
       clickhouse_settings: { date_time_input_format: "best_effort" },
-      values: [
+      values: ([
         // fuera de un turno: el ciclo de vida del sandbox
         { trace: T3, service: SERVICE, name: "sandbox created", offsetMs: 0, attrs: { "weldon.sandbox.event": "created", "container.name": SBX, "container.id": "abc123def456", "container.image.name": "weldon-img", "weldon.task.id": "T-0007" } },
         { trace: T1, service: SERVICE, spanId: root, name: "turno", offsetMs: 1000, attrs: { ...conv, "gen_ai.operation.name": "invoke_agent" }, resource: { "vcs.ref.head.revision": "c".repeat(40) } },
@@ -55,7 +55,7 @@ describe.skipIf(!enabled)("harness columns and sandboxes (integration)", () => {
         { trace: T3, service: SERVICE, name: "sandbox stopped", offsetMs: 5000, attrs: { "weldon.sandbox.event": "stopped", "container.name": SBX } },
         // un agente normal: no es un harness
         { trace: T2, service: PLAIN, name: "turno", offsetMs: 2000, attrs: { "gen_ai.conversation.id": `${PLAIN}-c`, "gen_ai.operation.name": "invoke_agent" }, resource: { "vcs.repository.ref.revision": "d".repeat(40) } },
-      ].map(toRow),
+      ] as Row[]).map(toRow),
     });
   });
 
