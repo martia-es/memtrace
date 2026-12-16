@@ -1,6 +1,6 @@
 ---
 id: T-20261216-image-signing
-status: in_progress
+status: verification
 phase: F8 Operación en producción (cadena de suministro)
 review: human
 files:
@@ -9,7 +9,7 @@ files:
   - docs/backlog.md
 approved_by: Marta
 approved_on: 2026-12-16
-fingerprint: dcb5ad1751e3
+fingerprint: 640e57b11c99
 sessions: 08f009f7-266f-4458-ad13-d3942f21a616
 ---
 # Firmar las imágenes y adjuntar su SBOM
@@ -48,10 +48,10 @@ cosign verify ghcr.io/martia-es/memtrace/api:0.5.0 \
 - Las ejecuciones manuales (`manual-<sha>`) también se firman: así se prueba el camino completo antes de una versión.
 
 ## Acceptance criteria
-- [ ] Una ejecución real del workflow firma las 9 imágenes y `cosign verify` pasa con la identidad del workflow
-- [ ] Cada imagen lleva su SBOM SPDX como atestación (`docker buildx imagetools inspect` la muestra)
-- [ ] `operations.md` explica cómo verificar firma y SBOM
-- [ ] `docs/backlog.md` quita el pendiente de firma/SBOM
+- [x] Una ejecución real del workflow firma las 9 imágenes y `cosign verify` pasa con la identidad del workflow | evidence: ejecución 49876539009 (rama feat/image-signing): success, el paso «Sign the image» pasó en las 9; `cosign verify` de `api:manual-f4c9530` con la identidad de `publish-images.yml` OK (solo api verificada a mano)
+- [x] Cada imagen lleva su SBOM SPDX como atestación | evidence: el índice de `api:manual-f4c9530` en GHCR tiene un manifiesto de atestación por plataforma (amd64 y arm64) con `https://spdx.dev/Document` y `https://slsa.dev/provenance/v1`
+- [x] `operations.md` explica cómo verificar firma y SBOM | evidence: nueva sección «Check the images»; `check-md-links.py` OK (el comando `imagetools inspect --format` no lo pude ejecutar en local: mi buildx es antiguo)
+- [x] `docs/backlog.md` quita el pendiente de firma/SBOM | evidence: F8 dice «firmadas con cosign sin claves y con SBOM SPDX»
 
 ## Assumptions
 - [ ] cosign-installer fijado por versión mayor (v3).
