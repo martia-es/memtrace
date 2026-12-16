@@ -1,6 +1,6 @@
 ---
 id: T-20261216-readme-order
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 review: human
 files:
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 490a27a6586b
 sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # README order: problem → screenshot → SDK snippet → quickstart → architecture
 
@@ -69,8 +71,8 @@ Same links and facts; no table of contents.
 - [x] `python3 scripts/check-md-links.py` passes | evidence: "OK: 201 Markdown files, no broken relative links"
 
 ## Assumptions
-- [ ] The mermaid diagram and the data model stay unchanged
-- [ ] The `Helm chart` workflow has been failing (`scripts/check-helm-parity.py` exits 1 on main), so I leave its badge out; fixing the parity is a separate task, not part of this one
+- [x] The mermaid diagram and the data model stay unchanged | confirmed: Marta 2026-12-16
+- [x] The `Helm chart` workflow has been failing (`scripts/check-helm-parity.py` exits 1 on main), so I leave its badge out; fixing the parity is a separate task, not part of this one | confirmed: Marta 2026-12-16
 
 ## Next step
 Built. Person validates, `/confirm`, `/accept` and merge.
