@@ -1,6 +1,6 @@
 ---
 id: T-20261216-helm-sync
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 review: human
 files:
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 72f39a439f84
 sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Fix the failing Helm chart check (migration 058 not synced into the chart)
 
@@ -33,8 +35,8 @@ Fix: run `scripts/sync-helm-chart.sh`, which copies `migrations/`, `k8s/config/`
 - [x] The `Helm chart` workflow run on the branch is green | evidence: the workflow has no trigger on plain branches, so it ran on main after the merge (Marta: "fusionalo"): run 49817621457, success
 
 ## Assumptions
-- [ ] The only drift is migration 058; if the script changes other files, I stop and ask before including them
-- [ ] `helm` is not installed locally, so the parity check is proven by the CI run on the pushed branch
+- [x] The only drift is migration 058; if the script changes other files, I stop and ask before including them | confirmed: Marta 2026-12-16
+- [x] `helm` is not installed locally, so the parity check is proven by the CI run on the pushed branch | confirmed: Marta 2026-12-16
 
 ## Next step
 Built and merged to main at Marta's request. Person runs `/confirm` and `/accept`.
