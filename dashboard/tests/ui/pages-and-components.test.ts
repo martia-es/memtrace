@@ -131,14 +131,39 @@ describe("ConversationsPage", () => {
     expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a" });
   });
 
-  it("shows how many traces each conversation groups and stacks the rows with more than one", async () => {
+  it("shows one line per conversation with the number of traces it groups as its first column", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-1", turnCount: 3 }), conversation({ conversationId: "conv-2", turnCount: 1 })], nextCursor: null }];
     const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
-    expect(wrapper.findAll('[data-testid="trace-count"]').map((l) => l.text())).toEqual(["3 traces", "1 trace"]);
-    expect(wrapper.find("thead").text()).not.toContain("Turns");
-    expect(wrapper.findAll("tbody tr").map((r) => r.classes("stack"))).toEqual([false, true, false]);
+    expect(wrapper.findAll('[data-testid="trace-count"]').map((l) => l.text())).toEqual(["⇆ 3", "⇆ 1"]);
+    expect(wrapper.findAll('[data-testid="trace-count"]').map((l) => l.attributes("title"))).toEqual(["3 traces", "1 trace"]);
+    expect(wrapper.findAll("thead th").map((h) => h.text())).toEqual(["Turns", "First input", "Last output", "Conversation", "Last error", "Last activity", "Latency", "Tokens", "Cost", "Status", "Prompt", "Harness", "Note", "Feedback"]);
+    expect(wrapper.findAll("tbody tr")).toHaveLength(2); // no stacked sheets under the rows
+  });
+
+  it("shows the story as the last output, or as the last error when the conversation went wrong", async () => {
+    const api = new FakeTraceApi();
+    api.overview = overview();
+    api.conversationPages = [{ items: [conversation({ conversationId: "conv-ok" }), conversation({ conversationId: "conv-bad", errorTurns: 1 })], nextCursor: null }];
+    const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
+    const [ok, bad] = wrapper.findAll("tbody tr.item");
+    expect(ok!.findAll("td")[2]!.text()).not.toBe("–");
+    expect(ok!.findAll("td")[4]!.text()).toBe("–");
+    expect(bad!.findAll("td")[2]!.text()).toBe("–");
+    expect(bad!.findAll("td")[4]!.text()).not.toBe("–");
+  });
+
+  it("puts the summary in one Stats line and keeps the harness and version filters behind the Filters button", async () => {
+    const api = new FakeTraceApi();
+    api.overview = overview();
+    api.conversationPages = [{ items: [conversation({ conversationId: "conv-1" })], nextCursor: null }];
+    const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
+    expect(wrapper.find('[data-testid="stats"]').text()).toContain("Stats");
+    const hidden = () => (wrapper.find('[data-testid="filters-panel"]').attributes("style") ?? "").includes("display: none");
+    expect(hidden()).toBe(true);
+    await wrapper.find('[data-testid="filters-toggle"]').trigger("click");
+    expect(hidden()).toBe(false);
   });
 
   it("titles each conversation with the user's first message and shows its cost", async () => {
