@@ -145,7 +145,7 @@ describe("ThreadDrawer", () => {
     const { router } = await mountDrawer(api, "/e/exp-1/conversations?open=conv-1&view=harness", { kind: "conversation", id: "conv-1" });
     expect(q("harness-view")).not.toBeNull();
     expect(q("detail-summary")).toBeNull(); // Harness has no detail to choose
-    expect(body().textContent).toContain("Permissions denied");
+    expect(body().innerHTML).toContain("Permissions denied: 2"); // the compact summary names it in its tooltip
     expect(router.currentRoute.value.query.view).toBe("harness");
   });
 

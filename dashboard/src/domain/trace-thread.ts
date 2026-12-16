@@ -9,7 +9,9 @@ export function traceThread(roots: SpanNodeDto[]): IoBlock[] {
   const root = roots[0];
   if (!root) return [];
   const io = spanIo(root);
-  if (io.input.length || io.output.length) return io.ordered ?? [...io.input, ...io.output];
+  // a root that only records plain text (`memtrace.input` / `memtrace.output`) says what the user asked and what the agent answered
+  const plain = (blocks: IoBlock[], role: IoBlock["role"]) => blocks.map((b): IoBlock => (b.role === "other" && !b.structured ? { ...b, role } : b));
+  if (io.input.length || io.output.length) return io.ordered ?? [...plain(io.input, "user"), ...plain(io.output, "assistant")];
 
   const blocks: IoBlock[] = [];
   const collect = (node: SpanNodeDto) => {

@@ -3457,7 +3457,7 @@ const es: Record<keyof typeof en, string> = {
   "threadDrawer.select_a_span": "Elige un span para inspeccionarlo.",
   "threadDrawer.span_has_no_content": "Este span no tiene contenido guardado.",
   "threadDrawer.no_content": "No se capturó contenido para este elemento.",
-  "threadDrawer.active_time": "Tiempo activo",
+  "threadDrawer.latency": "Latencia",
   "threadDrawer.tokens": "Tokens",
   "threadDrawer.cost": "Coste",
   "threadDrawer.failed_spans": "Spans fallidos",
