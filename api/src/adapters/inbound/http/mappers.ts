@@ -118,6 +118,7 @@ export function toConversationSummaryDto(c: ConversationListItem): ConversationS
     totalTokens: c.totalTokens,
     activeMs: c.activeMs,
     title: c.title,
+    lastOutput: c.lastOutput,
     costUsd: c.costUsd,
     prompts: c.prompts,
     story: c.story,

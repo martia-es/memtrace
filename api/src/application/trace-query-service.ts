@@ -141,9 +141,11 @@ export class TraceQueryService {
     return items.map((c) => {
       const u = usage.get(c.conversationId);
       const opener = lastOf(parseMessages(u?.firstInput ?? null), "user");
+      const answer = lastOf(parseMessages(u?.lastOutput ?? null), "assistant");
       return {
         ...c,
         title: opener ? opener.replace(/\s+/g, " ").slice(0, CONVERSATION_TITLE_CHARS) : null,
+        lastOutput: answer ? answer.replace(/\s+/g, " ").slice(0, CONVERSATION_TITLE_CHARS) : null,
         costUsd: u?.costUsd ?? null,
       };
     });

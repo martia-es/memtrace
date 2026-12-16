@@ -965,10 +965,17 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (ids.length === 0) return result;
     const { clause, params } = await this.conversationRangeSql(scope, ids, toMs);
     const where = `ConversationId IN {ids:Array(String)} AND ${OP} = 'chat' AND ${TENANT_SQL} AND ${clause}`;
+    // El span chat puede venir vacío (la llamada al modelo falló): la pregunta sigue en invoke_agent.
+    const textWhere = `ConversationId IN {ids:Array(String)} AND ${OP} IN ('chat', 'invoke_agent') AND ${TENANT_SQL} AND ${clause}`;
+    const inAttr = "SpanAttributes['gen_ai.input.messages']";
+    const outAttr = "SpanAttributes['gen_ai.output.messages']";
     const [first, usage] = await Promise.all([
       this.rows(
-        `SELECT ConversationId, argMin(SpanAttributes['gen_ai.input.messages'], Timestamp) AS firstInput
-         FROM ${this.spans} WHERE ${where} GROUP BY ConversationId`,
+        `SELECT ConversationId,
+                argMinIf(${inAttr}, Timestamp, ${OP} = 'chat' AND ${inAttr} != '') AS chatInput,
+                argMinIf(${inAttr}, Timestamp, ${OP} = 'invoke_agent' AND ${inAttr} != '') AS agentInput,
+                argMaxIf(${outAttr}, Timestamp, ${OP} = 'chat' AND ${outAttr} != '') AS lastOutput
+         FROM ${this.spans} WHERE ${textWhere} GROUP BY ConversationId`,
         { ...params, ...tenantParams(scope), ids },
       ),
       this.rows(
@@ -977,10 +984,12 @@ export class ClickHouseTraceRepository implements TraceRepository {
       ),
     ]);
     for (const r of first) {
-      result.set(String(r.ConversationId), { firstInput: r.firstInput ? String(r.firstInput) : null, costUsd: null });
+      const firstInput = String(r.chatInput || r.agentInput || "");
+      const lastOutput = String(r.lastOutput ?? "");
+      result.set(String(r.ConversationId), { firstInput: firstInput || null, lastOutput: lastOutput || null, costUsd: null });
     }
     for (const r of usage) {
-      const entry = result.get(String(r.ConversationId)) ?? { firstInput: null, costUsd: null };
+      const entry = result.get(String(r.ConversationId)) ?? { firstInput: null, lastOutput: null, costUsd: null };
       entry.costUsd = costOrNull(r.costUsd);
       result.set(String(r.ConversationId), entry);
     }

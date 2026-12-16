@@ -43,23 +43,24 @@ describe("conversations", () => {
     repo.conversationPage = { items: [conversation("c1"), conversation("c2"), conversation("c3")], nextCursor: null };
     repo.conversationUsage.set("c1", {
       firstInput: JSON.stringify([{ role: "system", content: "Be brief" }, { role: "user", content: "Do I need an  umbrella\nin Bilbao?" }]),
+      lastOutput: JSON.stringify([{ role: "assistant", content: "Yes,\nbring one." }]),
       costUsd: 0.002,
     });
-    repo.conversationUsage.set("c2", { firstInput: null, costUsd: null });
+    repo.conversationUsage.set("c2", { firstInput: null, lastOutput: null, costUsd: null });
     // c3 has no spans of chat at all
 
     const { items } = await service.listConversations({ scope: SCOPE });
     const [c1, c2, c3] = items;
-    expect(c1).toMatchObject({ conversationId: "c1", title: "Do I need an umbrella in Bilbao?" });
+    expect(c1).toMatchObject({ conversationId: "c1", title: "Do I need an umbrella in Bilbao?", lastOutput: "Yes, bring one." });
     expect(c1!.costUsd).toBeCloseTo(0.002, 6);
-    expect(c2).toMatchObject({ title: null, costUsd: null }); // no content captured, no stored cost
-    expect(c3).toMatchObject({ title: null, costUsd: null });
+    expect(c2).toMatchObject({ title: null, lastOutput: null, costUsd: null }); // no content captured, no stored cost
+    expect(c3).toMatchObject({ title: null, lastOutput: null, costUsd: null });
   });
 
   it("caps the title at 120 characters", async () => {
     const { repo, service } = setup();
     repo.conversationPage = { items: [conversation("c1")], nextCursor: null };
-    repo.conversationUsage.set("c1", { firstInput: JSON.stringify([{ role: "user", content: "x".repeat(300) }]), costUsd: null });
+    repo.conversationUsage.set("c1", { firstInput: JSON.stringify([{ role: "user", content: "x".repeat(300) }]), lastOutput: null, costUsd: null });
     const { items } = await service.listConversations({ scope: SCOPE });
     expect(items[0]!.title).toHaveLength(120);
   });
@@ -67,9 +68,9 @@ describe("conversations", () => {
   it("gives the detail the same title and cost", async () => {
     const { repo, service } = setup();
     repo.conversations.set("c1", conversation("c1"));
-    repo.conversationUsage.set("c1", { firstInput: JSON.stringify([{ role: "user", content: "Hola" }]), costUsd: null });
+    repo.conversationUsage.set("c1", { firstInput: JSON.stringify([{ role: "user", content: "Hola" }]), lastOutput: null, costUsd: null });
     const detail = await service.getConversation(SCOPE, "c1");
-    expect(detail.conversation).toMatchObject({ title: "Hola", costUsd: null });
+    expect(detail.conversation).toMatchObject({ title: "Hola", lastOutput: null, costUsd: null });
   });
 
   it("throws ConversationNotFoundError for an unknown conversation", async () => {
