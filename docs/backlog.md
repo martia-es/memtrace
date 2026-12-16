@@ -56,6 +56,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | M15 | [ ] | Mem | Vista de grafo de la traza con enlace a cada span (idea de AgentGraph, `docs/research/`); va con el grafo aplazado de ADR-100 | B | L |
 | M16 | [x] | Informes | Hecho (ADR-107): el email lleva el diseño del informe, con los gráficos dibujados en el servidor. Pendiente: envíos programados y tema de la organización | M | M |
 | M17 | [ ] | Informes | Rendimiento: las gráficas consultan los spans al momento, sin precálculo ni caché (una tarjeta de número son tres consultas). Revisar si un informe tarda más de 2-3 s o con millones de spans: medir con datos generados, después caché corta en la API y totales por hora | B | M |
+| M18 | [ ] | Documentación | Demo con Docker Compose: ejecutar `python3 deploy/compose/sync.py --check` en el CI (hoy solo lo regenera `make demo`) y revisar si el fichero Compose (imágenes y variables) sigue igual que `k8s/` ([ADR-002](adrs/infra/adr-002-local-kubernetes-k3d.md), ampliación) | B | S |
 
 ## 4. Orden propuesto
 
@@ -120,3 +121,4 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | 2026-12-11 | Seguridad de los agentes: paridad en el SDK TypeScript con escenarios de conformidad compartidos y hooks de una línea para LangChain/LangGraph y OpenAI Agents en Python y TypeScript (ADR-103, actualización). Pendiente: benchmark de latencia en CI, detector de inyección opcional y gate de seguridad en el despliegue |
 | 2026-12-12 | F11 cerrado: la alerta de caída de evaluación descuenta el ruido de `repeats` (ADR-086). F10 y M13 marcados como hechos |
 | 2026-12-12 | Fase 2 (Mem): aparcados los experimentos de causas con LLM ([ADR-105](adrs/evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md)) y de [grafo](research/mem-graph-spike.md); su código se descarta |
+| 2026-12-16 | Demo con Docker Compose (`make demo`, ADR-002 y ADR-013, ampliaciones). Nuevo pendiente: M18 (comprobar `sync.py` en el CI) |

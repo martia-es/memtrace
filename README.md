@@ -42,6 +42,8 @@ For TypeScript use `@memtrace-ai/sdk`. Details in [`sdk/python/README.md`](sdk/p
 
 ## 🚀 Quickstart
 
+> **Just want to look around, without Kubernetes?** Run `make demo` (Docker with Compose v2 and about 4 GB of free memory) and open http://localhost:8080. The first start builds the images and takes a few minutes. It is a demo, not an install: see [`deploy/compose/README.md`](deploy/compose/README.md).
+
 ### Prerequisites
 Make sure you have installed:
 * **Podman** (or Docker Desktop)
