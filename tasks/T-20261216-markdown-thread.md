@@ -1,6 +1,6 @@
 ---
 id: T-20261216-markdown-thread
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 4afd8cc47cae
 sessions: 12c0573d-8063-41d0-b926-868587e4dfe8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Markdown y HTML en la conversación
 
@@ -44,10 +46,10 @@ del asistente muestran `**negrita**`, `` `código` `` y listas como texto plano.
 - [x] Tests del parser para código, bloques, tablas y HTML; typecheck y tests del dashboard pasan | evidence: `npm run typecheck` sin errores; `npm test` 120 ficheros, 1098 tests OK
 
 ## Assumptions
-- [ ] Los encabezados `#` mantienen su tamaño actual de informes
-- [ ] Las tablas se pintan con estilos propios mínimos (el componente de tabla de martia no encaja con texto en línea)
-- [ ] Añadido `breaks` a `MarkdownText`/`parseMarkdown`: en el chat un salto de línea se conserva; en informes sigue uniéndose con espacio
-- [ ] `docs-site/` no se toca: es un detalle del dashboard sin impacto para quien usa la librería
+- [x] Los encabezados `#` mantienen su tamaño actual de informes | confirmed: Marta 2026-12-16
+- [x] Las tablas se pintan con estilos propios mínimos (el componente de tabla de martia no encaja con texto en línea) | confirmed: Marta 2026-12-16
+- [x] Añadido `breaks` a `MarkdownText`/`parseMarkdown`: en el chat un salto de línea se conserva; en informes sigue uniéndose con espacio | confirmed: Marta 2026-12-16
+- [x] `docs-site/` no se toca: es un detalle del dashboard sin impacto para quien usa la librería | confirmed: Marta 2026-12-16
 
 ## Next step
 Validar visualmente en Conversations; después `/confirm`, `/accept` y merge.
