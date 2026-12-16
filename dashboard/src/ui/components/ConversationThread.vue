@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { Turn } from "@/domain/review-thread";
 import { t } from "../i18n";
+import MarkdownText from "./MarkdownText.vue";
 
 /**
  * A conversation read like a chat (ADR-048): the user on the right, the assistant on the left, tool calls as quiet
@@ -20,7 +21,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
       <slot v-if="i === stepsAt" name="steps" />
       <div v-if="turn.kind === 'user'" class="turn user">
         <span class="who">{{ t("conversationThread.user") }}</span>
-        <p>{{ turn.text }}</p>
+        <MarkdownText class="bubble" breaks :source="turn.text" />
       </div>
       <div v-else-if="turn.kind === 'action'" class="action" data-testid="turn-action">
         <q-icon name="build_circle" size="16px" />
@@ -45,11 +46,11 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
       </details>
       <div v-else-if="turn.kind === 'answer'" class="turn answer" data-testid="turn-answer">
         <span class="who"><q-icon name="rate_review" size="14px" /> {{ answerLabel ?? t("conversationThread.assistant_reply") }}</span>
-        <p>{{ turn.text }}</p>
+        <MarkdownText class="bubble" breaks :source="turn.text" />
       </div>
       <div v-else class="turn assistant">
         <span class="who">{{ t("conversationThread.assistant") }}</span>
-        <p>{{ turn.text }}</p>
+        <MarkdownText class="bubble" breaks :source="turn.text" />
       </div>
     </template>
     <slot v-if="stepsAt >= turns.length" name="steps" />
@@ -69,12 +70,11 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   gap: 4px;
   max-width: 82%;
 }
-.turn p {
+.turn .bubble {
   margin: 0;
   padding: 10px 14px;
   line-height: 1.55;
   font-size: 14px;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--mt-ink);
   border: 1px solid var(--mt-line);
@@ -87,15 +87,15 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
 .turn.user .who {
   text-align: right;
 }
-.turn.user p {
+.turn.user .bubble {
   background: var(--mt-soft);
   border-radius: var(--mt-radius-lg) var(--mt-radius-lg) 2px var(--mt-radius-lg);
 }
 .turn.answer {
   max-width: 90%;
 }
-.turn.assistant p,
-.turn.answer p {
+.turn.assistant .bubble,
+.turn.answer .bubble {
   background: var(--mt-accent-tint);
   border-color: var(--mt-accent-soft);
 }
