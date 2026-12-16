@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-sandboxes
-status: verification
+status: done
 phase: Observability for harnesses (3 of 4)
 depends_on: T-20261216-harness-detail
 review: human
@@ -16,6 +16,8 @@ files:
 approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 983d16a766f2
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Sandboxes screen
 
@@ -53,11 +55,11 @@ Conversation list: `sandboxCount` now counts distinct `SandboxId`.
 - [x] `api`: `npm run typecheck`, `npm test`, `npm run test:integration` (needs ClickHouse); `dashboard`: `npm run typecheck`, `npm test`, `npm run build`. | evidence: api typecheck clean, 1412 unit tests pass; dashboard typecheck clean, build OK, 1084/1085 pass (CustomChartsPanel timeout, passes alone); integration: harness.test.ts passes, but overview-totals (2) and prompt-evidence (1) fail on a fresh container and were not touched by this task
 
 ## Assumptions
-- [ ] 1. `container.name` is the identity because Weldon creates one container per task with a stable name; a harness that only sends `container.id` still works.
-- [ ] 2. No new audit action is added for opening a sandbox; the permission is the existing technical one.
-- [ ] 3. A sandbox deleted outside a session is not reported by Weldon, so it ends as "No signal" (documented).
-- [ ] 4. The "Sandboxes" menu entry is always visible, even for organisations with no harness data (the page explains how to get sandboxes).
-- [ ] 5. Only Weldon reports sandbox lifecycle today; Claude Code, Pi and others show sandboxes only if they send the same attributes.
+- [x] 1. `container.name` is the identity because Weldon creates one container per task with a stable name; a harness that only sends `container.id` still works. | confirmed: Marta 2026-12-16
+- [x] 2. No new audit action is added for opening a sandbox; the permission is the existing technical one. | confirmed: Marta 2026-12-16
+- [x] 3. A sandbox deleted outside a session is not reported by Weldon, so it ends as "No signal" (documented). | confirmed: Marta 2026-12-16
+- [x] 4. The "Sandboxes" menu entry is always visible, even for organisations with no harness data (the page explains how to get sandboxes). | confirmed: Marta 2026-12-16
+- [x] 5. Only Weldon reports sandbox lifecycle today; Claude Code, Pi and others show sandboxes only if they send the same attributes. | confirmed: Marta 2026-12-16
 
 ## Next step
 Person validates (plan in chat), `/confirm`, `/accept`.
