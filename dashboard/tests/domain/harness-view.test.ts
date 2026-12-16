@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { harnessEvents, harnessFields, harnessSummary } from "@/domain/harness-view";
+import { harnessSummary, spanHarnessFields } from "@/domain/harness-view";
 import { node, traceDetail } from "../fakes";
 
 const at = (s: number) => `2026-12-15T10:00:${String(s).padStart(2, "0")}.000Z`;
@@ -24,31 +24,23 @@ const turns = () => [
 ];
 
 describe("harness view", () => {
-  it("builds the timeline in time order from GenAI and the shared vocabulary, and skips what is not the harness's", () => {
-    const events = harnessEvents(turns());
-    expect(events.map((e) => e.kind)).toEqual(["turn", "model", "tool", "denied", "permission", "change"]);
-    expect(events[1]).toMatchObject({ title: "haiku", detail: "120 tokens", depth: 1 });
-    expect(events[3]!.failed).toBe(true);
-    expect(events[4]!.detail).toBe("result · marta");
-    expect(events[5]).toMatchObject({ detail: "a.ts, b.ts", outside: ["c.ts"] });
+  const spans = () => turns()[0]!.roots[0]!.children;
+
+  it("groups a span's non-core attributes by prefix and does not repeat gen_ai, memtrace or enduser", () => {
+    const tool = spans().find((n) => n.spanId === "tool")!;
+    tool.attributes = { ...tool.attributes, "gen_ai.conversation.id": "c", "memtrace.step_type": "agent", "enduser.id": "u" };
+    const groups = spanHarnessFields(tool);
+    expect(groups.map((g) => g.prefix)).toEqual(["container", "vcs.ref", "weldon.sandbox"]);
+    expect(groups.find((g) => g.prefix === "vcs.ref")!.fields).toEqual([{ key: "head.revision", value: "a1b2c3d" }]);
+    expect(groups.flatMap((g) => g.fields.map((f) => f.key))).not.toContain("conversation.id");
   });
 
-  it("groups non-core attributes by prefix and does not repeat gen_ai, memtrace or enduser", () => {
-    const t = turns();
-    t[0]!.roots[0]!.attributes = { "gen_ai.conversation.id": "c", "memtrace.step_type": "agent", "enduser.id": "u" };
-    const groups = harnessFields(t);
-    expect(groups.map((g) => g.prefix)).toEqual(["container", "vcs.ref", "weldon.approval", "weldon.change", "weldon.sandbox", "weldon.task"]);
-    expect(groups.find((g) => g.prefix === "vcs.ref")!.fields).toEqual([{ key: "head.revision", values: ["a1b2c3d"] }]);
-    expect(groups.flatMap((g) => g.fields.map((f) => f.key))).not.toContain("conversation.id");
+  it("returns nothing for a span without harness attributes", () => {
+    expect(spanHarnessFields(spans().find((n) => n.spanId === "x")!)).toEqual([]);
+    expect(spanHarnessFields(node({ attributes: { "gen_ai.operation.name": "chat" } }))).toEqual([]);
   });
 
   it("counts sandboxes, changed files and permissions", () => {
     expect(harnessSummary(turns())).toEqual({ sandboxes: 1, files: 2, permissionsOk: 1, permissionsDenied: 1 });
-  });
-
-  it("works for a harness that only reports the GenAI core", () => {
-    const only = [traceDetail({ roots: [node({ genAi: { operation: "execute_tool", toolName: "read_file" } as never })] })];
-    expect(harnessEvents(only).map((e) => e.kind)).toEqual(["tool"]);
-    expect(harnessFields(only)).toEqual([]);
   });
 });

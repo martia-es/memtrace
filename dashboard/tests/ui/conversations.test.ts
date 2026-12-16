@@ -132,21 +132,22 @@ describe("ThreadDrawer", () => {
     expect(q("view-business")).toBeNull();
   });
 
-  it("offers the Harness view only for harness conversations and shows its timeline", async () => {
-    const plain = await mountDrawer(oneThread(), "/e/exp-1/conversations?open=conv-1", { kind: "conversation", id: "conv-1" });
-    expect(q("view-harness")).toBeNull();
-    plain.wrapper.unmount();
-    mounted.length = 0;
-
+  it("has no Harness view: a harness conversation shows its attributes in Technical, under the selected span", async () => {
     const api = oneThread((a) => {
       a.conversationDetail = { ...conversation({ conversationId: "conv-1", turnCount: 1, harness: "weldon", sandboxCount: 1, permissionsDenied: 2 }), turns: { items: [], nextCursor: null } };
-      a.conversationTree = { items: [traceDetail({ traceId: T1, roots: [node({ spanId: "s1", name: "tool bash", genAi: { operation: "execute_tool", toolName: "bash" } as never, attributes: { "weldon.task.id": "T-0007" } })] })], nextCursor: null };
+      a.conversationTree = { items: [traceDetail({ traceId: T1, roots: [node({ spanId: "s1", name: "tool bash", attributes: { "weldon.task.id": "T-0007", "container.name": "weldon-x" } })] })], nextCursor: null };
     });
     const { router } = await mountDrawer(api, "/e/exp-1/conversations?open=conv-1&view=harness", { kind: "conversation", id: "conv-1" });
-    expect(q("harness-view")).not.toBeNull();
-    expect(q("detail-summary")).toBeNull(); // Harness has no detail to choose
+    expect(q("view-harness")).toBeNull();
+    expect(q("thread-technical")).not.toBeNull();
+    expect(q("span-harness-fields")?.textContent).toContain("weldon-x");
     expect(body().textContent).toContain("Permissions denied");
-    expect(router.currentRoute.value.query.view).toBe("harness");
+    expect(router.currentRoute.value.query.view).toBe("harness"); // the URL is left alone; the drawer falls back to Technical
+  });
+
+  it("a span without harness attributes shows no harness block", async () => {
+    await mountDrawer(oneThread(), "/e/exp-1/conversations?open=conv-1", { kind: "conversation", id: "conv-1" });
+    expect(q("span-harness-fields")).toBeNull();
   });
 
   it("a single trace opens as one thread", async () => {

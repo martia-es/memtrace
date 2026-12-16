@@ -4,6 +4,7 @@ import type { TraceDetailResponse } from "@contract";
 import { defaultSelection, type DrawerDetail } from "@/domain/thread-drawer";
 import { findNode } from "@/domain/waterfall";
 import ConversationTree from "./ConversationTree.vue";
+import SpanHarnessFields from "./SpanHarnessFields.vue";
 import SpanInspector from "./SpanInspector.vue";
 import Card from "./Card.vue";
 import { t } from "../i18n";
@@ -40,7 +41,10 @@ const selectedNode = computed(() => {
       <ConversationTree :turns="shownTurns" :selected-trace-id="selected?.traceId ?? null" :selected-span-id="selected?.spanId ?? null" @select="select" />
     </Card>
     <div class="right">
-      <SpanInspector v-if="selectedNode" :node="selectedNode" :empty-hint="t('threadDrawer.span_has_no_content')" />
+      <template v-if="selectedNode">
+        <SpanInspector :node="selectedNode" :empty-hint="t('threadDrawer.span_has_no_content')" />
+        <SpanHarnessFields :node="selectedNode" />
+      </template>
       <Card v-else as="section" padding="none" block class="empty">{{ t("threadDrawer.select_a_span") }}</Card>
     </div>
   </div>

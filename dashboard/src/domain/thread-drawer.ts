@@ -8,14 +8,12 @@ import { firstErrorNode } from "./waterfall";
  * Panel de conversación (drawer): qué vistas ofrece y con qué detalle según cuántos threads tiene lo que se abre
  * (un thread = una traza de la conversación) y qué permisos tiene la persona.
  */
-export type DrawerView = "technical" | "business" | "harness";
+export type DrawerView = "technical" | "business";
 export type DrawerDetail = "summary" | "full";
 
 export interface DrawerModeInput {
   threadCount: number;
   canTechnical: boolean;
-  /** la conversación la generó un harness: se ofrece la vista Harness */
-  harness: boolean;
   /** lo pedido en la URL (`?view=`, `?detail=`); si no es válido se ignora */
   view?: string | null;
   detail?: string | null;
@@ -25,16 +23,16 @@ export interface DrawerMode {
   views: DrawerView[];
   view: DrawerView;
   detail: DrawerDetail;
-  /** con varios threads (y en Harness) el detalle no se elige: se ve la conversación completa */
+  /** con varios threads el detalle no se elige: se ve la conversación completa */
   detailLocked: boolean;
   multi: boolean;
 }
 
 export function drawerMode(input: DrawerModeInput): DrawerMode {
-  const views: DrawerView[] = input.canTechnical ? ["technical", "business", ...(input.harness ? (["harness"] as const) : [])] : ["business"];
+  const views: DrawerView[] = input.canTechnical ? ["technical", "business"] : ["business"];
   const view = (views as string[]).includes(input.view ?? "") ? (input.view as DrawerView) : views[0]!;
   const multi = input.threadCount > 1;
-  const detailLocked = multi || view === "harness";
+  const detailLocked = multi;
   const requested = input.detail === "summary" || input.detail === "full" ? input.detail : null;
   const detail: DrawerDetail = detailLocked ? "full" : requested ?? (view === "technical" ? "full" : "summary");
   return { views, view, detail, detailLocked, multi };
