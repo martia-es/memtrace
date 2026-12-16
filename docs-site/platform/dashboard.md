@@ -204,11 +204,9 @@ Coding agents and agent harnesses (Weldon, and others as they are connected) rep
 
 In the list, the **Harness** column shows which harness produced each conversation (a dash when none), and how many actions it stopped (*2 denied*: commands that were refused outside a sandbox and task results that were rejected). When at least one conversation has a harness, a **Harness** dropdown appears next to the code-version one and keeps only that harness's conversations; the choice is kept in the URL.
 
-### Harness view in a conversation
+### Harness data in a conversation
 
-When a conversation comes from a harness, its panel adds a third **View** next to **Technical** and **Business**: **Harness**. The header also shows the harness name, how many sandboxes were used and how many permissions were denied.
-
-On the left, **What the harness did** is a timeline of the conversation: turns, model calls, tools, permissions granted and denied, changes to files (with the ones outside the task's scope), checks, state transitions and deliveries. Click an event to open its trace. On the right, **From the harness** lists everything the harness reports that is not part of the common core (`gen_ai.*`), grouped by prefix, so each harness shows its own fields without MemTrace needing to know them in advance. A harness that only reports the GenAI basics (turns, model calls and tools) still gets its timeline; the permission, change and check events appear when the harness sends the `weldon.*` attributes.
+When a conversation comes from a harness, its panel header also shows the harness name, how many sandboxes were used and how many permissions were denied. There is no separate view: in **Technical**, pick a span and, under its detail, **Reported by the harness** lists everything that span reports outside the common core (`gen_ai.*`), grouped by prefix (`container`, `vcs.ref`, `weldon.sandbox`, `weldon.task`...). Each harness shows its own fields without MemTrace needing to know them in advance, and the block only appears when the span has any.
 
 ### Questions about a harness
 

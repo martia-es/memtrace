@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { businessThread, defaultSelection, drawerMode } from "@/domain/thread-drawer";
 import { node, traceDetail } from "../fakes";
 
-const base = { threadCount: 1, canTechnical: true, harness: false };
+const base = { threadCount: 1, canTechnical: true };
 
 describe("drawerMode", () => {
   it("one thread: technical·full by default, and the detail is chosen", () => {
@@ -22,9 +22,8 @@ describe("drawerMode", () => {
     expect(drawerMode({ ...base, canTechnical: false, view: "technical" })).toMatchObject({ views: ["business"], view: "business" });
   });
 
-  it("offers Harness only for harness conversations, and it has no detail to choose", () => {
-    expect(drawerMode(base).views).toEqual(["technical", "business"]);
-    expect(drawerMode({ ...base, harness: true, view: "harness", detail: "summary" })).toMatchObject({ views: ["technical", "business", "harness"], view: "harness", detailLocked: true });
+  it("has no Harness view: an old ?view=harness falls back to Technical", () => {
+    expect(drawerMode({ ...base, view: "harness" })).toMatchObject({ views: ["technical", "business"], view: "technical" });
   });
 
   it("ignores invalid values from the URL", () => {

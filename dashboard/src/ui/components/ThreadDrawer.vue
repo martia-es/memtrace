@@ -16,7 +16,6 @@ import Card from "./Card.vue";
 import CommitLink from "./CommitLink.vue";
 import Disclosure from "./Disclosure.vue";
 import ErrorBanner from "./ErrorBanner.vue";
-import HarnessView from "./HarnessView.vue";
 import LoadingState from "./LoadingState.vue";
 import Pill from "./Pill.vue";
 import PromptChips from "./PromptChips.vue";
@@ -32,7 +31,6 @@ import { t, tp } from "../i18n";
  * cambiar de pantalla. Un thread es una traza de la conversación.
  *  - 1 thread: se elige la vista (Technical / Business) y el detalle (Summary / Full).
  *  - Varios threads: siempre la conversación completa (detalle fijo en Full); la vista sí se elige.
- *  - Harness: tercera vista, solo si la conversación la generó un harness.
  * La vista y el detalle viajan en la URL (`?view=`, `?detail=`). Las acciones (anotar, cola, dataset) se avisan a la
  * página, que es quien abre los diálogos.
  */
@@ -81,13 +79,12 @@ const mode = computed(() =>
   drawerMode({
     threadCount: conversation.value ? Math.max(conversation.value.turnCount, turns.value.length) : turns.value.length,
     canTechnical: can("trace:read_technical"),
-    harness: Boolean(conversation.value?.harness),
     view: typeof route.query.view === "string" ? route.query.view : null,
     detail: typeof route.query.detail === "string" ? route.query.detail : null,
   }),
 );
 const setQuery = (patch: Record<string, string>) => void router.replace({ query: { ...route.query, ...patch } });
-const VIEW_LABEL: Record<DrawerView, () => string> = { technical: () => t("threadDrawer.technical"), business: () => t("threadDrawer.business"), harness: () => t("threadDrawer.harness") };
+const VIEW_LABEL: Record<DrawerView, () => string> = { technical: () => t("threadDrawer.technical"), business: () => t("threadDrawer.business") };
 const viewOptions = computed(() => mode.value.views.map((value) => ({ value, label: VIEW_LABEL[value](), testid: `view-${value}` })));
 const detailOptions = computed(() => [
   { value: "summary", label: t("threadDrawer.summary"), testid: "detail-summary" },
@@ -249,7 +246,7 @@ onBeforeUnmount(() => {
             <span class="k">{{ t("threadDrawer.view") }}</span>
             <SegmentedControl size="sm" :aria-label="t('threadDrawer.view')" :options="viewOptions" :model-value="mode.view" @update:model-value="setQuery({ view: $event as string })" />
           </div>
-          <div v-if="mode.view !== 'harness'" class="control">
+          <div class="control">
             <span class="k">{{ t("threadDrawer.detail") }}</span>
             <Pill v-if="mode.detailLocked" data-testid="detail-locked" :title="t('threadDrawer.whole_conversation_hint')">🔒 {{ t("threadDrawer.whole_conversation") }}</Pill>
             <SegmentedControl v-else size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
@@ -272,7 +269,7 @@ onBeforeUnmount(() => {
         <p v-if="replayProblem" class="notice bad" role="alert" data-testid="replay-problem">{{ replayProblem }}</p>
         <p v-if="truncated" class="notice warn">{{ t("threadDrawer.truncated") }}</p>
         <p v-if="hasOrphans" class="notice warn">{{ inProgress ? t("threadDrawer.in_progress") : t("threadDrawer.orphans") }}</p>
-        <div v-if="actionTraceId && mode.view !== 'harness'" class="extras">
+        <div v-if="actionTraceId" class="extras">
           <TraceFeedbackStrip :trace-id="actionTraceId" :refresh-key="refreshKey" />
           <Disclosure :open="summaryOpen" toggle-testid="drawer-summary-toggle" @toggle="summaryOpen = !summaryOpen">
             <template #head><span class="k">{{ t("threadDrawer.labels_and_queues") }}</span></template>
@@ -280,8 +277,7 @@ onBeforeUnmount(() => {
           </Disclosure>
         </div>
 
-        <HarnessView v-if="mode.view === 'harness'" class="fill" :turns="turns" @select="setQuery({ view: 'technical' })" />
-        <ThreadTechnicalPane v-else-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
+        <ThreadTechnicalPane v-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
         <ThreadBusinessPane v-else :turns="turns" :replies="replies" :detail="mode.detail" :multi="mode.multi" />
       </template>
     </Card>
@@ -405,12 +401,6 @@ onBeforeUnmount(() => {
 .v {
   font-size: 13px;
   font-weight: 700;
-}
-.fill {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 12px 14px;
 }
 .used { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .commit { display: inline-flex; align-items: center; gap: 6px; }
