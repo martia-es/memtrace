@@ -165,6 +165,15 @@ const harnessOptions = computed(() => {
 });
 const repo = useExperimentRepo(experimentId);
 
+// ---- botón Filters: abre el panel con el harness y la versión del código; el número cuenta los que están activos ----
+const filtersOpen = ref(Boolean(f.harness.value || f.revision.value));
+const activeFilters = computed(() => [f.harness.value, f.revision.value].filter(Boolean).length);
+
+// ---- columnas Last output / Last error: salen de la frase de la conversación (sin llamar a un modelo) ----
+const lastOutput = (c: ConversationSummaryDto) => { const s = conversationStory(c); return s.tone === "neutral" ? s.text : ""; };
+const lastError = (c: ConversationSummaryDto) => { const s = conversationStory(c); return s.tone === "neutral" ? null : s; };
+const isSlow = (c: ConversationSummaryDto) => c.activeMs >= SLOW_MS;
+
 // ---- vistas rápidas (ADR-048): atajos a los filtros que más se usan ----
 const SLOW_MS = 5000;
 const quick = computed<"all" | "errors" | "slow">(() => (f.hasErrors.value ? "errors" : (f.minDurationMs.value ?? 0) >= SLOW_MS ? "slow" : "all"));
@@ -267,40 +276,45 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
   <q-page class="page">
     <PageHeader :crumbs="[{ label: 'MemTrace', to: { name: 'overview', params: { experimentId } } }, { label: 'Conversations' }]" icon="M4 5h16v11H9l-5 4z" :title="t('conversationsPage.conversations')" />
 
-    <Card as="section" padding="none" block class="kpis" :aria-label="t('conversationsPage.summary')">
-      <template v-if="kpis.length">
-        <div v-for="(k, i) in kpis" :key="k.k" class="kpi" :class="{ first: i === 0 }">
-          <span class="kpi-k">{{ k.k }}</span>
-          <span class="kpi-v" :class="k.tone">{{ k.v }}</span>
-        </div>
-      </template>
-      <div v-else-if="overview.error.value" class="kpi-msg">{{ t("conversationsPage.could_not_load_summary") }}</div>
-      <div v-else class="kpi-msg">{{ t("conversationsPage.loading_summary") }}</div>
-    </Card>
-
-    <div class="views-row">
+    <div class="toolbar">
+      <Button size="sm" class="filters-btn" :aria-expanded="filtersOpen" data-testid="filters-toggle" @click="filtersOpen = !filtersOpen">
+        {{ t("conversationsPage.filters") }}<Pill v-if="activeFilters" tone="accent" mono>{{ activeFilters }}</Pill>
+      </Button>
       <SegmentedControl size="sm" :aria-label="t('conversationsPage.list_mode')" :options="LIST_MODES" :model-value="grouped ? 'conversation' : 'flat'" @update:model-value="f.setGroup($event as 'conversation' | 'flat')" />
       <SegmentedControl tabs class="quick-tabs" size="sm" :aria-label="t('conversationsPage.quick_views')" :options="quickViews.map((v) => ({ value: v.key, label: v.label, count: v.count ?? undefined, class: 'quick' }))" :model-value="quick" @update:model-value="f.setQuickView($event as typeof quick)" />
       <button v-if="f.prompt.value" type="button" class="prompt-filter" data-testid="prompt-filter" :title="t('conversationsPage.remove_the_prompt_filter')" @click="f.setPrompt(undefined)">
         {{ t("conversationsPage.prompt") }} <b>{{ f.prompt.value }}{{ f.promptVersion.value ? ` v${f.promptVersion.value}` : "" }}</b> ✕
       </button>
+      <TextInput type="search" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
+      <p class="stats" :aria-label="t('conversationsPage.summary')" data-testid="stats">
+        <template v-if="kpis.length">
+          <span class="stats-title">{{ t("conversationsPage.stats") }}</span>
+          <span v-for="k in kpis" :key="k.k" class="stat"><b :class="k.tone">{{ k.v }}</b> {{ k.k }}</span>
+        </template>
+        <span v-else-if="overview.error.value">{{ t("conversationsPage.could_not_load_summary") }}</span>
+        <span v-else>{{ t("conversationsPage.loading_summary") }}</span>
+      </p>
+    </div>
+    <Card v-show="filtersOpen" as="section" padding="none" block class="filters-panel" data-testid="filters-panel">
       <Select v-if="harnessOptions.length > 1" :model-value="f.harness.value ?? ''" :options="harnessOptions" class="version" :aria-label="t('conversationsPage.filter_by_harness')" data-testid="harness-filter" @update:model-value="(v: string) => f.setHarness(v)" />
       <Select :model-value="selectedVersion" :options="versionOptions" :loading="revisions.loading.value" class="version" :aria-label="t('conversationsPage.filter_by_code_version')" data-testid="revision-filter" @update:model-value="(v: string) => f.setRevision(v)" />
-      <TextInput type="search" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
-    </div>
+    </Card>
 
     <div class="body">
       <Card as="section" padding="none" block class="table-card">
         <ErrorBanner v-if="active.error.value" :error="active.error.value" @retry="reload" />
 
         <div class="list">
-          <DataTable v-if="grouped && conversations.items.value.length" class="conversations" sticky nowrap>
+          <DataTable v-if="grouped && conversations.items.value.length" class="conversations" data-testid="conversations-table" sticky nowrap>
             <thead>
-              <tr><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.harness") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.active_time") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.annotation") }}</th><th>{{ t("conversationsPage.user_feedback") }}</th></tr>
+              <tr>
+                <th class="col-turns">{{ t("conversationsPage.turns_col") }}</th><th class="col-input">{{ t("conversationsPage.first_input") }}</th><th>{{ t("conversationsPage.last_output") }}</th><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.last_error") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.latency") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.harness") }}</th><th :title="t('conversationsPage.annotation')">{{ t("conversationsPage.note") }}</th><th :title="t('conversationsPage.user_feedback')">{{ t("conversationsPage.feedback_short") }}</th>
+              </tr>
             </thead>
             <tbody>
-              <template v-for="c in conversations.items.value" :key="c.conversationId">
               <tr
+                v-for="c in conversations.items.value"
+                :key="c.conversationId"
                 class="item"
                 :class="[{ fresh: conversations.newKeys.value.has(c.conversationId), selected: selected?.id === c.conversationId }, rowBar(c)]"
                 tabindex="0"
@@ -308,35 +322,27 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                 @dblclick="openConversation(c.conversationId)"
                 @keydown.enter="openConversation(c.conversationId)"
               >
-                <td class="name-cell">
-                  <span class="name-row">
-                    <span class="name" :class="{ mono: !c.title }" :title="c.title ?? c.conversationId">{{ c.title ?? c.conversationId }}</span>
-                    <Pill data-testid="trace-count">{{ tp("conversationsPage.count.trace", c.turnCount) }}</Pill>
-                  </span>
-                  <span class="sub"><span v-if="c.title" class="mono">{{ c.conversationId }} · </span>{{ c.serviceNames.join(", ") }}</span>
-                  <span class="story" :class="`story-${conversationStory(c).tone}`" :title="conversationStory(c).text">{{ conversationStory(c).text }}</span>
-                </td>
-                <td><PromptChips :prompts="c.prompts" :max="2" /></td>
+                <td class="col-turns mono" data-testid="trace-count" :title="tp('conversationsPage.count.trace', c.turnCount)">⇆ {{ c.turnCount }}</td>
+                <td class="col-input cut strong" :title="c.title ?? c.conversationId">{{ c.title ?? "–" }}</td>
+                <td class="cut muted" :title="lastOutput(c)">{{ lastOutput(c) || "–" }}</td>
+                <td class="cut mono muted" :title="`${c.conversationId} · ${c.serviceNames.join(', ')}`">{{ c.conversationId }}</td>
+                <td class="cut" :class="lastError(c) ? `tone-${lastError(c)!.tone}` : 'muted'" :title="lastError(c)?.text">{{ lastError(c)?.text ?? "–" }}</td>
+                <td class="muted mono">{{ formatDateTime(c.lastActivity) }}</td>
+                <td class="num mono"><Pill v-if="isSlow(c)" tone="error" mono>{{ formatDuration(c.activeMs) }}</Pill><template v-else>{{ formatDuration(c.activeMs) }}</template></td>
+                <td class="num mono">{{ c.totalTokens ? formatCount(c.totalTokens) : "–" }}</td>
+                <td class="num mono">{{ formatCostUsd(c.costUsd) ?? "–" }}</td>
+                <td><StatusChip :tone="convStatus(c)" :label="STATUS_LABEL[convStatus(c)]" /></td>
+                <td><PromptChips :prompts="c.prompts" :max="1" /></td>
                 <td>
                   <span v-if="c.harness" class="harness-cell">
                     <Pill tone="info" data-testid="harness-pill">{{ c.harness }}</Pill>
                     <Pill v-if="c.permissionsDenied" tone="warn" data-testid="permissions-denied">{{ t("conversationsPage.permissions_denied", { count: c.permissionsDenied }) }}</Pill>
                   </span>
-                  <span v-else class="muted">–</span>
+                  <template v-else>–</template>
                 </td>
-                <td class="muted mono">{{ formatDateTime(c.lastActivity) }}</td>
-                <td class="num mono">{{ formatDuration(c.activeMs) }}</td>
-                <td class="num mono">{{ c.totalTokens ? formatCount(c.totalTokens) : "–" }}</td>
-                <td class="num mono">{{ formatCostUsd(c.costUsd) ?? "–" }}</td>
-                <td><StatusChip :tone="convStatus(c)" :label="STATUS_LABEL[convStatus(c)]" /></td>
                 <td><AnnotationChip :rating="ratings.get(c.conversationId)" /></td>
                 <td><FeedbackChip :feedback="feedback.get(c.conversationId)" /></td>
               </tr>
-              <!-- hojas bajo la fila: la conversación agrupa varias trazas -->
-              <tr v-if="c.turnCount > 1" class="stack" aria-hidden="true">
-                <td colspan="10"><span class="sheet" /><span class="sheet" /></td>
-              </tr>
-              </template>
             </tbody>
           </DataTable>
           <TraceTable
@@ -437,59 +443,51 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
   font-family: var(--mt-sans);
   background: var(--mt-bg);
 }
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  flex-shrink: 0;
-}
-.kpi {
-  padding: 10px 16px;
+.toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-left: 1px solid var(--mt-line-2);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  flex-shrink: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--mt-line);
 }
-.kpi.first {
-  border-left: 0;
+.filters-btn { gap: 6px; }
+.stats {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 0 auto;
+  font-size: 12px;
+  color: var(--mt-muted);
 }
-.kpi-k {
-  font-size: 11px;
+.stats-title {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--mt-muted);
+  font-size: 11px;
 }
-.kpi-v {
-  font-size: 20px;
+.stat b {
+  font-size: 13px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  color: var(--mt-ink);
 }
-.kpi-v.bad {
+.stat b.bad {
   color: var(--mt-err-ink);
 }
-.kpi-msg {
-  grid-column: 1 / -1;
-  padding: 12px 16px;
-  color: var(--mt-muted);
-}
-.views-row {
+.filters-panel {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--mt-line);
-}
-.views-row .mt-segmented {
-  margin-bottom: 6px;
+  padding: 10px 12px;
 }
 .version { width: 260px; }
 .harness-cell { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .search {
-  margin: 0 0 6px auto;
-  width: 280px;
-}
-.quick-tabs {
-  align-self: flex-end;
+  width: 260px;
 }
 
 .body {
@@ -513,7 +511,47 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 .list {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: auto;
+}
+/* una línea por conversación: la tabla es más ancha que la tarjeta y se desplaza dentro de ella */
+.conversations {
+  width: max-content;
+  min-width: 100%;
+}
+.cut {
+  min-width: 140px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.col-turns,
+.col-input {
+  position: sticky;
+  z-index: 1;
+  background: var(--mt-card);
+}
+.col-turns {
+  left: 0;
+  min-width: 64px;
+}
+.col-input {
+  left: 64px;
+  min-width: 220px;
+  max-width: 260px;
+}
+th.col-turns,
+th.col-input {
+  z-index: 2;
+}
+.item:hover .col-turns,
+.item:hover .col-input,
+.item:focus-visible .col-turns,
+.item:focus-visible .col-input {
+  background: var(--mt-soft-2);
+}
+.item.selected .col-turns,
+.item.selected .col-input {
+  background: var(--mt-accent-tint);
 }
 
 .num {
@@ -541,60 +579,10 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 .item.fresh {
   animation: fade-new 3s ease-out;
 }
-.stack td {
-  padding: 0 0 6px;
-  height: auto;
-  background: transparent;
-}
-.sheet {
-  display: block;
-  height: 4px;
-  margin: 0 10px;
-  border: 1px solid var(--mt-line);
-  border-top: 0;
-  border-radius: 0 0 6px 6px;
-  background: var(--mt-soft);
-}
-.sheet + .sheet {
-  margin: 0 20px;
-}
-.name-cell {
-  max-width: 380px;
-}
-.name-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.name-row .name {
-  min-width: 0;
-}
-.name {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: 700;
-  font-size: 13px;
-}
-.name.mono {
-  font-size: 12.5px;
-}
-.sub {
-  display: block;
-  font-size: 11.5px;
-  color: var(--mt-faint);
-}
-.story {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 12px;
-  color: var(--mt-muted);
-}
-.story-error {
+.tone-error {
   color: var(--mt-err-ink);
 }
-.story-warn {
+.tone-warn {
   color: var(--mt-warn-ink);
 }
 .no-match {
