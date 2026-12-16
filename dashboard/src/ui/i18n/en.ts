@@ -3474,8 +3474,6 @@ export default {
   "threadDrawer.full": "Full",
   "threadDrawer.whole_conversation": "Whole conversation",
   "threadDrawer.whole_conversation_hint": "Several threads always show the whole conversation.",
-  "threadDrawer.open_trace": "Open trace ↗",
-  "threadDrawer.back_to_conversation": "← Whole conversation",
   "threadDrawer.threads": "Threads",
   "threadDrawer.thread_n": "Thread {n}",
   "threadDrawer.failed": "Failed",

@@ -5,7 +5,6 @@ import { formatCostUsd, formatDateTime, formatDuration } from "@/domain/format";
 import { businessThread, type DrawerDetail } from "@/domain/thread-drawer";
 import ConversationSteps from "./ConversationSteps.vue";
 import ConversationThread from "./ConversationThread.vue";
-import Button from "./Button.vue";
 import Card from "./Card.vue";
 import Pill from "./Pill.vue";
 import { t } from "../i18n";
@@ -15,7 +14,6 @@ import { t } from "../i18n";
  * varios, todos seguidos y separados por una cabecera. En «Full» añade cómo se construyó cada respuesta.
  */
 const props = defineProps<{ turns: TraceDetailResponse[]; detail: DrawerDetail; multi: boolean }>();
-const emit = defineEmits<{ "open-trace": [traceId: string] }>();
 
 const threads = computed(() => props.turns.map((turn, i) => ({ turn, n: i + 1, ...businessThread(turn.roots, props.detail) })));
 </script>
@@ -28,7 +26,6 @@ const threads = computed(() => props.turns.map((turn, i) => ({ turn, n: i + 1, .
         <span class="muted">{{ formatDateTime(th.turn.startTime) }} · {{ formatDuration(th.turn.durationMs) }}<template v-if="th.turn.totalCostUsd"> · {{ formatCostUsd(th.turn.totalCostUsd) }}</template></span>
         <Pill :tone="th.turn.status === 'error' ? 'error' : 'ok'">{{ th.turn.status === "error" ? t("threadDrawer.failed") : t("threadDrawer.ok") }}</Pill>
         <span class="grow" />
-        <Button variant="link" size="sm" @click="emit('open-trace', th.turn.traceId)">{{ t("threadDrawer.open_trace") }}</Button>
       </header>
       <div class="body">
         <p v-if="!th.turns.length" class="muted">{{ t("threadDrawer.no_content") }}</p>

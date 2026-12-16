@@ -210,7 +210,6 @@ onBeforeUnmount(() => {
             <SegmentedControl v-else size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
           </div>
           <span class="grow" />
-          <Button v-if="!mode.multi && turns[0]" variant="link" size="sm" data-testid="drawer-open-trace" @click="openTrace(turns[0].traceId)">{{ t("threadDrawer.open_trace") }}</Button>
         </div>
 
         <div class="head">
@@ -222,8 +221,8 @@ onBeforeUnmount(() => {
         </div>
 
         <HarnessView v-if="mode.view === 'harness'" class="fill" :turns="turns" @select="openTrace" />
-        <ThreadTechnicalPane v-else-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" @open-trace="openTrace" />
-        <ThreadBusinessPane v-else :turns="turns" :detail="mode.detail" :multi="mode.multi" @open-trace="openTrace" />
+        <ThreadTechnicalPane v-else-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
+        <ThreadBusinessPane v-else :turns="turns" :detail="mode.detail" :multi="mode.multi" />
       </template>
     </Card>
   </Teleport>

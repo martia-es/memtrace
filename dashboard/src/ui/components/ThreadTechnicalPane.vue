@@ -5,8 +5,6 @@ import { defaultSelection, type DrawerDetail } from "@/domain/thread-drawer";
 import { findNode } from "@/domain/waterfall";
 import ConversationTree from "./ConversationTree.vue";
 import SpanInspector from "./SpanInspector.vue";
-import ThreadBusinessPane from "./ThreadBusinessPane.vue";
-import Button from "./Button.vue";
 import Card from "./Card.vue";
 import { t } from "../i18n";
 
@@ -16,16 +14,15 @@ import { t } from "../i18n";
  * un span a la derecha está la conversación completa.
  */
 const props = defineProps<{ turns: TraceDetailResponse[]; detail: DrawerDetail; multi: boolean }>();
-const emit = defineEmits<{ "open-trace": [traceId: string] }>();
 
 // «Summary»: solo la raíz de cada thread; «Full»: todo su árbol de spans
 const shownTurns = computed(() => (props.detail === "full" ? props.turns : props.turns.map((turn) => ({ ...turn, roots: turn.roots.map((root) => ({ ...root, children: [] })) }))));
 const selected = ref<{ traceId: string; spanId: string } | null>(null);
 const valid = (s: typeof selected.value) => Boolean(s && shownTurns.value.some((turn) => turn.traceId === s.traceId && findNode(turn.roots, s.spanId)));
 watch(
-  [() => props.turns, () => props.multi, () => props.detail],
+  [() => props.turns, () => props.detail],
   () => {
-    if (!valid(selected.value)) selected.value = props.multi ? null : defaultSelection(shownTurns.value);
+    if (!valid(selected.value)) selected.value = defaultSelection(shownTurns.value);
   },
   { immediate: true },
 );
@@ -43,15 +40,7 @@ const selectedNode = computed(() => {
       <ConversationTree :turns="shownTurns" :selected-trace-id="selected?.traceId ?? null" :selected-span-id="selected?.spanId ?? null" @select="select" />
     </Card>
     <div class="right">
-      <template v-if="selectedNode && selected">
-        <div class="right-head">
-          <Button v-if="multi" variant="link" size="sm" data-testid="back-to-conversation" @click="selected = null">{{ t("threadDrawer.back_to_conversation") }}</Button>
-          <span class="grow" />
-          <Button variant="link" size="sm" @click="emit('open-trace', selected.traceId)">{{ t("threadDrawer.open_trace") }}</Button>
-        </div>
-        <SpanInspector :node="selectedNode" :empty-hint="t('threadDrawer.span_has_no_content')" />
-      </template>
-      <ThreadBusinessPane v-else-if="multi" :turns="turns" detail="full" multi @open-trace="emit('open-trace', $event)" />
+      <SpanInspector v-if="selectedNode" :node="selectedNode" :empty-hint="t('threadDrawer.span_has_no_content')" />
       <Card v-else as="section" padding="none" block class="empty">{{ t("threadDrawer.select_a_span") }}</Card>
     </div>
   </div>

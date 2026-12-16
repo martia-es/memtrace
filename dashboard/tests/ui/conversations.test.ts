@@ -99,8 +99,8 @@ describe("ThreadDrawer", () => {
     await mountDrawer(manyThreads(), "/e/exp-1/conversations?open=conv-1&detail=summary", { kind: "conversation", id: "conv-1" });
     expect(q("detail-locked")).not.toBeNull();
     expect(q("detail-summary")).toBeNull();
-    expect(q("thread-1")).not.toBeNull(); // technical view: the conversation is on the right until a span is picked
-    expect(q("thread-2")).not.toBeNull();
+    expect(q("thread-technical")).not.toBeNull();
+    expect(q("thread-1")).toBeNull(); // the chat only lives in the Business view
     await click("view-business");
     expect(q("thread-business")).not.toBeNull();
     expect(q("thread-1")).not.toBeNull();
@@ -108,13 +108,12 @@ describe("ThreadDrawer", () => {
     expect(q("detail-locked")).not.toBeNull();
   });
 
-  it("several threads: picking a span shows it and the back link returns to the conversation", async () => {
+  it("several threads: the Technical view opens on a span, with no chat and no 'Open trace'", async () => {
     await mountDrawer(manyThreads(), "/e/exp-1/conversations?open=conv-1", { kind: "conversation", id: "conv-1" });
-    (body().querySelector(".conv-tree .row") as HTMLElement).click();
-    await flushPromises();
-    expect(q("back-to-conversation")).not.toBeNull();
-    await click("back-to-conversation");
-    expect(q("thread-1")).not.toBeNull();
+    expect(q("back-to-conversation")).toBeNull();
+    expect(q("drawer-open-trace")).toBeNull();
+    expect(body().textContent).not.toContain("Open trace");
+    expect(body().querySelector(".conv-tree .row")).not.toBeNull();
   });
 
   it("people who cannot read the technical trace only get Business, without a view selector", async () => {
@@ -141,15 +140,12 @@ describe("ThreadDrawer", () => {
     expect(router.currentRoute.value.query.view).toBe("harness");
   });
 
-  it("a single trace opens as one thread, and 'Open trace' keeps the shared filters", async () => {
+  it("a single trace opens as one thread", async () => {
     const api = new FakeTraceApi();
     api.detail = traceDetail({ traceId: T1, roots: [node({ spanId: "s1", name: "reserva" })] });
-    const { router } = await mountDrawer(api, "/e/exp-1/conversations?range=6h&service=svc-a&group=flat&open=" + T1, { kind: "trace", id: T1 });
+    await mountDrawer(api, "/e/exp-1/conversations?range=6h&service=svc-a&group=flat&open=" + T1, { kind: "trace", id: T1 });
     expect(q("thread-technical")).not.toBeNull();
-    await click("drawer-open-trace");
-    expect(router.currentRoute.value.name).toBe("trace");
-    expect(router.currentRoute.value.params.traceId).toBe(T1);
-    expect(router.currentRoute.value.query).toMatchObject({ range: "6h", service: "svc-a" });
+    expect(q("drawer-open-trace")).toBeNull();
   });
 
   it("emits the trace the actions act on: the last thread of the conversation", async () => {

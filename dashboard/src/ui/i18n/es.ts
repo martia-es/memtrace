@@ -3475,8 +3475,6 @@ const es: Record<keyof typeof en, string> = {
   "threadDrawer.full": "Completo",
   "threadDrawer.whole_conversation": "Conversación completa",
   "threadDrawer.whole_conversation_hint": "Con varios threads siempre se ve la conversación completa.",
-  "threadDrawer.open_trace": "Abrir traza ↗",
-  "threadDrawer.back_to_conversation": "← Conversación completa",
   "threadDrawer.threads": "Threads",
   "threadDrawer.thread_n": "Thread {n}",
   "threadDrawer.failed": "Con fallos",
