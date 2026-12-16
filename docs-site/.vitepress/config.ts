@@ -61,6 +61,7 @@ export default defineConfig({
             { text: "Operations", link: "/platform/operations" },
             { text: "Query API", link: "/platform/api" },
             { text: "Architecture", link: "/platform/architecture" },
+            { text: "Contributing", link: "/platform/contributing" },
           ],
         },
         {

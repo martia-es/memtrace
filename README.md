@@ -289,6 +289,7 @@ States: `definition` → `in_progress` → `verification` → `done`. The board 
 
 ## 📚 Additional Documentation
 
+* 🤝 [**Contributing**](CONTRIBUTING.md) — How to help: good first issues, the `task` skill (mandatory), tests and pull requests.
 * 🗂️ [**Documentation index**](docs/README.md) — Which document to look at for each thing.
 * 🗺️ [**Project Roadmap**](docs/roadmap.md) — Full vision and development phases.
 * 📜 [**ADRs (Architecture Decision Records)**](docs/adrs/README.md) — Architecture decisions only.
