@@ -1,6 +1,6 @@
 ---
 id: T-20261216-drawer-header
-status: verification
+status: done
 phase: Dashboard UX
 depends_on: T-20261216-drawer-compact
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 86c9d3c7e990
 sessions: 7eef7e81-6109-4832-af07-ac07b480bf93
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Conversation drawer: compact header
 
@@ -38,8 +40,8 @@ Only `ThreadDrawer.vue` layout changes; same data, same test ids, same i18n keys
 - [x] Dashboard typecheck, tests and build pass | evidence: vue-tsc ok, 1099 tests ok, vite build ok
 
 ## Assumptions
-- [ ] Prompt chips and commit line (technical view) stay on their own line below the title, only when present
-- [ ] Simple UI change: merged to main directly, per CLAUDE.md
+- [x] Prompt chips and commit line (technical view) stay on their own line below the title, only when present | confirmed: Marta 2026-12-16
+- [x] Simple UI change: merged to main directly, per CLAUDE.md | confirmed: Marta 2026-12-16
 
 ## Next step
 Marta checks it in the browser, `/confirm`, `/accept`; then merge to main.
