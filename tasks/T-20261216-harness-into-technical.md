@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-into-technical
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/domain/thread-drawer.ts
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 363edd68dcab
 sessions: 5b532f5a-2cb8-4915-bc80-86a0bdc18958
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Remove the Harness view and show its data in Technical
 
@@ -52,8 +54,8 @@ Header cards (sandboxes, permissions denied) stay as they are.
 - [x] `npm run typecheck`, `npm test`, `npm run build` pass in `dashboard/` | evidence: typecheck clean; vitest the file suite passes (conversations 13/13); build ok
 
 ## Assumptions
-- [ ] Treated as a simple UI change (it removes a view and moves existing data, no new design): merge to main after validation, without a proposal in the artifact
-- [ ] Core prefixes (`gen_ai.`, `memtrace.`, `enduser.`) stay hidden, as before
+- [x] Treated as a simple UI change (it removes a view and moves existing data, no new design): merge to main after validation, without a proposal in the artifact | confirmed: Marta 2026-12-16
+- [x] Core prefixes (`gen_ai.`, `memtrace.`, `enduser.`) stay hidden, as before | confirmed: Marta 2026-12-16
 
 ## Next step
 Marta validates in the browser (`make dashboard`), `/confirm`, `/accept`; then merge to main.
