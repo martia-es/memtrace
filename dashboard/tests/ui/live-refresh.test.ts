@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, PROMPT_API, TRACE_API } from "@/dependency-container";
 import { FakePromptApi } from "../fakes-prompts";
 import { setRefreshSeconds, useLiveRefresh } from "@/ui/composables/useLiveRefresh";
-import TraceDetailPage from "@/ui/pages/TraceDetailPage.vue";
+import ThreadDrawer from "@/ui/components/ThreadDrawer.vue";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { FakeIdentityApi, FakeTraceApi, node, summary } from "../fakes";
 
@@ -105,7 +105,7 @@ async function mountPage(component: object, api: FakeTraceApi, path: string, pro
   await router.push(path);
   await router.isReady();
   const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component, props))) });
-  const wrapper = mount(Host, { global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi(), [PROMPT_API as symbol]: new FakePromptApi() } } });
+  const wrapper = mount(Host, { global: { stubs: { teleport: true }, plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi(), [PROMPT_API as symbol]: new FakePromptApi() } } });
   await vi.advanceTimersByTimeAsync(0);
   await flushPromises();
   return wrapper;
@@ -154,7 +154,7 @@ describe("ConversationsPage live refresh", () => {
   });
 });
 
-describe("TraceDetailPage live refresh", () => {
+describe("ThreadDrawer live refresh of a trace in progress", () => {
   const detail = (roots: ReturnType<typeof node>[]) => ({
     traceId: "b".repeat(32), conversationId: null, revision: null, startTime: new Date(Date.now() - 5_000).toISOString(), durationMs: 50, status: "ok" as const,
     spanCount: roots.length, errorCount: 0, totalTokens: 0, totalCostUsd: 0, truncated: false, framework: null, roots,
@@ -164,7 +164,7 @@ describe("TraceDetailPage live refresh", () => {
     const api = new FakeTraceApi();
     api.detail = detail([node({ spanId: "c", parentSpanId: "r", orphan: true, name: "hijo" })]);
     setRefreshSeconds(5);
-    const wrapper = await mountPage(TraceDetailPage, api, `/traces/${"b".repeat(32)}`, { traceId: "b".repeat(32) });
+    const wrapper = await mountPage(ThreadDrawer, api, "/conversations", { kind: "trace", id: "b".repeat(32) });
     expect(wrapper.text()).toContain("still in progress");
 
     await vi.advanceTimersByTimeAsync(5_000);
@@ -187,7 +187,7 @@ describe("TraceDetailPage live refresh", () => {
     const api = new FakeTraceApi();
     api.detail = detail([node({ spanId: "r", name: "raiz" })]);
     setRefreshSeconds(5);
-    const wrapper = await mountPage(TraceDetailPage, api, `/traces/${"b".repeat(32)}`, { traceId: "b".repeat(32) });
+    const wrapper = await mountPage(ThreadDrawer, api, "/conversations", { kind: "trace", id: "b".repeat(32) });
     await vi.advanceTimersByTimeAsync(30_000);
     expect(api.traceCalls).toBe(1);
     wrapper.unmount();

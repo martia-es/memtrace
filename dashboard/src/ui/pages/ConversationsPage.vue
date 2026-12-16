@@ -11,7 +11,7 @@ import { formatRelativeTime } from "../i18n/format";
 import { mergeLatestConversations, mergeLatestTraces } from "@/domain/merge";
 import EmptyState from "../components/EmptyState.vue";
 import OnboardingGuide from "../components/OnboardingGuide.vue";
-import ConversationPreview from "../components/ConversationPreview.vue";
+import ThreadDrawer from "../components/ThreadDrawer.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import AnnotationChip from "../components/AnnotationChip.vue";
 import FeedbackChip from "../components/FeedbackChip.vue";
@@ -120,8 +120,10 @@ async function loadRatings(ids: string[]) {
 }
 watch([ratingIds, grouped], ([ids]) => void loadRatings(ids));
 /** Tras anotar desde la vista previa, la fila seleccionada se vuelve a pedir para que la columna refleje la etiqueta nueva. */
+const labelsVersion = ref(0);
 function closeAnnotate() {
   annotating.value = false;
+  labelsVersion.value++;
   if (selected.value) {
     rated.delete(selected.value.id);
     void loadRatings([selected.value.id]);
@@ -186,71 +188,42 @@ const quickViews = computed(() => {
   ];
 });
 
-// ---- vista previa: un clic selecciona, doble clic o Enter abre el detalle ----
+// ---- panel de la conversación: un clic en una fila lo abre; `?open=` lo hace enlazable y sobrevive a un reload ----
 const selected = ref<{ kind: "conversation" | "trace"; id: string } | null>(null);
-watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion], () => (selected.value = null));
-const transcript = useAsync((signal) => api.getTranscript(selected.value!.id, signal));
+const openId = computed(() => (typeof route.query.open === "string" ? route.query.open : null));
+watch(
+  openId,
+  (id) => {
+    if (id && selected.value?.id !== id) selected.value = { kind: grouped.value ? "conversation" : "trace", id };
+  },
+  { immediate: true },
+);
 watch(selected, (s) => {
-  if (s?.kind === "conversation") void transcript.run();
+  if ((s?.id ?? null) !== openId.value) void router.replace({ query: { ...route.query, open: s?.id, view: s ? route.query.view : undefined, detail: s ? route.query.detail : undefined } });
 });
-const selectedConversation = computed(() => (selected.value?.kind === "conversation" ? conversations.items.value.find((c) => c.conversationId === selected.value!.id) ?? null : null));
-const selectedTrace = computed(() => (selected.value?.kind === "trace" ? traces.items.value.find((t) => t.traceId === selected.value!.id) ?? null : null));
-const preview = computed(() => {
-  const c = selectedConversation.value;
-  if (c) {
-    const turns = transcript.data.value?.turns ?? [];
-    const messages = turns.flatMap((t) => [
-      ...(t.user ? [{ role: "user" as const, text: t.user }] : []),
-      ...(t.assistant ? [{ role: "assistant" as const, text: t.assistant, traceId: t.traceId }] : []),
-    ]);
-    return {
-      title: c.title ?? c.conversationId,
-      subtitle: `${c.conversationId} · ${c.serviceNames.join(", ")} · ${formatDateTime(c.lastActivity)}`,
-      stats: [
-        { k: t("conversationsPage.turns2"), v: String(c.turnCount) },
-        { k: t("conversationsPage.active_time2"), v: formatDuration(c.activeMs) },
-        { k: t("conversationsPage.cost2"), v: formatCostUsd(c.costUsd) ?? "–" },
-      ],
-      messages,
-      loading: transcript.loading.value && !transcript.data.value,
-      emptyHint: transcript.data.value && !transcript.data.value.contentCaptured ? t("conversationsPage.the_agent_did_not_capture_message") : undefined,
-    };
-  }
-  const trace = selectedTrace.value;
-  if (trace) {
-    return {
-      title: trace.rootSpanName,
-      subtitle: trace.traceId,
-      stats: [
-        { k: t("conversationsPage.duration"), v: formatDuration(trace.durationMs) },
-        { k: t("conversationsPage.tokens2"), v: trace.totalTokens ? formatCount(trace.totalTokens) : "–" },
-        { k: t("conversationsPage.spans"), v: formatCount(trace.spanCount) },
-      ],
-      messages: [...(trace.input ? [{ role: "user" as const, text: trace.input }] : []), ...(trace.output ? [{ role: "assistant" as const, text: trace.output, traceId: trace.traceId }] : [])],
-      loading: false,
-      emptyHint: undefined,
-    };
-  }
-  return null;
-});
-// ---- acciones de la vista previa: actúan sobre la traza seleccionada o, en una conversación, sobre su último turno ----
-const actionTraceId = computed(() => (selected.value?.kind === "trace" ? selected.value.id : transcript.data.value?.turns.at(-1)?.traceId ?? null));
+watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion], () => (selected.value = null));
+
+// ---- acciones del panel: el panel avisa de qué traza (la última de la conversación, o la traza elegida) y aquí se abren los diálogos ----
+const actionTraceId = ref<string | null>(null);
 const annotating = ref(false);
 const addingToQueue = ref(false);
 const addingToDataset = ref(false);
 const datasetTrace = useAsync((signal) => api.getTrace(actionTraceId.value!, signal));
-const startAddToDataset = () => {
+const startAnnotate = (traceId: string) => {
+  actionTraceId.value = traceId;
+  annotating.value = true;
+};
+const startAddToQueue = (traceId: string) => {
+  actionTraceId.value = traceId;
+  addingToQueue.value = true;
+};
+const startAddToDataset = (traceId: string) => {
+  actionTraceId.value = traceId;
   addingToDataset.value = true;
   void datasetTrace.run();
 };
-const openSelected = () => {
-  if (!selected.value) return;
-  if (selected.value.kind === "conversation") openConversation(selected.value.id);
-  else openTrace(selected.value.id);
-};
 
-const openTrace = (traceId: string) => void router.push({ name: "trace", params: { experimentId: experimentId.value, traceId }, query: f.shared.value });
-const openConversation = (conversationId: string) => void router.push({ name: "conversation", params: { experimentId: experimentId.value, conversationId }, query: f.shared.value });
+const openConversation = (conversationId: string) => void router.push({ name: "conversations", params: { experimentId: experimentId.value }, query: { ...f.shared.value, group: "conversation", open: conversationId } });
 
 const footer = computed(() => {
   const n = active.value.items.value.length;
@@ -319,8 +292,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                 :class="[{ fresh: conversations.newKeys.value.has(c.conversationId), selected: selected?.id === c.conversationId }, rowBar(c)]"
                 tabindex="0"
                 @click="selected = { kind: 'conversation', id: c.conversationId }"
-                @dblclick="openConversation(c.conversationId)"
-                @keydown.enter="openConversation(c.conversationId)"
+                @keydown.enter="selected = { kind: 'conversation', id: c.conversationId }"
               >
                 <td class="col-turns mono" data-testid="trace-count" :title="tp('conversationsPage.count.trace', c.turnCount)">⇆ {{ c.turnCount }}</td>
                 <td class="col-input cut strong" :title="c.title ?? c.conversationId">{{ c.title ?? "–" }}</td>
@@ -357,7 +329,6 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
             show-conversation
             show-prompts
             @select="(id: string) => (selected = { kind: 'trace', id })"
-            @open="openTrace"
             @open-conversation="openConversation"
           />
 
@@ -391,21 +362,15 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
         </div>
       </Card>
 
-      <ConversationPreview
-        v-if="preview"
-        :title="preview.title"
-        :subtitle="preview.subtitle"
-        :stats="preview.stats"
-        :messages="preview.messages"
-        :loading="preview.loading"
-        :empty-hint="preview.emptyHint"
-        show-actions
-        :actions-disabled="!actionTraceId"
-        :actions-hint="selected?.kind === 'conversation' ? 'Acts on the latest turn of the conversation' : undefined"
-        @open="openSelected"
+      <ThreadDrawer
+        v-if="selected"
+        :key="`${selected.kind}:${selected.id}`"
+        :kind="selected.kind"
+        :id="selected.id"
+        :refresh-key="labelsVersion"
         @close="selected = null"
-        @annotate="annotating = true"
-        @add-to-queue="addingToQueue = true"
+        @annotate="startAnnotate"
+        @add-to-queue="startAddToQueue"
         @add-to-dataset="startAddToDataset"
       />
 
