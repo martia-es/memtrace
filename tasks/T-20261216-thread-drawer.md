@@ -1,6 +1,6 @@
 ---
 id: T-20261216-thread-drawer
-status: verification
+status: definition
 phase: F8 Operación en producción
 review: human
 files:
@@ -43,6 +43,10 @@ Diseño aprobado: https://claude.ai/artifact/LhaZN2QN8guS9CmPKvz7fm (6 vistas).
 - Q: ¿Mantengo la página de traza (/traces/:id)? | A: Mantenerla, el panel enlaza a ella desde cada thread | by: Marta
 - Q: ¿Qué diseño sigue el panel? | A: El del artifact aprobado (6 vistas); «Hazlo así en el dashboard» | by: Marta
 - Q: ¿Se borra código muerto? | A: Sí, «eliminando las pantallas que no hagan falta (elimina código para ir limpiando)» | by: Marta
+- Q: La página de traza (`/traces/:id`) sigue existiendo; ¿se quita también? | A: Sí, «lo que ya no sea accesible desde el dashboard quiero quitarlo» | by: Marta
+- Q: Panel de anotaciones, franja de feedback, resumen de la traza y prompts usados solo están en esa página; ¿qué se hace con ellos? | A: Moverlos al panel (vista Technical) | by: Marta
+- Q: Enlaces que llevan a una traza (Metrics, cola de anotación, Runs, doble clic en Traces) | A: Al panel de Traces: `/traces/:id` redirige a la lista con `?open=<id>&group=flat` | by: Marta
+- Pendiente: propuesta de diseño en el artifact de dónde van esos cuatro elementos en el panel (cambio importante de UI) antes de construir.
 
 ## Target shape
 Un thread = una traza de la conversación. Al pulsar una fila de Conversations (o de Traces) se abre
@@ -113,6 +117,9 @@ dashboard/src/domain/thread-drawer.ts  (lógica pura: modo según nº de threads
 - [ ] No se ha probado en un navegador real contra la API (el servidor de desarrollo no arrancó en el worktree por una dependencia ausente); solo tests de jsdom, typecheck y build
 
 ## Next step
+Nueva ronda de alcance (traza): hacer la propuesta de diseño de los cuatro elementos en el panel, que Marta la apruebe y volver a pedir `/approve`. El resto de la tarea ya está construido y verificado.
+
+## Next step (anterior)
 Validar visualmente en Conversations (plan de pruebas en el mensaje de entrega); después `/confirm`, `/accept` y merge a main.
 
 ## History
