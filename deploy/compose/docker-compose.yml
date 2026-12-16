@@ -244,6 +244,8 @@ services:
     depends_on:
       api: { condition: service_healthy }
       ingest: { condition: service_started }
+      # one-shot: also keeps `up --wait` from reporting it as a failed container when it exits 0
+      dedupe: { condition: service_completed_successfully }
     environment:
       API_UPSTREAM: http://api:3001
       INGEST_UPSTREAM: http://ingest:3002
