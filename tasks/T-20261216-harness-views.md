@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-views
-status: verification
+status: done
 phase: Observability for harnesses (4 of 4)
 depends_on: T-20261216-harness-sandboxes
 review: human
@@ -14,6 +14,8 @@ files:
 approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: eaa638e54e8a
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Harness questions on the existing custom charts
 
@@ -45,8 +47,8 @@ reports and can be changed like any chart.
 - [x] `dashboard`: `npm run typecheck`, `npm test`, `npm run build`. | evidence: typecheck clean, vitest 1086 passed, vite build OK
 
 ## Assumptions
-- [ ] 1. The "board" chart type (cards grouped by a field) is NOT in this task: it touches the query engine, reports, the report email and alerts, which all know the six current types. It is recorded as F12 in `docs/backlog.md`.
-- [ ] 2. The questions count commands as step type `tool`, which is what Weldon's bash steps are; another harness needs to send its commands the same way.
+- [x] 1. The "board" chart type (cards grouped by a field) is NOT in this task: it touches the query engine, reports, the report email and alerts, which all know the six current types. It is recorded as F12 in `docs/backlog.md`. | confirmed: Marta 2026-12-16
+- [x] 2. The questions count commands as step type `tool`, which is what Weldon's bash steps are; another harness needs to send its commands the same way. | confirmed: Marta 2026-12-16
 
 ## Next step
 Person validates (plan in chat), `/confirm`, `/accept`.
