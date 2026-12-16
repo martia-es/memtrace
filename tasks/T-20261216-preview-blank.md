@@ -1,6 +1,6 @@
 ---
 id: T-20261216-preview-blank
-status: verification
+status: done
 phase: F8 Operación en producción
 files:
   - dashboard/src/ui/components/ConversationPreview.vue
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: a6aa5014d8cd
 sessions: 615d039e-19c7-443f-b5a3-e175f5141aa7
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Mensajes en blanco en el panel de Conversations
 
@@ -35,7 +37,7 @@ Los mensajes vuelven a verse en burbuja (user a la derecha, assistant con fondo 
 - [x] `npm run typecheck` y `npm test` pasan | evidence: typecheck limpio, 1100 tests pasan
 
 ## Assumptions
-- [ ] El test de T-20261216-preview-markdown no stubeaba el Teleport del overlay y quedó roto tras el merge; lo arreglé aquí (stub de `teleport`)
+- [x] El test de T-20261216-preview-markdown no stubeaba el Teleport del overlay y quedó roto tras el merge; lo arreglé aquí (stub de `teleport`) | confirmed: Marta 2026-12-16
 
 ## Next step
 Validar con `make dashboard` y recarga forzada; después `/confirm`, `/accept` y merge.
