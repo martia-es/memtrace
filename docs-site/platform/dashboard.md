@@ -40,7 +40,7 @@ A conversation is made of **threads**, one per run of your agent (a trace). The 
 - **Several threads.** You always see the whole conversation, thread after thread, so **Detail** is locked on *Full*. You can still switch between **Technical** and **Business**; in Technical, pick a span in the tree to inspect it and use **Whole conversation** to come back.
 - **Only business access.** If your role cannot read the technical trace you only get the Business view.
 
-The buttons at the top act on the last thread of the conversation: **Annotate**, **Add to queue** and, in the Technical view, **Add to dataset**. **Open trace ↗** takes you to the full page of a trace. The header shows the thread count, active time, tokens, cost and failed spans.
+The buttons at the top act on the last thread of the conversation: **Annotate**, **Add to queue** and, in the Technical view, **Add to dataset**. The header shows the thread count, active time, tokens, cost and failed spans.
 
 ## Traces
 
