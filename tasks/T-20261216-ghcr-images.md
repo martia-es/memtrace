@@ -1,6 +1,6 @@
 ---
 id: T-20261216-ghcr-images
-status: verification
+status: done
 phase: F8 Operación en producción (imágenes publicadas)
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: cf7e57ee2a9c
 sessions: 08f009f7-266f-4458-ad13-d3942f21a616
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Publicar las imágenes de MemTrace en GHCR
 
