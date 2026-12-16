@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-detail-view
-status: definition
+status: verification
 phase: Observability for harnesses (2 of 4)
 depends_on: T-20261215-harness-foundation
 review: human
@@ -11,9 +11,9 @@ files:
   - dashboard/src/ui/i18n/
   - dashboard/tests/
   - docs-site/platform/dashboard.md
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-16
+fingerprint: 94620ecd1878
 ---
 # "Harness" view in the conversation detail
 
@@ -53,9 +53,9 @@ grouped by prefix (first two segments), with the values seen. Pure presentation,
 - [x] `docs-site` describes the view. | evidence: docs-site/platform/dashboard.md +6 lines
 
 ## Assumptions
-- [ ] 1. Events and fields are derived client-side from the tree endpoint; if a conversation has more turns than the tree loads, the view covers the loaded turns only.
-- [ ] 2. Other harnesses show whatever core events they emit (turns, model calls, tools); permissions and changes appear only if they use the `weldon.*` names.
-- [ ] 3. "Pin as column" from the design is left out (it belongs to task 4, saved views).
+- [x] 1. Events and fields are derived client-side from the tree endpoint; if a conversation has more turns than the tree loads, the view covers the loaded turns only. | confirmed: Marta 2026-12-16
+- [x] 2. Other harnesses show whatever core events they emit (turns, model calls, tools); permissions and changes appear only if they use the `weldon.*` names. | confirmed: Marta 2026-12-16
+- [x] 3. "Pin as column" from the design is left out (it belongs to task 4, saved views). | confirmed: Marta 2026-12-16
 
 ## Next step
 Person validates (plan in chat), `/confirm`, `/accept`, merge after task 1.
