@@ -1,6 +1,6 @@
 ---
 id: T-20261216-drawer-animation
-status: verification
+status: done
 phase: F8 Operación en producción
 files:
   - dashboard/src/ui/components/ThreadDrawer.vue
@@ -10,6 +10,8 @@ sessions: 8642e551-a6f1-4ed6-8bb6-da8b289d154c
 approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: c0f904d644d0
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Animar apertura y cierre del panel de conversación
 
@@ -33,7 +35,7 @@ Al abrir: el panel se desliza desde la derecha y el fondo oscuro hace fundido. A
 - [x] Tests de dashboard pasan | evidence: npm test 1098/1099; el fallo es CustomChartsPanel, intermitente (pasa solo y sin mis cambios); typecheck OK
 
 ## Assumptions
-- [ ] Al cambiar de conversación en la lista el panel se remonta (ya ocurre por `:key`) y se desliza de nuevo
+- [x] Al cambiar de conversación en la lista el panel se remonta (ya ocurre por `:key`) y se desliza de nuevo | confirmed: Marta 2026-12-16
 
 ## Next step
 Aprobar y construir.
