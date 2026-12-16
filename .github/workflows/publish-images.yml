@@ -3,6 +3,7 @@ name: Publish images
 # Publica las imágenes de MemTrace en GHCR (ghcr.io/<propietario>/memtrace/<nombre>) para que el chart de Helm se instale
 # sin construir nada. Se lanza al crear un tag de plataforma (v0.5.0); los tags de los SDK (sdk-ts-v*) no la activan.
 # A mano (workflow_dispatch) publica con el tag manual-<sha> y nunca mueve `latest`.
+# Cada imagen se firma con cosign (sin claves) y lleva su SBOM; ver docs-site/platform/operations.md para verificarlas.
 on:
   push:
     tags:
@@ -12,6 +13,7 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write   # identidad OIDC de GitHub: cosign firma con ella, sin claves guardadas
 
 env:
   REGISTRY: ghcr.io
@@ -74,7 +76,9 @@ jobs:
       - name: Image name
         id: image
         run: echo "name=$(echo "${PREFIX}/${{ matrix.name }}" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@v3
       - uses: docker/build-push-action@v6
+        id: build
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -88,5 +92,11 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.check-version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
+          # SBOM (SPDX) y procedencia: quedan como atestaciones junto a la imagen en GHCR
+          sbom: true
+          provenance: mode=max
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Sign the image
+        # Se firma el digest, no el tag: todas las etiquetas de la imagen comparten firma
+        run: cosign sign --yes "${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}"
