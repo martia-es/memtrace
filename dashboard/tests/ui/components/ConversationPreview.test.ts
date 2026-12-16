@@ -32,3 +32,15 @@ describe("ConversationPreview resizing", () => {
     expect(widthOf(w)).toBe("400px");
   });
 });
+
+describe("ConversationPreview messages", () => {
+  it("renders markdown in the messages instead of showing it literally", () => {
+    mounted = mount(ConversationPreview, {
+      props: { title: "t", subtitle: "s", stats: [], messages: [{ role: "assistant", text: "La **T-0002** usa `hola.txt`\n- uno\n- dos" }] },
+      global: { plugins: [[Quasar, {}]] },
+    });
+    expect(mounted.find("strong").text()).toBe("T-0002");
+    expect(mounted.find("code").text()).toBe("hola.txt");
+    expect(mounted.findAll("li")).toHaveLength(2);
+  });
+});

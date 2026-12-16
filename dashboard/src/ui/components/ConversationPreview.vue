@@ -4,6 +4,7 @@ import TraceTimeline from "./TraceTimeline.vue";
 import Button from "./Button.vue";
 import LoadingState from "./LoadingState.vue";
 import Card from "./Card.vue";
+import MarkdownText from "./MarkdownText.vue";
 import { t } from "../i18n";
 
 /**
@@ -129,7 +130,7 @@ onBeforeUnmount(() => {
       <template v-else-if="messages.length">
         <div v-for="(m, i) in messages" :key="i" class="bubble" :class="m.role">
           <span class="who">{{ m.role === "user" ? t("conversationPreview.user") : t("conversationPreview.assistant") }}</span>
-          <p>{{ m.text }}</p>
+          <MarkdownText class="text" breaks :source="m.text" />
           <TraceTimeline v-if="m.role === 'assistant' && m.traceId" :key="m.traceId" :trace-id="m.traceId" />
         </div>
       </template>
@@ -256,7 +257,7 @@ onBeforeUnmount(() => {
 .bubble.assistant {
   max-width: 100%;
 }
-.bubble.assistant p {
+.bubble.assistant .text {
   align-self: flex-start;
   max-width: 92%;
 }
@@ -272,11 +273,10 @@ onBeforeUnmount(() => {
 .bubble.user .who {
   text-align: right;
 }
-.bubble p {
+.bubble .text {
   margin: 0;
   padding: 9px 12px;
   line-height: 1.5;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   border: 1px solid var(--mt-line);
   background: var(--mt-card);
