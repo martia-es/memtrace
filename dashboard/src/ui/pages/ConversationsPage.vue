@@ -169,8 +169,8 @@ const repo = useExperimentRepo(experimentId);
 const filtersOpen = ref(Boolean(f.harness.value || f.revision.value));
 const activeFilters = computed(() => [f.harness.value, f.revision.value].filter(Boolean).length);
 
-// ---- columnas Last output / Last error: salen de la frase de la conversación (sin llamar a un modelo) ----
-const lastOutput = (c: ConversationSummaryDto) => { const s = conversationStory(c); return s.tone === "neutral" ? s.text : ""; };
+// ---- Last output: la última respuesta real del asistente; Last error: la frase de la conversación (reglas fijas, sin modelo) ----
+const lastOutput = (c: ConversationSummaryDto) => c.lastOutput ?? "";
 const lastError = (c: ConversationSummaryDto) => { const s = conversationStory(c); return s.tone === "neutral" ? null : s; };
 const isSlow = (c: ConversationSummaryDto) => c.activeMs >= SLOW_MS;
 

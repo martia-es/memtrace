@@ -58,6 +58,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | M16 | [x] | Informes | Hecho (ADR-107): el email lleva el diseño del informe, con los gráficos dibujados en el servidor. Pendiente: envíos programados y tema de la organización | M | M |
 | M17 | [ ] | Informes | Rendimiento: las gráficas consultan los spans al momento, sin precálculo ni caché (una tarjeta de número son tres consultas). Revisar si un informe tarda más de 2-3 s o con millones de spans: medir con datos generados, después caché corta en la API y totales por hora | B | M |
 | M18 | [ ] | Documentación | Demo con Docker Compose: ejecutar `python3 deploy/compose/sync.py --check` en el CI (hoy solo lo regenera `make demo`) y revisar si el fichero Compose (imágenes y variables) sigue igual que `k8s/` ([ADR-002](adrs/infra/adr-002-local-kubernetes-k3d.md), ampliación) | B | S |
+| M19 | [ ] | Agentes de ejemplo | `rag_assistant` y los e2e no guardan la pregunta del usuario (solo un `memtrace.input` interno de la herramienta), así que su First input sale vacío en Conversations. Registrar `gen_ai.input.messages` en el span del agente | B | S |
 
 ## 4. Orden propuesto
 

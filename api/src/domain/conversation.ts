@@ -42,6 +42,8 @@ export interface ConversationSummary {
 export interface ConversationUsage {
   /** JSON crudo de los mensajes de entrada del primer LLM de la conversación, `null` si no se capturó contenido */
   firstInput: string | null;
+  /** JSON crudo de los mensajes de salida del último LLM de la conversación que respondió; `null` si no hay */
+  lastOutput: string | null;
   /** suma del coste fijado en cada llamada al modelo; `null` si ninguna tiene precio */
   costUsd: number | null;
 }
@@ -50,6 +52,8 @@ export interface ConversationUsage {
 export interface ConversationListItem extends ConversationSummary {
   /** el primer mensaje del usuario (≤ 120 caracteres); `null` si el agente no capturó contenido */
   title: string | null;
+  /** el último mensaje del asistente (≤ 120 caracteres); `null` si no hubo respuesta o no se capturó contenido */
+  lastOutput: string | null;
   /** `null` si ningún modelo de la conversación tiene precio conocido */
   costUsd: number | null;
 }

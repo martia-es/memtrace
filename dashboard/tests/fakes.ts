@@ -446,6 +446,7 @@ export function conversation(overrides: Partial<ConversationSummaryDto> = {}): C
     totalTokens: 0,
     activeMs: 100,
     title: null,
+    lastOutput: null,
     costUsd: null,
     story: { toolCalls: 0, tools: [], failedTools: [], retrievals: 0, guardrailBlocks: 0 },
     harness: null, permissionsDenied: 0, sandboxCount: 0,

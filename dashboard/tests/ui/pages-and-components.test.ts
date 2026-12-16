@@ -142,10 +142,10 @@ describe("ConversationsPage", () => {
     expect(wrapper.findAll("tbody tr")).toHaveLength(2); // no stacked sheets under the rows
   });
 
-  it("shows the story as the last output, or as the last error when the conversation went wrong", async () => {
+  it("shows the real answer as the last output, and the story as the last error when the conversation went wrong", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
-    api.conversationPages = [{ items: [conversation({ conversationId: "conv-ok" }), conversation({ conversationId: "conv-bad", errorTurns: 1 })], nextCursor: null }];
+    api.conversationPages = [{ items: [conversation({ conversationId: "conv-ok", lastOutput: "Todo bien." }), conversation({ conversationId: "conv-bad", errorTurns: 1 })], nextCursor: null }];
     const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
     const [ok, bad] = wrapper.findAll("tbody tr.item");
     expect(ok!.findAll("td")[2]!.text()).not.toBe("–");
@@ -164,6 +164,16 @@ describe("ConversationsPage", () => {
     expect(hidden()).toBe(true);
     await wrapper.find('[data-testid="filters-toggle"]').trigger("click");
     expect(hidden()).toBe(false);
+  });
+
+  it("shows the assistant's last answer in Last output, not a generated sentence", async () => {
+    const api = new FakeTraceApi();
+    api.overview = overview();
+    api.conversationPages = [{ items: [conversation({ conversationId: "conv-1", lastOutput: "Hace 18 grados y está nublado." }), conversation({ conversationId: "conv-2" })], nextCursor: null }];
+    const { wrapper } = await setup(ConversationsPage, api, "/conversations");
+    const rows = wrapper.findAll("tbody tr.item");
+    expect(rows[0]!.text()).toContain("Hace 18 grados y está nublado.");
+    expect(rows[1]!.text()).not.toContain("Answered directly");
   });
 
   it("titles each conversation with the user's first message and shows its cost", async () => {

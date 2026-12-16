@@ -163,6 +163,8 @@ export interface ConversationSummaryDto {
   activeMs: number;
   /** el primer mensaje del usuario (≤ 120 caracteres); null si el agente no capturó contenido (ADR-049) */
   title: string | null;
+  /** el último mensaje del asistente (≤ 120 caracteres); null si no hubo respuesta o no se capturó contenido */
+  lastOutput: string | null;
   /** null si ningún modelo de la conversación tiene precio conocido (ADR-025) */
   costUsd: number | null;
   /** hechos para redactar la frase de la fila; el texto lo compone el dashboard */
