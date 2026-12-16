@@ -1,6 +1,6 @@
 ---
 id: T-20261216-preview-markdown
-status: verification
+status: done
 phase: F8 Operación en producción
 depends_on: T-20261216-preview-overlay
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: cabe129303c4
 sessions: 615d039e-19c7-443f-b5a3-e175f5141aa7
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Markdown en el panel de Conversations
 
@@ -33,7 +35,7 @@ En `ConversationPreview.vue`, `<p>{{ m.text }}</p>` pasa a `<MarkdownText breaks
 - [x] `npm run typecheck` y `npm test` en dashboard pasan | evidence: typecheck limpio, 1099 tests pasan
 
 ## Assumptions
-- [ ] Se quitó el `white-space: pre-wrap` del texto; los saltos de línea los conserva `breaks` de MarkdownText
+- [x] Se quitó el `white-space: pre-wrap` del texto; los saltos de línea los conserva `breaks` de MarkdownText | confirmed: Marta 2026-12-16
 
 ## Next step
 Validar en el navegador tras `make dashboard`; después `/confirm`, `/accept` y merge. Posible conflicto menor con preview-overlay (mismo fichero).
