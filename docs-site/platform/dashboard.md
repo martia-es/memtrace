@@ -192,7 +192,7 @@ The chat with an assistant (the **Talk** button) can be shown in three ways: a f
 
 ## Harnesses
 
-Coding agents and agent harnesses (Weldon, and others as they are connected) report more than model calls: tasks, approvals, sandboxes and changes. MemTrace treats one harness session as a conversation, so they appear in **Conversations** with nothing extra to set up. A conversation counts as a harness conversation when its spans carry harness attributes (today, any `weldon.*` attribute); the harness is the spans' `service.name`.
+Coding agents and agent harnesses (Weldon, and others as they are connected) report more than model calls: tasks, approvals, sandboxes and changes. MemTrace treats one harness session as a conversation, so they appear in **Conversations** with nothing extra to set up. A conversation counts as a harness conversation when its spans come from a known harness (`service.name` is `claude-code`, `opencode`, `pi`, `codex` or `weldon`) or carry `weldon.*` attributes; the harness is the spans' `service.name`. Spans from other harnesses still appear as conversations, just without the Harness label. Which harness-specific details (permissions, sandboxes) you see depends on what each harness reports.
 
 In the list, the **Harness** column shows which harness produced each conversation (a dash when none), and how many actions it stopped (*2 denied*: commands that were refused outside a sandbox and task results that were rejected). When at least one conversation has a harness, a **Harness** dropdown appears next to the code-version one and keeps only that harness's conversations; the choice is kept in the URL.
 

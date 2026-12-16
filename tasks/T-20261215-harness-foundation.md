@@ -69,7 +69,7 @@ next to the existing ones, and the two counts. No new page.
 
 ## Assumptions
 - [ ] 1. `Revision` accepts both OTel names (old and current). The SDKs of MemTrace keep sending the old one until their own task changes it.
-- [ ] 2. "Harness signal" = any attribute starting with `weldon.`; a list of other known names is not added yet.
+- [ ] 2. "Harness signal" = `service.name` in a known list (claude-code, opencode, pi, codex, codex_cli_rs, weldon) or any `weldon.*` attribute (changed on 2026-12-16 after Marta asked about Pi and Claude Code; she chose "Lista de nombres + weldon.*"). The service names of the harnesses other than Weldon are from memory and were NOT checked against what each one really sends.
 - [ ] 3. `sandboxCount` counts distinct `container.id` only; sandboxes that never ran a command appear in task 3, once Weldon reports them.
 - [ ] 4. `permissionsDenied` uses the values Weldon really emits (`rejected`, `sandbox.denied`), not `denied` as first written. `sandboxCount` stays 0 until Weldon sends `container.id` on commands (before task 3).
 - [ ] 5. The Harness dropdown lists the harnesses seen in the conversations already loaded, not a separate endpoint; it is hidden when none has a harness.
@@ -81,4 +81,5 @@ Built. Person validates with the test plan in the hand-over message, then `/appr
 ## History
 - 2026-12-15 approved by Marta in the chat ("Apruebo!") because `/approve` does not exist in the Weldon session where this was worked; the hook fingerprint is NOT registered: run `/approve` from a session inside MemTrace.
 - 2026-12-15 built: migration 024 (+ Helm copy, kustomization), API (filter, 3 fields), dashboard (column, filter, es/en), tests, docs-site.
+- 2026-12-16 detection widened to a list of known harness names in migration 024.
 - 2026-12-15 created in worktree `.worktrees/harness-foundation`, branch `feat/harness-foundation`.
