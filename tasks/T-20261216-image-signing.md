@@ -1,6 +1,6 @@
 ---
 id: T-20261216-image-signing
-status: verification
+status: done
 phase: F8 Operación en producción (cadena de suministro)
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 640e57b11c99
 sessions: 08f009f7-266f-4458-ad13-d3942f21a616
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Firmar las imágenes y adjuntar su SBOM
 
@@ -54,8 +56,8 @@ cosign verify ghcr.io/martia-es/memtrace/api:0.5.0 \
 - [x] `docs/backlog.md` quita el pendiente de firma/SBOM | evidence: F8 dice «firmadas con cosign sin claves y con SBOM SPDX»
 
 ## Assumptions
-- [ ] cosign-installer fijado por versión mayor (v3).
-- [ ] No se firma el chart de Helm (no se publica como OCI todavía).
+- [x] cosign-installer fijado por versión mayor (v3). | confirmed: Marta 2026-12-16
+- [x] No se firma el chart de Helm (no se publica como OCI todavía). | confirmed: Marta 2026-12-16
 
 ## Next step
 Esperar `/approve T-20261216-image-signing` (toca `.github/`). No choca con la otra tarea: es otro workflow.
