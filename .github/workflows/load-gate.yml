@@ -1,8 +1,8 @@
 name: Load gate
 
-# ADR-096: puerta de rendimiento. Levanta MemTrace con el chart de Helm en un kind efímero, manda una carga fija por el
-# camino de un agente real y falla si se pierden spans o se superan los umbrales de load-testing/thresholds.json.
-# No corre en cada PR (necesita un clúster completo y tarda): a demanda y cada noche.
+# ADR-096: performance gate. Installs MemTrace with the Helm chart on an ephemeral kind cluster, sends a fixed load
+# through the path of a real agent and fails if spans are lost or the thresholds in load-testing/thresholds.json are missed.
+# It does not run on every PR (it needs a full cluster and takes a while): on demand and every night.
 on:
   workflow_dispatch:
   schedule:
