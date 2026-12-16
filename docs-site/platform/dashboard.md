@@ -28,11 +28,19 @@ By default the list shows one row per conversation: traces that share the same c
 - **Quick views.** **All**, **With errors** and, in the Traces view, **Slow (≥ 5 s)** are shortcuts to the filters you use most. The time range, live refresh and the summary figures sit above the list.
 - **Readable rows.** Each conversation is named after the user's first message (the id stays underneath) and shows its cost. If the agent did not capture content, the id is the name and the cost shows only when the model has a known price.
 - **Traces per conversation.** Next to each name, a label such as **3 traces** says how many runs the row groups. Rows that group more than one look like a stack of sheets.
-- **Preview.** Click a row to read it in a panel on the right without leaving the list: the messages of a conversation (requires [content capture](/library/configuration#privacy-and-content-capture)) or the input and output of a trace, with its main figures. Double-click a row, press Enter, or choose **Open full view** to open it.
-- **Resizable preview.** Drag the left edge of the panel to make it wider (or focus it and use the left/right arrow keys); double-click the edge to go back to the default width. The width is remembered in your browser.
+- **Conversation panel.** Click a row to read it in a panel on the right without leaving the list; it covers the page and closes with ✕, Esc or a click outside. Everything you need is in it, so there is no separate full-screen page (old links to a conversation open the list with the panel already open, and the URL keeps what you were looking at). It works on a conversation or, in the Traces view, on a single trace. See [Reading a conversation](#reading-a-conversation).
+- **Resizable panel.** Drag the left edge of the panel to make it wider (or focus it and use the left/right arrow keys); double-click the edge to go back to the default width. The width is remembered in your browser.
 - **Timeline under each reply.** Below every assistant reply, a thin line shows where the time of that turn went, as sequential steps: guardrails, model calls, tools. Each step is as wide as its duration, with its name and time underneath; hover a step for details. Click the line (or the **Timeline** header) to expand it into the steps with what ran inside each one — for example the checks of a guardrail — a time axis, and the slowest step highlighted. **Open in trace** jumps to the full trace. Wrapper spans such as the agent run are looked through, and a guardrail counts as one step when its name or `step_type` contains `guardrail` (see [Tracing steps](/library/tracing)).
 
-Open a conversation to see its turns in order, as a table or as a unified span tree.
+### Reading a conversation
+
+A conversation is made of **threads**, one per run of your agent (a trace). The panel adapts to how many it has:
+
+- **One thread.** Two selectors at the top: **View** (**Technical** or **Business**) and **Detail** (**Summary** or **Full**). *Technical* shows the span tree on the left and the span you pick on the right (input, output, attributes); *Summary* keeps only the root of each thread, *Full* shows every span. *Business* reads like a chat, without ids or raw data; *Full* adds how each answer was built (guardrails, retrieved passages, tool calls).
+- **Several threads.** You always see the whole conversation, thread after thread, so **Detail** is locked on *Full*. You can still switch between **Technical** and **Business**; in Technical, pick a span in the tree to inspect it and use **Whole conversation** to come back.
+- **Only business access.** If your role cannot read the technical trace you only get the Business view.
+
+The buttons at the top act on the last thread of the conversation: **Annotate**, **Add to queue** and, in the Technical view, **Add to dataset**. **Open trace ↗** takes you to the full page of a trace. The header shows the thread count, active time, tokens, cost and failed spans.
 
 ## Traces
 
@@ -198,7 +206,7 @@ In the list, the **Harness** column shows which harness produced each conversati
 
 ### Harness view in a conversation
 
-When a conversation comes from a harness, its detail adds a third view next to **Table** and **Tree**: **Harness**. The header also shows the harness name, how many sandboxes were used and how many permissions were denied.
+When a conversation comes from a harness, its panel adds a third **View** next to **Technical** and **Business**: **Harness**. The header also shows the harness name, how many sandboxes were used and how many permissions were denied.
 
 On the left, **What the harness did** is a timeline of the conversation: turns, model calls, tools, permissions granted and denied, changes to files (with the ones outside the task's scope), checks, state transitions and deliveries. Click an event to open its trace. On the right, **From the harness** lists everything the harness reports that is not part of the common core (`gen_ai.*`), grouped by prefix, so each harness shows its own fields without MemTrace needing to know them in advance. A harness that only reports the GenAI basics (turns, model calls and tools) still gets its timeline; the permission, change and check events appear when the harness sends the `weldon.*` attributes.
 

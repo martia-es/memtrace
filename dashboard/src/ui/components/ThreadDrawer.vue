@@ -1,0 +1,356 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
+import { drawerMode, rootSpan, type DrawerDetail, type DrawerView } from "@/domain/thread-drawer";
+import { useAsync } from "../composables/useAsync";
+import { useFilters } from "../composables/useFilters";
+import { usePermissions } from "../composables/usePermissions";
+import { useTraceApi } from "../composables/useTraceApi";
+import Button from "./Button.vue";
+import Card from "./Card.vue";
+import ErrorBanner from "./ErrorBanner.vue";
+import HarnessView from "./HarnessView.vue";
+import LoadingState from "./LoadingState.vue";
+import Pill from "./Pill.vue";
+import SegmentedControl from "./SegmentedControl.vue";
+import ThreadBusinessPane from "./ThreadBusinessPane.vue";
+import ThreadTechnicalPane from "./ThreadTechnicalPane.vue";
+import { t, tp } from "../i18n";
+
+/**
+ * Panel de una conversación (o de una traza suelta) sobre la lista de Conversations: todo lo necesario para leerla sin
+ * cambiar de pantalla. Un thread es una traza de la conversación.
+ *  - 1 thread: se elige la vista (Technical / Business) y el detalle (Summary / Full).
+ *  - Varios threads: siempre la conversación completa (detalle fijo en Full); la vista sí se elige.
+ *  - Harness: tercera vista, solo si la conversación la generó un harness.
+ * La vista y el detalle viajan en la URL (`?view=`, `?detail=`). Las acciones (anotar, cola, dataset) se avisan a la
+ * página, que es quien abre los diálogos.
+ */
+const props = defineProps<{ kind: "conversation" | "trace"; id: string }>();
+const emit = defineEmits<{ close: []; annotate: [traceId: string]; addToQueue: [traceId: string]; addToDataset: [traceId: string] }>();
+
+const api = useTraceApi();
+const route = useRoute();
+const router = useRouter();
+const f = useFilters();
+const { can } = usePermissions();
+const experimentId = computed(() => route.params.experimentId as string);
+
+// ---- datos: una conversación trae su resumen y el árbol de sus threads; una traza, solo su árbol ----
+const detail = useAsync((signal) => api.getConversation(props.id, { limit: 1 }, signal));
+const tree = useAsync((signal) => api.getConversationTree(props.id, { limit: 100 }, signal));
+const single = useAsync((signal) => api.getTrace(props.id, signal));
+function load() {
+  if (props.kind === "conversation") {
+    void detail.run();
+    void tree.run();
+  } else void single.run();
+}
+watch(() => [props.kind, props.id] as const, load, { immediate: true });
+
+const conversation = computed(() => (props.kind === "conversation" ? detail.data.value : null));
+const turns = computed(() => (props.kind === "conversation" ? tree.data.value?.items ?? [] : single.data.value ? [single.data.value] : []));
+const loading = computed(() => (props.kind === "conversation" ? detail.loading.value || tree.loading.value : single.loading.value));
+const error = computed(() => (props.kind === "conversation" ? detail.error.value ?? tree.error.value : single.error.value));
+const ready = computed(() => (props.kind === "conversation" ? Boolean(conversation.value) && Boolean(tree.data.value) : Boolean(single.data.value)));
+
+// ---- vista y detalle ----
+const mode = computed(() =>
+  drawerMode({
+    threadCount: conversation.value ? Math.max(conversation.value.turnCount, turns.value.length) : turns.value.length,
+    canTechnical: can("trace:read_technical"),
+    harness: Boolean(conversation.value?.harness),
+    view: typeof route.query.view === "string" ? route.query.view : null,
+    detail: typeof route.query.detail === "string" ? route.query.detail : null,
+  }),
+);
+const setQuery = (patch: Record<string, string>) => void router.replace({ query: { ...route.query, ...patch } });
+const VIEW_LABEL: Record<DrawerView, () => string> = { technical: () => t("threadDrawer.technical"), business: () => t("threadDrawer.business"), harness: () => t("threadDrawer.harness") };
+const viewOptions = computed(() => mode.value.views.map((value) => ({ value, label: VIEW_LABEL[value](), testid: `view-${value}` })));
+const detailOptions = computed(() => [
+  { value: "summary", label: t("threadDrawer.summary"), testid: "detail-summary" },
+  { value: "full", label: t("threadDrawer.full"), testid: "detail-full" },
+]);
+
+// ---- cabecera ----
+const title = computed(() => (conversation.value ? conversation.value.title ?? props.id : rootSpan(turns.value[0]!)?.name ?? props.id));
+const stats = computed(() => {
+  const c = conversation.value;
+  if (c) {
+    return [
+      { k: t("threadDrawer.threads"), v: formatCount(c.turnCount) },
+      { k: t("threadDrawer.active_time"), v: formatDuration(c.activeMs) },
+      { k: t("threadDrawer.tokens"), v: c.totalTokens ? formatCount(c.totalTokens) : "–" },
+      { k: t("threadDrawer.cost"), v: formatCostUsd(c.costUsd) ?? "–" },
+      { k: t("threadDrawer.failed_spans"), v: formatCount(c.failedSpans) },
+      ...(c.harness ? [{ k: t("threadDrawer.sandboxes"), v: formatCount(c.sandboxCount) }, { k: t("threadDrawer.permissions_denied"), v: formatCount(c.permissionsDenied) }] : []),
+    ];
+  }
+  const x = single.data.value;
+  return x
+    ? [
+        { k: t("threadDrawer.duration"), v: formatDuration(x.durationMs) },
+        { k: t("threadDrawer.tokens"), v: x.totalTokens ? formatCount(x.totalTokens) : "–" },
+        { k: t("threadDrawer.cost"), v: formatCostUsd(x.totalCostUsd || null) ?? "–" },
+        { k: t("threadDrawer.spans"), v: formatCount(x.spanCount) },
+        { k: t("threadDrawer.failed_spans"), v: formatCount(x.errorCount) },
+      ]
+    : [];
+});
+const subtitle = computed(() => {
+  const c = conversation.value;
+  if (c) return `${c.serviceNames.join(", ")} · ${formatDateTime(c.startTime)} · ${tp("threadDrawer.threadCount", c.turnCount)}`;
+  return single.data.value ? formatDateTime(single.data.value.startTime) : "";
+});
+
+// ---- acciones: actúan sobre el último thread (en una conversación) o sobre la traza ----
+const actionTraceId = computed(() => turns.value.at(-1)?.traceId ?? (props.kind === "trace" ? props.id : null));
+const copyId = () => void navigator.clipboard?.writeText(props.id);
+const openTrace = (traceId: string) => void router.push({ name: "trace", params: { experimentId: experimentId.value, traceId }, query: f.shared.value });
+
+// ---- se superpone a la página: Esc cierra; el ancho se puede cambiar arrastrando el borde izquierdo y se recuerda ----
+const onKey = (e: KeyboardEvent) => e.key === "Escape" && emit("close");
+onMounted(() => window.addEventListener("keydown", onKey));
+const DEFAULT_WIDTH = 880;
+const MIN_WIDTH = 560;
+const STORAGE_KEY = "mt.thread-drawer.width";
+const maxWidth = () => Math.max(MIN_WIDTH, Math.min(1400, Math.round(window.innerWidth * 0.92)));
+const clampWidth = (w: number) => Math.min(Math.max(Math.round(w), MIN_WIDTH), maxWidth());
+const stored = (() => {
+  try {
+    const n = Number(localStorage.getItem(STORAGE_KEY));
+    return Number.isFinite(n) && n > 0 ? clampWidth(n) : DEFAULT_WIDTH;
+  } catch {
+    return DEFAULT_WIDTH;
+  }
+})();
+const width = ref(stored);
+const dragging = ref(false);
+function remember() {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(width.value));
+  } catch {
+    /* private mode: the width just is not remembered */
+  }
+}
+let startX = 0;
+let startWidth = 0;
+const onMove = (e: PointerEvent) => (width.value = clampWidth(startWidth + (startX - e.clientX)));
+function stopDrag() {
+  if (!dragging.value) return;
+  dragging.value = false;
+  window.removeEventListener("pointermove", onMove);
+  window.removeEventListener("pointerup", stopDrag);
+  remember();
+}
+function startDrag(e: PointerEvent) {
+  startX = e.clientX;
+  startWidth = width.value;
+  dragging.value = true;
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", stopDrag);
+}
+function nudge(delta: number) {
+  width.value = clampWidth(width.value + delta);
+  remember();
+}
+function reset() {
+  width.value = DEFAULT_WIDTH;
+  remember();
+}
+onBeforeUnmount(() => {
+  stopDrag();
+  window.removeEventListener("keydown", onKey);
+});
+</script>
+
+<template>
+  <Teleport to="body">
+    <div class="backdrop" data-testid="drawer-backdrop" @click="emit('close')" />
+    <Card as="aside" padding="none" block class="drawer" :class="{ dragging }" :style="{ width: `${width}px` }" :aria-label="t('threadDrawer.panel')" data-testid="thread-drawer">
+      <div
+        class="resize"
+        role="separator"
+        aria-orientation="vertical"
+        :aria-label="t('threadDrawer.resize')"
+        :aria-valuenow="width"
+        :aria-valuemin="MIN_WIDTH"
+        tabindex="0"
+        :title="t('threadDrawer.resize_hint')"
+        data-testid="drawer-resize"
+        @pointerdown.prevent="startDrag"
+        @dblclick="reset"
+        @keydown.left.prevent="nudge(40)"
+        @keydown.right.prevent="nudge(-40)"
+      />
+
+      <header class="bar">
+        <span class="label">{{ kind === "conversation" ? t("threadDrawer.conversation") : t("threadDrawer.thread") }}</span>
+        <span class="id mono" :title="id">{{ id }}</span>
+        <Button variant="link" size="sm" data-testid="drawer-copy-id" @click="copyId">{{ t("threadDrawer.copy_id") }}</Button>
+        <span class="grow" />
+        <Button variant="primary" size="sm" data-testid="drawer-annotate" :disabled="!actionTraceId" @click="actionTraceId && emit('annotate', actionTraceId)">{{ t("threadDrawer.annotate") }}</Button>
+        <Button size="sm" data-testid="drawer-add-to-queue" :disabled="!actionTraceId" @click="actionTraceId && emit('addToQueue', actionTraceId)">{{ t("threadDrawer.add_to_queue") }}</Button>
+        <Button v-if="mode.view === 'technical'" size="sm" data-testid="drawer-add-to-dataset" :disabled="!actionTraceId" @click="actionTraceId && emit('addToDataset', actionTraceId)">{{ t("threadDrawer.add_to_dataset") }}</Button>
+        <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="drawer-close" @click="emit('close')">✕</Button>
+      </header>
+
+      <ErrorBanner v-if="error" :error="error" @retry="load" />
+      <LoadingState v-else-if="!ready || (loading && !turns.length)" size="lg" fill />
+      <template v-else>
+        <div class="controls">
+          <div v-if="mode.views.length > 1" class="control">
+            <span class="k">{{ t("threadDrawer.view") }}</span>
+            <SegmentedControl size="sm" :aria-label="t('threadDrawer.view')" :options="viewOptions" :model-value="mode.view" @update:model-value="setQuery({ view: $event as string })" />
+          </div>
+          <div v-if="mode.view !== 'harness'" class="control">
+            <span class="k">{{ t("threadDrawer.detail") }}</span>
+            <Pill v-if="mode.detailLocked" data-testid="detail-locked" :title="t('threadDrawer.whole_conversation_hint')">🔒 {{ t("threadDrawer.whole_conversation") }}</Pill>
+            <SegmentedControl v-else size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
+          </div>
+          <span class="grow" />
+          <Button v-if="!mode.multi && turns[0]" variant="link" size="sm" data-testid="drawer-open-trace" @click="openTrace(turns[0].traceId)">{{ t("threadDrawer.open_trace") }}</Button>
+        </div>
+
+        <div class="head">
+          <h2 class="title" :title="title">{{ title }}</h2>
+          <span class="sub">{{ subtitle }}</span>
+          <div class="stats">
+            <div v-for="s in stats" :key="s.k" class="stat"><span class="k">{{ s.k }}</span><span class="v mono">{{ s.v }}</span></div>
+          </div>
+        </div>
+
+        <HarnessView v-if="mode.view === 'harness'" class="fill" :turns="turns" @select="openTrace" />
+        <ThreadTechnicalPane v-else-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" @open-trace="openTrace" />
+        <ThreadBusinessPane v-else :turns="turns" :detail="mode.detail" :multi="mode.multi" @open-trace="openTrace" />
+      </template>
+    </Card>
+  </Teleport>
+</template>
+
+<style scoped>
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  background: var(--martia-overlay);
+}
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 991;
+  max-width: 100vw;
+  border-radius: 0;
+  box-shadow: var(--mt-shadow-float);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.resize:hover,
+.resize:focus-visible,
+.dragging .resize {
+  background: var(--mt-accent-soft);
+  outline: none;
+}
+.dragging {
+  user-select: none;
+}
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 16px;
+  border-bottom: 1px solid var(--mt-line);
+}
+.label {
+  font-weight: 800;
+}
+.id {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--mt-muted);
+}
+.grow {
+  flex: 1;
+}
+.controls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--mt-line);
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.k {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--mt-muted);
+}
+.head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--mt-line);
+}
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.sub {
+  font-size: 12px;
+  color: var(--mt-muted);
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 12px;
+  border: 1px solid var(--mt-line);
+  border-radius: var(--mt-radius-sm);
+}
+.v {
+  font-size: 13px;
+  font-weight: 700;
+}
+.fill {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+</style>

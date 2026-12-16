@@ -41,7 +41,8 @@ export const router = createRouter({
         { path: "spans", redirect: (to) => ({ name: "conversations", params: to.params }) },
         { path: "conversations", name: "conversations", component: () => import("./pages/ConversationsPage.vue"), meta: { title: "Conversations", section: "conversations" } },
         { path: "sandboxes", name: "sandboxes", component: () => import("./pages/SandboxesPage.vue"), meta: { title: "Sandboxes", section: "sandboxes" } },
-        { path: "conversations/:conversationId", name: "conversation", component: () => import("./pages/ConversationDetailPage.vue"), props: true, meta: { title: "Conversation", section: "conversations", framed: true } },
+        // la antigua pantalla completa de una conversación es ahora el panel de Conversations: los enlaces guardados lo abren
+        { path: "conversations/:conversationId", name: "conversation", redirect: (to) => ({ name: "conversations", params: { experimentId: to.params.experimentId }, query: { ...to.query, group: "conversation", open: to.params.conversationId as string } }) },
         { path: "traces/:traceId", name: "trace", component: () => import("./pages/TraceDetailPage.vue"), props: true, meta: { title: "Trace", section: "conversations", framed: true } },
         // Overview: una sola página con varias vistas; cada una tiene su URL y su entrada de submenú (ADR-059)
         { path: "overview", name: "overview", component: metricsPage, beforeEnter: legacyOverviewTab, meta: { title: "Overview", section: "overview", view: "summary" } },

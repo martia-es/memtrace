@@ -10,7 +10,7 @@ import ErrorBanner from "@/ui/components/ErrorBanner.vue";
 import TraceDetailPage from "@/ui/pages/TraceDetailPage.vue";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { permissionsOf } from "../permissions";
-import { FakeIdentityApi, FakeTraceApi, conversation, node, summary } from "../fakes";
+import { FakeIdentityApi, FakeTraceApi, conversation, node, summary, traceDetail } from "../fakes";
 
 async function setup(component: object, api: FakeTraceApi, path: string, props: Record<string, unknown> = {}, role = "technical") {
   const router = createRouter({
@@ -89,19 +89,20 @@ describe("ConversationsPage", () => {
     expect(api.listCalls.at(-1)?.cursor).toBe("1");
   });
 
-  it("previews a trace on click and opens it on double click, keeping the shared filters", async () => {
+  it("opens a trace in the panel on click, keeps it in the URL, and opens the trace page on double click", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     api.pages = [{ items: [summary({ traceId: "c".repeat(32), rootSpanName: "reserva", input: "Reserva mi vuelo", output: "Hecho" })], nextCursor: null }];
+    api.detail = traceDetail({ traceId: "c".repeat(32), roots: [node({ spanId: "s1", name: "reserva" })] });
     const { wrapper, router } = await setup(ConversationsPage, api, "/conversations?range=24h&service=svc-a&group=flat");
-    expect(wrapper.find('[data-testid="preview-open"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="thread-drawer"]').exists()).toBe(false);
 
     await wrapper.find("tbody tr").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("conversations");
-    expect(wrapper.find('[data-testid="preview-open"]').exists()).toBe(true);
-    expect(wrapper.find("aside").text()).toContain("Reserva mi vuelo");
-    expect(wrapper.find("aside").text()).toContain("Hecho");
+    expect(router.currentRoute.value.query.open).toBe("c".repeat(32));
+    expect(wrapper.find('[data-testid="thread-drawer"]').exists()).toBe(true);
+    expect(wrapper.find("aside").text()).toContain("reserva");
 
     await wrapper.find("tbody tr").trigger("dblclick");
     await flushPromises();
@@ -110,25 +111,24 @@ describe("ConversationsPage", () => {
     expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a" });
   });
 
-  it("previews a conversation with its transcript and opens it from the preview", async () => {
+  it("opens a conversation in the panel on click and reopens it from a link with ?open=", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
-    api.conversationPages = [{ items: [conversation({ conversationId: "abc def", turnCount: 3, errorTurns: 1 })], nextCursor: null }];
-    api.transcript = { conversationId: "abc def", contentCaptured: true, truncated: false, turns: [{ traceId: "t".repeat(32), startTime: "2026-09-26T12:00:00.000Z", model: "m", user: "Hola", assistant: "Buenas" }] };
+    api.conversationPages = [{ items: [conversation({ conversationId: "abc def", turnCount: 3, errorTurns: 1, title: "Hola" })], nextCursor: null }];
+    api.conversationDetail = { ...conversation({ conversationId: "abc def", turnCount: 3, errorTurns: 1, title: "Hola" }), turns: { items: [], nextCursor: null } };
+    api.conversationTree = { items: [traceDetail({ traceId: "t".repeat(32), roots: [node({ spanId: "s1", name: "turn" })] })], nextCursor: null };
     const { wrapper, router } = await setup(ConversationsPage, api, "/conversations?range=24h&service=svc-a");
     expect(wrapper.text()).toContain("abc def");
     expect(wrapper.text()).toContain("Error");
 
     await wrapper.find("tbody tr").trigger("click");
     await flushPromises();
+    expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a", open: "abc def" });
+    expect(wrapper.find('[data-testid="thread-drawer"]').exists()).toBe(true);
     expect(wrapper.find("aside").text()).toContain("Hola");
-    expect(wrapper.find("aside").text()).toContain("Buenas");
 
-    await wrapper.find('[data-testid="preview-open"]').trigger("click");
-    await flushPromises();
-    expect(router.currentRoute.value.name).toBe("conversation");
-    expect(router.currentRoute.value.params.conversationId).toBe("abc def");
-    expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a" });
+    const reopened = await setup(ConversationsPage, api, "/conversations?open=abc%20def");
+    expect(reopened.wrapper.find('[data-testid="thread-drawer"]').exists()).toBe(true);
   });
 
   it("shows one line per conversation with the number of traces it groups as its first column", async () => {
@@ -180,7 +180,8 @@ describe("ConversationsPage", () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-1", title: "Do I need an umbrella in Bilbao?", costUsd: 0.0123 }), conversation({ conversationId: "conv-2" })], nextCursor: null }];
-    api.transcript = { conversationId: "conv-1", contentCaptured: true, truncated: false, turns: [] };
+    api.conversationDetail = { ...conversation({ conversationId: "conv-1", title: "Do I need an umbrella in Bilbao?" }), turns: { items: [], nextCursor: null } };
+    api.conversationTree = { items: [traceDetail({ roots: [node()] })], nextCursor: null };
     const { wrapper } = await setup(ConversationsPage, api, "/conversations");
     const rows = wrapper.findAll("tbody tr.item");
     expect(rows[0]!.text()).toContain("Do I need an umbrella in Bilbao?");
@@ -194,19 +195,20 @@ describe("ConversationsPage", () => {
     expect(wrapper.find("aside").text()).toContain("Do I need an umbrella in Bilbao?");
   });
 
-  it("closes the preview and opens the conversation straight from a double click", async () => {
+  it("closes the panel with the cross and drops it from the URL", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-9" })], nextCursor: null }];
+    api.conversationDetail = { ...conversation({ conversationId: "conv-9" }), turns: { items: [], nextCursor: null } };
+    api.conversationTree = { items: [traceDetail({ roots: [node()] })], nextCursor: null };
     const { wrapper, router } = await setup(ConversationsPage, api, "/conversations");
     await wrapper.find("tbody tr").trigger("click");
     await flushPromises();
-    await wrapper.find('[data-testid="preview-close"]').trigger("click");
-    expect(wrapper.find("aside").exists()).toBe(false);
-
-    await wrapper.find("tbody tr").trigger("dblclick");
+    expect(router.currentRoute.value.query.open).toBe("conv-9");
+    await wrapper.find('[data-testid="drawer-close"]').trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe("conversation");
+    expect(wrapper.find("aside").exists()).toBe(false);
+    expect(router.currentRoute.value.query.open).toBeUndefined();
   });
 
   it("switches to traces with the view selector, storing the choice in the URL", async () => {
