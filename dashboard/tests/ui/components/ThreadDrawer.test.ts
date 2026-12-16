@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed } from "vue";
 import { Quasar } from "quasar";
@@ -53,10 +53,23 @@ describe("ThreadDrawer resizing", () => {
 
 describe("ThreadDrawer closing", () => {
   it("closes with the cross, the backdrop and Escape", async () => {
-    const w = await mountDrawer();
-    await w.find('[data-testid="drawer-close"]').trigger("click");
-    await w.find('[data-testid="drawer-backdrop"]').trigger("click");
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(w.emitted("close")).toHaveLength(3);
+    vi.useFakeTimers();
+    try {
+      for (const close of [
+        (w: Awaited<ReturnType<typeof mountDrawer>>) => w.find('[data-testid="drawer-close"]').trigger("click"),
+        (w: Awaited<ReturnType<typeof mountDrawer>>) => w.find('[data-testid="drawer-backdrop"]').trigger("click"),
+        async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+      ]) {
+        const w = await mountDrawer();
+        await close(w);
+        expect(w.emitted("close")).toBeUndefined(); // primero se anima la salida
+        expect(w.find('[data-testid="thread-drawer"]').classes()).toContain("closing");
+        vi.advanceTimersByTime(200);
+        expect(w.emitted("close")).toHaveLength(1);
+        w.unmount();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -153,7 +153,17 @@ async function openPromptFor(tab: "try" | "fix") {
 const summaryOpen = ref(false);
 
 // ---- se superpone a la página: Esc cierra; el ancho se puede cambiar arrastrando el borde izquierdo hasta ocupar toda la ventana, y se recuerda ----
-const onKey = (e: KeyboardEvent) => e.key === "Escape" && emit("close");
+// cierre animado: se marca `closing`, se espera a que el panel salga y entonces se avisa; con "reducir movimiento" es al instante
+const CLOSE_MS = 200;
+const closing = ref(false);
+let closeTimer: ReturnType<typeof setTimeout> | undefined;
+function requestClose() {
+  if (closing.value) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return emit("close");
+  closing.value = true;
+  closeTimer = setTimeout(() => emit("close"), CLOSE_MS);
+}
+const onKey = (e: KeyboardEvent) => e.key === "Escape" && requestClose();
 onMounted(() => window.addEventListener("keydown", onKey));
 const DEFAULT_WIDTH = 880;
 const MIN_WIDTH = 560;
@@ -204,14 +214,15 @@ function reset() {
 }
 onBeforeUnmount(() => {
   stopDrag();
+  clearTimeout(closeTimer);
   window.removeEventListener("keydown", onKey);
 });
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="backdrop" data-testid="drawer-backdrop" @click="emit('close')" />
-    <Card as="aside" padding="none" block class="drawer" :class="{ dragging }" :style="{ width: `${width}px` }" :aria-label="t('threadDrawer.panel')" data-testid="thread-drawer">
+    <div class="backdrop" :class="{ closing }" data-testid="drawer-backdrop" @click="requestClose" />
+    <Card as="aside" padding="none" block class="drawer" :class="{ dragging, closing }" :style="{ width: `${width}px` }" :aria-label="t('threadDrawer.panel')" data-testid="thread-drawer">
       <div
         class="resize"
         role="separator"
@@ -238,7 +249,7 @@ onBeforeUnmount(() => {
         <Button v-if="mode.view === 'technical' && promptsUsed.length" size="sm" data-testid="drawer-replay" :title="t('threadDrawer.replay_hint', { name: promptsUsed[0]!.name, version: promptsUsed[0]!.version })" @click="openPromptFor('try')">{{ t("threadDrawer.try_another_prompt_version") }}</Button>
         <Button v-if="mode.view === 'technical' && promptsUsed.length && (lastTurn?.errorCount ?? 0) > 0" size="sm" data-testid="drawer-fix" :title="t('threadDrawer.fix_hint', { name: promptsUsed[0]!.name })" @click="openPromptFor('fix')">{{ t("threadDrawer.fix_with_a_prompt_change") }}</Button>
         <Button v-if="mode.view === 'technical'" size="sm" data-testid="drawer-add-to-dataset" :disabled="!actionTraceId" @click="actionTraceId && emit('addToDataset', actionTraceId)">{{ t("threadDrawer.add_to_dataset") }}</Button>
-        <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="drawer-close" @click="emit('close')">✕</Button>
+        <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="drawer-close" @click="requestClose">✕</Button>
       </header>
 
       <ErrorBanner v-if="error" :error="error" @retry="load" />
@@ -293,8 +304,13 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: 990;
   background: var(--martia-overlay);
+  animation: backdrop-in 0.2s ease-out;
+}
+.backdrop.closing {
+  animation: backdrop-out 0.2s ease-in forwards;
 }
 .drawer {
+  animation: drawer-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   position: fixed;
   top: 0;
   right: 0;
@@ -307,6 +323,16 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+.drawer.closing {
+  animation: drawer-out 0.2s ease-in forwards;
+}
+@keyframes drawer-in { from { transform: translateX(100%); } }
+@keyframes drawer-out { to { transform: translateX(100%); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes backdrop-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop, .drawer { animation: none; }
 }
 .resize {
   position: absolute;
