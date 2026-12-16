@@ -1,6 +1,6 @@
 ---
 id: T-20261216-helm-badge
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 depends_on: T-20261216-helm-sync
 files:
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: f00f754f0da5
 sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Add the Helm chart badge to the README
 
