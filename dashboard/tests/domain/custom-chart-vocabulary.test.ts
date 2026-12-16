@@ -61,6 +61,16 @@ describe("custom chart vocabulary", () => {
     expect(ids).toContain("custom-fail-input_guardrail");
   });
 
+  it("offers the harness questions only when the harness sends their attributes, as ordinary charts", () => {
+    expect(templatesFor(["tool"]).map((t) => t.id)).not.toContain("harness-refused-by-task");
+    const found = templatesFor(["tool"], undefined, ["container.name", "weldon.sandbox.denied"]);
+    expect(found.map((t) => t.id)).toEqual(expect.arrayContaining(["harness-refused-by-task", "harness-commands-by-sandbox"]));
+    expect(found.map((t) => t.id)).not.toContain("harness-commands-by-network");
+    const refused = found.find((t) => t.id === "harness-refused-by-task")!;
+    expect(refused.definition).toMatchObject({ chartType: "bar", metric: "count", groupByAttribute: "weldon.task.id", filters: [{ attribute: "weldon.sandbox.denied", values: ["true"] }] });
+    expect(refused.question).toBe("Which tasks had commands refused?");
+  });
+
   it("formats values with their unit and never sums non-count metrics", () => {
     expect(formatMetricValue("error_rate", 0.0123)).toBe("1.2%");
     expect(formatMetricValue("avg_duration", 420.4)).toBe("420 ms");

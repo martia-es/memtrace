@@ -110,8 +110,18 @@ async function loadStepKinds() {
     stepKindsLoading.value = false;
   }
 }
+// atributos vistos en las herramientas: dicen si hay un harness enviando los suyos, para ofrecer sus preguntas
+const toolAttributeKeys = ref<string[]>([]);
+async function loadToolAttributeKeys() {
+  try {
+    const { items } = await api.getAttributeKeys({ ...props.range, stepTypes: ["tool"] });
+    toolAttributeKeys.value = items.map((k) => k.key);
+  } catch {
+    toolAttributeKeys.value = [];
+  }
+}
 // para una cifra solo se ofrecen preguntas que se responden con un número
-const templates = computed(() => (props.numberOnly ? numberTemplatesFor : templatesFor)(stepKinds.value.map((s) => s.stepType), names.value));
+const templates = computed(() => (props.numberOnly ? numberTemplatesFor(stepKinds.value.map((s) => s.stepType), names.value) : templatesFor(stepKinds.value.map((s) => s.stepType), names.value, toolAttributeKeys.value)));
 const QUESTIONS_COLLAPSED = 6;
 const showAllQuestions = ref(false);
 const questionsOpen = ref(false);
@@ -368,8 +378,8 @@ async function saveChart() {
 
 // la primera carga muestra el loader de MemTrace en vez de un panel a medias; los cambios de rango o de experimento refrescan sin vaciarlo
 const ready = ref(false);
-void Promise.all([loadStepKinds(), loadCatalog()]).finally(() => { ready.value = true; });
-watch(() => props.range, () => { void loadStepKinds(); });
+void Promise.all([loadStepKinds(), loadToolAttributeKeys(), loadCatalog()]).finally(() => { ready.value = true; });
+watch(() => props.range, () => { void loadStepKinds(); void loadToolAttributeKeys(); });
 watch(() => props.experimentId, () => { void loadCatalog(); });
 
 const CHART_TYPES: { value: CustomMetricDefinitionDto["chartType"]; label: string }[] = [

@@ -269,6 +269,8 @@ export interface ChartTemplate {
   question: string;
   /** step types que deben existir en las trazas del rango para ofrecer la plantilla */
   requires: string[];
+  /** atributos que deben verse en esos pasos (plantillas de harness: solo tienen sentido si el harness los envía) */
+  requiresAttributes?: string[];
   definition: ChartDefinition;
 }
 
@@ -285,6 +287,16 @@ const BUILT_IN_TEMPLATES: ChartTemplate[] = [
   { id: "model-calls-over-time", get question() { return tr("custom-chart-vocabulary.how_many_model_calls_do_i"); }, requires: ["llm"], definition: def({ chartType: "line", stepTypes: ["llm"], metric: "count" }) },
   { id: "model-calls-by-model", get question() { return tr("custom-chart-vocabulary.which_models_do_i_call_the"); }, requires: ["llm"], definition: def({ chartType: "pie", stepTypes: ["llm"], metric: "count", groupByAttribute: "gen_ai.request.model" }) },
   { id: "model-latency", get question() { return tr("custom-chart-vocabulary.how_long_do_model_calls_take"); }, requires: ["llm"], definition: def({ chartType: "line", stepTypes: ["llm"], metric: "avg_duration" }) },
+];
+
+/**
+ * Preguntas sobre un harness (Weldon y los que envíen el mismo vocabulario): se ofrecen solo si sus atributos aparecen en las trazas.
+ * Son gráficos normales: cuentan comandos (step type `tool`) y los desglosan por un atributo; no hay nada propio de un harness en el motor.
+ */
+const HARNESS_TEMPLATES: ChartTemplate[] = [
+  { id: "harness-refused-by-task", get question() { return tr("custom-chart-vocabulary.which_tasks_had_commands_refused"); }, requires: ["tool"], requiresAttributes: ["weldon.sandbox.denied"], definition: def({ chartType: "bar", stepTypes: ["tool"], metric: "count", groupByAttribute: "weldon.task.id", filters: [{ attribute: "weldon.sandbox.denied", values: ["true"] }] }) },
+  { id: "harness-commands-by-sandbox", get question() { return tr("custom-chart-vocabulary.how_many_commands_ran_in_each_sandbox"); }, requires: ["tool"], requiresAttributes: ["container.name"], definition: def({ chartType: "bar", stepTypes: ["tool"], metric: "count", groupByAttribute: "container.name" }) },
+  { id: "harness-commands-by-network", get question() { return tr("custom-chart-vocabulary.how_open_was_the_network_for_commands"); }, requires: ["tool"], requiresAttributes: ["weldon.sandbox.network"], definition: def({ chartType: "pie", stepTypes: ["tool"], metric: "count", groupByAttribute: "weldon.sandbox.network" }) },
 ];
 
 /** Plantillas aplicables a lo detectado en las trazas, más dos preguntas por cada paso propio del usuario. */
@@ -304,9 +316,10 @@ export function numberTemplatesFor(stepTypes: string[], names: NameCatalog = NO_
   return found.map((t) => ({ ...t, definition: { ...t.definition, chartType: "number" as const } }));
 }
 
-export function templatesFor(stepTypes: string[], names: NameCatalog = NO_NAMES): ChartTemplate[] {
+export function templatesFor(stepTypes: string[], names: NameCatalog = NO_NAMES, attributeKeys: string[] = []): ChartTemplate[] {
   const available = new Set(stepTypes);
-  const builtIn = BUILT_IN_TEMPLATES.filter((t) => t.requires.every((r) => available.has(r)));
+  const keys = new Set(attributeKeys);
+  const builtIn = [...BUILT_IN_TEMPLATES, ...HARNESS_TEMPLATES.filter((t) => t.requiresAttributes!.every((k) => keys.has(k)))].filter((t) => t.requires.every((r) => available.has(r)));
   const custom = stepTypes
     .filter((s) => !isBuiltInStep(s))
     .slice(0, 6)

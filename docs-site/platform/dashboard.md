@@ -202,6 +202,10 @@ When a conversation comes from a harness, its detail adds a third view next to *
 
 On the left, **What the harness did** is a timeline of the conversation: turns, model calls, tools, permissions granted and denied, changes to files (with the ones outside the task's scope), checks, state transitions and deliveries. Click an event to open its trace. On the right, **From the harness** lists everything the harness reports that is not part of the common core (`gen_ai.*`), grouped by prefix, so each harness shows its own fields without MemTrace needing to know them in advance. A harness that only reports the GenAI basics (turns, model calls and tools) still gets its timeline; the permission, change and check events appear when the harness sends the `weldon.*` attributes.
 
+### Questions about a harness
+
+When a harness sends the attributes MemTrace knows (refused commands, the container a command ran in, the network policy), the chart builder offers extra starting questions: *Which tasks had commands refused?*, *How many commands ran in each sandbox?* and *How open was the network for commands?*. They are ordinary charts: you can adjust, save them and place them in a report like any other, and group by any other attribute the harness reports.
+
 ### Sandboxes
 
 **Sandboxes** (under *Observe*) lists the isolated containers where harnesses ran their work: which ones were created, which still exist and what was done in each. Pick one to see, in order, what the harness did in it: commands, and the ones the person refused.
