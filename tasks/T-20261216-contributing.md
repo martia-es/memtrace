@@ -1,6 +1,6 @@
 ---
 id: T-20261216-contributing
-status: verification
+status: done
 phase: Maintenance (community and adoption)
 review: human
 files:
@@ -17,6 +17,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 91ebfcd55a0b
 sessions: 1a33d7c7-f6e0-496e-9a54-eac4ad03631f
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # CONTRIBUTING.md, community files and a first batch of good first issues
 
@@ -80,16 +82,16 @@ Nothing is published to GitHub until Marta says so.
 - [x] Each draft issue points to files that exist in the repo | evidence: checked with `ls` on 2026-12-16 (`examples/`, `docs-site/library/`, `sdk/python/CHANGELOG.md`, `api/src/domain/framework.ts`, `api/src/domain/markdown.ts`, `api/tests/domain/agreement.test.ts`, ADR-053, `docs-site/platform/access-control.md`); the files the issues ask to create do not exist yet, on purpose
 
 ## Assumptions
-- [ ] The label for new contributors is `good first issue` plus an area label (`docs`, `sdk`, `api`, `dashboard`)
-- [ ] The Code of Conduct is the unmodified Contributor Covenant 2.1 text
-- [ ] The docs-site page is a short summary that links to CONTRIBUTING.md on GitHub
-- [ ] The Code of Conduct text only changes the contact line (the Covenant's placeholder), pointing to the private GitHub report
-- [ ] The repo is `martia-es/memtrace` (from `git remote -v`), so the links in the new files use that address
-- [ ] The issue template config disables blank issues and links only the private security report (I removed a docs link I could not verify)
-- [ ] The PR template has a Task file section with a checkbox for the `task` skill, a test plan and a checklist
-- [ ] The README line was added under "Additional Documentation" and nothing else in the README changed
-- [ ] Draft issue 3 (the build TypeError) is a real symptom seen on `main` and on this branch, but its cause is unknown
-- [ ] I did not add a "Contributing" entry anywhere else in docs-site (only the platform sidebar)
+- [x] The label for new contributors is `good first issue` plus an area label (`docs`, `sdk`, `api`, `dashboard`) | confirmed: Marta 2026-12-16
+- [x] The Code of Conduct is the unmodified Contributor Covenant 2.1 text | confirmed: Marta 2026-12-16
+- [x] The docs-site page is a short summary that links to CONTRIBUTING.md on GitHub | confirmed: Marta 2026-12-16
+- [x] The Code of Conduct text only changes the contact line (the Covenant's placeholder), pointing to the private GitHub report | confirmed: Marta 2026-12-16
+- [x] The repo is `martia-es/memtrace` (from `git remote -v`), so the links in the new files use that address | confirmed: Marta 2026-12-16
+- [x] The issue template config disables blank issues and links only the private security report (I removed a docs link I could not verify) | confirmed: Marta 2026-12-16
+- [x] The PR template has a Task file section with a checkbox for the `task` skill, a test plan and a checklist | confirmed: Marta 2026-12-16
+- [x] The README line was added under "Additional Documentation" and nothing else in the README changed | confirmed: Marta 2026-12-16
+- [x] Draft issue 3 (the build TypeError) is a real symptom seen on `main` and on this branch, but its cause is unknown | confirmed: Marta 2026-12-16
+- [x] I did not add a "Contributing" entry anywhere else in docs-site (only the platform sidebar) | confirmed: Marta 2026-12-16
 
 ## Next step
 Marta validates with the test plan, runs `/confirm T-20261216-contributing` and `/accept T-20261216-contributing`, and decides which draft issues to publish.
