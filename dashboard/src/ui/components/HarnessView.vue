@@ -32,7 +32,7 @@ const KIND_LABEL = (kind: HarnessEventKind) => t(`harnessView.kind.${kind}`);
         <span class="muted">{{ tp("harnessView.events", events.length) }}</span>
       </header>
       <p v-if="!events.length" class="muted empty">{{ t("harnessView.no_events") }}</p>
-      <button v-for="ev in events" :key="ev.key" type="button" class="event" :class="{ failed: ev.failed }" :style="{ paddingLeft: `${16 + ev.depth * 14}px` }" data-testid="harness-event" @click="emit('select', ev.traceId, ev.spanId)">
+      <div v-for="ev in events" :key="ev.key" role="button" tabindex="0" class="event" :class="{ failed: ev.failed }" :style="{ paddingLeft: `${16 + ev.depth * 14}px` }" data-testid="harness-event" @click="emit('select', ev.traceId, ev.spanId)" @keydown.enter="emit('select', ev.traceId, ev.spanId)">
         <span class="mono muted time">{{ clock(ev.startTime) }}</span>
         <Pill :tone="TONE[ev.kind]" class="kind">{{ KIND_LABEL(ev.kind) }}</Pill>
         <span class="text">
@@ -40,7 +40,7 @@ const KIND_LABEL = (kind: HarnessEventKind) => t(`harnessView.kind.${kind}`);
           <span v-if="ev.detail" class="muted detail">{{ ev.detail }}</span>
           <span v-if="ev.outside.length" class="outside">{{ t("harnessView.outside_scope", { files: ev.outside.join(", ") }) }}</span>
         </span>
-      </button>
+      </div>
     </Card>
 
     <Card as="section" padding="none" block class="fields" :aria-label="t('harnessView.from_the_harness')">
@@ -93,12 +93,7 @@ const KIND_LABEL = (kind: HarnessEventKind) => t(`harnessView.kind.${kind}`);
   gap: 12px;
   align-items: flex-start;
   padding: 9px 16px;
-  border: 0;
   border-bottom: 1px solid var(--mt-line);
-  background: transparent;
-  text-align: left;
-  font: inherit;
-  color: inherit;
   cursor: pointer;
 }
 .event:hover {
