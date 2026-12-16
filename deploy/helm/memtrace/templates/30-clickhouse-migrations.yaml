@@ -16,7 +16,7 @@ spec:
       restartPolicy: OnFailure
       containers:
       - name: migrate
-        image: {{ include "memtrace.image" .Values.images.clickhouseMigrate }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.clickhouseMigrate "root" $) }}
         env:
         - name: CLICKHOUSE_PASSWORD
           valueFrom:

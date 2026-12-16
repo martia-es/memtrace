@@ -2,6 +2,18 @@
 
 The stack runs on a local Kubernetes cluster ([kind](https://kind.sigs.k8s.io/)).
 
+## Just trying it? Use the demo (no Kubernetes)
+
+If you only want to look around, run the whole stack with Docker Compose. You need Docker with Compose v2 and about 4 GB of free memory:
+
+```bash
+make demo
+```
+
+The first start builds the images and takes a few minutes. Then open `http://localhost:8080` and click **Try the demo**: you enter as a demo user, with no Google or Microsoft account. Send traces with the demo API key `mtk_demo_memtrace_local_only`. Stop it with `make demo-down`, or delete its data with `make demo-reset`.
+
+The demo is for trying MemTrace, not for installing it: it has the development passwords, a public API key and no scheduled jobs. For development use the Kubernetes install below, and for a shared cluster use the Helm chart ([Install with Helm](/platform/operations#install-with-helm)).
+
 ## Requirements
 
 - Docker or Podman (on macOS with Podman: `podman machine start`)

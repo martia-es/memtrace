@@ -33,7 +33,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: topic-extraction
-              image: {{ include "memtrace.image" .Values.images.topicExtraction }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.topicExtraction "root" $) }}
               imagePullPolicy: Never
               env:
                 # numba (usado por UMAP/BERTopic) necesita un directorio de caché JIT escribible por el usuario 1000

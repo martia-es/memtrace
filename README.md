@@ -1,269 +1,297 @@
 # 🧠⚡ MemTrace
 
-> **Plataforma integrada de observabilidad y aprendizaje para agentes de IA.**
+> **An integrated observability and learning platform for AI agents.**
 
-MemTrace es una solución de infraestructura local de código abierto para capturar, almacenar y analizar trazas de ejecución de agentes de Inteligencia Artificial en tiempo real, permitiendo extraer conocimiento iterativo a partir de su comportamiento.
+[![PyPI](https://img.shields.io/pypi/v/memtrace-ai)](https://pypi.org/project/memtrace-ai/)
+[![npm](https://img.shields.io/npm/v/@memtrace-ai/sdk)](https://www.npmjs.com/package/@memtrace-ai/sdk)
+[![License: MIT](https://img.shields.io/github/license/martia-es/memtrace)](LICENSE)
+[![Python SDK CI](https://github.com/martia-es/memtrace/actions/workflows/sdk-python-ci.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/sdk-python-ci.yml)
+[![TypeScript SDK CI](https://github.com/martia-es/memtrace/actions/workflows/sdk-typescript-ci.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/sdk-typescript-ci.yml)
+[![Load gate](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml)
+[![Helm chart](https://github.com/martia-es/memtrace/actions/workflows/helm-chart.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/helm-chart.yml)
 
----
+![MemTrace dashboard: overview, conversations and trace timeline](docs/images/demo.gif)
 
-## 🌟 Pilares del Proyecto
+## 🎯 The problem
 
-MemTrace se divide en dos pilares fundamentales:
+When an agent does something odd in production, you need to answer: *what exactly did it do, with what data, and who approved it?*
 
-1. **Trace (Observabilidad):** Captura y almacenamiento columnar de trazas de ejecución bajo el estándar OpenTelemetry (llamadas a LLMs, herramientas/tools utilizadas, latencias, costos e impresiones).
-2. **Mem (Memoria y Aprendizaje):** Extracción automatizada de patrones y conocimiento a partir de las trazas para mejorar progresivamente el comportamiento de los agentes.
+MemTrace is open-source infrastructure that you run yourself. It captures each agent's execution trace over OpenTelemetry (LLM calls, tools, latencies, costs), masks personal data on the way in, stores it in your own infrastructure and gives every organization and experiment its own access control.
 
----
+* **Trace (observability):** columnar capture and storage of execution traces under the OpenTelemetry standard.
+* **Mem (learning), experimental:** proposes lessons from the traces that people review and approve before they reach the agent. It is early: expect changes.
 
-## 🏗️ Arquitectura del Sistema (Fase 1 + 1.5)
+## ⚡ Try the SDK
 
-El entorno corre íntegramente de forma local sobre **Kubernetes** (`kind` / `k3d`) usando contenedores (**Podman** o **Docker**):
-
-```mermaid
-graph LR
-    Agent["🤖 Agente de IA<br/>(SDK OpenTelemetry)"] -->|OTLP/HTTP + API key| Gateway["🚪 Servicio ingest<br/>(:3002, ADR-089, ADR-098)"]
-    Gateway -->|validar API key| Postgres
-    Gateway -->|OTLP/HTTP + token interno| Collector["📡 Collector de entrada<br/>(enmascara PII)"]
-    Collector -->|publica, acks=all| Kafka["📨 Apache Kafka<br/>(buffer duradero, ADR-098)"]
-    Kafka -->|lee en grupo| Writer["📡 Collector de escritura"]
-    Writer -->|inserta| ClickHouse["🗄️ ClickHouse DB<br/>(Almacén Columnar - Trazas)"]
-    MigrateCH["⚙️ Job Migraciones<br/>(clickhouse-migrate)"] -->|Esquema SQL Versionado| ClickHouse
-    User["👤 Desarrollador"] -->|Login OIDC Google/Microsoft| API["🔌 API de Consulta<br/>(Next.js + Auth.js)"]
-    API -->|Trazas / Spans| ClickHouse
-    API -->|Usuarios, Orgs, Experimentos, RBAC| Postgres["🐘 PostgreSQL<br/>(Almacén de Identidad)"]
-    MigratePG["⚙️ Job Migraciones<br/>(postgres-migrate)"] -->|Esquema SQL Versionado| Postgres
-    User -->|Navegador :8080| Dashboard["📊 Dashboard<br/>(Vue 3)"]
-    Dashboard -->|HTTP/JSON| API
-    User -->|Play UI :8123| ClickHouse
+```bash
+pip install memtrace-ai
 ```
 
-### Componentes Principales:
-* **OpenTelemetry Collector (entrada):** Recibe trazas solo vía OTLP/HTTP (`4318`) y solo del servicio `ingest`, que valida la API key y fija el experimento (ADR-089, ADR-090). Enmascara datos personales y las publica en Kafka sin estado propio.
-* **Apache Kafka:** el buffer duradero entre los dos Collectors (ADR-098). Si ClickHouse cae, las trazas esperan ahí.
-* **OpenTelemetry Collector (escritura):** lee de Kafka y escribe en ClickHouse; puedes tener varios.
-* **ClickHouse Server:** Base de datos columnar optimizada para analítica de trazas de alto rendimiento.
-* **ClickHouse Migrations Job:** Orquestador declarativo que aplica migraciones SQL versionadas (`migrations/clickhouse/*.sql`).
-* **PostgreSQL:** Almacén de identidad transaccional (usuarios, organizaciones, experimentos, memberships y sesiones), independiente de ClickHouse — ver [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md).
-* **Postgres Migrations Job:** Aplica migraciones SQL versionadas del esquema de identidad (`migrations/postgres/*.sql`).
-* **API de Consulta:** Next.js + Auth.js; único punto de acceso a ClickHouse y PostgreSQL, gestiona login OIDC (Google/Microsoft) y autorización RBAC de 2 niveles (organización/experimento).
-* **Kustomize & Kubernetes:** Definición declarativa de infraestructura en [`k8s/`](k8s/) y [`kustomization.yaml`](kustomization.yaml).
+```python
+from memtrace import init_tracer, trace_step
 
-### Modelo de Datos de Identidad (PostgreSQL)
+init_tracer(service_name="my-agent")
 
-Almacén transaccional independiente de ClickHouse, con integridad referencial (ver [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md)):
+@trace_step(name="search", step_type="tool")
+def search(q: str) -> str: ...
+```
 
-* **`users` / `accounts` / `sessions` / `verification_token`:** tablas estándar del adaptador de Auth.js (login federado, sin contraseñas propias).
-* **`organizations`:** unidad de aislamiento multi-tenant; agrupa cualquier número de experimentos.
-* **`experiments`:** vista de trazas/dashboard de un agente instrumentado (mapea a `service.name` de OTel); pertenece a una única organización.
-* **`org_memberships`:** rol `org_admin` sobre una organización — admin implícito de todos sus experimentos.
-* **`experiment_memberships`:** rol `admin` o `member` sobre un experimento concreto.
-
-RBAC de 2 niveles sin rol global: un usuario puede actuar sobre un experimento si es `org_admin` de su organización, o tiene membership directa en ese experimento.
+For TypeScript use `@memtrace-ai/sdk`. Details in [`sdk/python/README.md`](sdk/python/README.md) and [`sdk/typescript/README.md`](sdk/typescript/README.md). The SDK sends traces to a MemTrace server: the quickstart below starts one on your machine.
 
 ---
 
-## 🚀 Inicio Rápido (Quickstart)
+## 🚀 Quickstart
 
-### Requisitos Previos
-Asegúrate de tener instalados:
-* **Podman** (o Docker Desktop)
+> **Just want to look around, without Kubernetes?** Run `make demo` (Docker with Compose v2 and about 4 GB of free memory) and open http://localhost:8080. The first start builds the images and takes a few minutes. It is a demo, not an install: see [`deploy/compose/README.md`](deploy/compose/README.md).
+
+### Prerequisites
+Make sure you have installed:
+* **Podman** (or Docker Desktop)
 * **`kind`** (Kubernetes in Docker/Podman)
 * **`kubectl`**
 
-### 1. Iniciar el motor de contenedores
-Si usas Podman en macOS:
+### 1. Start the container engine
+If you use Podman on macOS:
 ```bash
 podman machine start
 ```
 
-### 2. Levantar el proyecto (1 solo comando)
-Ejecuta el siguiente comando en la raíz del proyecto:
+### 2. Bring the project up (1 command)
+Run the following command at the project root:
 
 ```bash
 make up
 ```
 
-✨ **Este único comando:**
-1. Comprueba y crea el clúster de Kubernetes (`memtrace-cluster`).
-2. Construye las imágenes de la API y del dashboard y las carga en el clúster.
-3. Despliega todos los recursos y aplica las migraciones de base de datos.
-4. Espera a que ClickHouse, el Colector, la API y el dashboard estén 100% disponibles.
-5. **Redirige automáticamente los puertos a tu máquina local.**
+✨ **This single command:**
+1. Checks for and creates the Kubernetes cluster (`memtrace-cluster`).
+2. Builds the API and dashboard images and loads them into the cluster.
+3. Deploys all resources and applies the database migrations.
+4. Waits until ClickHouse, the Collector, the API and the dashboard are 100% available.
+5. **Automatically forwards the ports to your local machine.**
 
-Cuando termine, abre el dashboard en **http://localhost:8080**.
+When it finishes, open the dashboard at **http://localhost:8080**.
 
 ---
 
-## 📊 Acceso a las Interfaces y Servicios
+## 📊 Interfaces and Services
 
-Una vez ejecutado `make up`, tendrás acceso directo a:
+Once `make up` has run, you have direct access to:
 
-* 📊 **Dashboard:** [http://localhost:8080](http://localhost:8080) (nginx sirve la app y reenvía `/api` a la API)
-* 🔌 **API de consulta:** `http://localhost:3001` (la usan el SDK y los `examples/` a través de `MEMTRACE_API_URL`)
-* 📖 **Documentación pública:** [http://localhost:8081](http://localhost:8081) (`docs-site/`)
-* 🌐 **UI Web de ClickHouse (Play):** [http://localhost:8123/play](http://localhost:8123/play)
-  * **Usuario:** `default`
-  * **Contraseña:** `memtrace-dev-only`
-  * **Base de Datos:** `memtrace`
-* 📡 **Endpoint de ingesta OTLP/HTTP:** `http://localhost:8080/api/v1/ingest` (con una API key; el Collector ya no se expone fuera del clúster)
-* 📈 **Grafana y Prometheus (opcional):** `make monitoring` → [http://localhost:3000](http://localhost:3000) (salud del pipeline de ingesta; guía en `docs-site/platform/operations.md`)
+* 📊 **Dashboard:** [http://localhost:8080](http://localhost:8080) (nginx serves the app and forwards `/api` to the API)
+* 🔌 **Query API:** `http://localhost:3001` (used by the SDK and the `examples/` through `MEMTRACE_API_URL`)
+* 📖 **Public documentation:** [http://localhost:8081](http://localhost:8081) (`docs-site/`)
+* 🌐 **ClickHouse Web UI (Play):** [http://localhost:8123/play](http://localhost:8123/play)
+  * **User:** `default`
+  * **Password:** `memtrace-dev-only`
+  * **Database:** `memtrace`
+* 📡 **OTLP/HTTP ingest endpoint:** `http://localhost:8080/api/v1/ingest` (with an API key; the Collector is no longer exposed outside the cluster)
+* 📈 **Grafana and Prometheus (optional):** `make monitoring` → [http://localhost:3000](http://localhost:3000) (ingest pipeline health; guide in `docs-site/platform/operations.md`)
 
-### Probar con trazas
+### Try it with traces
 
 ```bash
-pip install -e sdk/python   # una vez: el SDK de Python
-export MEMTRACE_API_KEY=mtk_...   # Admin → experimento → API keys
-make dev-data               # agente simulado que envía trazas a la pasarela de ingesta
+pip install -e sdk/python   # once: the Python SDK
+export MEMTRACE_API_KEY=mtk_...   # Admin → experiment → API keys
+make dev-data               # simulated agent that sends traces to the ingest gateway
 ```
 
-Tu propio agente apunta a la pasarela (`MEMTRACE_OTLP_ENDPOINT=http://localhost:8080/api/v1/ingest`, `MEMTRACE_OTLP_PROTOCOL=http/protobuf`) y envía su API key en `MEMTRACE_OTLP_HEADERS`; ver [`sdk/python/README.md`](sdk/python/README.md). Las trazas que lleguen sin pasar por la pasarela no tienen experimento y nadie puede verlas. El dashboard se actualiza solo (por defecto cada 5 s).
+Your own agent points at the gateway (`MEMTRACE_OTLP_ENDPOINT=http://localhost:8080/api/v1/ingest`, `MEMTRACE_OTLP_PROTOCOL=http/protobuf`) and sends its API key in `MEMTRACE_OTLP_HEADERS`; see [`sdk/python/README.md`](sdk/python/README.md). Traces that arrive without going through the gateway have no experiment and nobody can see them. The dashboard refreshes by itself (every 5 s by default).
 
-### Ver tus cambios de código
+### See your code changes
 
-Si cambias código de la API o del dashboard:
+If you change API or dashboard code:
 
 ```bash
-make images     # reconstruye las imágenes, las carga en el clúster y reinicia los pods (1-2 min)
-# el port-forward del dashboard apuntaba al pod anterior: rehazlo
+make images     # rebuilds the images, loads them into the cluster and restarts the pods (1-2 min)
+# the dashboard port-forward pointed at the previous pod: redo it
 pkill -f "kubectl port-forward svc/dashboard"; kubectl port-forward svc/dashboard 8080:8080 -n memtrace &
 ```
 
-Después recarga http://localhost:8080 con recarga forzada (Ctrl/Cmd+Shift+R). Si el código no compila, `make images` falla y el clúster sigue con la versión anterior.
+Then reload http://localhost:8080 with a hard refresh (Ctrl/Cmd+Shift+R). If the code does not compile, `make images` fails and the cluster keeps running the previous version.
 
-Para iterar más rápido sobre el dashboard sin reconstruir imágenes: `kubectl port-forward svc/api 3001:3001 -n memtrace &` y, en `dashboard/`, `npm install && npm run dev` (http://localhost:5173, con proxy a la API del clúster).
+To iterate faster on the dashboard without rebuilding images: `kubectl port-forward svc/api 3001:3001 -n memtrace &` and, in `dashboard/`, `npm install && npm run dev` (http://localhost:5173, proxied to the cluster's API).
 
-Detalles en [`api/README.md`](api/README.md) y [`dashboard/README.md`](dashboard/README.md).
+Details in [`api/README.md`](api/README.md) and [`dashboard/README.md`](dashboard/README.md).
 
 ---
 
-## 🛠️ Comandos del `Makefile`
+## 🛠️ `Makefile` Commands
 
-El proyecto incluye un `Makefile` interactivo para gestionar fácilmente el ciclo de vida:
+The project includes an interactive `Makefile` to manage the lifecycle easily:
 
-| Comando | Descripción |
+| Command | Description |
 | :--- | :--- |
-| **`make up`** | Levanta todo el entorno en 1 paso (clúster, despliegue, migraciones, puertos y el asistente del tiempo en http://localhost:8000, que se relanza para releer el `.env`). |
-| **`make rag`** | Arranca el asistente RAG de FAQs (segundo agente de ejemplo, [`rag_assistant/`](rag_assistant/README.md)) en http://localhost:8001. `make up` ya lo lanza en segundo plano (`make rag-restart` lo relee del `.env`). |
-| **`make weather-stop`** | Para el asistente del tiempo lanzado en segundo plano (`make down` también lo para). |
-| **`make status`** | Muestra el estado de los Pods, PVCs (volúmenes) y Jobs de migración. |
-| **`make query`** | Ejecuta una consulta de prueba en ClickHouse mostrando trazas y spans registrados. |
-| **`make forward`** | Vuelve a iniciar la redirección de puertos en primer plano si fuera necesario. |
-| **`make logs`** | Muestra los registros (*logs*) en tiempo real del OpenTelemetry Collector. |
-| **`make migrate`** | Re-ejecuta de forma manual las migraciones de base de datos. |
-| **`make dashboard`** / **`make api`** | Reconstruyen y despliegan solo el dashboard o solo la API (más rápido que `make images`). |
-| **`make images`** | Reconstruye las imágenes de la API y el dashboard, las carga en el clúster y reinicia sus pods. |
-| **`make prune`** | Borra las imágenes viejas que dejan las reconstrucciones (decenas de GB en el nodo de kind). Se ejecuta solo tras `make images`, `api`, `dashboard`, `ingest` y `up`; `python3 scripts/prune-kind-images.py --dry-run` muestra qué borraría. |
-| **`make dev-data`** | Genera trazas de ejemplo con un agente simulado. |
-| **`make docs`** | Sitio de documentación en modo desarrollo con recarga en caliente (http://localhost:5174). `make up` ya lo sirve en http://localhost:8081. |
-| **`make down`** | Detiene el clúster conservando todos los datos guardados. |
-| **`make reset`** | **Elimina** por completo el clúster de Kubernetes y sus volúmenes de datos. |
+| **`make up`** | Brings the whole environment up in 1 step (cluster, deployment, migrations, ports and the weather assistant at http://localhost:8000, which is relaunched to re-read `.env`). |
+| **`make rag`** | Starts the FAQ RAG assistant (second example agent, [`rag_assistant/`](rag_assistant/README.md)) at http://localhost:8001. `make up` already launches it in the background (`make rag-restart` re-reads `.env`). |
+| **`make weather-stop`** | Stops the weather assistant launched in the background (`make down` also stops it). |
+| **`make status`** | Shows the state of the Pods, PVCs (volumes) and migration Jobs. |
+| **`make query`** | Runs a test query on ClickHouse showing the recorded traces and spans. |
+| **`make forward`** | Restarts port forwarding in the foreground if needed. |
+| **`make logs`** | Shows the OpenTelemetry Collector logs in real time. |
+| **`make migrate`** | Re-runs the database migrations manually. |
+| **`make dashboard`** / **`make api`** | Rebuild and deploy only the dashboard or only the API (faster than `make images`). |
+| **`make images`** | Rebuilds the API and dashboard images, loads them into the cluster and restarts their pods. |
+| **`make prune`** | Deletes the old images left by rebuilds (tens of GB on the kind node). It runs by itself after `make images`, `api`, `dashboard`, `ingest` and `up`; `python3 scripts/prune-kind-images.py --dry-run` shows what it would delete. |
+| **`make dev-data`** | Generates sample traces with a simulated agent. |
+| **`make docs`** | Documentation site in development mode with hot reload (http://localhost:5174). `make up` already serves it at http://localhost:8081. |
+| **`make down`** | Stops the cluster, keeping all stored data. |
+| **`make reset`** | **Deletes** the Kubernetes cluster and its data volumes entirely. |
 
 ---
 
-## 📂 Estructura del Repositorio
+## 🏗️ System Architecture (Phase 1 + 1.5)
+
+The environment runs entirely on your machine, on **Kubernetes** (`kind` / `k3d`) with containers (**Podman** or **Docker**):
+
+```mermaid
+graph LR
+    Agent["🤖 AI Agent<br/>(OpenTelemetry SDK)"] -->|OTLP/HTTP + API key| Gateway["🚪 ingest service<br/>(:3002, ADR-089, ADR-098)"]
+    Gateway -->|validate API key| Postgres
+    Gateway -->|OTLP/HTTP + internal token| Collector["📡 Ingress Collector<br/>(masks PII)"]
+    Collector -->|publishes, acks=all| Kafka["📨 Apache Kafka<br/>(durable buffer, ADR-098)"]
+    Kafka -->|group read| Writer["📡 Writer Collector"]
+    Writer -->|inserts| ClickHouse["🗄️ ClickHouse DB<br/>(Columnar Store - Traces)"]
+    MigrateCH["⚙️ Migrations Job<br/>(clickhouse-migrate)"] -->|Versioned SQL schema| ClickHouse
+    User["👤 Developer"] -->|OIDC login Google/Microsoft| API["🔌 Query API<br/>(Next.js + Auth.js)"]
+    API -->|Traces / Spans| ClickHouse
+    API -->|Users, Orgs, Experiments, RBAC| Postgres["🐘 PostgreSQL<br/>(Identity Store)"]
+    MigratePG["⚙️ Migrations Job<br/>(postgres-migrate)"] -->|Versioned SQL schema| Postgres
+    User -->|Browser :8080| Dashboard["📊 Dashboard<br/>(Vue 3)"]
+    Dashboard -->|HTTP/JSON| API
+    User -->|Play UI :8123| ClickHouse
+```
+
+### Main Components:
+* **OpenTelemetry Collector (ingress):** Receives traces only over OTLP/HTTP (`4318`) and only from the `ingest` service, which validates the API key and sets the experiment (ADR-089, ADR-090). It masks personal data and publishes the traces to Kafka, keeping no state of its own.
+* **Apache Kafka:** the durable buffer between the two Collectors (ADR-098). If ClickHouse goes down, the traces wait there.
+* **OpenTelemetry Collector (writer):** reads from Kafka and writes to ClickHouse; you can run several.
+* **ClickHouse Server:** Columnar database optimized for high-performance trace analytics.
+* **ClickHouse Migrations Job:** Declarative orchestrator that applies versioned SQL migrations (`migrations/clickhouse/*.sql`).
+* **PostgreSQL:** Transactional identity store (users, organizations, experiments, memberships and sessions), separate from ClickHouse — see [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md).
+* **Postgres Migrations Job:** Applies versioned SQL migrations of the identity schema (`migrations/postgres/*.sql`).
+* **Query API:** Next.js + Auth.js; the only access point to ClickHouse and PostgreSQL. It handles OIDC login (Google/Microsoft) and 2-level RBAC authorization (organization/experiment).
+* **Kustomize & Kubernetes:** Declarative infrastructure definition in [`k8s/`](k8s/) and [`kustomization.yaml`](kustomization.yaml).
+
+### Identity Data Model (PostgreSQL)
+
+Transactional store separate from ClickHouse, with referential integrity (see [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md)):
+
+* **`users` / `accounts` / `sessions` / `verification_token`:** standard Auth.js adapter tables (federated login, no passwords of our own).
+* **`organizations`:** multi-tenant isolation unit; groups any number of experiments.
+* **`experiments`:** trace/dashboard view of an instrumented agent (maps to OTel's `service.name`); belongs to exactly one organization.
+* **`org_memberships`:** `org_admin` role over an organization — implicit admin of all its experiments.
+* **`experiment_memberships`:** `admin` or `member` role over a specific experiment.
+
+2-level RBAC with no global role: a user can act on an experiment if they are `org_admin` of its organization, or have a direct membership on that experiment.
+
+---
+
+## 📂 Repository Structure
 
 ```text
 MemTrace/
-├── k8s/                        # Manifiestos de Kubernetes (Namespace, StatefulSet, Deployment, Services)
+├── k8s/                        # Kubernetes manifests (Namespace, StatefulSet, Deployment, Services)
 │   ├── 00-namespace.yaml
 │   ├── 10-clickhouse-secret.yaml
 │   ├── 20-clickhouse.yaml
 │   ├── 30-clickhouse-migrations.yaml
-│   ├── 40-otel-collector.yaml  # Collector de entrada (ingest → Kafka)
-│   ├── 42-kafka.yaml           # Apache Kafka (KRaft) y su Job de tópico (43)
-│   ├── 44-otel-collector-writer.yaml # Collector de escritura (Kafka → ClickHouse)
-│   ├── 50-api.yaml             # API de consulta (Deployment + Service)
-│   ├── 60-dashboard.yaml       # Dashboard servido por nginx (Deployment + Service)
-│   ├── 70-docs.yaml            # Sitio de documentación pública (nginx)
-│   ├── 80-topic-extraction.yaml # CronJob de temáticas de respuestas (ADR-022)
-│   └── config/                 # Configuración de ClickHouse (ConfigMap generado por kustomize)
-├── sdk/python/                 # SDK Python (paquete memtrace-ai en PyPI; import memtrace): decoradores + integración LangChain, exporta OTLP
-├── api/                        # API de consulta (Next.js + TypeScript): único acceso a ClickHouse
-├── dashboard/                  # Dashboard (Vite + Vue 3 + Quasar): consume solo la API
-├── analytics/topic_extraction/ # Worker de temáticas (BERTopic, sin LLM): enriquece trazas de forma asíncrona (ADR-022)
-├── docs-site/                  # Sitio público docs.memtraces.ai (VitePress): librería + plataforma; independiente del dashboard
-├── examples/                   # Ejemplos de agentes instrumentados
-├── migrations/                 # Migraciones SQL versionadas
-│   ├── clickhouse/              # Esquema de trazas (columnar)
+│   ├── 40-otel-collector.yaml  # Ingress Collector (ingest → Kafka)
+│   ├── 42-kafka.yaml           # Apache Kafka (KRaft) and its topic Job (43)
+│   ├── 44-otel-collector-writer.yaml # Writer Collector (Kafka → ClickHouse)
+│   ├── 50-api.yaml             # Query API (Deployment + Service)
+│   ├── 60-dashboard.yaml       # Dashboard served by nginx (Deployment + Service)
+│   ├── 70-docs.yaml            # Public documentation site (nginx)
+│   ├── 80-topic-extraction.yaml # Response topics CronJob (ADR-022)
+│   └── config/                 # ClickHouse configuration (ConfigMap generated by kustomize)
+├── sdk/python/                 # Python SDK (memtrace-ai package on PyPI; import memtrace): decorators + LangChain integration, exports OTLP
+├── api/                        # Query API (Next.js + TypeScript): the only access to ClickHouse
+├── dashboard/                  # Dashboard (Vite + Vue 3 + Quasar): consumes only the API
+├── analytics/topic_extraction/ # Topics worker (BERTopic, no LLM): enriches traces asynchronously (ADR-022)
+├── docs-site/                  # Public site docs.memtraces.ai (VitePress): library + platform; independent of the dashboard
+├── examples/                   # Examples of instrumented agents
+├── migrations/                 # Versioned SQL migrations
+│   ├── clickhouse/              # Traces schema (columnar)
 │   │   └── 001_init_traces.sql
-│   └── postgres/                # Esquema de identidad (transaccional)
+│   └── postgres/                # Identity schema (transactional)
 │       └── 001_init_identity.sql
-├── docs/                       # Documentación técnica (índice en docs/README.md)
-│   ├── roadmap.md              # Visión y fases
-│   ├── backlog.md              # Única lista de pendientes
-│   ├── ui-conventions.md       # Convenciones del dashboard
-│   ├── adrs/                   # Architecture Decision Records (solo decisiones de arquitectura)
-│   └── archive/                # Documentos históricos
-├── kustomization.yaml          # Configuración de Kustomize
-├── Makefile                    # Automatización de tareas de desarrollo
-└── README.md                   # Documentación principal
+├── docs/                       # Technical documentation (index in docs/README.md)
+│   ├── roadmap.md              # Vision and phases
+│   ├── backlog.md              # The single list of pending work
+│   ├── ui-conventions.md       # Dashboard conventions
+│   ├── adrs/                   # Architecture Decision Records (architecture decisions only)
+│   └── archive/                # Historical documents
+├── kustomization.yaml          # Kustomize configuration
+├── Makefile                    # Development task automation
+└── README.md                   # Main documentation
 ```
 
 ---
 
-## 👥 Alta de un usuario nuevo
+## 👥 Adding a new user
 
-1. La persona entra al dashboard ([http://localhost:8080](http://localhost:8080)) y se autentica con Google o Microsoft (OIDC vía Auth.js). No hay registro con contraseña: el primer login crea su cuenta automáticamente.
-2. **Si no pertenece a ninguna organización todavía**, cualquier usuario autenticado puede crear una y se convierte en su primer `org_admin`.
-3. **Para añadir a alguien a una organización o experimento ya existente**, un `org_admin` (o un `admin` del experimento) lo invita por email, antes de que esa persona haya iniciado sesión nunca:
+1. The person opens the dashboard ([http://localhost:8080](http://localhost:8080)) and signs in with Google or Microsoft (OIDC via Auth.js). There is no password sign-up: the first login creates their account automatically.
+2. **If they do not belong to any organization yet**, any authenticated user can create one and becomes its first `org_admin`.
+3. **To add someone to an existing organization or experiment**, an `org_admin` (or an experiment `admin`) invites them by email, even before that person has ever signed in:
 
    ```bash
-   # Invitar como org_admin de una organización
+   # Invite as org_admin of an organization
    curl -X POST http://localhost:3001/api/v1/organizations/{organizationId}/members \
      -H "Content-Type: application/json" \
-     -d '{"email": "nueva.persona@empresa.com"}'
+     -d '{"email": "new.person@company.com"}'
 
-   # Invitar como admin/member de un experimento concreto
+   # Invite as admin/member of a specific experiment
    curl -X POST http://localhost:3001/api/v1/experiments/{experimentId}/members \
      -H "Content-Type: application/json" \
-     -d '{"email": "nueva.persona@empresa.com", "role": "member"}'
+     -d '{"email": "new.person@company.com", "role": "member"}'
    ```
 
-   Si la persona invitada ya tiene cuenta, el rol se asigna al momento (`201`). Si no, queda como invitación pendiente (`202`) y se le envía un email pidiéndole que inicie sesión; el rol se aplica automáticamente en su primer login.
+   If the invited person already has an account, the role is assigned immediately (`201`). If not, it stays as a pending invitation (`202`) and an email is sent asking them to sign in; the role is applied automatically on their first login.
 
-   El envío de email usa [Resend](https://resend.com/), configurado con `RESEND_API_KEY` y `EMAIL_FROM` en `.env`. Sin esas variables, la invitación se registra pero el email no se envía (solo se loguea un aviso) — útil en local, pero hay que configurarlas para invitar a alguien que no vaya a mirar los logs.
+   Emails are sent with [Resend](https://resend.com/), configured with `RESEND_API_KEY` and `EMAIL_FROM` in `.env`. Without those variables the invitation is recorded but no email is sent (only a warning is logged) — fine locally, but you must set them to invite someone who will not read the logs.
 
-## 🤖 Alta de un agente nuevo
+## 🤖 Adding a new agent
 
-Cada agente instrumentado envía trazas al Collector autenticándose con una API key ligada a un experimento concreto.
+Each instrumented agent sends traces to the Collector, authenticating with an API key tied to a specific experiment.
 
-1. Un `admin` u `org_admin` del experimento genera la key:
+1. An experiment `admin` or `org_admin` generates the key:
 
    ```bash
    curl -X POST http://localhost:3001/api/v1/experiments/{experimentId}/api-keys
    # -> 201 { "id": "...", "keyPrefix": "mtk_Ab3xY9", "plaintext": "mtk_Ab3xY9...", ... }
    ```
 
-   El valor de `plaintext` solo se devuelve en este momento — guárdalo, no se puede recuperar después (solo se persiste su hash).
+   The `plaintext` value is returned only this once — save it, it cannot be recovered later (only its hash is stored).
 
-2. El agente debe enviar esa key como header `Authorization: Bearer <key>` en cada request OTLP/HTTP. El SDK de Python no tiene todavía una opción dedicada para esto: pásala vía la variable estándar de headers OTLP:
+2. The agent must send that key as an `Authorization: Bearer <key>` header on every OTLP/HTTP request. The Python SDK does not yet have a dedicated option for this: pass it through the standard OTLP headers variable:
 
    ```bash
    export MEMTRACE_OTLP_HEADERS="authorization=Bearer mtk_Ab3xY9..."
    ```
 
-   *(Pendiente: añadir un parámetro `api_key` de primera clase al SDK en vez de depender de este workaround.)*
+   *(Pending: add a first-class `api_key` parameter to the SDK instead of relying on this workaround.)*
 
-3. La API valida la key contra el almacén de identidad antes de reenviar la traza al Collector; una key inválida o revocada se rechaza con 401. La pasarela sustituye `service.name` y `memtrace.experiment_id` por los del experimento de la key (ADR-089).
-
----
-
-## ✅ Cambios en el repo: siempre con la skill `task`
-
-Antes de modificar cualquier archivo con Claude Code hay que usar la skill `task`. Los hooks bloquean la edición si no hay una tarea aprobada que incluya ese archivo.
-
-1. **Define el alcance** en `docs/roadmap.md`. Con `/backlog <fase>` el asistente crea las fichas de esa fase.
-2. **O pide un cambio** (`/task <lo que quieres>`). Se crea `tasks/T-AAAAMMDD-nombre.md` con la petición, los archivos y los criterios de aceptación.
-3. **Aprobación:** el subagente `reviewer` o tú con `/approve <id>`.
-4. **El asistente construye y verifica**, anotando la evidencia de cada criterio.
-5. **Aceptación:** el `reviewer` o tú con `/accept <id>`. Con `/reject <id> motivo` la devuelves siempre, aunque ya esté hecha.
-
-Estados: `definition` → `in_progress` → `verification` → `done`. El tablero está en `tasks/KANBAN.md` (generado, no se edita). Las tareas sensibles solo las firma una persona. Detalle en [la skill](.claude/skills/task/SKILL.md).
+3. The API validates the key against the identity store before forwarding the trace to the Collector; an invalid or revoked key is rejected with 401. The gateway replaces `service.name` and `memtrace.experiment_id` with those of the key's experiment (ADR-089).
 
 ---
 
-## 📚 Documentación Adicional
+## ✅ Changes to the repo: always with the `task` skill
 
-* 🗂️ [**Índice de la documentación**](docs/README.md) — Qué documento mirar para cada cosa.
-* 🗺️ [**Roadmap del Proyecto**](docs/roadmap.md) — Visión completa y fases de desarrollo.
-* 📜 [**ADRs (Architecture Decision Records)**](docs/adrs/README.md) — Solo decisiones de arquitectura.
+Before modifying any file with Claude Code you must use the `task` skill. Hooks block edits if there is no approved task that includes that file.
+
+1. **Define the scope** in `docs/roadmap.md`. With `/backlog <phase>` the assistant creates the cards for that phase.
+2. **Or ask for a change** (`/task <what you want>`). It creates `tasks/T-YYYYMMDD-name.md` with the request, the files and the acceptance criteria.
+3. **Approval:** the `reviewer` subagent, or you with `/approve <id>`.
+4. **The assistant builds and verifies**, noting the evidence for each criterion.
+5. **Acceptance:** the `reviewer`, or you with `/accept <id>`. With `/reject <id> reason` you can always send it back, even if it is already done.
+
+States: `definition` → `in_progress` → `verification` → `done`. The board is in `tasks/KANBAN.md` (generated, do not edit). Sensitive tasks can only be signed by a person. Details in [the skill](.claude/skills/task/SKILL.md).
+
+---
+
+## 📚 Additional Documentation
+
+* 🤝 [**Contributing**](CONTRIBUTING.md) — How to help: good first issues, the `task` skill (mandatory), tests and pull requests.
+* 🗂️ [**Documentation index**](docs/README.md) — Which document to look at for each thing.
+* 🗺️ [**Project Roadmap**](docs/roadmap.md) — Full vision and development phases.
+* 📜 [**ADRs (Architecture Decision Records)**](docs/adrs/README.md) — Architecture decisions only.

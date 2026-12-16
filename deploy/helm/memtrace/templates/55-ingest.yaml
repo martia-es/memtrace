@@ -19,7 +19,7 @@ spec:
       terminationGracePeriodSeconds: 30   # el servicio deja de estar listo 5 s antes de cerrar, y luego termina lo que tenga en curso
       containers:
       - name: ingest
-        image: {{ include "memtrace.image" .Values.images.ingest }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.ingest "root" $) }}
         imagePullPolicy: {{ .Values.imagePullPolicy }}
         env:
         - name: OTEL_COLLECTOR_HTTP_URL

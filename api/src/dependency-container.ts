@@ -49,6 +49,8 @@ import { ChartCatalogService } from "@/application/chart-catalog-service";
 import { LessonService } from "@/application/lesson-service";
 import { PostgresLessonRepository } from "@/adapters/outbound/postgres/postgres-lesson-repository";
 import { MAX_RETENTION_DAYS } from "@/domain/retention";
+import { DemoLoginService } from "@/application/demo/demo-login-service";
+import { PostgresDemoSessionRepository } from "@/adapters/outbound/postgres/postgres-demo-session-repository";
 import { ClickHouseTraceCounter } from "@/adapters/outbound/clickhouse/clickhouse-trace-counter";
 import { RetentionService } from "@/application/retention-service";
 import { ModelQualityService } from "@/application/model-quality-service";
@@ -163,6 +165,12 @@ export function getPartnerships(): PartnershipService {
     globalForContainer.__memtracePartnerships = new PartnershipService(new PostgresPartnershipRepository(getPostgresPool()), getAudit());
   }
   return globalForContainer.__memtracePartnerships;
+}
+
+/** Demo login (Docker Compose demo): null unless MEMTRACE_DEMO_LOGIN=1, which only deploy/compose sets. */
+export function getDemoLogin(): DemoLoginService | null {
+  if (process.env.MEMTRACE_DEMO_LOGIN !== "1") return null;
+  return new DemoLoginService(new PostgresDemoSessionRepository(getPostgresPool()));
 }
 
 /** Foto de perfil. */

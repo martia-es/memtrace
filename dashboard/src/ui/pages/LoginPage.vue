@@ -1,6 +1,17 @@
 <script setup lang="ts">
-import { fetchCsrfToken } from "@/adapters/outbound/browser-auth";
+import { onMounted, ref } from "vue";
+import { fetchCsrfToken, fetchDemoLoginEnabled, postDemoLogin } from "@/adapters/outbound/browser-auth";
 import { t } from "../i18n";
+
+// Only the Docker Compose demo turns this on; everywhere else the button stays hidden.
+const demoEnabled = ref(false);
+onMounted(async () => {
+  demoEnabled.value = await fetchDemoLoginEnabled();
+});
+
+async function enterDemo() {
+  if (await postDemoLogin()) window.location.assign("/");
+}
 
 // Auth.js doesn't start the provider on a GET with ?provider=: its /api/auth/signin page
 // only lists options. To skip straight to it, the csrfToken must be POSTed to
@@ -120,6 +131,12 @@ async function signIn(provider: "google" | "microsoft") {
           </span>
           {{ t("loginPage.sign_in_with_microsoft") }}
         </button>
+        <template v-if="demoEnabled">
+          <p class="hint demo-hint">{{ t("loginPage.demo_mode_no_account_needed") }}</p>
+          <button class="signin-btn primary" type="button" data-testid="demo-login" @click="enterDemo">
+            {{ t("loginPage.try_the_demo") }}
+          </button>
+        </template>
       </div>
     </div>
   </div>
@@ -341,6 +358,9 @@ async function signIn(provider: "google" | "microsoft") {
   height: 28px;
   border-radius: var(--mt-radius-xs);
   background: #ffffff;
+}
+.demo-hint {
+  margin: 12px 0 0;
 }
 .signin-btn:hover {
   border-color: var(--mt-accent);

@@ -25,13 +25,13 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | ADR | Title | File |
 |---|---|---|
 | 001 | OpenTelemetry Collector and ClickHouse for Trace Ingestion and Storage | [infra/adr-001-otel-collector-clickhouse.md](infra/adr-001-otel-collector-clickhouse.md) |
-| 002 | Local Kubernetes with k3d as the Runtime (Replaces Docker Compose) | [infra/adr-002-local-kubernetes-k3d.md](infra/adr-002-local-kubernetes-k3d.md) |
+| 002 | Local Kubernetes with k3d as the Runtime (Replaces Docker Compose; amended: optional Compose demo) | [infra/adr-002-local-kubernetes-k3d.md](infra/adr-002-local-kubernetes-k3d.md) |
 | 003 | Schema Owned by Versioned Migrations, Not by the Collector Exporter | [storage/adr-003-clickhouse-schema-and-migrations.md](storage/adr-003-clickhouse-schema-and-migrations.md) |
 | 005 | Persistent Volumes for ClickHouse and Persistent Queue in the Collector | [infra/adr-005-persistent-storage-and-queue.md](infra/adr-005-persistent-storage-and-queue.md) |
 | 006 | Diseñando el SDK Python de MemTrace inspirándose en LangSmith OTel Exporter | [sdk/adr-006-python-sdk-design.md](sdk/adr-006-python-sdk-design.md) |
 | 007 | SDK Span Parenting via the OTel Context (no Deterministic IDs) | [sdk/adr-007-sdk-otel-context-bridge.md](sdk/adr-007-sdk-otel-context-bridge.md) |
 | 009 | Query API Contract and `TraceRepository` Port | [api/adr-009-query-api-contract.md](api/adr-009-query-api-contract.md) |
-| 013 | PostgreSQL Identity Store with Federated OAuth Login and Two-Level RBAC | [identity/adr-013-identity-postgres-and-oauth-rbac.md](identity/adr-013-identity-postgres-and-oauth-rbac.md) |
+| 013 | PostgreSQL Identity Store with Federated OAuth Login and Two-Level RBAC (amended: demo login) | [identity/adr-013-identity-postgres-and-oauth-rbac.md](identity/adr-013-identity-postgres-and-oauth-rbac.md) |
 | 021 | SDK Hands Its Tracer Provider to Auto-Instrumentors and Redacts Captured Content | [sdk/adr-021-sdk-explicit-tracer-provider-and-content-redaction.md](sdk/adr-021-sdk-explicit-tracer-provider-and-content-redaction.md) |
 | 022 | Topic Extraction with BERTopic, as an Async Enrichment Pipeline | [observability/adr-022-topic-extraction-bertopic.md](observability/adr-022-topic-extraction-bertopic.md) |
 | 024 | Per-Framework Integration Packages Under a Public `memtrace.<framework>` Namespace | [sdk/adr-024-per-framework-integration-packages.md](sdk/adr-024-per-framework-integration-packages.md) |

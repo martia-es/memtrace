@@ -3226,6 +3226,8 @@ export default {
   "loginPage.sign_in_to_pick_up_where": "Sign in to pick up where you left off.",
   "loginPage.sign_in_with_google": "Sign in with Google",
   "loginPage.sign_in_with_microsoft": "Sign in with Microsoft",
+  "loginPage.try_the_demo": "Try the demo",
+  "loginPage.demo_mode_no_account_needed": "Demo mode: no account needed.",
   "routeTitle.Login": "Login",
   "routeTitle.Assistant": "Assistant",
   "routeTitle.Admin": "Admin",

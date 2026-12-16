@@ -24,7 +24,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: maintain
-              image: {{ include "memtrace.image" .Values.images.api }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.api "root" $) }}
               imagePullPolicy: {{ .Values.imagePullPolicy }}
               command: ["node", "worker/maintain-otel-traces.cjs"]
               env:

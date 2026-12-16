@@ -57,3 +57,12 @@ OAuth client IDs/secrets live in `.env` for local development, consistent with t
   - Every existing query API endpoint must be retrofitted with an authorization check; until that is done, those endpoints remain unauthenticated.
   - No per-resource (e.g. per-conversation) permission granularity — deliberately deferred; would require a new ADR if ever needed.
   - `.env`-based secrets are a known local-only shortcut; must be revisited before any Cloud deployment.
+
+## Amendment (2026-12-16): demo login in the Docker Compose demo
+
+Human login stays federated (Google/Microsoft via Auth.js) everywhere MemTrace is installed. There is **one deliberate, opt-in exception**: the Docker Compose demo ([ADR-002](../infra/adr-002-local-kubernetes-k3d.md), amendment) has no OAuth credentials, so it offers a "Try the demo" button.
+
+- **How**: `POST /api/v1/demo/login` stores a database session (the same `sessions` table Auth.js uses) for a seeded demo user (`demo@memtrace.local`, `org_admin` of one organization and `technical` on one experiment) and sets the Auth.js session cookie. `GET /api/v1/demo/login` returns `{ enabled }` so the login page knows whether to show the button.
+- **Boundary**: the endpoint exists only when `MEMTRACE_DEMO_LOGIN=1`. Only `deploy/compose/docker-compose.yml` sets it; the Kubernetes manifests and the Helm chart never do. With it unset, the service is not even built and the endpoint answers 404 (covered by tests).
+- **Why it is acceptable**: the demo listens on `127.0.0.1`, holds no real data and uses a fixed public API key. If someone exposes the demo to a network, anyone can enter it: the demo README says it is not for that.
+- **Alternatives considered**: asking the person to bring their own Google/Microsoft credentials (the demo stops being one command), and an Auth.js Credentials provider (it needs the JWT session strategy, which would change how sessions work for everyone).

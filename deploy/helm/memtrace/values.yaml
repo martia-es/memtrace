@@ -5,14 +5,15 @@
 # URL pública desde la que se abre el dashboard (la usa el login federado: AUTH_URL). Con ingress: https://<host>
 publicUrl: http://localhost:8080
 
-imagePullPolicy: IfNotPresent   # las imágenes `memtrace/*` solo existen en el registro que tú indiques (ver `images`)
+imagePullPolicy: IfNotPresent   # con tag fijo no se vuelven a descargar; si usas `latest`, pon Always (ver `images`)
 
-# Imágenes. `memtrace/*` y `localhost/memtrace/*` son las que construye `make images`: en producción cámbialas por las de tu
-# registro (repository: registry.example.com/memtrace/api, tag: 1.2.3).
+# Imágenes. Las de MemTrace (`ghcr.io/martia-es/memtrace/*`) las publica el workflow `publish-images.yml` al crear un tag de versión.
+# `tag: ""` usa la `appVersion` del chart; fija uno para congelar la versión, o usa las de tu registro
+# (repository: registry.example.com/memtrace/api, tag: 1.2.3). `make images` construye las de desarrollo (`memtrace/*:dev`).
 images:
   api:
-    repository: memtrace/api
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/api
+    tag: ""
   awsCli:
     repository: amazon/aws-cli
     tag: 2.17.40
@@ -32,17 +33,17 @@ images:
     repository: curlimages/curl
     tag: 8.9.1
   dashboard:
-    repository: memtrace/dashboard
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/dashboard
+    tag: ""
   docs:
-    repository: memtrace/docs
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/docs
+    tag: ""
   grafana:
     repository: grafana/grafana
     tag: 11.2.0
   ingest:
-    repository: memtrace/ingest
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/ingest
+    tag: ""
   kafka:
     repository: apache/kafka
     tag: 3.8.0
@@ -50,17 +51,17 @@ images:
     repository: danielqsj/kafka-exporter
     tag: v1.8.0
   modelPricing:
-    repository: localhost/memtrace/model-pricing
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/model-pricing
+    tag: ""
   modelQuality:
-    repository: localhost/memtrace/model-quality
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/model-quality
+    tag: ""
   mem:
-    repository: localhost/memtrace/mem
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/mem
+    tag: ""
   memDiscovery:
-    repository: localhost/memtrace/mem-discovery
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/mem-discovery
+    tag: ""
   otelCollector:
     repository: otel/opentelemetry-collector-contrib
     tag: 0.96.0
@@ -71,8 +72,8 @@ images:
     repository: prom/prometheus
     tag: v2.53.2
   topicExtraction:
-    repository: localhost/memtrace/topic-extraction
-    tag: dev
+    repository: ghcr.io/martia-es/memtrace/topic-extraction
+    tag: ""
 
 # Disco de cada almacén. `className` vacío usa la StorageClass por defecto del clúster.
 storage:

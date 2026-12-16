@@ -25,7 +25,7 @@ spec:
         runAsUser: 1000
       containers:
       - name: kafka-topics
-        image: {{ include "memtrace.image" .Values.images.kafka }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.kafka "root" $) }}
         command: ["sh", "-c"]
         args:
         - |
