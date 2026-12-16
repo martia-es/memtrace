@@ -122,7 +122,7 @@ export function harnessSummary(turns: TraceDetailResponse[]): HarnessSummary {
   let permissionsDenied = 0;
   for (const turn of turns) {
     for (const { node } of flatten(turn.roots)) {
-      const container = a(node, "container.id");
+      const container = a(node, "container.name") || a(node, "container.id");
       if (container) sandboxes.add(container);
       files += list(a(node, "weldon.change.files")).length;
       const decision = a(node, "weldon.approval.decision");

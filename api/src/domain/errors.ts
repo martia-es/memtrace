@@ -10,6 +10,13 @@ export class ValidationError extends Error {
   }
 }
 
+export class SandboxNotFoundError extends Error {
+  constructor(readonly sandboxId: string) {
+    super(`Sandbox ${sandboxId} not found`);
+    this.name = "SandboxNotFoundError";
+  }
+}
+
 export class ConversationNotFoundError extends Error {
   constructor(readonly conversationId: string) {
     super(`Conversation ${conversationId} not found`);

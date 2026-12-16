@@ -248,3 +248,38 @@ describe("GET /spans", () => {
     expect((await handlers.listSpans(get("/spans"), SCOPE)).status).toBe(503);
   });
 });
+
+describe("sandboxes endpoints", () => {
+  const sandbox = (id: string, over = {}) => ({
+    id, harness: "weldon", taskId: "T-0007", conversationId: "c1", firstSeenUs: NOW * 1000 - 3_600_000_000,
+    lastSignalUs: NOW * 1000 - 60_000_000, lastEvent: "started" as const, commands: 4, denied: 1, network: "setup", image: "img", ...over,
+  });
+
+  it("lists sandboxes with the state of their last signal, scoped to the tenant, and filters by harness", async () => {
+    const { repo, handlers } = setup();
+    repo.sandboxes = [
+      sandbox("weldon-a-t-0007"),
+      sandbox("weldon-a-t-0006", { lastEvent: "stopped" as const }),
+      sandbox("weldon-a-t-0005", { lastSignalUs: NOW * 1000 - 5 * 3_600_000_000 }),
+    ];
+    const response = await handlers.listSandboxes(get("/sandboxes?harness=weldon"), SCOPE);
+    expect(repo.lastSandboxQuery).toMatchObject({ harness: "weldon" });
+    const body = await response.json();
+    expect(body.items.map((i: { id: string; state: string }) => [i.id, i.state])).toEqual([
+      ["weldon-a-t-0007", "running"],
+      ["weldon-a-t-0006", "stopped"],
+      ["weldon-a-t-0005", "no_signal"],
+    ]);
+    expect(body.items[0]).toMatchObject({ commands: 4, denied: 1, network: "setup", harness: "weldon" });
+  });
+
+  it("returns a sandbox with its activity, and 404 when there is no signal from it", async () => {
+    const { repo, handlers } = setup();
+    repo.sandboxes = [sandbox("weldon-a-t-0007")];
+    repo.sandboxActivity = [{ spanId: "s1", traceId: "t1", conversationId: "c1", timeUs: NOW * 1000, name: "bash", event: null, tool: "bash", denied: false, failed: false, detail: "npm test" }];
+    const found = await handlers.getSandbox(get("/sandboxes/weldon-a-t-0007"), SCOPE, "weldon-a-t-0007");
+    expect(found.status).toBe(200);
+    expect(await found.json()).toMatchObject({ id: "weldon-a-t-0007", activity: [{ tool: "bash", detail: "npm test" }], truncated: false });
+    expect((await handlers.getSandbox(get("/sandboxes/x"), SCOPE, "x")).status).toBe(404);
+  });
+});

@@ -249,6 +249,12 @@ export const appendDatasetRunItemsBody = z.object({
 });
 export const servicesQuery = z.object({ ...timeRangeShape });
 export const revisionsQuery = z.object({ ...timeRangeShape });
+
+/** Sandboxes que el harness reportó en el rango, opcionalmente de un solo harness */
+export const listSandboxesQuery = z.object({ ...timeRangeShape, harness: z.string().min(1).max(100).optional(), limit: z.coerce.number().int().optional() });
+
+/** El id del sandbox lo pone el harness (el nombre de su contenedor): solo se acota su longitud */
+export const sandboxIdParam = z.string().min(1).max(200);
 export const usageQuery = z.object({ ...timeRangeShape });
 
 export const traceIdParam = z

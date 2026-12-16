@@ -1,5 +1,5 @@
 import type { ConversationCursor, ConversationListItem, ConversationSummary } from "@/domain/conversation";
-import { ConversationNotFoundError, TraceNotFoundError, ValidationError } from "@/domain/errors";
+import { ConversationNotFoundError, SandboxNotFoundError, TraceNotFoundError, ValidationError } from "@/domain/errors";
 import {
   chooseBucketSeconds,
   fillTimeseries,
@@ -22,10 +22,13 @@ import { toPricingCatalog, type ModelPricing, type PricingCatalog } from "@/doma
 import { telemetryOf, type ItemTelemetry } from "@/domain/evaluation";
 import type { TenantScope } from "@/domain/tenant";
 import type { RevisionSummary, TraceRepository } from "./ports/trace-repository";
+import { type SandboxActivity, type SandboxItem, sandboxState } from "@/domain/sandbox";
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
 export const MAX_SPANS_PER_TRACE = 5000;
+/** Eventos de un sandbox que se devuelven en su detalle; si hay más, se marca `truncated`. */
+export const SANDBOX_ACTIVITY_LIMIT = 500;
 /** El catálogo de precios (ADR-025) se sincroniza una vez al día: cachearlo en memoria evita una consulta extra por request. */
 const PRICING_CACHE_TTL_MS = 5 * 60 * 1000;
 /** Longitud máxima del título de una conversación (su primer mensaje de usuario). */
@@ -262,6 +265,20 @@ export class TraceQueryService {
 
   getMemPatterns(input: { from?: Date; to?: Date; scope: TenantScope }) {
     return this.repository.getMemPatterns({ ...resolveTimeRange(input, this.now()), scope: input.scope });
+  }
+
+  /** Sandboxes que el harness reportó en el rango, con el estado según su última señal (MemTrace no ve el contenedor). */
+  async listSandboxes(input: { from?: Date; to?: Date; scope: TenantScope; harness?: string; limit?: number }): Promise<SandboxItem[]> {
+    const now = this.now();
+    const found = await this.repository.listSandboxes({ ...resolveTimeRange(input, now), scope: input.scope, harness: input.harness, limit: this.pageSize(input.limit) });
+    return found.map((s) => ({ ...s, state: sandboxState(s.lastEvent, s.lastSignalUs, now) }));
+  }
+
+  async getSandbox(scope: TenantScope, id: string, input: { from?: Date; to?: Date } = {}): Promise<{ sandbox: SandboxItem; activity: SandboxActivity[]; truncated: boolean }> {
+    const now = this.now();
+    const found = await this.repository.getSandbox(scope, id, resolveTimeRange(input, now), SANDBOX_ACTIVITY_LIMIT);
+    if (!found) throw new SandboxNotFoundError(id);
+    return { sandbox: { ...found.summary, state: sandboxState(found.summary.lastEvent, found.summary.lastSignalUs, now) }, activity: found.activity, truncated: found.truncated };
   }
 
   /** Commits vistos en el rango (para elegirlos en el filtro de versión). */

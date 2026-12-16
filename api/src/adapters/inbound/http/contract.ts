@@ -287,6 +287,46 @@ export interface RevisionsResponse {
   items: RevisionDto[];
 }
 
+/** Un sandbox según lo que el harness reportó: el estado es su última señal, no lo que MemTrace vea del contenedor. */
+export interface SandboxDto {
+  id: string;
+  harness: string | null;
+  taskId: string | null;
+  conversationId: string | null;
+  firstSeen: string;
+  lastSignal: string;
+  lastEvent: "created" | "started" | "stopped" | "kept" | null;
+  /** running: en uso; stopped: el harness lo paró; no_signal: en uso pero sin señal reciente */
+  state: "running" | "stopped" | "no_signal";
+  commands: number;
+  denied: number;
+  network: string | null;
+  image: string | null;
+}
+
+export interface SandboxListResponse {
+  items: SandboxDto[];
+}
+
+export interface SandboxActivityDto {
+  spanId: string;
+  traceId: string;
+  conversationId: string | null;
+  time: string;
+  name: string;
+  event: "created" | "started" | "stopped" | "kept" | null;
+  tool: string | null;
+  denied: boolean;
+  failed: boolean;
+  /** argumentos de la herramienta, recortados; null si el agente no capturó contenido */
+  detail: string | null;
+}
+
+export interface SandboxDetailResponse extends SandboxDto {
+  activity: SandboxActivityDto[];
+  truncated: boolean;
+}
+
 export interface ServicesResponse {
   items: string[];
 }

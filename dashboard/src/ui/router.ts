@@ -40,6 +40,7 @@ export const router = createRouter({
         { path: "", redirect: (to) => ({ name: "overview", params: to.params }) },
         { path: "spans", redirect: (to) => ({ name: "conversations", params: to.params }) },
         { path: "conversations", name: "conversations", component: () => import("./pages/ConversationsPage.vue"), meta: { title: "Conversations", section: "conversations" } },
+        { path: "sandboxes", name: "sandboxes", component: () => import("./pages/SandboxesPage.vue"), meta: { title: "Sandboxes", section: "sandboxes" } },
         { path: "conversations/:conversationId", name: "conversation", component: () => import("./pages/ConversationDetailPage.vue"), props: true, meta: { title: "Conversation", section: "conversations", framed: true } },
         { path: "traces/:traceId", name: "trace", component: () => import("./pages/TraceDetailPage.vue"), props: true, meta: { title: "Trace", section: "conversations", framed: true } },
         // Overview: una sola página con varias vistas; cada una tiene su URL y su entrada de submenú (ADR-059)

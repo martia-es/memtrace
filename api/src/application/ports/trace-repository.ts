@@ -6,6 +6,7 @@ import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
 import type { ChatSpanRecord } from "@/domain/transcript";
 import type { Span } from "@/domain/span";
+import type { SandboxActivity, SandboxSummary } from "@/domain/sandbox";
 import type { SpanCursor, SpanRecord } from "@/domain/span-row";
 import type { Page, PageCursor, TraceStats, TraceSummary } from "@/domain/trace";
 import type { TimeRange } from "@/domain/time-range";
@@ -65,6 +66,12 @@ export interface TraceListQuery extends TimeRange {
   cursor?: PageCursor;
 }
 
+export interface SandboxListQuery extends TimeRange {
+  scope: TenantScope;
+  harness?: string;
+  limit: number;
+}
+
 export interface ConversationListQuery extends TimeRange {
   scope: TenantScope;
   /** true: la conversación contiene algún span fallido */
@@ -122,6 +129,10 @@ export interface TraceRepository {
   listServices(range: TimeRange, scopes: TenantScope[]): Promise<string[]>;
   /** Versiones del código (commits) vistas en el rango, la más reciente primero, con cuántas trazas generó cada una (ADR-065). */
   listRevisions(range: TimeRange & { scope: TenantScope }): Promise<RevisionSummary[]>;
+  /** Sandboxes que el harness reportó en el rango, el de señal más reciente primero (solo lo reportado: MemTrace no ve el contenedor). */
+  listSandboxes(query: SandboxListQuery): Promise<SandboxSummary[]>;
+  /** Un sandbox y lo que el harness hizo en él, en orden cronológico; null si no hay señales suyas en el rango. */
+  getSandbox(scope: TenantScope, id: string, range: TimeRange, limit: number): Promise<{ summary: SandboxSummary; activity: SandboxActivity[]; truncated: boolean } | null>;
   /** tokens totales por servicio (= experimento) en el rango, para la comparativa de coste entre agentes */
   getUsageByServices(scopes: TenantScope[], range: TimeRange): Promise<ServiceUsage[]>;
   /** conversaciones con algún turno iniciado en el rango; sus cifras cubren toda su historia retenida */

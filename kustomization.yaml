@@ -59,6 +59,7 @@ configMapGenerator:
       - migrations/clickhouse/022_span_tokens_and_cost.sql
       - migrations/clickhouse/023_overview_totals.sql
       - migrations/clickhouse/024_harness.sql
+      - migrations/clickhouse/025_sandbox_id.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: postgres-migrations

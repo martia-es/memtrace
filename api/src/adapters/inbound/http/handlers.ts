@@ -1,13 +1,15 @@
 import { RepositoryUnavailableError } from "@/application/errors";
 import type { TraceQueryService } from "@/application/trace-query-service";
 import type { TenantScope } from "@/domain/tenant";
-import { ConversationNotFoundError, TraceNotFoundError, ValidationError } from "@/domain/errors";
-import type { RevisionsResponse, ServicesResponse } from "./contract";
+import { ConversationNotFoundError, SandboxNotFoundError, TraceNotFoundError, ValidationError } from "@/domain/errors";
+import type { RevisionsResponse, SandboxListResponse, ServicesResponse } from "./contract";
 import {
   toAttributeKeysResponse,
   toAttributeValuesResponse,
   toConversationDetailResponse,
   toConversationListResponse,
+  toSandboxDetailResponse,
+  toSandboxDto,
   toConversationTreeResponse,
   toCustomMetricResultResponse,
   toExperimentUsageResponse,
@@ -39,6 +41,8 @@ import {
   queryToObject,
   servicesQuery,
   revisionsQuery,
+  listSandboxesQuery,
+  sandboxIdParam,
   stepKindsQuery,
   traceIdParam,
   turnsQuery,
@@ -51,7 +55,7 @@ async function guard(run: () => Promise<Response>): Promise<Response> {
     return await run();
   } catch (error) {
     if (error instanceof ValidationError) return problem(400, "Bad Request", error.message, error.fields);
-    if (error instanceof TraceNotFoundError || error instanceof ConversationNotFoundError) return problem(404, "Not Found", error.message);
+    if (error instanceof TraceNotFoundError || error instanceof ConversationNotFoundError || error instanceof SandboxNotFoundError) return problem(404, "Not Found", error.message);
     if (error instanceof RepositoryUnavailableError) return problem(503, "Service Unavailable", error.message);
     console.error("[memtrace-api] Unhandled error:", error);
     return problem(500, "Internal Server Error");
@@ -145,6 +149,20 @@ export function createHandlers(service: TraceQueryService) {
       guard(async () => {
         const items = await service.listRevisions({ ...parseOrThrow(revisionsQuery, query(request)), scope });
         return json({ items: items.map((r) => ({ revision: r.revision, traces: r.traces, lastSeen: new Date(r.lastSeenMs).toISOString() })) } satisfies RevisionsResponse);
+      }),
+
+    /** sandboxes que el harness reportó; el estado es su última señal (no se ve el contenedor) */
+    listSandboxes: (request: Request, scope: TenantScope) =>
+      guard(async () => {
+        const items = await service.listSandboxes({ ...parseOrThrow(listSandboxesQuery, query(request)), scope });
+        return json({ items: items.map(toSandboxDto) } satisfies SandboxListResponse);
+      }),
+
+    getSandbox: (request: Request, scope: TenantScope, rawId: string) =>
+      guard(async () => {
+        const id = parseOrThrow(sandboxIdParam, rawId, "sandboxId");
+        const detail = await service.getSandbox(scope, id, parseOrThrow(revisionsQuery, query(request)));
+        return json(toSandboxDetailResponse(detail.sandbox, detail.activity, detail.truncated));
       }),
 
     /** coste (tokens) por experimento accesible al usuario, para la comparativa entre agentes */

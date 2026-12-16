@@ -1,4 +1,5 @@
 import type { ConversationCursor, ConversationListItem } from "@/domain/conversation";
+import type { SandboxActivity, SandboxItem } from "@/domain/sandbox";
 import type { ErrorOverview } from "@/domain/error-categories";
 import type { MemPatterns } from "@/application/ports/trace-repository";
 import { classifyAttribute } from "@/domain/attribute-classification";
@@ -26,6 +27,9 @@ import type {
   ConversationDetailResponse,
   ConversationListResponse,
   ConversationSummaryDto,
+  SandboxActivityDto,
+  SandboxDetailResponse,
+  SandboxDto,
   ConversationTreeResponse,
   CustomMetricDefinitionDto,
   CustomMetricResultResponse,
@@ -121,6 +125,15 @@ export function toConversationSummaryDto(c: ConversationListItem): ConversationS
     permissionsDenied: c.permissionsDenied,
     sandboxCount: c.sandboxCount,
   };
+}
+
+export function toSandboxDto(s: SandboxItem): SandboxDto {
+  return { id: s.id, harness: s.harness, taskId: s.taskId, conversationId: s.conversationId, firstSeen: isoFromUs(s.firstSeenUs), lastSignal: isoFromUs(s.lastSignalUs), lastEvent: s.lastEvent, state: s.state, commands: s.commands, denied: s.denied, network: s.network, image: s.image };
+}
+
+export function toSandboxDetailResponse(sandbox: SandboxItem, activity: SandboxActivity[], truncated: boolean): SandboxDetailResponse {
+  const items: SandboxActivityDto[] = activity.map((a) => ({ spanId: a.spanId, traceId: a.traceId, conversationId: a.conversationId, time: isoFromUs(a.timeUs), name: a.name, event: a.event, tool: a.tool, denied: a.denied, failed: a.failed, detail: a.detail }));
+  return { ...toSandboxDto(sandbox), activity: items, truncated };
 }
 
 export function toConversationListResponse(page: Page<ConversationListItem, ConversationCursor>): ConversationListResponse {

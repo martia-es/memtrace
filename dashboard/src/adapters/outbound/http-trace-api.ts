@@ -1,3 +1,4 @@
+import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type {
   AddQueueItemsResponse,
   CostSplitResponse,
@@ -235,6 +236,14 @@ export class HttpTraceApi implements TraceApi {
 
   listRevisions(params: RangeParams, signal?: AbortSignal) {
     return this.get<RevisionsResponse>(`${this.scopedBase()}/revisions`, { ...params }, signal);
+  }
+
+  listSandboxes(params: RangeParams & { harness?: string }, signal?: AbortSignal) {
+    return this.get<SandboxListResponse>(`${this.scopedBase()}/sandboxes`, { ...params }, signal);
+  }
+
+  getSandbox(sandboxId: string, params: RangeParams, signal?: AbortSignal) {
+    return this.get<SandboxDetailResponse>(`${this.scopedBase()}/sandboxes/${encodeURIComponent(sandboxId)}`, { ...params }, signal);
   }
 
   listServices(params: RangeParams, signal?: AbortSignal) {

@@ -28,7 +28,7 @@ async function openLayout(compact: boolean, identity: FakeIdentityApi = new Fake
     history: createMemoryHistory(),
     routes: [
       { path: "/admin", name: "admin", meta: { section: "admin", title: "Admin", framed: true }, component: { template: "<div />" } },
-      ...["conversations", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
+      ...["conversations", "sandboxes", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       ...["assistants", "model-pricing"].map((name) => ({ path: `/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       { path: "/", name: "home", component: { template: "<div />" } },
       { path: "/e/:experimentId/overview", name: "overview", meta: { section: "overview", title: "Overview", framed: true }, component: { template: "<div />" } },

@@ -1,9 +1,10 @@
 import type { ClickHouseClient } from "@clickhouse/client";
 import { DEDUPED_READS } from "./client";
 import { RepositoryUnavailableError } from "@/application/errors";
-import type { ConversationListQuery, MemPatterns, RevisionSummary, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
+import type { ConversationListQuery, MemPatterns, RevisionSummary, SandboxListQuery, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
+import type { SandboxEvent, SandboxSummary } from "@/domain/sandbox";
 import type { ArenaModel, ModelMatch } from "@/domain/model-quality";
 import type { TokenUsage } from "@/domain/model-savings";
 import type { ModelPricing } from "@/domain/pricing";
@@ -34,6 +35,31 @@ export const costOrNull = (value: unknown): number | null => (value === null || 
 /** Turno que no llegó al modelo y que el agente dejó escrito en un span propio. */
 const BLOCKED_TURN = `SpanAttributes['memtrace.step_type'] = '${GUARDRAIL_MESSAGE_STEP}'`;
 export const attr = (key: string) => `SpanAttributes['${key}']`;
+// Lo que el harness reporta de un sandbox (migración 025): el evento de ciclo de vida y si se rechazó el comando
+const EVENT = attr("weldon.sandbox.event");
+const DENIED = `${attr("weldon.sandbox.denied")} = 'true'`;
+const SANDBOX_COLUMNS = `anyIf(Harness, Harness != '') AS harness,
+  anyIf(${attr("weldon.task.id")}, ${attr("weldon.task.id")} != '') AS taskId,
+  anyIf(ConversationId, ConversationId != '') AS conversationId,
+  min(toUnixTimestamp64Micro(Timestamp)) AS firstUs, max(toUnixTimestamp64Micro(Timestamp)) AS lastUs,
+  argMaxIf(${EVENT}, Timestamp, ${EVENT} != '') AS lastEvent,
+  uniqExactIf(SpanId, ${OP} = 'execute_tool') AS commands, uniqExactIf(SpanId, ${DENIED}) AS denied,
+  argMaxIf(${attr("weldon.sandbox.network")}, Timestamp, ${attr("weldon.sandbox.network")} != '') AS network,
+  anyIf(${attr("container.image.name")}, ${attr("container.image.name")} != '') AS image`;
+const asSandboxEvent = (value: unknown): SandboxEvent | null => (value === "created" || value === "started" || value === "stopped" || value === "kept" ? value : null);
+const toSandboxSummary = (r: Record<string, unknown>): SandboxSummary => ({
+  id: String(r.id),
+  harness: r.harness ? String(r.harness) : null,
+  taskId: r.taskId ? String(r.taskId) : null,
+  conversationId: r.conversationId ? String(r.conversationId) : null,
+  firstSeenUs: num(r.firstUs),
+  lastSignalUs: num(r.lastUs),
+  lastEvent: asSandboxEvent(r.lastEvent),
+  commands: num(r.commands),
+  denied: num(r.denied),
+  network: r.network ? String(r.network) : null,
+  image: r.image ? String(r.image) : null,
+});
 const CONTENT_KEYS = ["gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.tool.call.arguments", "gen_ai.tool.call.result", "memtrace.input", "memtrace.output"];
 /** el parámetro `{text}` aparece (sin distinguir mayúsculas) en la entrada o salida capturadas del span */
 const CONTENT_MATCH = `(${CONTENT_KEYS.map((k) => `positionCaseInsensitiveUTF8(${attr(k)}, {text:String}) > 0`).join(" OR ")})`;
@@ -505,6 +531,51 @@ export class ClickHouseTraceRepository implements TraceRepository {
     return rows.map((r) => ({ revision: String(r.Revision), traces: num(r.traces), lastSeenMs: num(r.lastMs) }));
   }
 
+  async listSandboxes(q: SandboxListQuery): Promise<SandboxSummary[]> {
+    const { clause, params } = ClickHouseTraceRepository.range(q.fromMs, q.toMs);
+    const harness = q.harness ? " AND Harness = {harness:String}" : "";
+    const rows = await this.rows(
+      `SELECT SandboxId AS id, ${SANDBOX_COLUMNS}
+       FROM ${this.spans} WHERE SandboxId != '' AND ${TENANT_SQL} AND ${clause}${harness}
+       GROUP BY SandboxId ORDER BY lastUs DESC, id DESC LIMIT {limit:UInt32}`,
+      { ...params, ...tenantParams(q.scope), ...(q.harness ? { harness: q.harness } : {}), limit: q.limit },
+    );
+    return rows.map(toSandboxSummary);
+  }
+
+  async getSandbox(scope: TenantScope, id: string, range: TimeRange, limit: number) {
+    const { clause, params } = ClickHouseTraceRepository.range(range.fromMs, range.toMs);
+    const base = { ...params, ...tenantParams(scope), id };
+    const [found] = await this.rows(
+      `SELECT SandboxId AS id, ${SANDBOX_COLUMNS} FROM ${this.spans} WHERE SandboxId = {id:String} AND ${TENANT_SQL} AND ${clause} GROUP BY SandboxId`,
+      base,
+    );
+    if (!found) return null;
+    const rows = await this.rows(
+      `SELECT SpanId, TraceId, ConversationId, toUnixTimestamp64Micro(Timestamp) AS us, SpanName, ${EVENT} AS event, ${OP} AS op, ${TOOL_NAME} AS tool,
+              ${DENIED} AS denied, StatusCode = ${ERROR} AS failed, substring(${attr("gen_ai.tool.call.arguments")}, 1, 300) AS detail
+       FROM ${this.spans} WHERE SandboxId = {id:String} AND ${TENANT_SQL} AND ${clause}
+       ORDER BY Timestamp ASC LIMIT {limit:UInt32}`,
+      { ...base, limit: limit + 1 },
+    );
+    return {
+      summary: toSandboxSummary(found),
+      truncated: rows.length > limit,
+      activity: rows.slice(0, limit).map((r) => ({
+        spanId: String(r.SpanId),
+        traceId: String(r.TraceId),
+        conversationId: r.ConversationId ? String(r.ConversationId) : null,
+        timeUs: num(r.us),
+        name: String(r.SpanName),
+        event: asSandboxEvent(r.event),
+        tool: r.op === "execute_tool" ? String(r.tool) : null,
+        denied: Boolean(num(r.denied)),
+        failed: Boolean(num(r.failed)),
+        detail: r.detail ? String(r.detail) : null,
+      })),
+    };
+  }
+
   /** Nombres de servicio con datos en el rango, **solo** de los experimentos dados (los que la persona puede leer). */
   async listServices({ fromMs, toMs }: TimeRange, scopes: TenantScope[]): Promise<string[]> {
     if (scopes.length === 0) return [];
@@ -853,7 +924,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
               uniqExactIf(SpanId, SpanName = 'guardrail.blocked') AS guardrailBlocks,
               anyIf(Harness, Harness != '') AS harness,
               uniqExactIf(SpanId, ${attr("weldon.approval.decision")} = 'rejected' OR ${attr("weldon.sandbox.denied")} = 'true') AS permissionsDenied,
-              uniqExactIf(${attr("container.id")}, ${attr("container.id")} != '') AS sandboxCount
+              uniqExactIf(SandboxId, SandboxId != '') AS sandboxCount
        FROM ${this.spans} WHERE ConversationId IN {ids:Array(String)} AND ${TENANT_SQL} AND ${clause} GROUP BY ConversationId`,
       { ...params, ...tenantParams(scope), ids },
     );

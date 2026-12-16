@@ -58,6 +58,7 @@ interface NavGroup { id: string; label: MessageKey; icon: string; heading?: Mess
 const NAV: readonly NavGroup[] = [
   { id: "overview", label: "nav.overview", heading: "nav.observe", icon: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", children: [{ name: "overview", label: "nav.overview", sections: ["overview"] }] },
   { id: "conversations", label: "nav.conversations", icon: "M4 5h16v11H9l-5 4z", children: [{ name: "conversations", label: "nav.conversations", sections: ["conversations"] }] },
+  { id: "sandboxes", label: "nav.sandboxes", icon: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", children: [{ name: "sandboxes", label: "nav.sandboxes", sections: ["sandboxes"] }] },
   {
     id: "analytics",
     label: "nav.analytics",

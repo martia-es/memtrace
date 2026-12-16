@@ -1,3 +1,4 @@
+import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type {
   AddQueueItemsResponse,
   CostSplitResponse,
@@ -223,6 +224,9 @@ export interface TraceApi {
   listServices(params: RangeParams, signal?: AbortSignal): Promise<ServicesResponse>;
   /** Commits (versiones del código) vistos en trazas del experimento, el más reciente primero (ADR-065). */
   listRevisions(params: RangeParams, signal?: AbortSignal): Promise<RevisionsResponse>;
+  /** Sandboxes que el harness reportó (el estado es su última señal; MemTrace no ve el contenedor). */
+  listSandboxes(params: RangeParams & { harness?: string }, signal?: AbortSignal): Promise<SandboxListResponse>;
+  getSandbox(sandboxId: string, params: RangeParams, signal?: AbortSignal): Promise<SandboxDetailResponse>;
   /** tokens por experimento accesible al usuario, para la comparativa de coste entre agentes */
   getUsageByExperiment(params: RangeParams, signal?: AbortSignal): Promise<ExperimentUsageResponse>;
   listConversations(params: ListConversationsParams, signal?: AbortSignal): Promise<ConversationListResponse>;

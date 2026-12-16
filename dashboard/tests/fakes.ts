@@ -1,3 +1,4 @@
+import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type { ReportLayout } from "@/domain/report-layout";
 import { permissionsOf } from "./permissions";
 import type { AgentSecurityDto, AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, MonthCostDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto } from "@contract";
@@ -777,6 +778,17 @@ export class FakeTraceApi implements TraceApi {
   revisions: RevisionsResponse = { items: [] };
   async listRevisions(_p: RangeParams): Promise<RevisionsResponse> {
     return this.revisions;
+  }
+  sandboxes: SandboxListResponse = { items: [] };
+  sandboxDetail: SandboxDetailResponse | null = null;
+  sandboxCalls: (RangeParams & { harness?: string })[] = [];
+  async listSandboxes(p: RangeParams & { harness?: string }): Promise<SandboxListResponse> {
+    this.sandboxCalls.push(p);
+    return this.sandboxes;
+  }
+  async getSandbox(): Promise<SandboxDetailResponse> {
+    if (!this.sandboxDetail) throw new Error("no sandbox detail configured");
+    return this.sandboxDetail;
   }
   async listServices(_p: RangeParams): Promise<ServicesResponse> {
     return { items: this.services };

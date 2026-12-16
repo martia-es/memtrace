@@ -4,6 +4,7 @@ import type { UserFeedbackRepository } from "@/application/ports/user-feedback-r
 import type { UserFeedback } from "@/domain/user-feedback";
 import type { ConversationListQuery, MemPatterns, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
+import type { SandboxActivity, SandboxSummary } from "@/domain/sandbox";
 import type { ChatSpanRecord } from "@/domain/transcript";
 import type { MetricsOverview, MetricsQuery, ServiceUsage } from "@/domain/metrics";
 import { matchCatalog, type ArenaModel } from "@/domain/model-quality";
@@ -124,6 +125,19 @@ export class FakeTraceRepository implements TraceRepository {
     this.check();
     this.lastOverviewQuery = query;
     return this.overview;
+  }
+  sandboxes: SandboxSummary[] = [];
+  sandboxActivity: SandboxActivity[] = [];
+  lastSandboxQuery?: { harness?: string; limit: number };
+  async listSandboxes(query: { harness?: string; limit: number }) {
+    this.check();
+    this.lastSandboxQuery = query;
+    return this.sandboxes;
+  }
+  async getSandbox(_scope: TenantScope, id: string) {
+    this.check();
+    const summary = this.sandboxes.find((s) => s.id === id);
+    return summary ? { summary, activity: this.sandboxActivity, truncated: false } : null;
   }
   revisions: Array<{ revision: string; traces: number; lastSeenMs: number }> = [];
   async listRevisions(_range: TimeRange & { scope: TenantScope }) {
