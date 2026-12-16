@@ -31,6 +31,32 @@ const MAX_LIVE_INTERVALS = 50;
 export const OP = "Operation";
 /** Tokens y coste de un grupo de llamadas al modelo. `costUsd` se fijó al insertar; `unpricedTokens`, los que no tienen precio. */
 export const COST = "sum(CostUsd) AS costUsd, sumIf(InputTokens + OutputTokens, CostUsd IS NULL) AS unpricedTokens";
+/** Lo que la consulta de la lista lee de una conversación; `*At` es el instante del span (0 si no hay). */
+export interface ConversationTextRows {
+  chatInput: string; chatInputAt: number;
+  agentInput: string; agentInputAt: number;
+  blockedInput: string; blockedInputAt: number;
+  chatOutput: string; chatOutputAt: number;
+  blockedOutput: string; blockedOutputAt: number;
+}
+
+/**
+ * Primera entrada = la más antigua entre el LLM (chat, y si está vacío invoke_agent) y los turnos frenados por un guardarraíl;
+ * última salida = la más reciente entre el LLM y esos turnos. Los turnos frenados se leen igual que en el detalle.
+ */
+export function pickConversationText(r: ConversationTextRows): { firstInput: string | null; lastOutput: string | null } {
+  const blocked = guardrailTurn(r.blockedInput || null, r.blockedOutput || null);
+  const llmInput = r.chatInput ? { raw: r.chatInput, at: r.chatInputAt } : r.agentInput ? { raw: r.agentInput, at: r.agentInputAt } : null;
+  const blockedInput = blocked.inputMessages ? { raw: blocked.inputMessages, at: r.blockedInputAt } : null;
+  const inputs = [llmInput, blockedInput].filter((c): c is { raw: string; at: number } => c !== null);
+  const first = inputs.sort((a, b) => a.at - b.at)[0];
+  const llmOutput = r.chatOutput ? { raw: r.chatOutput, at: r.chatOutputAt } : null;
+  const blockedOutput = blocked.outputMessages ? { raw: blocked.outputMessages, at: r.blockedOutputAt } : null;
+  const outputs = [llmOutput, blockedOutput].filter((c): c is { raw: string; at: number } => c !== null);
+  const last = outputs.sort((a, b) => b.at - a.at)[0];
+  return { firstInput: first?.raw ?? null, lastOutput: last?.raw ?? null };
+}
+
 export const costOrNull = (value: unknown): number | null => (value === null || value === undefined ? null : Number(value));
 /** Turno que no llegó al modelo y que el agente dejó escrito en un span propio. */
 const BLOCKED_TURN = `SpanAttributes['memtrace.step_type'] = '${GUARDRAIL_MESSAGE_STEP}'`;
@@ -965,16 +991,25 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (ids.length === 0) return result;
     const { clause, params } = await this.conversationRangeSql(scope, ids, toMs);
     const where = `ConversationId IN {ids:Array(String)} AND ${OP} = 'chat' AND ${TENANT_SQL} AND ${clause}`;
-    // El span chat puede venir vacío (la llamada al modelo falló): la pregunta sigue en invoke_agent.
-    const textWhere = `ConversationId IN {ids:Array(String)} AND ${OP} IN ('chat', 'invoke_agent') AND ${TENANT_SQL} AND ${clause}`;
+    // El span chat puede venir vacío (la llamada al modelo falló): la pregunta sigue en invoke_agent. Un mensaje que
+    // frenó un guardarraíl nunca llegó al modelo y lo deja el agente en su propio span, como lee el detalle.
+    const textWhere = `ConversationId IN {ids:Array(String)} AND (${OP} IN ('chat', 'invoke_agent') OR ${BLOCKED_TURN}) AND ${TENANT_SQL} AND ${clause}`;
     const inAttr = "SpanAttributes['gen_ai.input.messages']";
     const outAttr = "SpanAttributes['gen_ai.output.messages']";
+    const stepIn = "SpanAttributes['memtrace.input']";
+    const stepOut = "SpanAttributes['memtrace.output']";
+    const us = "toUnixTimestamp64Micro(Timestamp)";
+    const chat = (a: string) => `${OP} = 'chat' AND ${a} != ''`;
+    const agent = `${OP} = 'invoke_agent' AND ${inAttr} != ''`;
+    const blocked = (a: string) => `${BLOCKED_TURN} AND ${a} != ''`;
     const [first, usage] = await Promise.all([
       this.rows(
         `SELECT ConversationId,
-                argMinIf(${inAttr}, Timestamp, ${OP} = 'chat' AND ${inAttr} != '') AS chatInput,
-                argMinIf(${inAttr}, Timestamp, ${OP} = 'invoke_agent' AND ${inAttr} != '') AS agentInput,
-                argMaxIf(${outAttr}, Timestamp, ${OP} = 'chat' AND ${outAttr} != '') AS lastOutput
+                argMinIf(${inAttr}, Timestamp, ${chat(inAttr)}) AS chatInput, minIf(${us}, ${chat(inAttr)}) AS chatInputAt,
+                argMinIf(${inAttr}, Timestamp, ${agent}) AS agentInput, minIf(${us}, ${agent}) AS agentInputAt,
+                argMinIf(${stepIn}, Timestamp, ${blocked(stepIn)}) AS blockedInput, minIf(${us}, ${blocked(stepIn)}) AS blockedInputAt,
+                argMaxIf(${outAttr}, Timestamp, ${chat(outAttr)}) AS chatOutput, maxIf(${us}, ${chat(outAttr)}) AS chatOutputAt,
+                argMaxIf(${stepOut}, Timestamp, ${blocked(stepOut)}) AS blockedOutput, maxIf(${us}, ${blocked(stepOut)}) AS blockedOutputAt
          FROM ${this.spans} WHERE ${textWhere} GROUP BY ConversationId`,
         { ...params, ...tenantParams(scope), ids },
       ),
@@ -984,9 +1019,14 @@ export class ClickHouseTraceRepository implements TraceRepository {
       ),
     ]);
     for (const r of first) {
-      const firstInput = String(r.chatInput || r.agentInput || "");
-      const lastOutput = String(r.lastOutput ?? "");
-      result.set(String(r.ConversationId), { firstInput: firstInput || null, lastOutput: lastOutput || null, costUsd: null });
+      const text = pickConversationText({
+        chatInput: String(r.chatInput ?? ""), chatInputAt: num(r.chatInputAt),
+        agentInput: String(r.agentInput ?? ""), agentInputAt: num(r.agentInputAt),
+        blockedInput: String(r.blockedInput ?? ""), blockedInputAt: num(r.blockedInputAt),
+        chatOutput: String(r.chatOutput ?? ""), chatOutputAt: num(r.chatOutputAt),
+        blockedOutput: String(r.blockedOutput ?? ""), blockedOutputAt: num(r.blockedOutputAt),
+      });
+      result.set(String(r.ConversationId), { ...text, costUsd: null });
     }
     for (const r of usage) {
       const entry = result.get(String(r.ConversationId)) ?? { firstInput: null, lastOutput: null, costUsd: null };
