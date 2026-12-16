@@ -141,7 +141,7 @@ describe("ThreadDrawer", () => {
     expect(q("view-harness")).toBeNull();
     expect(q("thread-technical")).not.toBeNull();
     expect(q("span-harness-fields")?.textContent).toContain("weldon-x");
-    expect(body().textContent).toContain("Permissions denied");
+    expect(body().innerHTML).toContain("Permissions denied: 2"); // the compact summary names it in its tooltip
     expect(router.currentRoute.value.query.view).toBe("harness"); // the URL is left alone; the drawer falls back to Technical
   });
 

@@ -93,26 +93,29 @@ const detailOptions = computed(() => [
 
 // ---- cabecera ----
 const title = computed(() => (conversation.value ? conversation.value.title ?? props.id : rootSpan(turns.value[0]!)?.name ?? props.id));
-const stats = computed(() => {
+// resumen compacto (una línea): icono + valor; fallos, sandboxes y permisos denegados solo si son > 0
+interface Stat { icon: string; label: string; value: string; bad?: boolean }
+const stats = computed<Stat[]>(() => {
   const c = conversation.value;
   if (c) {
     return [
-      { k: t("threadDrawer.threads"), v: formatCount(c.turnCount) },
-      { k: t("threadDrawer.active_time"), v: formatDuration(c.activeMs) },
-      { k: t("threadDrawer.tokens"), v: c.totalTokens ? formatCount(c.totalTokens) : "–" },
-      { k: t("threadDrawer.cost"), v: formatCostUsd(c.costUsd) ?? "–" },
-      { k: t("threadDrawer.failed_spans"), v: formatCount(c.failedSpans) },
-      ...(c.harness ? [{ k: t("threadDrawer.sandboxes"), v: formatCount(c.sandboxCount) }, { k: t("threadDrawer.permissions_denied"), v: formatCount(c.permissionsDenied) }] : []),
+      { icon: "forum", label: t("threadDrawer.threads"), value: formatCount(c.turnCount) },
+      { icon: "timer", label: t("threadDrawer.latency"), value: formatDuration(c.activeMs) },
+      { icon: "toll", label: t("threadDrawer.tokens"), value: c.totalTokens ? formatCount(c.totalTokens) : "–" },
+      { icon: "payments", label: t("threadDrawer.cost"), value: formatCostUsd(c.costUsd) ?? "–" },
+      ...(c.failedSpans > 0 ? [{ icon: "error_outline", label: t("threadDrawer.failed_spans"), value: formatCount(c.failedSpans), bad: true }] : []),
+      ...(c.harness && c.sandboxCount > 0 ? [{ icon: "inventory_2", label: t("threadDrawer.sandboxes"), value: formatCount(c.sandboxCount) }] : []),
+      ...(c.harness && c.permissionsDenied > 0 ? [{ icon: "block", label: t("threadDrawer.permissions_denied"), value: formatCount(c.permissionsDenied), bad: true }] : []),
     ];
   }
   const x = single.data.value;
   return x
     ? [
-        { k: t("threadDrawer.duration"), v: formatDuration(x.durationMs) },
-        { k: t("threadDrawer.tokens"), v: x.totalTokens ? formatCount(x.totalTokens) : "–" },
-        { k: t("threadDrawer.cost"), v: formatCostUsd(x.totalCostUsd || null) ?? "–" },
-        { k: t("threadDrawer.spans"), v: formatCount(x.spanCount) },
-        { k: t("threadDrawer.failed_spans"), v: formatCount(x.errorCount) },
+        { icon: "timer", label: t("threadDrawer.latency"), value: formatDuration(x.durationMs) },
+        { icon: "toll", label: t("threadDrawer.tokens"), value: x.totalTokens ? formatCount(x.totalTokens) : "–" },
+        { icon: "payments", label: t("threadDrawer.cost"), value: formatCostUsd(x.totalCostUsd || null) ?? "–" },
+        { icon: "account_tree", label: t("threadDrawer.spans"), value: formatCount(x.spanCount) },
+        ...(x.errorCount > 0 ? [{ icon: "error_outline", label: t("threadDrawer.failed_spans"), value: formatCount(x.errorCount), bad: true }] : []),
       ]
     : [];
 });
@@ -149,13 +152,13 @@ async function openPromptFor(tab: "try" | "fix") {
 }
 const summaryOpen = ref(false);
 
-// ---- se superpone a la página: Esc cierra; el ancho se puede cambiar arrastrando el borde izquierdo y se recuerda ----
+// ---- se superpone a la página: Esc cierra; el ancho se puede cambiar arrastrando el borde izquierdo hasta ocupar toda la ventana, y se recuerda ----
 const onKey = (e: KeyboardEvent) => e.key === "Escape" && emit("close");
 onMounted(() => window.addEventListener("keydown", onKey));
 const DEFAULT_WIDTH = 880;
 const MIN_WIDTH = 560;
 const STORAGE_KEY = "mt.thread-drawer.width";
-const maxWidth = () => Math.max(MIN_WIDTH, Math.min(1400, Math.round(window.innerWidth * 0.92)));
+const maxWidth = () => Math.max(MIN_WIDTH, window.innerWidth);
 const clampWidth = (w: number) => Math.min(Math.max(Math.round(w), MIN_WIDTH), maxWidth());
 const stored = (() => {
   try {
@@ -258,7 +261,7 @@ onBeforeUnmount(() => {
           <h2 class="title" :title="title">{{ title }}</h2>
           <span class="sub">{{ subtitle }}</span>
           <div class="stats">
-            <div v-for="s in stats" :key="s.k" class="stat"><span class="k">{{ s.k }}</span><span class="v mono">{{ s.v }}</span></div>
+            <span v-for="s in stats" :key="s.label" class="stat" :class="{ bad: s.bad }" :title="s.label" :aria-label="`${s.label}: ${s.value}`"><q-icon :name="s.icon" size="14px" /><span class="v mono">{{ s.value }}</span></span>
           </div>
           <div v-if="mode.view === 'technical' && (promptsUsed.length || lastTurn?.revision)" class="used">
             <PromptChips :prompts="promptsUsed" />
@@ -389,18 +392,25 @@ onBeforeUnmount(() => {
 .stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 4px 14px;
 }
 .stat {
-  display: flex;
-  flex-direction: column;
-  padding: 5px 12px;
-  border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mt-muted);
+}
+.stat.bad {
+  color: var(--mt-bad);
 }
 .v {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mt-ink);
+}
+.stat.bad .v {
+  color: inherit;
 }
 .used { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .commit { display: inline-flex; align-items: center; gap: 6px; }

@@ -25,4 +25,9 @@ describe("traceThread", () => {
     const root = node({ spanId: "r", children: [node({ spanId: "c1", kind: "llm", content: { inputMessages: [{ role: "user", content: "hola" }], outputMessages: [{ role: "assistant", content: "qué tal" }] } })] });
     expect(traceThread([root]).map((b) => b.text)).toEqual(["hola", "qué tal"]);
   });
+
+  it("reads a root that only records plain text as the user's message and the assistant's reply", () => {
+    const root = node({ spanId: "r", content: { input: "Hola, crea un fichero", output: "Hecho" } });
+    expect(traceThread([root]).map((b) => [b.role, b.text])).toEqual([["user", "Hola, crea un fichero"], ["assistant", "Hecho"]]);
+  });
 });

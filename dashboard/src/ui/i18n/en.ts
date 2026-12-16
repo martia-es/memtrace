@@ -3438,7 +3438,7 @@ export default {
   "threadDrawer.select_a_span": "Select a span to inspect it.",
   "threadDrawer.span_has_no_content": "This span has no content saved.",
   "threadDrawer.no_content": "No content was captured for this item.",
-  "threadDrawer.active_time": "Active time",
+  "threadDrawer.latency": "Latency",
   "threadDrawer.tokens": "Tokens",
   "threadDrawer.cost": "Cost",
   "threadDrawer.failed_spans": "Failed spans",
