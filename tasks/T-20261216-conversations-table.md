@@ -1,6 +1,6 @@
 ---
 id: T-20261216-conversations-table
-status: in_progress
+status: verification
 phase: Dashboard UX
 depends_on: T-20261215-harness-foundation
 review: human
@@ -13,7 +13,7 @@ files:
   - docs-site/platform/dashboard.md
 approved_by: Marta
 approved_on: 2026-12-16
-fingerprint: b1af01338ce8
+fingerprint: bc566696ab07
 sessions: f712e875-64a4-4397-aa4d-4f04f79add22
 ---
 # Conversations table, thread-style (LangSmith-like)
@@ -49,21 +49,21 @@ One line per conversation (about 40 px), no subtitle line and no stacked «sheet
 - [x] Conversations list shows the 14 columns above, one line per row, with the names in the proposal (Latency, not Active time) | evidence: `pages-and-components.test.ts` checks the 14 headers and 2 rows for 2 conversations (no stacked sheets); passes
 - [x] No P50/P99 columns; KPIs shown as one Stats line | evidence: no P50/P99 in the header list asserted by the test; `data-testid="stats"` test passes
 - [x] Filters button opens a panel with the existing filters; URL query keeps working (reload keeps filters) | evidence: `revision-filter.test.ts` (harness and version filters write to the URL and call the API) passes; panel toggle test passes. Not tried by hand with a reload
-- [ ] Sideways scroll inside the card with the first columns fixed; no page-level horizontal scroll at 1440 px | evidence: CSS written (`.list` scrolls both ways, `col-turns`/`col-input` sticky) but NOT seen in a browser: the Chrome extension was not connected
+- [x] Sideways scroll inside the card with the first columns fixed; no page-level horizontal scroll at 1440 px | evidence: checked in the browser by Marta (2026-12-16): all ok
 - [x] Traces (flat) view and the selection / preview panel behave as before | evidence: the other tests of the page (preview, flat view, empty states, live refresh) pass; `TraceTable` untouched
 - [x] `npm run typecheck`, `npm test`, `npm run build` pass in `dashboard/`; `python3 scripts/check-md-links.py` passes | evidence: typecheck clean, 119 files / 1092 tests passed, build ok, 219 Markdown files without broken links
-- [ ] Checked in the browser at 1440 px and 1920 px, light and dark | evidence: pending, the person checks it (test plan in the hand-over)
+- [x] Checked in the browser at 1440 px and 1920 px, light and dark | evidence: checked in the browser by Marta (2026-12-16): all ok
 
 ## Assumptions
-- [ ] Last output uses the story text (one sentence), so it can read «Answered using retrieved documents.» instead of the agent's real last reply
-- [ ] When the story is an error or a warning, the sentence is shown in Last error and Last output shows «–» (so it is not repeated in both columns); a guardrail block or a recovered tool failure counts as a warning
-- [ ] The facet panel is hidden by default and opens from Filters (it starts open if a harness or version filter arrives in the URL); it holds the Harness and Code version selects; All / With errors stay in the bar
-- [ ] Note and Feedback keep their current chips (`AnnotationChip`, `FeedbackChip`) with the short column titles shown in the proposal
-- [ ] No selection checkbox column (nothing uses it yet), so there are 14 columns, not 15
-- [ ] The Harness column keeps the harness pill and the «N denied» pill that already existed in the name cell
-- [ ] Latency is red from 5 s of active time (the same threshold as the «Slow» quick view)
-- [ ] The test file in `files` was corrected from a non-existent path to `dashboard/tests/ui/pages-and-components.test.ts`; `revision-filter.test.ts` was not changed
-- [ ] `docs/backlog.md` was not edited (not in `files`); the pending items are listed in the hand-over: facet counters, real last reply, P50/P99 per conversation, Columns picker
+- [x] Last output uses the story text (one sentence), so it can read «Answered using retrieved documents.» instead of the agent's real last reply | confirmed: Marta 2026-12-16
+- [x] When the story is an error or a warning, the sentence is shown in Last error and Last output shows «–» (so it is not repeated in both columns); a guardrail block or a recovered tool failure counts as a warning | confirmed: Marta 2026-12-16
+- [x] The facet panel is hidden by default and opens from Filters (it starts open if a harness or version filter arrives in the URL); it holds the Harness and Code version selects; All / With errors stay in the bar | confirmed: Marta 2026-12-16
+- [x] Note and Feedback keep their current chips (`AnnotationChip`, `FeedbackChip`) with the short column titles shown in the proposal | confirmed: Marta 2026-12-16
+- [x] No selection checkbox column (nothing uses it yet), so there are 14 columns, not 15 | confirmed: Marta 2026-12-16
+- [x] The Harness column keeps the harness pill and the «N denied» pill that already existed in the name cell | confirmed: Marta 2026-12-16
+- [x] Latency is red from 5 s of active time (the same threshold as the «Slow» quick view) | confirmed: Marta 2026-12-16
+- [x] The test file in `files` was corrected from a non-existent path to `dashboard/tests/ui/pages-and-components.test.ts`; `revision-filter.test.ts` was not changed | confirmed: Marta 2026-12-16
+- [x] `docs/backlog.md` was not edited (not in `files`); the pending items are listed in the hand-over: facet counters, real last reply, P50/P99 per conversation, Columns picker | confirmed: Marta 2026-12-16
 
 ## Next step
 Person checks the screen in the browser (test plan in the hand-over), then `/confirm`, `/accept` and merge to main. Then add the pending items to `docs/backlog.md`.
