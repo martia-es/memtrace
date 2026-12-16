@@ -3170,6 +3170,8 @@ const es: Record<keyof typeof en, string> = {
   "loginPage.sign_in_to_pick_up_where": "Inicia sesión para continuar donde lo dejaste.",
   "loginPage.sign_in_with_google": "Iniciar sesión con Google",
   "loginPage.sign_in_with_microsoft": "Iniciar sesión con Microsoft",
+  "loginPage.try_the_demo": "Probar la demo",
+  "loginPage.demo_mode_no_account_needed": "Modo demo: no hace falta cuenta.",
   "routeTitle.Login": "Iniciar sesión",
   "routeTitle.Assistant": "Asistente",
   "routeTitle.Admin": "Administración",

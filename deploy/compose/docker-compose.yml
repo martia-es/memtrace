@@ -1,0 +1,257 @@
+# MemTrace demo with Docker Compose. ONLY for trying it on your machine: not for production, and not a replacement for the
+# Kubernetes install (k8s/ for development, deploy/helm/ for production). See deploy/compose/README.md.
+#
+# Same pipeline as Kubernetes: agent -> ingest -> Collector -> Kafka -> Collector -> ClickHouse. Service names match the
+# Kubernetes ones, and the Collector configs and migration scripts in ./generated come from k8s/ (python3 deploy/compose/sync.py).
+#
+#   make demo         # start (builds the images the first time: a few minutes)
+#   make demo-down    # stop, keep the data
+#   make demo-reset   # stop and delete the data
+
+name: memtrace-demo
+
+x-clickhouse-image: &clickhouse-image clickhouse/clickhouse-server:24.3-alpine
+x-postgres-image: &postgres-image postgres:16-alpine
+x-collector-image: &collector-image otel/opentelemetry-collector-contrib:0.96.0
+x-kafka-image: &kafka-image apache/kafka:3.8.0
+
+x-clickhouse-passwords: &clickhouse-passwords
+  CLICKHOUSE_PASSWORD: memtrace-dev-only
+  CLICKHOUSE_WRITER_PASSWORD: memtrace-writer-dev-only
+  CLICKHOUSE_RETENTION_PASSWORD: memtrace-retention-dev-only
+  CLICKHOUSE_READER_PASSWORD: memtrace-reader-dev-only
+  CLICKHOUSE_COLLECTOR_PASSWORD: memtrace-collector-dev-only
+
+x-postgres-env: &postgres-env
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: memtrace
+  POSTGRES_PASSWORD: memtrace-dev-only
+  POSTGRES_DATABASE: memtrace_identity
+
+services:
+  clickhouse:
+    image: *clickhouse-image
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CLICKHOUSE_PASSWORD: memtrace-dev-only
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ../../k8s/config/clickhouse-low-footprint.xml:/etc/clickhouse-server/config.d/low-footprint.xml:ro
+      - ../../k8s/config/clickhouse-query-limits.xml:/etc/clickhouse-server/users.d/query-limits.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  postgres:
+    image: *postgres-image
+    environment:
+      POSTGRES_USER: memtrace
+      POSTGRES_DB: memtrace_identity
+      POSTGRES_PASSWORD: memtrace-dev-only
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U memtrace"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  kafka:
+    image: *kafka-image
+    environment:
+      KAFKA_NODE_ID: "0"
+      CLUSTER_ID: 4FzE5l5uQtOpfkqHKK_lJw
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+      KAFKA_MIN_INSYNC_REPLICAS: "1"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_MESSAGE_MAX_BYTES: "10485760"
+      KAFKA_REPLICA_FETCH_MAX_BYTES: "10485760"
+      KAFKA_LOG_SEGMENT_BYTES: "134217728"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  kafka-topics:
+    image: *kafka-image
+    depends_on:
+      kafka: { condition: service_healthy }
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      PARTITIONS: "12"
+      REPLICATION_FACTOR: "1"
+      MIN_INSYNC_REPLICAS: "1"
+      RETENTION_MS: "172800000"
+      RETENTION_BYTES: "536870912"
+    volumes:
+      - ./generated/kafka-topics.sh:/kafka-topics.sh:ro
+    command: ["sh", "/kafka-topics.sh"]
+    restart: "no"
+
+  clickhouse-migrate:
+    image: *clickhouse-image
+    depends_on:
+      clickhouse: { condition: service_healthy }
+    environment: *clickhouse-passwords
+    volumes:
+      - ../../migrations/clickhouse:/migrations:ro
+      - ./generated/migrate-clickhouse.sh:/migrate.sh:ro
+    command: ["sh", "/migrate.sh"]
+    restart: on-failure
+
+  postgres-migrate:
+    image: *postgres-image
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGPASSWORD: memtrace-dev-only
+    volumes:
+      - ../../migrations/postgres:/migrations:ro
+      - ./generated/migrate-postgres.sh:/migrate.sh:ro
+    command: ["sh", "/migrate.sh"]
+    restart: on-failure
+
+  # Demo user, organization, experiment and a fixed public API key. Only exists in this Compose file.
+  demo-seed:
+    image: *postgres-image
+    depends_on:
+      postgres-migrate: { condition: service_completed_successfully }
+    environment:
+      PGPASSWORD: memtrace-dev-only
+    volumes:
+      - ./seed.sql:/seed.sql:ro
+    command: ["psql", "-h", "postgres", "-U", "memtrace", "-d", "memtrace_identity", "-v", "ON_ERROR_STOP=1", "-f", "/seed.sql"]
+    restart: "no"
+
+  otel-collector:
+    image: *collector-image
+    depends_on:
+      kafka-topics: { condition: service_completed_successfully }
+    environment:
+      INGEST_INTERNAL_TOKEN: memtrace-ingest-dev-only
+    volumes:
+      - ./generated/collector-ingress.yaml:/etc/otelcol-contrib/config.yaml:ro
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    restart: unless-stopped
+
+  otel-collector-writer:
+    image: *collector-image
+    depends_on:
+      kafka-topics: { condition: service_completed_successfully }
+      clickhouse-migrate: { condition: service_completed_successfully }
+    environment:
+      COLLECTOR_CLICKHOUSE_PASSWORD: memtrace-collector-dev-only
+    volumes:
+      - ./generated/collector-writer.yaml:/etc/otelcol-contrib/config.yaml:ro
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    restart: unless-stopped
+
+  ingest:
+    build:
+      context: ../../api
+      target: ingest
+    image: memtrace-demo/ingest:dev
+    depends_on:
+      postgres-migrate: { condition: service_completed_successfully }
+      otel-collector: { condition: service_started }
+    environment:
+      <<: *postgres-env
+      OTEL_COLLECTOR_HTTP_URL: http://otel-collector:4318
+      INGEST_INTERNAL_TOKEN: memtrace-ingest-dev-only
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../../api
+      target: runtime
+    image: memtrace-demo/api:dev
+    depends_on:
+      postgres-migrate: { condition: service_completed_successfully }
+      clickhouse-migrate: { condition: service_completed_successfully }
+      demo-seed: { condition: service_completed_successfully }
+    environment:
+      <<: *postgres-env
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: api_reader
+      CLICKHOUSE_PASSWORD: memtrace-reader-dev-only
+      CLICKHOUSE_DATABASE: memtrace
+      CLICKHOUSE_MAX_CONCURRENT_QUERIES: "4"
+      CLICKHOUSE_WRITE_USER: api_writer
+      CLICKHOUSE_WRITE_PASSWORD: memtrace-writer-dev-only
+      HEALTH_PROBE_ALLOW_PRIVATE_NETWORKS: "true"
+      AUTH_URL: http://localhost:${MEMTRACE_DEMO_PORT:-8080}
+      AUTH_SECRET: demo-only-not-a-secret-change-me-if-you-expose-this
+      AUTH_TRUST_HOST: "true"
+      # No Google or Microsoft here: the demo uses the seeded demo user (api/src/application/demo/).
+      GOOGLE_CLIENT_ID: demo-not-configured
+      GOOGLE_CLIENT_SECRET: demo-not-configured
+      MICROSOFT_APPLICATION_ID: demo-not-configured
+      MICROSOFT_TENANT_ID: demo-not-configured
+      MICROSOFT_CLIENT_SECRET: demo-not-configured
+      # Only this Compose file turns the demo login on. Kubernetes and Helm never set it.
+      MEMTRACE_DEMO_LOGIN: "1"
+    ports:
+      - "127.0.0.1:${MEMTRACE_DEMO_API_PORT:-3001}:3001"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/api/v1/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  # Turns otel_traces into its deduplicating version (ADR-099), like k8s/88-dedupe-otel-traces.yaml. Retries until the writer has created the table.
+  dedupe:
+    image: memtrace-demo/api:dev
+    depends_on:
+      api: { condition: service_healthy }
+      otel-collector-writer: { condition: service_started }
+    command: ["node", "worker/dedupe-otel-traces.cjs"]
+    environment:
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: memtrace-dev-only
+      CLICKHOUSE_DATABASE: memtrace
+    restart: on-failure
+
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: dashboard/Dockerfile
+    image: memtrace-demo/dashboard:dev
+    depends_on:
+      api: { condition: service_healthy }
+      ingest: { condition: service_started }
+    environment:
+      API_UPSTREAM: http://api:3001
+      INGEST_UPSTREAM: http://ingest:3002
+    ports:
+      - "127.0.0.1:${MEMTRACE_DEMO_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  clickhouse-data:
+  postgres-data:
+  kafka-data:

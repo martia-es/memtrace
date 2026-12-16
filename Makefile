@@ -16,7 +16,7 @@ MEM_IMAGE ?= localhost/memtrace/mem:dev
 MEM_DISCOVERY_IMAGE ?= localhost/memtrace/mem-discovery:dev
 
 .DEFAULT_GOAL := help
-.PHONY: load-seed load-read load-clean load-ingest help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
+.PHONY: demo demo-down demo-reset load-seed load-read load-clean load-ingest help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -238,6 +238,24 @@ quality-sync: ## Puebla la calidad por modelo (model_quality, de Arena) ahora, s
 	@kubectl wait --for=condition=complete job/model-quality-sync-manual -n $(NS) --timeout=180s \
 		&& echo "Calidad por modelo poblada" \
 		|| echo "Aviso: la sincronización de calidad falló (¿sin red?). Reintenta con 'make quality-sync'"
+
+DEMO_COMPOSE = docker compose -f deploy/compose/docker-compose.yml
+DEMO_PORT ?= 8080
+
+demo: ## Demo without Kubernetes (Docker Compose): the whole stack at http://localhost:8080 (first start builds the images: a few minutes)
+	@docker info >/dev/null 2>&1 || { echo "Docker is not running"; exit 1; }
+	python3 deploy/compose/sync.py
+	MEMTRACE_DEMO_PORT=$(DEMO_PORT) $(DEMO_COMPOSE) up -d --build --wait --wait-timeout 600
+	@echo ""
+	@echo "MemTrace demo ready: http://localhost:$(DEMO_PORT)  (click 'Try the demo')"
+	@echo "Send traces with the demo API key: MEMTRACE_API_KEY=mtk_demo_memtrace_local_only"
+	@echo "Stop: make demo-down   |   Stop and delete the data: make demo-reset"
+
+demo-down: ## Stops the Compose demo and keeps its data
+	$(DEMO_COMPOSE) down
+
+demo-reset: ## Stops the Compose demo and DELETES its data
+	$(DEMO_COMPOSE) down -v
 
 down: weather-stop ## Para el clúster conservando los datos (reanuda con 'make up')
 	@pkill -f "kubectl port-forward" 2>/dev/null || true

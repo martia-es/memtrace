@@ -14,3 +14,20 @@ export async function postSignOut(csrfToken: string, callbackUrl: string): Promi
     body: new URLSearchParams({ csrfToken, callbackUrl }),
   });
 }
+
+/** The Docker Compose demo only: does this server offer the demo login? Any failure means "no" (Kubernetes and Helm answer enabled: false). */
+export async function fetchDemoLoginEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/v1/demo/login", { credentials: "include" });
+    if (!res.ok) return false;
+    return ((await res.json()) as { enabled?: boolean }).enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Opens the demo session (the server sets the cookie). Returns false if the server refused. */
+export async function postDemoLogin(): Promise<boolean> {
+  const res = await fetch("/api/v1/demo/login", { method: "POST", credentials: "include" });
+  return res.ok;
+}
