@@ -1,6 +1,6 @@
 ---
 id: T-20261216-thread-drawer
-status: in_progress
+status: verification
 phase: F8 Operación en producción
 review: human
 files:
@@ -115,19 +115,19 @@ dashboard/src/domain/thread-drawer.ts  (lógica pura: modo según nº de threads
 - [x] docs/ui-conventions.md y docs-site/platform/dashboard.md describen el panel nuevo | evidence: sección «Panel de conversación» y «Reading a conversation»; sin menciones a «Open full view» (grep vacío)
 
 ## Assumptions
-- [ ] Colocación libre (sin propuesta, por decisión de Marta): prompts y commit bajo las cifras de la cabecera; «Try another prompt version» y «Fix with a prompt change» en la barra superior (solo Technical); franja de feedback y sección plegable «Labels, evaluations and review queues» bajo la cabecera (Technical y Business), siempre sobre el último thread
-- [ ] Annotate ya no se acota al span seleccionado (la página de traza sí lo hacía)
-- [ ] Se borraron las claves `traceDetailPage.*` y el componente `TraceOverviewBar`; `TraceTimeline` (ya sin uso antes de esta tarea) no se toca
-- [ ] Un thread equivale a una traza de la conversación (los `turns` del árbol de conversación)
-- [ ] Technical·Summary es el mismo árbol con solo la raíz de cada thread (y a la derecha el inspector de esa raíz); Full añade todos los spans. No hay tarjetas de KPIs propias: las cifras van en la cabecera del panel
-- [ ] Business no tiene columna izquierda: es una sola columna con el chat (con varios threads, un bloque por thread). Es más simple que el diseño aprobado, que mostraba una lista de pasos a la izquierda
-- [ ] En Business, «Summary» es solo lo que se dijeron; «Full» añade cómo se construyó cada respuesta (guardrails, pasajes, herramientas) con `ConversationSteps`; el texto sale de los spans, ya no de la transcripción
-- [ ] Vista por defecto: Technical·Full para quien tiene permiso técnico, Business·Summary para el resto
-- [ ] El panel pide el árbol de hasta 100 threads de la conversación (el límite que ya usaba la pantalla completa)
-- [ ] Doble clic en una fila de conversación ya no hace nada especial (un clic abre el panel); en una traza suelta sigue abriendo la página de traza
-- [ ] Los tests de otras páginas que registran una ruta `conversation` de pega no cambian (la ruta conserva su nombre)
-- [ ] El texto de la interfaz va en inglés (como el resto del dashboard) y también en es.ts
-- [ ] No se ha probado en un navegador real contra la API (el servidor de desarrollo no arrancó en el worktree por una dependencia ausente); solo tests de jsdom, typecheck y build
+- [x] Colocación libre (sin propuesta, por decisión de Marta): prompts y commit bajo las cifras de la cabecera; «Try another prompt version» y «Fix with a prompt change» en la barra superior (solo Technical); franja de feedback y sección plegable «Labels, evaluations and review queues» bajo la cabecera (Technical y Business), siempre sobre el último thread | confirmed: Marta 2026-12-16
+- [x] Annotate ya no se acota al span seleccionado (la página de traza sí lo hacía) | confirmed: Marta 2026-12-16
+- [x] Se borraron las claves `traceDetailPage.*` y el componente `TraceOverviewBar`; `TraceTimeline` (ya sin uso antes de esta tarea) no se toca | confirmed: Marta 2026-12-16
+- [x] Un thread equivale a una traza de la conversación (los `turns` del árbol de conversación) | confirmed: Marta 2026-12-16
+- [x] Technical·Summary es el mismo árbol con solo la raíz de cada thread (y a la derecha el inspector de esa raíz); Full añade todos los spans. No hay tarjetas de KPIs propias: las cifras van en la cabecera del panel | confirmed: Marta 2026-12-16
+- [x] Business no tiene columna izquierda: es una sola columna con el chat (con varios threads, un bloque por thread). Es más simple que el diseño aprobado, que mostraba una lista de pasos a la izquierda | confirmed: Marta 2026-12-16
+- [x] En Business, «Summary» es solo lo que se dijeron; «Full» añade cómo se construyó cada respuesta (guardrails, pasajes, herramientas) con `ConversationSteps`; el texto sale de los spans, ya no de la transcripción | confirmed: Marta 2026-12-16
+- [x] Vista por defecto: Technical·Full para quien tiene permiso técnico, Business·Summary para el resto | confirmed: Marta 2026-12-16
+- [x] El panel pide el árbol de hasta 100 threads de la conversación (el límite que ya usaba la pantalla completa) | confirmed: Marta 2026-12-16
+- [x] Doble clic en una fila de conversación ya no hace nada especial (un clic abre el panel); en una traza suelta sigue abriendo la página de traza | confirmed: Marta 2026-12-16
+- [x] Los tests de otras páginas que registran una ruta `conversation` de pega no cambian (la ruta conserva su nombre) | confirmed: Marta 2026-12-16
+- [x] El texto de la interfaz va en inglés (como el resto del dashboard) y también en es.ts | confirmed: Marta 2026-12-16
+- [x] No se ha probado en un navegador real contra la API (el servidor de desarrollo no arrancó en el worktree por una dependencia ausente); solo tests de jsdom, typecheck y build | confirmed: Marta 2026-12-16
 
 ## Next step
 Validar el panel (ahora con la traza integrada) en el navegador; después `/confirm`, `/accept` y merge. (Ronda anterior:) Nueva ronda de alcance (traza): hacer la propuesta de diseño de los cuatro elementos en el panel, que Marta la apruebe y volver a pedir `/approve`. El resto de la tarea ya está construido y verificado.
