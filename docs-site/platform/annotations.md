@@ -46,7 +46,7 @@ Give a config the same `name` and type as one of your evaluators (say `correctne
 
 Open any trace and press **Annotate**; in a conversation's **Table** view every turn has its own **Annotate** button, so you can label a turn without leaving the conversation. Every score config of the experiment appears with its guideline and the right control: buttons for yes/no and categories, a short numeric scale, or a number field for wide ranges. Pick a value, add an optional comment and press **Save**. You can score the whole trace or, with **Selected span**, the span highlighted in the tree, for example one wrong tool call.
 
-The trace page also shows a **summary panel** on the right, in both the Conversation and the Technical trace views: the **Human labels** (value, who gave it, span and comment, or "Not annotated yet"), the automatic **Evaluations** (code or LLM judge scores, with their source; only shown for traces that were evaluated in a dataset run) and the **Review queues** that contain the trace with the status of its item.
+The conversation panel also has a **Labels, evaluations and review queues** section (collapsed by default, in the Technical and Business views): the **Human labels** (value, who gave it, span and comment, or "Not annotated yet"), the automatic **Evaluations** (code or LLM judge scores, with their source; only shown for traces that were evaluated in a dataset run) and the **Review queues** that contain the trace with the status of its item.
 
 - Your label is yours. Saving again edits it, and **Retract** removes it.
 - Other people's labels are listed with their author. Several people can label the same trace and config.

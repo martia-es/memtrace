@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { ASSISTANT_API, CURRENT_EXPERIMENT, IDENTITY_API, PROMPT_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto } from "@/application/identity-api";
 import PromptDetailPage from "@/ui/pages/PromptDetailPage.vue";
-import TraceDetailPage from "@/ui/pages/TraceDetailPage.vue";
+import ThreadDrawer from "@/ui/components/ThreadDrawer.vue";
 import { permissionsOf } from "../permissions";
 import { FakeAssistantApi, FakeIdentityApi, FakeTraceApi, assistantCard, deploymentDto, node, traceDetail } from "../fakes";
 import { FakePromptApi, promptDetail, promptSummary, promptVersion } from "../fakes-prompts";
@@ -34,6 +34,7 @@ async function mountPage(component: object, path: string, props: Record<string, 
   const wrapper = mount(Host, {
     attachTo: document.body,
     global: {
+      stubs: { teleport: true },
       plugins: [[Quasar, { plugins: { Dark, Notify } }], router],
       provide: {
         [TRACE_API as symbol]: apis.traces ?? new FakeTraceApi(),
@@ -296,12 +297,12 @@ describe("fix button on the trace page (ADR-072)", () => {
     traces.detail = traceDetail({ errorCount, roots: [node({ children: [stamped] })] });
     const prompts = new FakePromptApi();
     prompts.list = [{ ...promptSummary("weather-system"), id: "p-weather" }];
-    return mountPage(TraceDetailPage, `/e/exp-1/traces/${"a".repeat(32)}`, { traceId: "a".repeat(32) }, { traces, prompts });
+    return mountPage(ThreadDrawer, "/e/exp-1/conversations", { kind: "trace", id: "a".repeat(32) }, { traces, prompts });
   };
 
   it("offers to fix a failed trace that read its prompt from the registry, and opens the Fix tab with that trace", async () => {
     const { wrapper, router } = await open(1);
-    await wrapper.find("[data-testid='fix-btn']").trigger("click");
+    await wrapper.find("[data-testid='drawer-fix']").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.params).toMatchObject({ promptId: "p-weather" });
     expect(router.currentRoute.value.query).toMatchObject({ tab: "fix", trace: "a".repeat(32) });
@@ -309,7 +310,7 @@ describe("fix button on the trace page (ADR-072)", () => {
 
   it("does not offer it for a trace that did not fail", async () => {
     const { wrapper } = await open(0);
-    expect(wrapper.find("[data-testid='fix-btn']").exists()).toBe(false);
-    expect(wrapper.find("[data-testid='replay-btn']").exists()).toBe(true);
+    expect(wrapper.find("[data-testid='drawer-fix']").exists()).toBe(false);
+    expect(wrapper.find("[data-testid='drawer-replay']").exists()).toBe(true);
   });
 });

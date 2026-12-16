@@ -3,8 +3,9 @@ import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { computed } from "vue";
 import { Quasar } from "quasar";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { CURRENT_EXPERIMENT, TRACE_API } from "@/dependency-container";
+import { PROMPT_API, CURRENT_EXPERIMENT, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto } from "@/application/identity-api";
+import { FakePromptApi } from "../../fakes-prompts";
 import ThreadDrawer from "@/ui/components/ThreadDrawer.vue";
 import { FakeTraceApi, conversation, node, traceDetail } from "../../fakes";
 import { permissionsOf } from "../../permissions";
@@ -23,7 +24,7 @@ async function mountDrawer() {
   await router.push("/e/exp-1/conversations");
   mounted = mount(ThreadDrawer, {
     props: { kind: "conversation", id: "c" },
-    global: { stubs: { teleport: true }, plugins: [[Quasar, {}], router], provide: { [TRACE_API as symbol]: api, [CURRENT_EXPERIMENT as symbol]: computed(() => experiment) } },
+    global: { stubs: { teleport: true }, plugins: [[Quasar, {}], router], provide: { [TRACE_API as symbol]: api, [PROMPT_API as symbol]: new FakePromptApi(), [CURRENT_EXPERIMENT as symbol]: computed(() => experiment) } },
   });
   await flushPromises();
   return mounted;

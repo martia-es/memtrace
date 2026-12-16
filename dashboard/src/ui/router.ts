@@ -43,7 +43,12 @@ export const router = createRouter({
         { path: "sandboxes", name: "sandboxes", component: () => import("./pages/SandboxesPage.vue"), meta: { title: "Sandboxes", section: "sandboxes" } },
         // la antigua pantalla completa de una conversación es ahora el panel de Conversations: los enlaces guardados lo abren
         { path: "conversations/:conversationId", name: "conversation", redirect: (to) => ({ name: "conversations", params: { experimentId: to.params.experimentId }, query: { ...to.query, group: "conversation", open: to.params.conversationId as string } }) },
-        { path: "traces/:traceId", name: "trace", component: () => import("./pages/TraceDetailPage.vue"), props: true, meta: { title: "Trace", section: "conversations", framed: true } },
+        // la página de traza ya no existe: el panel de Traces la muestra entera (los enlaces antiguos siguen valiendo)
+        {
+          path: "traces/:traceId",
+          name: "trace",
+          redirect: (to) => ({ name: "conversations", params: { experimentId: to.params.experimentId }, query: { ...to.query, group: "flat", open: to.params.traceId as string } }),
+        },
         // Overview: una sola página con varias vistas; cada una tiene su URL y su entrada de submenú (ADR-059)
         { path: "overview", name: "overview", component: metricsPage, beforeEnter: legacyOverviewTab, meta: { title: "Overview", section: "overview", view: "summary" } },
         // enlaces guardados de la antigua vista «Compare agents»

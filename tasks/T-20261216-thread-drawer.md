@@ -1,9 +1,17 @@
 ---
 id: T-20261216-thread-drawer
-status: definition
+status: in_progress
 phase: F8 Operación en producción
 review: human
 files:
+  - dashboard/src/ui/pages/TraceDetailPage.vue
+  - dashboard/src/ui/pages/MetricsPage.vue
+  - dashboard/src/ui/pages/AnnotationQueueReviewPage.vue
+  - dashboard/src/ui/components/RunItemPanel.vue
+  - dashboard/src/ui/components/TraceAnnotationsPanel.vue
+  - dashboard/src/ui/components/TraceFeedbackStrip.vue
+  - dashboard/src/ui/components/TraceSummaryPanel.vue
+  - dashboard/tests/
   - dashboard/src/ui/components/ThreadDrawer.vue
   - dashboard/src/ui/components/ThreadTechnicalPane.vue
   - dashboard/src/ui/components/ThreadBusinessPane.vue
@@ -23,7 +31,7 @@ files:
   - docs-site/platform/dashboard.md
 approved_by: Marta
 approved_on: 2026-12-16
-fingerprint: 06c665027d1a
+fingerprint: f2eef8a7514a
 sessions: b0658d36-45e5-4cd4-8e14-167f5995a27d
 ---
 # Panel de conversación completo (drawer de dos columnas) y fin de la pantalla completa
@@ -46,7 +54,7 @@ Diseño aprobado: https://claude.ai/artifact/LhaZN2QN8guS9CmPKvz7fm (6 vistas).
 - Q: La página de traza (`/traces/:id`) sigue existiendo; ¿se quita también? | A: Sí, «lo que ya no sea accesible desde el dashboard quiero quitarlo» | by: Marta
 - Q: Panel de anotaciones, franja de feedback, resumen de la traza y prompts usados solo están en esa página; ¿qué se hace con ellos? | A: Moverlos al panel (vista Technical) | by: Marta
 - Q: Enlaces que llevan a una traza (Metrics, cola de anotación, Runs, doble clic en Traces) | A: Al panel de Traces: `/traces/:id` redirige a la lista con `?open=<id>&group=flat` | by: Marta
-- Pendiente: propuesta de diseño en el artifact de dónde van esos cuatro elementos en el panel (cambio importante de UI) antes de construir.
+- Q: ¿Propuesta de diseño en el artifact para mover esos cuatro elementos al panel? | A: «Sin propuesta de artifact, hazlo freely» (decido yo dónde va cada uno) | by: Marta
 
 ## Target shape
 Un thread = una traza de la conversación. Al pulsar una fila de Conversations (o de Traces) se abre
@@ -92,6 +100,8 @@ dashboard/src/domain/thread-drawer.ts  (lógica pura: modo según nº de threads
 - Sin ADR: es una pantalla/componente que sigue patrones existentes. Convención nueva (panel de conversación) va en `docs/ui-conventions.md`; docs-site se actualiza para quien usa la herramienta.
 - Tarea de UI grande: `review: human`, ya con propuesta aprobada en el artifact.
 
+- Traza: se elimina `TraceDetailPage` y `/traces/:id` redirige a Traces con el panel abierto; anotaciones, feedback, resumen y prompts usados pasan al panel (vista Technical). Sin propuesta de artifact por decisión expresa de Marta; la colocación la decide el asistente y se anota en Assumptions.
+
 ## Acceptance criteria
 - [x] Pulsar una fila abre el panel ancho de dos columnas; ✕, Esc y clic fuera lo cierran; el ancho se recuerda | evidence: `ThreadDrawer.test.ts` (ancho 880/teclas/doble clic, cierre con ✕, fondo y Esc) y `pages-and-components.test.ts` (clic en fila abre, ✕ cierra) en verde
 - [x] 1 thread: View Technical/Business y Detail Summary/Full cambian el contenido (4 vistas) | evidence: `conversations.test.ts` «one thread…» (Technical·Full con spans hijos, Summary sin ellos, Business) en verde
@@ -105,6 +115,9 @@ dashboard/src/domain/thread-drawer.ts  (lógica pura: modo según nº de threads
 - [x] docs/ui-conventions.md y docs-site/platform/dashboard.md describen el panel nuevo | evidence: sección «Panel de conversación» y «Reading a conversation»; sin menciones a «Open full view» (grep vacío)
 
 ## Assumptions
+- [ ] Colocación libre (sin propuesta, por decisión de Marta): prompts y commit bajo las cifras de la cabecera; «Try another prompt version» y «Fix with a prompt change» en la barra superior (solo Technical); franja de feedback y sección plegable «Labels, evaluations and review queues» bajo la cabecera (Technical y Business), siempre sobre el último thread
+- [ ] Annotate ya no se acota al span seleccionado (la página de traza sí lo hacía)
+- [ ] Se borraron las claves `traceDetailPage.*` y el componente `TraceOverviewBar`; `TraceTimeline` (ya sin uso antes de esta tarea) no se toca
 - [ ] Un thread equivale a una traza de la conversación (los `turns` del árbol de conversación)
 - [ ] Technical·Summary es el mismo árbol con solo la raíz de cada thread (y a la derecha el inspector de esa raíz); Full añade todos los spans. No hay tarjetas de KPIs propias: las cifras van en la cabecera del panel
 - [ ] Business no tiene columna izquierda: es una sola columna con el chat (con varios threads, un bloque por thread). Es más simple que el diseño aprobado, que mostraba una lista de pasos a la izquierda
@@ -117,11 +130,12 @@ dashboard/src/domain/thread-drawer.ts  (lógica pura: modo según nº de threads
 - [ ] No se ha probado en un navegador real contra la API (el servidor de desarrollo no arrancó en el worktree por una dependencia ausente); solo tests de jsdom, typecheck y build
 
 ## Next step
-Nueva ronda de alcance (traza): hacer la propuesta de diseño de los cuatro elementos en el panel, que Marta la apruebe y volver a pedir `/approve`. El resto de la tarea ya está construido y verificado.
+Validar el panel (ahora con la traza integrada) en el navegador; después `/confirm`, `/accept` y merge. (Ronda anterior:) Nueva ronda de alcance (traza): hacer la propuesta de diseño de los cuatro elementos en el panel, que Marta la apruebe y volver a pedir `/approve`. El resto de la tarea ya está construido y verificado.
 
 ## Next step (anterior)
 Validar visualmente en Conversations (plan de pruebas en el mensaje de entrega); después `/confirm`, `/accept` y merge a main.
 
 ## History
 - 2026-12-16: definición creada tras revisar ConversationPreview, ConversationDetailPage, ConversationsPage y TraceDetailPage.
+- 2026-12-16: la tarea se amplía: se elimina también la página de traza y sus funciones pasan al panel.
 - 2026-12-16: construido en `feat/thread-drawer`; pasa a verificación.

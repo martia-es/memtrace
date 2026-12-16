@@ -120,8 +120,10 @@ async function loadRatings(ids: string[]) {
 }
 watch([ratingIds, grouped], ([ids]) => void loadRatings(ids));
 /** Tras anotar desde la vista previa, la fila seleccionada se vuelve a pedir para que la columna refleje la etiqueta nueva. */
+const labelsVersion = ref(0);
 function closeAnnotate() {
   annotating.value = false;
+  labelsVersion.value++;
   if (selected.value) {
     rated.delete(selected.value.id);
     void loadRatings([selected.value.id]);
@@ -221,7 +223,6 @@ const startAddToDataset = (traceId: string) => {
   void datasetTrace.run();
 };
 
-const openTrace = (traceId: string) => void router.push({ name: "trace", params: { experimentId: experimentId.value, traceId }, query: f.shared.value });
 const openConversation = (conversationId: string) => void router.push({ name: "conversations", params: { experimentId: experimentId.value }, query: { ...f.shared.value, group: "conversation", open: conversationId } });
 
 const footer = computed(() => {
@@ -328,7 +329,6 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
             show-conversation
             show-prompts
             @select="(id: string) => (selected = { kind: 'trace', id })"
-            @open="openTrace"
             @open-conversation="openConversation"
           />
 
@@ -367,6 +367,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
         :key="`${selected.kind}:${selected.id}`"
         :kind="selected.kind"
         :id="selected.id"
+        :refresh-key="labelsVersion"
         @close="selected = null"
         @annotate="startAnnotate"
         @add-to-queue="startAddToQueue"

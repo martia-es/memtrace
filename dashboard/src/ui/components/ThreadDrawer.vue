@@ -2,20 +2,29 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
+import { promptsUsedBy } from "@/domain/prompt-playground";
 import { drawerMode, rootSpan, type DrawerDetail, type DrawerView } from "@/domain/thread-drawer";
 import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { usePermissions } from "../composables/usePermissions";
+import { useExperimentRepo } from "../composables/useExperimentRepo";
+import { useLiveRefresh } from "../composables/useLiveRefresh";
+import { usePromptApi } from "../composables/usePromptApi";
 import { useTraceApi } from "../composables/useTraceApi";
 import Button from "./Button.vue";
 import Card from "./Card.vue";
+import CommitLink from "./CommitLink.vue";
+import Disclosure from "./Disclosure.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import HarnessView from "./HarnessView.vue";
 import LoadingState from "./LoadingState.vue";
 import Pill from "./Pill.vue";
+import PromptChips from "./PromptChips.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import ThreadBusinessPane from "./ThreadBusinessPane.vue";
 import ThreadTechnicalPane from "./ThreadTechnicalPane.vue";
+import TraceFeedbackStrip from "./TraceFeedbackStrip.vue";
+import TraceSummaryPanel from "./TraceSummaryPanel.vue";
 import { t, tp } from "../i18n";
 
 /**
@@ -27,7 +36,7 @@ import { t, tp } from "../i18n";
  * La vista y el detalle viajan en la URL (`?view=`, `?detail=`). Las acciones (anotar, cola, dataset) se avisan a la
  * página, que es quien abre los diálogos.
  */
-const props = defineProps<{ kind: "conversation" | "trace"; id: string }>();
+const props = defineProps<{ kind: "conversation" | "trace"; id: string; /** súbelo al cerrar el diálogo de anotar para recargar etiquetas y resumen */ refreshKey?: number }>();
 const emit = defineEmits<{ close: []; annotate: [traceId: string]; addToQueue: [traceId: string]; addToDataset: [traceId: string] }>();
 
 const api = useTraceApi();
@@ -58,6 +67,14 @@ const turns = computed(() => (props.kind === "conversation" ? tree.data.value?.i
 const loading = computed(() => (props.kind === "conversation" ? detail.loading.value || tree.loading.value : single.loading.value));
 const error = computed(() => (props.kind === "conversation" ? detail.error.value ?? tree.error.value : single.error.value));
 const ready = computed(() => (props.kind === "conversation" ? Boolean(conversation.value) && Boolean(tree.data.value) : Boolean(single.data.value)));
+
+// Una traza en curso aún no ha exportado su span raíz (es el último en llegar): sus spans salen huérfanos. Mientras
+// pasa (y es reciente) el panel se actualiza solo; cuando llega el raíz, deja de refrescar.
+const IN_PROGRESS_WINDOW_MS = 5 * 60_000;
+const hasOrphans = computed(() => turns.value.some((x) => x.roots.some((r) => r.orphan)));
+const inProgress = computed(() => turns.value.some((x) => x.roots.some((r) => r.orphan) && Date.now() - Date.parse(x.startTime) < IN_PROGRESS_WINDOW_MS));
+const truncated = computed(() => turns.value.some((x) => x.truncated));
+useLiveRefresh(() => load(), { active: () => inProgress.value, isBusy: () => loading.value });
 
 // ---- vista y detalle ----
 const mode = computed(() =>
@@ -111,7 +128,29 @@ const subtitle = computed(() => {
 // ---- acciones: actúan sobre el último thread (en una conversación) o sobre la traza ----
 const actionTraceId = computed(() => turns.value.at(-1)?.traceId ?? (props.kind === "trace" ? props.id : null));
 const copyId = () => void navigator.clipboard?.writeText(props.id);
-const openTrace = (traceId: string) => void router.push({ name: "trace", params: { experimentId: experimentId.value, traceId }, query: f.shared.value });
+const lastTurn = computed(() => turns.value.at(-1) ?? null);
+const repo = useExperimentRepo(experimentId);
+const promptsUsed = computed(() => (lastTurn.value ? promptsUsedBy(lastTurn.value.roots) : []));
+
+// ---- probar otra versión del prompt con este mismo mensaje (ADR-071) o arreglar un fallo con un cambio de prompt (ADR-072) ----
+const promptApi = usePromptApi();
+const replayProblem = ref<string | null>(null);
+async function openPromptFor(tab: "try" | "fix") {
+  const used = promptsUsed.value[0];
+  if (!used || !actionTraceId.value) return;
+  replayProblem.value = null;
+  try {
+    const found = (await promptApi.listForAgent(experimentId.value, true)).find((p) => p.name === used.name);
+    if (!found) {
+      replayProblem.value = t("threadDrawer.prompt_not_in_agent", { name: used.name });
+      return;
+    }
+    await router.push({ name: "prompt", params: { experimentId: experimentId.value, promptId: found.id }, query: { tab, trace: actionTraceId.value } });
+  } catch (error) {
+    replayProblem.value = error instanceof Error ? error.message : t("threadDrawer.could_not_open_prompt");
+  }
+}
+const summaryOpen = ref(false);
 
 // ---- se superpone a la página: Esc cierra; el ancho se puede cambiar arrastrando el borde izquierdo y se recuerda ----
 const onKey = (e: KeyboardEvent) => e.key === "Escape" && emit("close");
@@ -196,6 +235,8 @@ onBeforeUnmount(() => {
         <span class="grow" />
         <Button variant="primary" size="sm" data-testid="drawer-annotate" :disabled="!actionTraceId" @click="actionTraceId && emit('annotate', actionTraceId)">{{ t("threadDrawer.annotate") }}</Button>
         <Button size="sm" data-testid="drawer-add-to-queue" :disabled="!actionTraceId" @click="actionTraceId && emit('addToQueue', actionTraceId)">{{ t("threadDrawer.add_to_queue") }}</Button>
+        <Button v-if="mode.view === 'technical' && promptsUsed.length" size="sm" data-testid="drawer-replay" :title="t('threadDrawer.replay_hint', { name: promptsUsed[0]!.name, version: promptsUsed[0]!.version })" @click="openPromptFor('try')">{{ t("threadDrawer.try_another_prompt_version") }}</Button>
+        <Button v-if="mode.view === 'technical' && promptsUsed.length && (lastTurn?.errorCount ?? 0) > 0" size="sm" data-testid="drawer-fix" :title="t('threadDrawer.fix_hint', { name: promptsUsed[0]!.name })" @click="openPromptFor('fix')">{{ t("threadDrawer.fix_with_a_prompt_change") }}</Button>
         <Button v-if="mode.view === 'technical'" size="sm" data-testid="drawer-add-to-dataset" :disabled="!actionTraceId" @click="actionTraceId && emit('addToDataset', actionTraceId)">{{ t("threadDrawer.add_to_dataset") }}</Button>
         <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="drawer-close" @click="emit('close')">✕</Button>
       </header>
@@ -222,9 +263,24 @@ onBeforeUnmount(() => {
           <div class="stats">
             <div v-for="s in stats" :key="s.k" class="stat"><span class="k">{{ s.k }}</span><span class="v mono">{{ s.v }}</span></div>
           </div>
+          <div v-if="mode.view === 'technical' && (promptsUsed.length || lastTurn?.revision)" class="used">
+            <PromptChips :prompts="promptsUsed" />
+            <span v-if="lastTurn?.revision" class="commit" data-testid="trace-revision"><span class="k">{{ t("threadDrawer.commit") }}</span><CommitLink :revision="lastTurn.revision" :repo="repo" /></span>
+          </div>
         </div>
 
-        <HarnessView v-if="mode.view === 'harness'" class="fill" :turns="turns" @select="openTrace" />
+        <p v-if="replayProblem" class="notice bad" role="alert" data-testid="replay-problem">{{ replayProblem }}</p>
+        <p v-if="truncated" class="notice warn">{{ t("threadDrawer.truncated") }}</p>
+        <p v-if="hasOrphans" class="notice warn">{{ inProgress ? t("threadDrawer.in_progress") : t("threadDrawer.orphans") }}</p>
+        <div v-if="actionTraceId && mode.view !== 'harness'" class="extras">
+          <TraceFeedbackStrip :trace-id="actionTraceId" :refresh-key="refreshKey" />
+          <Disclosure :open="summaryOpen" toggle-testid="drawer-summary-toggle" @toggle="summaryOpen = !summaryOpen">
+            <template #head><span class="k">{{ t("threadDrawer.labels_and_queues") }}</span></template>
+            <TraceSummaryPanel :trace-id="actionTraceId" :refresh-key="refreshKey" />
+          </Disclosure>
+        </div>
+
+        <HarnessView v-if="mode.view === 'harness'" class="fill" :turns="turns" @select="setQuery({ view: 'technical' })" />
         <ThreadTechnicalPane v-else-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
         <ThreadBusinessPane v-else :turns="turns" :replies="replies" :detail="mode.detail" :multi="mode.multi" />
       </template>
@@ -356,4 +412,10 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   padding: 12px 14px;
 }
+.used { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.commit { display: inline-flex; align-items: center; gap: 6px; }
+.notice { margin: 0; padding: 8px 18px; font-size: 13px; }
+.notice.warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); font-weight: 600; }
+.notice.bad { color: var(--mt-bad); }
+.extras { border-bottom: 1px solid var(--mt-line); }
 </style>

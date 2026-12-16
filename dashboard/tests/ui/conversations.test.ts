@@ -5,8 +5,9 @@ import { computed, defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { EMPTY_THEME, type ExperimentDto } from "@/application/identity-api";
 import { ApiError } from "@/application/trace-api";
-import { CURRENT_EXPERIMENT, IDENTITY_API, TRACE_API } from "@/dependency-container";
+import { PROMPT_API, CURRENT_EXPERIMENT, IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { permissionsOf } from "../permissions";
+import { FakePromptApi } from "../fakes-prompts";
 import ThreadDrawer from "@/ui/components/ThreadDrawer.vue";
 import { router as appRouter } from "@/ui/router";
 import { FakeIdentityApi, FakeTraceApi, conversation, node, traceDetail } from "../fakes";
@@ -35,7 +36,7 @@ async function mountDrawer(api: FakeTraceApi, path: string, props: { kind: "conv
     attachTo: document.body,
     global: {
       plugins: [[Quasar, { plugins: { Dark, Notify } }], router],
-      provide: { [TRACE_API as symbol]: api, [IDENTITY_API as symbol]: new FakeIdentityApi(), [CURRENT_EXPERIMENT as symbol]: computed(() => experiment(role)) },
+      provide: { [TRACE_API as symbol]: api, [PROMPT_API as symbol]: new FakePromptApi(), [IDENTITY_API as symbol]: new FakeIdentityApi(), [CURRENT_EXPERIMENT as symbol]: computed(() => experiment(role)) },
     },
   });
   mounted.push(wrapper);
@@ -180,6 +181,18 @@ describe("old conversation links", () => {
       name: "conversations",
       params: { experimentId: "e1" },
       query: { range: "6h", service: "svc-a", group: "conversation", open: "conv-9" },
+    });
+  });
+});
+
+describe("old trace links", () => {
+  it("open the trace in the panel of the Traces list, keeping the filters", () => {
+    const route = appRouter.options.routes.find((r) => r.path === "/e/:experimentId")!.children!.find((r) => r.path === "traces/:traceId")!;
+    const redirect = route.redirect as (to: unknown) => unknown;
+    expect(redirect({ params: { experimentId: "e1", traceId: "t".repeat(32) }, query: { range: "365d" } })).toEqual({
+      name: "conversations",
+      params: { experimentId: "e1" },
+      query: { range: "365d", group: "flat", open: "t".repeat(32) },
     });
   });
 });

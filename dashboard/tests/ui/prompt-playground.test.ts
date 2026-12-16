@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { ASSISTANT_API, CURRENT_EXPERIMENT, IDENTITY_API, PROMPT_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto } from "@/application/identity-api";
 import PromptDetailPage from "@/ui/pages/PromptDetailPage.vue";
-import TraceDetailPage from "@/ui/pages/TraceDetailPage.vue";
+import ThreadDrawer from "@/ui/components/ThreadDrawer.vue";
 import { permissionsOf } from "../permissions";
 import { FakeAssistantApi, FakeIdentityApi, FakeTraceApi, assistantCard, deploymentDto, node, traceDetail } from "../fakes";
 import { FakePromptApi, promptDetail, promptSummary } from "../fakes-prompts";
@@ -34,6 +34,7 @@ async function mountPage(component: object, path: string, props: Record<string, 
   const wrapper = mount(Host, {
     attachTo: document.body,
     global: {
+      stubs: { teleport: true },
       plugins: [[Quasar, { plugins: { Dark, Notify } }], router],
       provide: {
         [TRACE_API as symbol]: apis.traces ?? new FakeTraceApi(),
@@ -223,13 +224,13 @@ describe("replay from the trace page (ADR-071)", () => {
     traces.detail = traceDetail({ roots });
     return traces;
   };
-  const openTrace = (traces: FakeTraceApi, prompts = new FakePromptApi()) => mountPage(TraceDetailPage, `/e/exp-1/traces/${"a".repeat(32)}`, { traceId: "a".repeat(32) }, { traces, prompts });
+  const openTrace = (traces: FakeTraceApi, prompts = new FakePromptApi()) => mountPage(ThreadDrawer, "/e/exp-1/conversations", { kind: "trace", id: "a".repeat(32) }, { traces, prompts });
 
   it("offers to try another version when the trace read its prompt from the registry, and opens the playground with the trace", async () => {
     const prompts = new FakePromptApi();
     prompts.list = [promptSummary("tone"), { ...promptSummary("weather-system"), id: "p-weather" }];
     const { wrapper, router } = await openTrace(traceWith(), prompts);
-    const button = wrapper.find("[data-testid='replay-btn']");
+    const button = wrapper.find("[data-testid='drawer-replay']");
     expect(button.exists()).toBe(true);
     expect(button.attributes("title")).toContain("weather-system");
     expect(button.attributes("title")).toContain("v3");
@@ -242,12 +243,12 @@ describe("replay from the trace page (ADR-071)", () => {
 
   it("does not offer it for a trace that does not use the registry", async () => {
     const { wrapper } = await openTrace(traceWith([node()]));
-    expect(wrapper.find("[data-testid='replay-btn']").exists()).toBe(false);
+    expect(wrapper.find("[data-testid='drawer-replay']").exists()).toBe(false);
   });
 
   it("explains when the prompt is not registered for this agent", async () => {
     const { wrapper } = await openTrace(traceWith()); // the fake registry is empty
-    await wrapper.find("[data-testid='replay-btn']").trigger("click");
+    await wrapper.find("[data-testid='drawer-replay']").trigger("click");
     await flushPromises();
     expect(wrapper.find("[data-testid='replay-problem']").text()).toContain("does not belong to this agent");
   });
