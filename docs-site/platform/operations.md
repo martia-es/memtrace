@@ -47,6 +47,22 @@ Do not add `--wait`: one volume stays `Pending` until its first job runs, and He
 
 The database migrations run as jobs on every install and upgrade (`kubectl -n memtrace get jobs`). To upgrade, change the values or the image tags and run `helm upgrade` with the same `-f`.
 
+### Check the images
+
+Every image is signed with [cosign](https://docs.sigstore.dev/cosign/overview/) (keyless, with the identity of the GitHub workflow that built it) and carries its SBOM in SPDX format. Check that an image comes from this project's release workflow before you run it:
+
+```bash
+cosign verify ghcr.io/martia-es/memtrace/api:0.5.0 \
+  --certificate-identity-regexp 'https://github.com/martia-es/memtrace/.github/workflows/publish-images.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+To read the list of packages inside an image (its SBOM):
+
+```bash
+docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.5.0 --format '{{ json .SBOM }}'
+```
+
 ### Passwords and secrets
 
 By default the chart **generates** the passwords (ClickHouse, Postgres and the internal ingest token) the first time and keeps them on every upgrade. Read one with:
