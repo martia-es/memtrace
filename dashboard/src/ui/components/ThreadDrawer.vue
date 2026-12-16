@@ -255,14 +255,14 @@ onBeforeUnmount(() => {
             <SegmentedControl v-else size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
           </div>
           <span class="grow" />
-        </div>
-
-        <div class="head">
-          <h2 class="title" :title="title">{{ title }}</h2>
           <span class="sub">{{ subtitle }}</span>
           <div class="stats">
             <span v-for="s in stats" :key="s.label" class="stat" :class="{ bad: s.bad }" :title="s.label" :aria-label="`${s.label}: ${s.value}`"><q-icon :name="s.icon" size="14px" /><span class="v mono">{{ s.value }}</span></span>
           </div>
+        </div>
+
+        <div class="head">
+          <h2 class="title" :title="title">{{ title }}</h2>
           <div v-if="mode.view === 'technical' && (promptsUsed.length || lastTurn?.revision)" class="used">
             <PromptChips :prompts="promptsUsed" />
             <span v-if="lastTurn?.revision" class="commit" data-testid="trace-revision"><span class="k">{{ t("threadDrawer.commit") }}</span><CommitLink :revision="lastTurn.revision" :repo="repo" /></span>
@@ -353,8 +353,9 @@ onBeforeUnmount(() => {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 8px 16px;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 6px 16px;
   border-bottom: 1px solid var(--mt-line);
 }
 .control {
@@ -373,8 +374,8 @@ onBeforeUnmount(() => {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 18px;
+  gap: 4px;
+  padding: 8px 18px;
   border-bottom: 1px solid var(--mt-line);
 }
 .title {
@@ -418,4 +419,5 @@ onBeforeUnmount(() => {
 .notice.warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); font-weight: 600; }
 .notice.bad { color: var(--mt-bad); }
 .extras { border-bottom: 1px solid var(--mt-line); }
+.extras :deep(.martia-fold__head) { padding-top: 6px; padding-bottom: 6px; }
 </style>
