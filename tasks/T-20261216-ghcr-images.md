@@ -1,6 +1,6 @@
 ---
 id: T-20261216-ghcr-images
-status: in_progress
+status: verification
 phase: F8 Operación en producción (imágenes publicadas)
 review: human
 files:
@@ -14,7 +14,7 @@ files:
   - docs/backlog.md
 approved_by: Marta
 approved_on: 2026-12-16
-fingerprint: 54e996322741
+fingerprint: cf7e57ee2a9c
 sessions: 08f009f7-266f-4458-ad13-d3942f21a616
 ---
 # Publicar las imágenes de MemTrace en GHCR
@@ -72,15 +72,15 @@ de plataforma al publicar. `make up` (Kustomize) no cambia: sigue con `memtrace/
 - [x] Publica las 9 imágenes, amd64 y arm64, con tag de versión y `latest` | evidence: matriz de 9 entradas, `platforms: linux/amd64,linux/arm64`, `latest` solo en tags (la ejecución real queda en el plan de pruebas: necesita el workflow en main)
 - [x] `helm template` con valores por defecto renderiza `ghcr.io/martia-es/memtrace/*:<appVersion>` | evidence: `helm template m deploy/helm/memtrace` da las 9 imágenes `ghcr.io/martia-es/memtrace/*:0.5.0`; `helm lint` sin fallos
 - [x] `scripts/check-helm-parity.py` sigue pasando | evidence: `OK: el chart coincide con Kustomize (95 objetos de Kustomize, 93 del chart)`
-- [ ] Una ejecución real del workflow (workflow_dispatch, sin `latest`) construye las 9 sin error | pendiente: GitHub solo permite lanzarlo a mano cuando el workflow está en main; se hace tras el merge (plan de pruebas)
+- [x] Una ejecución real del workflow (workflow_dispatch, sin `latest`) construye las 9 sin error | evidence: `gh workflow run publish-images.yml --ref main`, ejecución 49858060638: conclusión success, 9 jobs de imagen + la comprobación del tag
 - [x] `docs-site/platform/operations.md` explica de dónde salen las imágenes y cómo fijar versión o usar tu registro | evidence: sección «Install with Helm» reescrita; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] Se publica también `topic-extraction` (novena imagen), aunque dijiste 8: el chart la necesita.
-- [ ] `appVersion` pasa a `0.5.0` (siguiente versión; hay que subirla antes de etiquetar cada versión y el workflow lo comprueba).
-- [ ] El propietario del registro es `martia-es` (el remoto de git); el paquete se debe marcar público a mano la primera vez.
-- [ ] `latest` solo se etiqueta en tags de versión, nunca en ejecuciones manuales.
-- [ ] No se firman las imágenes ni se generan SBOM en esta tarea (queda en el backlog).
+- [x] Se publica también `topic-extraction` (novena imagen), aunque dijiste 8: el chart la necesita. | confirmed: Marta 2026-12-16
+- [x] `appVersion` pasa a `0.5.0` (siguiente versión; hay que subirla antes de etiquetar cada versión y el workflow lo comprueba). | confirmed: Marta 2026-12-16
+- [x] El propietario del registro es `martia-es` (el remoto de git); el paquete se debe marcar público a mano la primera vez. | confirmed: Marta 2026-12-16
+- [x] `latest` solo se etiqueta en tags de versión, nunca en ejecuciones manuales. | confirmed: Marta 2026-12-16
+- [x] No se firman las imágenes ni se generan SBOM en esta tarea (queda en el backlog). | confirmed: Marta 2026-12-16
 
 ## Next step
 Validar con el plan de pruebas; después `/confirm`, `/accept` y merge. Tras el merge: lanzar el workflow a mano y marcar los paquetes como públicos.
