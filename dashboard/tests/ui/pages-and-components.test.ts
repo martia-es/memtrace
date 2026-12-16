@@ -199,6 +199,7 @@ describe("ConversationsPage", () => {
     await flushPromises();
     expect(router.currentRoute.value.query.open).toBe("conv-9");
     await wrapper.find('[data-testid="drawer-close"]').trigger("click");
+    await new Promise((resolve) => setTimeout(resolve, 250)); // la salida se anima antes de cerrar
     await flushPromises();
     expect(wrapper.find("aside").exists()).toBe(false);
     expect(router.currentRoute.value.query.open).toBeUndefined();
