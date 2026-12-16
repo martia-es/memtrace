@@ -2,6 +2,8 @@
 
 > **An integrated observability and learning platform for AI agents.**
 
+![MemTrace dashboard overview](docs/images/dashboard-overview.png)
+
 MemTrace is open-source infrastructure, running locally, to capture, store and analyze the execution traces of AI agents in real time, so you can extract iterative knowledge from their behavior.
 
 ---
