@@ -8,6 +8,7 @@
 [![Python SDK CI](https://github.com/martia-es/memtrace/actions/workflows/sdk-python-ci.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/sdk-python-ci.yml)
 [![TypeScript SDK CI](https://github.com/martia-es/memtrace/actions/workflows/sdk-typescript-ci.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/sdk-typescript-ci.yml)
 [![Load gate](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml)
+[![Helm chart](https://github.com/martia-es/memtrace/actions/workflows/helm-chart.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/helm-chart.yml)
 
 ![MemTrace dashboard overview](docs/images/dashboard-overview.png)
 
