@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import TraceTimeline from "./TraceTimeline.vue";
 import Button from "./Button.vue";
 import LoadingState from "./LoadingState.vue";
@@ -35,7 +35,11 @@ defineProps<{
   actionsHint?: string;
   showActions?: boolean;
 }>();
-defineEmits<{ open: []; close: []; annotate: []; addToQueue: []; addToDataset: [] }>();
+const emit = defineEmits<{ open: []; close: []; annotate: []; addToQueue: []; addToDataset: [] }>();
+
+// Se superpone a la página: Esc cierra, como el resto de paneles laterales.
+const onKey = (e: KeyboardEvent) => e.key === "Escape" && emit("close");
+onMounted(() => window.addEventListener("keydown", onKey));
 
 // The panel can be widened by dragging its left edge (or with the arrow keys); the width is remembered per browser.
 const DEFAULT_WIDTH = 500;
@@ -85,10 +89,15 @@ function reset() {
   width.value = DEFAULT_WIDTH;
   remember();
 }
-onBeforeUnmount(stopDrag);
+onBeforeUnmount(() => {
+  stopDrag();
+  window.removeEventListener("keydown", onKey);
+});
 </script>
 
 <template>
+  <Teleport to="body">
+  <div class="preview-backdrop" data-testid="preview-backdrop" @click="emit('close')" />
   <Card as="aside" padding="none" block class="preview" :class="{ dragging }" :style="{ width: `${width}px` }" :aria-label="t('conversationPreview.preview')">
     <div
       class="resize"
@@ -139,17 +148,29 @@ onBeforeUnmount(stopDrag);
       </div>
     </footer>
   </Card>
+  </Teleport>
 </template>
 
 <style scoped>
+.preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  background: var(--martia-overlay);
+}
 .preview {
-  position: relative;
-  flex-shrink: 0;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 991;
+  max-width: 100vw;
+  border-radius: 0;
+  box-shadow: var(--mt-shadow-float);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--mt-radius-lg);
 }
 .resize {
   position: absolute;
