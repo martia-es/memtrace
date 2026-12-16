@@ -1,6 +1,6 @@
 ---
 id: T-20261216-public-readme
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 5aec3e53463c
 sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # English README, repo description and a working load gate
 
@@ -39,7 +41,7 @@ sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
 - [x] Load gate workflow run on the branch finishes green | evidence: run 49813005516 on fix/public-readme, "Run the gate" passed
 
 ## Assumptions
-- [ ] Other docs that quote load gate output in Spanish (load-testing/README.md, docs-site/platform/operations.md) are left for another task
+- [x] Other docs that quote load gate output in Spanish (load-testing/README.md, docs-site/platform/operations.md) are left for another task | confirmed: Marta 2026-12-16
 
 ## Next step
 Built. Person validates, `/confirm`, `/accept` and merge.
