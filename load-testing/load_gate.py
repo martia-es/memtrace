@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Puerta de rendimiento de MemTrace (ADR-096). Falla si un umbral de `thresholds.json` no se cumple.
+"""MemTrace load gate (ADR-096). Fails if a threshold in `thresholds.json` is not met.
 
-Contra un clúster con MemTrace instalado (`make up` o el chart de Helm), este script:
-  1. crea, solo en Postgres, un usuario (perfil `technical`), una organización, un experimento y una API key propios de esta ejecución;
-  2. manda trazas por el mismo camino que un agente real (SDK → servicio ingest → Collector → ClickHouse), con los agentes
-     simulados de `agent_load_test.py`;
-  3. espera a que lleguen a ClickHouse y cuenta las que faltan;
-  4. mide el p95 de la API de consulta con una sesión del usuario creado;
-  5. lee la memoria del Collector de sus propias métricas.
+Against a cluster with MemTrace installed (`make up` or the Helm chart), this script:
+  1. creates, in Postgres only, a user (`technical` profile), an organization, an experiment and an API key for this run;
+  2. sends traces the same way a real agent does (SDK → ingest service → Collector → ClickHouse), using the simulated
+     agents from `agent_load_test.py`;
+  3. waits for them to reach ClickHouse and counts the ones that are missing;
+  4. measures the p95 of the query API with a session of the created user;
+  5. reads the Collector's memory from its own metrics.
 
-Uso:
-  python3 load-testing/load_gate.py [--namespace memtrace] [--agents 50] [--rounds 4] [--report informe.json] [--no-fail]
+Usage:
+  python3 load-testing/load_gate.py [--namespace memtrace] [--agents 50] [--rounds 4] [--report report.json] [--no-fail]
 
-Necesita `kubectl` apuntando al clúster y el SDK de Python (`pip install -e sdk/python`). No necesita login: la sesión se
-inserta en Postgres. Cada ejecución deja un experimento `load-gate-<id>` y sus trazas; bórralos con `--cleanup`.
+Needs `kubectl` pointing at the cluster and the Python SDK (`pip install -e sdk/python`). No login needed: the session is
+inserted into Postgres. Each run leaves a `load-gate-<id>` experiment and its traces; delete them with `--cleanup`.
 """
 
 import argparse
@@ -36,14 +36,14 @@ sys.path.insert(0, str(HERE))
 API_PORT, INGEST_PORT, COLLECTOR_METRICS_PORT = 13001, 13002, 18888
 logging.disable(
     logging.ERROR
-)  # los agentes simulados fallan a propósito el 5 % de las veces
+)  # the simulated agents fail on purpose 5% of the time
 
 
 def sh(*cmd, input_text=None, check=True):
     r = subprocess.run(cmd, input=input_text, capture_output=True, text=True)
     if check and r.returncode != 0:
         sys.exit(
-            f"FALLO ejecutando {' '.join(cmd[:4])}...: {r.stderr.strip() or r.stdout.strip()}"
+            f"FAILED running {' '.join(cmd[:4])}...: {r.stderr.strip() or r.stdout.strip()}"
         )
     return r.stdout.strip()
 
@@ -115,10 +115,10 @@ class Cluster:
                 urllib.request.urlopen(f"http://127.0.0.1:{local}/", timeout=1)
                 return
             except urllib.error.HTTPError:
-                return  # responde (aunque sea 404): el túnel funciona
+                return  # it answers (even a 404): the tunnel works
             except Exception:
                 time.sleep(0.2)
-        sys.exit(f"FALLO: no se pudo abrir el túnel a {target}")
+        sys.exit(f"FAILED: could not open the tunnel to {target}")
 
     def close(self):
         for p in self.forwards:
@@ -126,7 +126,7 @@ class Cluster:
 
 
 def bootstrap(cl, run_id):
-    """Crea lo mínimo en Postgres para ingerir y consultar sin pasar por el login. Devuelve ids y credenciales."""
+    """Creates the minimum in Postgres to ingest and query without going through login. Returns ids and credentials."""
     api_key = f"mtk_{secrets.token_urlsafe(24)}"
     session = secrets.token_urlsafe(32)
     service = f"load-gate-{run_id}"
@@ -160,11 +160,11 @@ DELETE FROM users WHERE email LIKE 'load-gate-%@example.test';
     cl.clickhouse(
         "ALTER TABLE memtrace.otel_traces DELETE WHERE ServiceName LIKE 'load-gate-%' SETTINGS mutations_sync = 1"
     )
-    print("Limpio: organizaciones, usuarios y trazas de load-gate eliminados")
+    print("Cleaned: load-gate organizations, users and traces deleted")
 
 
 class CountingExporter:
-    """Envuelve el exportador OTLP real y cuenta los spans que el SDK intenta enviar (lo que debe llegar a ClickHouse)."""
+    """Wraps the real OTLP exporter and counts the spans the SDK tries to send (what must reach ClickHouse)."""
 
     attempted = 0
     rejected = 0
@@ -189,7 +189,7 @@ class CountingExporter:
 async def send_load(creds, agents, rounds, burst_spans, ingest_port):
     import agent_load_test as gen
     from memtrace import init_tracer, shutdown, trace_step
-    from memtrace.adapters.outbound.otel import factory
+    from memtrace.adapters.outbound.otel.exporters import exporter_factory as factory
 
     real_build = factory.build_otlp_exporter
     factory.build_otlp_exporter = lambda *a, **k: CountingExporter(real_build(*a, **k))
@@ -208,11 +208,11 @@ async def send_load(creds, agents, rounds, burst_spans, ingest_port):
     def burst(i):
         return i
 
-    # ráfaga sin esperas: mide lo que aguanta la ingesta, no la lentitud de los agentes simulados
+    # burst with no waits: measures what ingestion can take, not the slowness of the simulated agents
     burst_start = time.time()
     for i in range(burst_spans):
         burst(i)
-    shutdown()  # vacía lo pendiente hacia la pasarela
+    shutdown()  # flush what is pending to the gateway
     return CountingExporter.attempted, CountingExporter.rejected, burst_start
 
 
@@ -223,7 +223,7 @@ def wait_for_spans(cl, service, expected, timeout):
             f"SELECT count() FROM memtrace.otel_traces WHERE ServiceName = '{service}'",
             check=False,
         )
-        seen = int(out) if out.isdigit() else 0  # ClickHouse caído: nada ha llegado
+        seen = int(out) if out.isdigit() else 0  # ClickHouse down: nothing has arrived
         if seen >= expected:
             break
         time.sleep(2)
@@ -237,7 +237,7 @@ def query_p95(creds, api_port, samples):
     )
     urllib.request.urlopen(
         req(), timeout=30
-    ).read()  # calentamiento (conexiones, caché de permisos)
+    ).read()  # warm-up (connections, permissions cache)
     times = []
     for _ in range(samples):
         t = time.time()
@@ -256,7 +256,7 @@ def collector_rss_mb(metrics_port):
     for line in body.splitlines():
         if line.startswith("otelcol_process_memory_rss"):
             return float(line.split()[-1]) / 1024 / 1024
-    sys.exit("FALLO: el Collector no expone otelcol_process_memory_rss en :8888")
+    sys.exit("FAILED: the Collector does not expose otelcol_process_memory_rss on :8888")
 
 
 def main():
@@ -265,33 +265,33 @@ def main():
     )
     ap.add_argument("--namespace", default="memtrace")
     ap.add_argument(
-        "--agents", type=int, default=50, help="agentes simultáneos por ronda"
+        "--agents", type=int, default=50, help="simultaneous agents per round"
     )
     ap.add_argument("--rounds", type=int, default=4)
     ap.add_argument(
         "--burst-spans",
         type=int,
         default=3000,
-        help="spans enviados sin esperas para medir la ingesta",
+        help="spans sent with no waits, to measure ingestion",
     )
     ap.add_argument("--query-samples", type=int, default=40)
     ap.add_argument(
         "--wait",
         type=int,
         default=90,
-        help="segundos para que lleguen las trazas a ClickHouse",
+        help="seconds for the traces to reach ClickHouse",
     )
     ap.add_argument("--thresholds", default=str(HERE / "thresholds.json"))
-    ap.add_argument("--report", help="escribe el informe en JSON")
+    ap.add_argument("--report", help="write the report as JSON")
     ap.add_argument(
         "--no-fail",
         action="store_true",
-        help="solo medir (para fijar umbrales); no falla",
+        help="only measure (to set thresholds); never fails",
     )
     ap.add_argument(
         "--cleanup",
         action="store_true",
-        help="borra lo que dejaron las ejecuciones y sale",
+        help="delete what earlier runs left behind and exit",
     )
     a = ap.parse_args()
 
@@ -304,10 +304,10 @@ def main():
         cl.forward("svc/api", API_PORT, 3001)
         cl.forward(
             "svc/ingest", INGEST_PORT, 3002
-        )  # la ingesta es un servicio propio (ADR-098)
+        )  # ingestion is its own service (ADR-098)
         cl.forward("deploy/otel-collector", COLLECTOR_METRICS_PORT, 8888)
         print(
-            f"Carga: {a.agents} agentes × {a.rounds} rondas contra {a.namespace} (servicio {creds['service']})"
+            f"Load: {a.agents} agents × {a.rounds} rounds against {a.namespace} (service {creds['service']})"
         )
         expected, rejected, started = asyncio.run(
             send_load(creds, a.agents, a.rounds, a.burst_spans, INGEST_PORT)
@@ -315,8 +315,8 @@ def main():
         seen, landed_at = wait_for_spans(cl, creds["service"], expected, a.wait)
         try:
             p95, p50 = query_p95(creds, API_PORT, a.query_samples)
-        except Exception as e:  # la API no responde (p. ej. ClickHouse caído): cuenta como incumplimiento, no como fallo del script
-            print(f"La API de consulta falló: {e}")
+        except Exception as e:  # the API does not answer (e.g. ClickHouse down): counts as a threshold miss, not a script failure
+            print(f"The query API failed: {e}")
             p95 = p50 = 999999.0
         rss = collector_rss_mb(COLLECTOR_METRICS_PORT)
     finally:
@@ -324,7 +324,7 @@ def main():
 
     elapsed = max(
         landed_at - started, 0.001
-    )  # desde que empieza la ráfaga hasta que todo está en ClickHouse
+    )  # from the start of the burst until everything is in ClickHouse
     result = {
         "spans_sent": expected,
         "spans_rejected_by_gateway": rejected,
@@ -355,11 +355,11 @@ def main():
         ),
     ]
     failed = []
-    print(f"\n{'medida':<20}{'valor':>12}{'umbral':>14}")
+    print(f"\n{'measure':<20}{'value':>12}{'threshold':>14}")
     for name, value, op, limit in checks:
         ok = value <= limit if op == "<=" else value >= limit
         print(
-            f"{name:<20}{value:>12}{op + ' ' + str(limit):>14}  {'OK' if ok else 'FALLO'}"
+            f"{name:<20}{value:>12}{op + ' ' + str(limit):>14}  {'OK' if ok else 'FAIL'}"
         )
         if not ok:
             failed.append(name)
@@ -367,8 +367,8 @@ def main():
     if a.report:
         Path(a.report).write_text(json.dumps(result, indent=2))
     if failed and not a.no_fail:
-        sys.exit(f"\nFALLO: se incumplen {', '.join(failed)}")
-    print("\nOK" if not failed else "\n(medido sin fallar: --no-fail)")
+        sys.exit(f"\nFAILED: thresholds missed: {', '.join(failed)}")
+    print("\nOK" if not failed else "\n(measured without failing: --no-fail)")
 
 
 if __name__ == "__main__":
