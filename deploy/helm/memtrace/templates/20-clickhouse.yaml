@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
       - name: clickhouse
-        image: {{ include "memtrace.image" .Values.images.clickhouse }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.clickhouse "root" $) }}
         ports:
         - containerPort: 8123
           name: http
@@ -61,7 +61,7 @@ spec:
       # alcanzan los CronJob de k8s/87-backup.yaml (NetworkPolicy). Las copias van al volumen `backups`, no al disco de datos:
       # una copia en el mismo disco no protege de perderlo. Si existe el Secret `backup-s3` se suben también al bucket.
       - name: clickhouse-backup
-        image: {{ include "memtrace.image" .Values.images.clickhouseBackup }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.clickhouseBackup "root" $) }}
         command:
         - sh
         - -ec

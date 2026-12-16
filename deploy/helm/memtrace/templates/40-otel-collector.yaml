@@ -116,7 +116,7 @@ spec:
     spec:
       containers:
       - name: otel-collector
-        image: {{ include "memtrace.image" .Values.images.otelCollector }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.otelCollector "root" $) }}
         args: ["--config=/etc/otelcol-contrib/otel-collector-config.yaml"]
         env:
         - name: INGEST_INTERNAL_TOKEN

@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: dashboard
-        image: {{ include "memtrace.image" .Values.images.dashboard }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.dashboard "root" $) }}
         imagePullPolicy: {{ .Values.imagePullPolicy }}
         env:
         - name: API_UPSTREAM

@@ -19,7 +19,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: mem-episodes
-              image: {{ include "memtrace.image" .Values.images.mem }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.mem "root" $) }}
               imagePullPolicy: Never
               env:
                 - name: CLICKHOUSE_HOST

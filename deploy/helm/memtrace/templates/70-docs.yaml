@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: docs
-        image: {{ include "memtrace.image" .Values.images.docs }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.docs "root" $) }}
         imagePullPolicy: {{ .Values.imagePullPolicy }}
         ports:
         - containerPort: 8080

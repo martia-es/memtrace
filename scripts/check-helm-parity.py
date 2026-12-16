@@ -49,8 +49,28 @@ def load(text):
     return docs
 
 
+# Las imágenes propias son `memtrace/<nombre>:dev` en Kustomize (make images) y `ghcr.io/<dueño>/memtrace/<nombre>:<versión>`
+# en el chart (publish-images.yml): se compara solo el nombre. Las de terceros se comparan enteras.
+OWN_IMAGE = re.compile(r"^(?:[^/]+/)*memtrace/([^:@/]+)(?::[^/]*)?$")
+
+
+def own_image_names(node):
+    if isinstance(node, dict):
+        return {
+            k: (
+                f"memtrace/{m.group(1)}"
+                if k == "image" and isinstance(v, str) and (m := OWN_IMAGE.match(v))
+                else own_image_names(v)
+            )
+            for k, v in node.items()
+        }
+    if isinstance(node, list):
+        return [own_image_names(v) for v in node]
+    return node
+
+
 def normalise(d):
-    d = yaml.safe_load(yaml.safe_dump(d))
+    d = own_image_names(yaml.safe_load(yaml.safe_dump(d)))
     if d["kind"] == "Job" and d["metadata"]["name"].startswith(
         ("clickhouse-migrate", "postgres-migrate", "kafka-topics", "dedupe-otel-traces")
     ):

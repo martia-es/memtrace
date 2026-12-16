@@ -29,7 +29,7 @@ spec:
         fsGroup: 65534
       containers:
       - name: prometheus
-        image: {{ include "memtrace.image" .Values.images.prometheus }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.prometheus "root" $) }}
         args:
         - --config.file=/etc/prometheus/prometheus.yml
         - --storage.tsdb.path=/prometheus
@@ -179,7 +179,7 @@ spec:
         runAsUser: 65534
       containers:
       - name: kafka-exporter
-        image: {{ include "memtrace.image" .Values.images.kafkaExporter }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.kafkaExporter "root" $) }}
         args:
         {{- range $b := splitList "," (default "kafka:9092" .Values.broker.external.bootstrapServers) }}
         - --kafka.server={{ trim $b }}
@@ -266,7 +266,7 @@ spec:
         fsGroup: 472
       containers:
       - name: grafana
-        image: {{ include "memtrace.image" .Values.images.grafana }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.grafana "root" $) }}
         env:
         - name: GF_SECURITY_ADMIN_USER
           valueFrom: { secretKeyRef: { name: grafana-admin, key: user } }

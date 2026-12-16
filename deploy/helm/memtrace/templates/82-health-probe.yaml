@@ -25,7 +25,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: health-probe
-              image: {{ include "memtrace.image" .Values.images.api }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.api "root" $) }}
               imagePullPolicy: {{ .Values.imagePullPolicy }}
               command: ["node", "worker/probe-health.cjs"]
               env:
