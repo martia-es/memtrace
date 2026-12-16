@@ -1,6 +1,6 @@
 ---
 id: T-20261215-harness-foundation
-status: definition
+status: done
 phase: Observability for harnesses (1 of 4)
 review: human
 files:
@@ -13,9 +13,12 @@ files:
   - dashboard/src/
   - docs-site/
   - docs/ui-conventions.md
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-16
+fingerprint: 2022090b83e3
+sessions: 2ff603cd-5158-4320-a36f-c5fb52aae193
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Harness data foundation and the Harness column in Conversations
 
@@ -61,25 +64,26 @@ next to the existing ones, and the two counts. No new page.
 - Revision fix goes in this task because without it the code version of every Weldon trace is lost (assumption 1).
 
 ## Acceptance criteria
-- [ ] After the migration, spans with `vcs.ref.head.revision` and spans with `vcs.repository.ref.revision` both fill `Revision`; the revision filter finds both.
-- [ ] A conversation with `weldon.*` spans lists `weldon` under Harness; one without shows "–".
-- [ ] The Harness filter returns only that harness's conversations; with no filter nothing changes for existing conversations.
-- [ ] `api`: `npm run typecheck`, `npm test`; `dashboard`: `npm run typecheck`, `npm test`, `npm run build`; `python3 scripts/check-helm-parity.py` where `helm` exists.
-- [ ] `docs-site` mentions the Harness filter and the attributes MemTrace reads.
+- [x] After the migration, spans with `vcs.ref.head.revision` and spans with `vcs.repository.ref.revision` both fill `Revision`; the revision filter finds both. | evidence: ClickHouse desechable (podman), migraciones 001-024 sin error; spans con `vcs.ref.head.revision` y con `vcs.repository.ref.revision` rellenan `Revision` (new123, old456); el filtro lo cubre `dashboard/tests/ui/revision-filter.test.ts` (verde)
+- [x] A conversation with `weldon.*` spans lists `weldon` under Harness; one without shows "–". | evidence: en ClickHouse real `Harness` = weldon / Claude-Code / otro para spans con señal y vacío para el resto; columna y "–" en `ConversationsPage.vue`, tests de dashboard 1076 verdes (no se probó en el navegador)
+- [x] The Harness filter returns only that harness's conversations; with no filter nothing changes for existing conversations. | evidence: `api/tests/http/handlers.test.ts` y `conversations-service.test.ts` (api: 1410 tests verdes); no hay test de integración del filtro
+- [x] `api`: `npm run typecheck`, `npm test`; `dashboard`: `npm run typecheck`, `npm test`, `npm run build`; `python3 scripts/check-helm-parity.py` where `helm` exists. | evidence: api typecheck y 1410 tests OK; dashboard typecheck, 1076 tests y build OK; `check-helm-parity.py` NO se pudo ejecutar (no hay `helm` instalado); integración: 3 fallos (overview-totals x2, prompt-evidence x1) que fallan igual en main
+- [x] `docs-site` mentions the Harness filter and the attributes MemTrace reads. | evidence: `docs-site/platform/dashboard.md` (+8 líneas)
 
 ## Assumptions
-- [ ] 1. `Revision` accepts both OTel names (old and current). The SDKs of MemTrace keep sending the old one until their own task changes it.
-- [ ] 2. "Harness signal" = `service.name` in a known list (claude-code, opencode, pi, codex, codex_cli_rs, weldon) or any `weldon.*` attribute (changed on 2026-12-16 after Marta asked about Pi and Claude Code; she chose "Lista de nombres + weldon.*"). The service names of the harnesses other than Weldon are from memory and were NOT checked against what each one really sends.
-- [ ] 3. `sandboxCount` counts distinct `container.id` only; sandboxes that never ran a command appear in task 3, once Weldon reports them.
-- [ ] 4. `permissionsDenied` uses the values Weldon really emits (`rejected`, `sandbox.denied`), not `denied` as first written. `sandboxCount` stays 0 until Weldon sends `container.id` on commands (before task 3).
-- [ ] 5. The Harness dropdown lists the harnesses seen in the conversations already loaded, not a separate endpoint; it is hidden when none has a harness.
-- [ ] 6. No ADR: new column and filter follow ADR-065 and ADR-030. The convention goes in `docs/ui-conventions.md` only if the column adds a new pattern.
+- [x] 1. `Revision` accepts both OTel names (old and current). The SDKs of MemTrace keep sending the old one until their own task changes it. | confirmed: Marta 2026-12-16
+- [x] 2. "Harness signal" = `service.name` in a known list (claude-code, opencode, pi, codex, codex_cli_rs, weldon) or any `weldon.*` attribute (changed on 2026-12-16 after Marta asked about Pi and Claude Code; she chose "Lista de nombres + weldon.*"). The service names of the harnesses other than Weldon are from memory and were NOT checked against what each one really sends. | confirmed: Marta 2026-12-16
+- [x] 3. `sandboxCount` counts distinct `container.id` only; sandboxes that never ran a command appear in task 3, once Weldon reports them. | confirmed: Marta 2026-12-16
+- [x] 4. `permissionsDenied` uses the values Weldon really emits (`rejected`, `sandbox.denied`), not `denied` as first written. `sandboxCount` stays 0 until Weldon sends `container.id` on commands (before task 3). | confirmed: Marta 2026-12-16
+- [x] 5. The Harness dropdown lists the harnesses seen in the conversations already loaded, not a separate endpoint; it is hidden when none has a harness. | confirmed: Marta 2026-12-16
+- [x] 6. No ADR: new column and filter follow ADR-065 and ADR-030. The convention goes in `docs/ui-conventions.md` only if the column adds a new pattern. | confirmed: Marta 2026-12-16
 
 ## Next step
-Built. Person validates with the test plan in the hand-over message, then `/approve`, `/confirm`, `/accept` and merge.
+Verified. Person runs `/accept`, then merge `feat/harness-foundation` to main.
 
 ## History
 - 2026-12-15 approved by Marta in the chat ("Apruebo!") because `/approve` does not exist in the Weldon session where this was worked; the hook fingerprint is NOT registered: run `/approve` from a session inside MemTrace.
 - 2026-12-15 built: migration 024 (+ Helm copy, kustomization), API (filter, 3 fields), dashboard (column, filter, es/en), tests, docs-site.
 - 2026-12-16 detection widened to a list of known harness names in migration 024.
+- 2026-12-16 verified (typecheck, tests, build, migrations on a throwaway ClickHouse); assumptions confirmed by Marta.
 - 2026-12-15 created in worktree `.worktrees/harness-foundation`, branch `feat/harness-foundation`.
