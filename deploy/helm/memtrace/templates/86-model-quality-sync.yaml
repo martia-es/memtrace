@@ -20,7 +20,7 @@ spec:
           # primero se descarga el ranking; el cruce solo corre si eso termina bien
           initContainers:
             - name: model-quality-sync
-              image: {{ include "memtrace.image" .Values.images.modelQuality }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.modelQuality "root" $) }}
               imagePullPolicy: Never
               env:
                 - name: CLICKHOUSE_HOST
@@ -38,7 +38,7 @@ spec:
                   value: memtrace
           containers:
             - name: model-quality-match
-              image: {{ include "memtrace.image" .Values.images.api }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.api "root" $) }}
               imagePullPolicy: {{ .Values.imagePullPolicy }}
               command: ["node", "worker/match-model-quality.cjs"]
               env:

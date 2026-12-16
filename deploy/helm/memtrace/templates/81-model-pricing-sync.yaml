@@ -18,7 +18,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: model-pricing-sync
-              image: {{ include "memtrace.image" .Values.images.modelPricing }}
+              image: {{ include "memtrace.image" (dict "image" .Values.images.modelPricing "root" $) }}
               imagePullPolicy: Never
               env:
                 - name: CLICKHOUSE_HOST

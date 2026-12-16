@@ -80,7 +80,7 @@ spec:
     spec:
       containers:
       - name: otel-collector-writer
-        image: {{ include "memtrace.image" .Values.images.otelCollector }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.otelCollector "root" $) }}
         args: ["--config=/etc/otelcol-contrib/otel-collector-writer-config.yaml"]
         env:
         - name: COLLECTOR_CLICKHOUSE_PASSWORD

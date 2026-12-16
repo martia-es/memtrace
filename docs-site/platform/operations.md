@@ -6,13 +6,15 @@ How to install MemTrace on a real Kubernetes cluster, how to keep its data safe 
 
 `make up` is for your laptop. For a shared cluster, use the Helm chart in `deploy/helm/memtrace`. It installs the same pieces: ClickHouse, Postgres, the Collector, the API, the dashboard and the docs.
 
-You need a cluster with a default StorageClass, Helm 3, and the MemTrace images in a registry the cluster can pull from (build them with `make images` and push them, or use your CI).
+You need a cluster with a default StorageClass and Helm 3. The images come ready: every release publishes them, for amd64 and arm64, to `ghcr.io/martia-es/memtrace/<name>` (`api`, `ingest`, `dashboard`, `docs`, `model-pricing`, `model-quality`, `mem`, `mem-discovery`, `topic-extraction`). By default the chart pulls the version that matches the chart, so you don't need to build or push anything.
+
+If you prefer your own registry (air-gapped cluster, mirror, policy), copy those images there and point `images.<name>.repository` at it, as in the example below. To pin a version, set `images.<name>.tag`.
 
 1. Write a `my-values.yaml` with what is yours:
 
 ```yaml
 publicUrl: https://memtrace.example.com
-images:
+images:                        # optional: only if you use your own registry or pin a version
   api:       { repository: registry.example.com/memtrace/api, tag: "1.0.0" }
   dashboard: { repository: registry.example.com/memtrace/dashboard, tag: "1.0.0" }
   docs:      { repository: registry.example.com/memtrace/docs, tag: "1.0.0" }

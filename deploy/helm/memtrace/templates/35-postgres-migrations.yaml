@@ -16,7 +16,7 @@ spec:
       restartPolicy: OnFailure
       containers:
       - name: migrate
-        image: {{ include "memtrace.image" .Values.images.postgres }}
+        image: {{ include "memtrace.image" (dict "image" .Values.images.postgres "root" $) }}
         env:
         - name: PGPASSWORD
           valueFrom:
