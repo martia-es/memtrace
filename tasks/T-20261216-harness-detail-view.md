@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-detail-view
-status: verification
+status: done
 phase: Observability for harnesses (2 of 4)
 depends_on: T-20261215-harness-foundation
 review: human
@@ -14,6 +14,8 @@ files:
 approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 94620ecd1878
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # "Harness" view in the conversation detail
 
