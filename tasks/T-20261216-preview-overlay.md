@@ -1,6 +1,6 @@
 ---
 id: T-20261216-preview-overlay
-status: verification
+status: done
 phase: F8 Operación en producción
 files:
   - dashboard/src/ui/components/ConversationPreview.vue
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: ec6c3802f518
 sessions: 79f8e9a1-250f-47c0-914e-184f99dfb956
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Vista previa de Conversations como overlay a toda altura
 
@@ -40,8 +42,8 @@ las acciones y el ancho arrastrable (recordado). La tabla ocupa todo el ancho cu
 - [x] `npm run typecheck`, `npm test` y `npm run build` del dashboard pasan | evidence: 1099/1099 tests, typecheck y build OK
 
 ## Assumptions
-- [ ] Los tests de la página stubean `teleport` solo para ConversationsPage (los demás usan `document.body`)
-- [ ] Los modales abiertos desde el panel (anotar, cola, dataset) quedan por encima del panel
+- [x] Los tests de la página stubean `teleport` solo para ConversationsPage (los demás usan `document.body`) | confirmed: Marta 2026-12-16
+- [x] Los modales abiertos desde el panel (anotar, cola, dataset) quedan por encima del panel | confirmed: Marta 2026-12-16
 
 ## Next step
 Validar visualmente en Conversations; después `/confirm`, `/accept` y merge.
