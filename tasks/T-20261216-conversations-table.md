@@ -1,6 +1,6 @@
 ---
 id: T-20261216-conversations-table
-status: verification
+status: done
 phase: Dashboard UX
 depends_on: T-20261215-harness-foundation
 review: human
@@ -15,6 +15,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: bc566696ab07
 sessions: f712e875-64a4-4397-aa4d-4f04f79add22
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Conversations table, thread-style (LangSmith-like)
 
