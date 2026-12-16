@@ -1,6 +1,6 @@
 ---
 id: T-20261216-conversations-last-output
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -21,6 +21,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 59c48b74b460
 sessions: aadb43ff-1d1e-4f75-bcb6-8ab88544d844
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Conversations: real "Last output" and First input fallback
 
@@ -56,8 +58,8 @@ API: `ConversationListItem` gains `lastOutput: string | null` (additive, no brea
 - [x] api and dashboard typecheck and tests pass; docs-site and backlog updated | evidence: api 1419 passed, dashboard 1093 passed, both typecheck clean; check-md-links OK; backlog M19
 
 ## Assumptions
-- [ ] Text is flattened and truncated like the title (same length constant), parsed with the existing `parseMessages`
-- [ ] The last output is the last message with role assistant of the latest chat span that has output
+- [x] Text is flattened and truncated like the title (same length constant), parsed with the existing `parseMessages` | confirmed: Marta 2026-12-16
+- [x] The last output is the last message with role assistant of the latest chat span that has output | confirmed: Marta 2026-12-16
 
 ## Next step
 Built. Person validates, `/confirm`, `/accept`, then merge `fix/conversations-last-output` to main. After merging, `make api` and `make dashboard` to see it.
