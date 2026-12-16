@@ -1,6 +1,6 @@
 ---
 id: T-20261216-thread-drawer
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -33,6 +33,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: f2eef8a7514a
 sessions: b0658d36-45e5-4cd4-8e14-167f5995a27d
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Panel de conversación completo (drawer de dos columnas) y fin de la pantalla completa
 
