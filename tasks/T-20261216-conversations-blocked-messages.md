@@ -1,6 +1,6 @@
 ---
 id: T-20261216-conversations-blocked-messages
-status: verification
+status: done
 phase: Dashboard UX
 depends_on: T-20261216-conversations-last-output
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: d441ba3704da
 sessions: aadb43ff-1d1e-4f75-bcb6-8ab88544d844
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Conversations: show blocked messages in First input / Last output
 
@@ -39,7 +41,7 @@ No API contract change: same `title` and `lastOutput` fields, now also filled fr
 - [x] api typecheck and tests pass; docs-site mentions blocked messages | evidence: tsc clean, tests/application 477 passed; dashboard.md updated
 
 ## Assumptions
-- [ ] The first input of a conversation is the earliest message among chat, invoke_agent and blocked turns, and the last output the latest among chat and blocked turns
+- [x] The first input of a conversation is the earliest message among chat, invoke_agent and blocked turns, and the last output the latest among chat and blocked turns | confirmed: Marta 2026-12-16
 
 ## Next step
 Built. Person validates, `/confirm`, `/accept`, then merge `fix/conversations-blocked-messages` to main and `make api`.
