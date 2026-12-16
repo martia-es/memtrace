@@ -196,6 +196,12 @@ Coding agents and agent harnesses (Weldon, and others as they are connected) rep
 
 In the list, the **Harness** column shows which harness produced each conversation (a dash when none), and how many actions it stopped (*2 denied*: commands that were refused outside a sandbox and task results that were rejected). When at least one conversation has a harness, a **Harness** dropdown appears next to the code-version one and keeps only that harness's conversations; the choice is kept in the URL.
 
+### Harness view in a conversation
+
+When a conversation comes from a harness, its detail adds a third view next to **Table** and **Tree**: **Harness**. The header also shows the harness name, how many sandboxes were used and how many permissions were denied.
+
+On the left, **What the harness did** is a timeline of the conversation: turns, model calls, tools, permissions granted and denied, changes to files (with the ones outside the task's scope), checks, state transitions and deliveries. Click an event to open its trace. On the right, **From the harness** lists everything the harness reports that is not part of the common core (`gen_ai.*`), grouped by prefix, so each harness shows its own fields without MemTrace needing to know them in advance. A harness that only reports the GenAI basics (turns, model calls and tools) still gets its timeline; the permission, change and check events appear when the harness sends the `weldon.*` attributes.
+
 ## Code version
 
 Every trace shows the **commit** of the code that produced it: next to the status in the trace detail (a link to the commit when the assistant declares its repository), and under the trace id in the traces list. In **Conversations** the *All versions* dropdown lists the commits that produced traces in the selected range, with how many traces each one has, and keeps only the conversations and traces of the one you pick. Traces without a commit are still listed; they just have no version. Both OTel names are read for the commit: `vcs.ref.head.revision` (current) and `vcs.repository.ref.revision` (the one the MemTrace SDKs send). See [Code version on every trace](../library/configuration#code-version-on-every-trace) to make your assistant send it.

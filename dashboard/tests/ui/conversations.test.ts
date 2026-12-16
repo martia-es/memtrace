@@ -119,6 +119,26 @@ describe("ConversationDetailPage", () => {
     expect(wrapper.find(".empty-card").exists()).toBe(false);
   });
 
+  it("offers the Harness view only for harness conversations and shows its timeline and fields", async () => {
+    const harnessTree = () => ({
+      items: [traceDetail({ traceId: T1, roots: [node({ spanId: "s1", name: "tool bash", genAi: { operation: "execute_tool", toolName: "bash" } as never, attributes: { "weldon.task.id": "T-0007" } })] })],
+      nextCursor: null,
+    });
+    const plain = await open("/conversations/conv-1");
+    expect(plain.wrapper.findAll("button").some((b) => b.text() === "Harness")).toBe(false);
+
+    const { wrapper } = await open("/conversations/conv-1", (api) => {
+      api.conversationDetail = { ...detail(), harness: "weldon", sandboxCount: 1, permissionsDenied: 2 };
+      api.conversationTree = harnessTree();
+    });
+    expect(wrapper.text()).toContain("Permissions denied");
+    await buttonWith(wrapper, "Harness").trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="harness-view"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid="harness-event"]')).toHaveLength(1);
+    expect(wrapper.find('[data-testid="harness-field-group"]').text()).toContain("weldon.task");
+  });
+
   it("explains an unknown conversation", async () => {
     const { wrapper } = await open("/conversations/x", (api) => (api.conversationDetail = new ApiError(404, "Not Found", "Conversation x not found")));
     expect(wrapper.find('[role="alert"]').exists()).toBe(true);

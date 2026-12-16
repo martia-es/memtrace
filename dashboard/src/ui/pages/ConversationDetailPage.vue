@@ -22,6 +22,7 @@ import LoadingState from "../components/LoadingState.vue";
 import Card from "../components/Card.vue";
 import Button from "../components/Button.vue";
 import SegmentedControl from "../components/SegmentedControl.vue";
+import HarnessView from "../components/HarnessView.vue";
 import { t, tp } from "../i18n";
 
 const props = defineProps<{ conversationId: string }>();
@@ -37,13 +38,18 @@ const MAX_PAGE = 200;
 const turnsLimit = ref(PAGE);
 
 // ---- view toggle: flat table vs unified span tree of the whole conversation ----
-const VIEW_OPTIONS = [{ value: "table", get label() { return t("conversationDetailPage.table"); } }, { value: "tree", get label() { return t("conversationDetailPage.tree"); } }];
-const view = computed(() => (route.query.view === "tree" ? "tree" : "table"));
-const setView = (mode: "table" | "tree") => void router.replace({ query: { ...route.query, view: mode === "table" ? undefined : mode } });
+const VIEW_OPTIONS = computed(() => [
+  { value: "table", label: t("conversationDetailPage.table") },
+  { value: "tree", label: t("conversationDetailPage.tree") },
+  // la vista Harness solo existe si la conversación la generó un harness
+  ...(detail.data.value?.harness ? [{ value: "harness", label: t("conversationDetailPage.harness") }] : []),
+]);
+const view = computed(() => (route.query.view === "tree" ? "tree" : route.query.view === "harness" && detail.data.value?.harness ? "harness" : "table"));
+const setView = (mode: "table" | "tree" | "harness") => void router.replace({ query: { ...route.query, view: mode === "table" ? undefined : mode } });
 
 const tree = useAsync((signal) => api.getConversationTree(props.conversationId, { limit: turnsLimit.value }, signal));
 watch(view, (mode) => {
-  if (mode === "tree" && !tree.data.value) void tree.run();
+  if ((mode === "tree" || mode === "harness") && !tree.data.value) void tree.run();
 });
 
 const selected = ref<{ traceId: string; spanId: string } | null>(null);
@@ -88,7 +94,7 @@ watch(
     selected.value = null;
     void load();
     void transcript.run();
-    if (route.query.view === "tree") void tree.run();
+    if (route.query.view === "tree" || route.query.view === "harness") void tree.run();
   },
   { immediate: true },
 );
@@ -96,7 +102,7 @@ watch(
 const liveRefresh = useLiveRefresh(
   async () => {
     turnsLimit.value = Math.min(MAX_PAGE, Math.max(PAGE, traces.value.length + 20));
-    await Promise.all([load(), transcript.run(), ...(route.query.view === "tree" ? [tree.run()] : [])]);
+    await Promise.all([load(), transcript.run(), ...(route.query.view === "tree" || route.query.view === "harness" ? [tree.run()] : [])]);
   },
   { isBusy: () => detail.loading.value || more.loading.value || transcript.loading.value || tree.loading.value },
 );
@@ -112,6 +118,13 @@ const stats = computed(() => {
     { k: t("conversationDetailPage.tokens"), v: c.totalTokens ? formatCount(c.totalTokens) : "–" },
     { k: t("conversationDetailPage.cost"), v: formatCostUsd(c.costUsd) ?? "–" },
     { k: t("conversationDetailPage.failed_spans"), v: formatCount(c.failedSpans) },
+    // hechos del harness: solo si la conversación lo tiene (vienen del resumen de la lista)
+    ...(c.harness
+      ? [
+          { k: t("conversationDetailPage.sandboxes"), v: formatCount(c.sandboxCount) },
+          { k: t("conversationDetailPage.permissions_denied"), v: formatCount(c.permissionsDenied) },
+        ]
+      : []),
   ];
 });
 
@@ -142,6 +155,7 @@ const backToList = () => void router.push({ name: "conversations", params: { exp
             <h1 class="leading-none" :title="conversation.title ?? undefined">{{ conversation.title ?? t("conversationDetailPage.conversation") }}</h1>
             <Pill tone="error" v-if="conversation.errorTurns">{{ tp("conversationDetailPage.errorTraces", conversation.errorTurns) }}</Pill>
             <Pill tone="warn" v-else-if="conversation.failedSpans">{{ tp("conversationDetailPage.failedSpans", conversation.failedSpans) }}</Pill>
+            <Pill v-if="conversation.harness" tone="accent" data-testid="harness-pill">{{ conversation.harness }}</Pill>
           </div>
           <PromptChips :prompts="conversation.prompts" />
           <span class="muted sub"><span class="mono id">{{ conversationId }}</span> · {{ conversation.serviceNames.join(", ") }} · {{ formatDateTime(conversation.startTime) }}</span>
@@ -149,7 +163,7 @@ const backToList = () => void router.push({ name: "conversations", params: { exp
         <div class="stats">
           <div v-for="s in stats" :key="s.k" class="stat"><span class="muted k">{{ s.k }}</span><span class="v">{{ s.v }}</span></div>
         </div>
-        <SegmentedControl size="sm" class="view-toggle" :aria-label="t('conversationDetailPage.view_mode')" :options="VIEW_OPTIONS" :model-value="view" @update:model-value="setView($event as 'table' | 'tree')" />
+        <SegmentedControl size="sm" class="view-toggle" :aria-label="t('conversationDetailPage.view_mode')" :options="VIEW_OPTIONS" :model-value="view" @update:model-value="setView($event as 'table' | 'tree' | 'harness')" />
       </Card>
 
       <Card as="section" padding="none" block v-if="view === 'table'" class="list" :aria-label="t('conversationDetailPage.conversation_traces')">
@@ -159,9 +173,10 @@ const backToList = () => void router.push({ name: "conversations", params: { exp
         <ErrorBanner v-if="more.error.value" :error="more.error.value" @retry="loadMore" />
       </Card>
 
-      <template v-else>
+      <template v-else-if="view === 'tree' || view === 'harness'">
         <ErrorBanner v-if="tree.error.value" :error="tree.error.value" @retry="tree.run" />
         <LoadingState v-else-if="!tree.data.value" size="lg" />
+        <HarnessView v-else-if="view === 'harness'" :turns="tree.data.value.items" @select="(traceId: string) => openTrace(traceId)" />
         <div v-else class="cols">
           <Card as="section" padding="none" block class="tree-card" :aria-label="t('conversationDetailPage.conversation_span_tree')">
             <ConversationTree :turns="tree.data.value.items" :selected-trace-id="selected?.traceId ?? null" :selected-span-id="selected?.spanId ?? null" @select="selectSpan" />
