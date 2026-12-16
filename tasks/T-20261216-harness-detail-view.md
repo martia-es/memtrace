@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-detail-view
-status: definition
+status: done
 phase: Observability for harnesses (2 of 4)
 depends_on: T-20261215-harness-foundation
 review: human
@@ -11,9 +11,11 @@ files:
   - dashboard/src/ui/i18n/
   - dashboard/tests/
   - docs-site/platform/dashboard.md
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-16
+fingerprint: 94620ecd1878
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # "Harness" view in the conversation detail
 
@@ -46,19 +48,19 @@ grouped by prefix (first two segments), with the values seen. Pure presentation,
 - The view appears only for conversations with a harness (task 1 field); others keep Table | Tree.
 
 ## Acceptance criteria
-- [ ] A Weldon conversation shows a third "Harness" view; a conversation without a harness does not.
-- [ ] The timeline lists turns, model calls, tools, permissions, denials, changes, checks, transitions and deliveries in time order, denials in red.
-- [ ] The right panel groups the non-core attributes by prefix; core attributes are not repeated.
-- [ ] `dashboard`: `npm run typecheck`, `npm test`, `npm run build`.
-- [ ] `docs-site` describes the view.
+- [x] A Weldon conversation shows a third "Harness" view; a conversation without a harness does not. | evidence: dashboard/tests/ui/conversations.test.ts, 1081 tests pass
+- [x] The timeline lists turns, model calls, tools, permissions, denials, changes, checks, transitions and deliveries in time order, denials in red. | evidence: dashboard/tests/domain/harness-view.test.ts passes
+- [x] The right panel groups the non-core attributes by prefix; core attributes are not repeated. | evidence: harness-view.test.ts (harnessFields) passes
+- [x] `dashboard`: `npm run typecheck`, `npm test`, `npm run build`. | evidence: typecheck clean, vitest 1081 passed, vite build OK
+- [x] `docs-site` describes the view. | evidence: docs-site/platform/dashboard.md +6 lines
 
 ## Assumptions
-- [ ] 1. Events and fields are derived client-side from the tree endpoint; if a conversation has more turns than the tree loads, the view covers the loaded turns only.
-- [ ] 2. Other harnesses show whatever core events they emit (turns, model calls, tools); permissions and changes appear only if they use the `weldon.*` names.
-- [ ] 3. "Pin as column" from the design is left out (it belongs to task 4, saved views).
+- [x] 1. Events and fields are derived client-side from the tree endpoint; if a conversation has more turns than the tree loads, the view covers the loaded turns only. | confirmed: Marta 2026-12-16
+- [x] 2. Other harnesses show whatever core events they emit (turns, model calls, tools); permissions and changes appear only if they use the `weldon.*` names. | confirmed: Marta 2026-12-16
+- [x] 3. "Pin as column" from the design is left out (it belongs to task 4, saved views). | confirmed: Marta 2026-12-16
 
 ## Next step
-Built. Person validates, `/approve`, `/confirm`, `/accept`, merge after task 1.
+Person validates (plan in chat), `/confirm`, `/accept`, merge after task 1.
 
 ## History
 - 2026-12-16 created in worktree `.worktrees/harness-detail`, branch `feat/harness-detail` (from `feat/harness-foundation`).
