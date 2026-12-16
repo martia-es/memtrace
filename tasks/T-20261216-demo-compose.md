@@ -1,6 +1,6 @@
 ---
 id: T-20261216-demo-compose
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 review: human
 files:
@@ -28,6 +28,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: 707dcb4bee47
 sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Docker Compose demo: try MemTrace without Kubernetes
 
@@ -80,10 +82,10 @@ Docs: extend ADR-002 (Compose demo is allowed, k8s/Helm stay official) and ADR-0
 - [x] `npm test` and `npm run typecheck` pass in `api/` and `dashboard/` | evidence: api tests 1411 passed; dashboard typecheck clean and all dashboard tests passed. api typecheck shows 2 errors in report-chart-image.ts (modules @resvg/resvg-js and echarts not installed in the main checkout's node_modules that I linked), not in files of this task
 
 ## Assumptions
-- [ ] The demo user, org and experiment names are plain examples ("Demo"); the experiment's service name is `asistente-soporte`, the one the bundled example agent uses, because the ingest gateway rejects other service names (ADR-085)
-- [ ] First start takes a few minutes (images build); the README says so instead of promising seconds
-- [ ] Docker Compose v2 (`docker compose`) is required; Podman users use `podman compose` at their own risk
-- [ ] I stopped Marta's kind cluster with `make down` (her choice) to free memory for the test, and brought it back with `make up` afterwards
+- [x] The demo user, org and experiment names are plain examples ("Demo"); the experiment's service name is `asistente-soporte`, the one the bundled example agent uses, because the ingest gateway rejects other service names (ADR-085) | confirmed: Marta 2026-12-16
+- [x] First start takes a few minutes (images build); the README says so instead of promising seconds | confirmed: Marta 2026-12-16
+- [x] Docker Compose v2 (`docker compose`) is required; Podman users use `podman compose` at their own risk | confirmed: Marta 2026-12-16
+- [x] I stopped Marta's kind cluster with `make down` (her choice) to free memory for the test, and brought it back with `make up` afterwards | confirmed: Marta 2026-12-16
 
 ## Risks
 - **Security boundary**: a login that skips OIDC. Mitigation: off by default, only enabled in the Compose file, ports on localhost, test proving 404 when off, and a check that k8s/Helm never set the variable. Needs Marta's review of the API change.
