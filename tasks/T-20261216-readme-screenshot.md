@@ -1,6 +1,6 @@
 ---
 id: T-20261216-readme-screenshot
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 review: human
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: b3707939c476
 sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Dashboard screenshot in the README
 
@@ -34,8 +36,8 @@ sessions: 019a98bc-3cdb-4d27-905b-c6356aad09b8
 - [x] `python3 scripts/check-md-links.py` passes | evidence: "OK: 200 Markdown files, no broken relative links"
 
 ## Assumptions
-- [ ] The dashboard is captured in its current UI language and theme, as it is on localhost:8080
-- [ ] The screenshot is the one Marta supplied (taken by her, not by me, because the Chrome extension was not connected) and I cropped the bottom to hide her name, email and photo
+- [x] The dashboard is captured in its current UI language and theme, as it is on localhost:8080 | confirmed: Marta 2026-12-16
+- [x] The screenshot is the one Marta supplied (taken by her, not by me, because the Chrome extension was not connected) and I cropped the bottom to hide her name, email and photo | confirmed: Marta 2026-12-16
 
 ## Next step
 Built. Person validates, `/confirm`, `/accept` and merge.
