@@ -3,6 +3,7 @@ name: Helm chart
 # ADR-096: el chart de Helm es la instalación de producción y `k8s/` + Kustomize la de desarrollo. Este job impide que se
 # separen: renderiza los dos y compara objeto a objeto, y comprueba que las migraciones copiadas al chart están al día.
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "deploy/helm/**"
@@ -39,3 +40,29 @@ jobs:
           touch k8s/secrets/identity-oauth.env k8s/secrets/resend.env
       - name: Chart vs Kustomize
         run: python3 scripts/check-helm-parity.py
+
+  install:
+    name: Chart is valid and installs (dry run)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - name: Install kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+      - name: Manifests match the Kubernetes schema
+        # Incluye los CronJob de Mem (mem-episodes, mem-discovery). El chart no usa CRDs: si aparece uno sin esquema, se avisa.
+        run: |
+          helm template memtrace deploy/helm/memtrace -n memtrace \
+            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: chart-test
+      - name: Install against a real API server (dry run)
+        # El API valida todo y resuelve los `lookup` de Secrets, sin descargar imágenes ni arrancar pods
+        run: |
+          kubectl create namespace memtrace
+          helm install memtrace deploy/helm/memtrace -n memtrace --dry-run=server > /dev/null
