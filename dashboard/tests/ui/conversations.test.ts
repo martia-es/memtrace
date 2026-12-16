@@ -116,6 +116,14 @@ describe("ThreadDrawer", () => {
     expect(body().querySelector(".conv-tree .row")).not.toBeNull();
   });
 
+  it("Business fills in the agent's reply from the transcript when the spans do not carry it", async () => {
+    const api = oneThread((a) => {
+      a.transcript = { conversationId: "conv-1", contentCaptured: true, truncated: false, turns: [{ traceId: T1, startTime: "", model: null, user: "Hola", assistant: "Ya he creado el fichero hola.txt" }] };
+    });
+    await mountDrawer(api, "/e/exp-1/conversations?open=conv-1&view=business", { kind: "conversation", id: "conv-1" });
+    expect(body().textContent).toContain("Ya he creado el fichero hola.txt");
+  });
+
   it("people who cannot read the technical trace only get Business, without a view selector", async () => {
     await mountDrawer(oneThread(), "/e/exp-1/conversations?open=conv-1&view=technical", { kind: "conversation", id: "conv-1" }, "business");
     expect(q("thread-business")).not.toBeNull();

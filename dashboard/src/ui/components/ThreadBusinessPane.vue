@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { TraceDetailResponse } from "@contract";
 import { formatCostUsd, formatDateTime, formatDuration } from "@/domain/format";
+import type { Turn } from "@/domain/review-thread";
 import { businessThread, type DrawerDetail } from "@/domain/thread-drawer";
 import ConversationSteps from "./ConversationSteps.vue";
 import ConversationThread from "./ConversationThread.vue";
@@ -13,9 +14,22 @@ import { t } from "../i18n";
  * Vista de negocio del panel: la conversación leída como un chat, sin ids ni JSON. Con un solo thread es ese chat; con
  * varios, todos seguidos y separados por una cabecera. En «Full» añade cómo se construyó cada respuesta.
  */
-const props = defineProps<{ turns: TraceDetailResponse[]; detail: DrawerDetail; multi: boolean }>();
+const props = defineProps<{ turns: TraceDetailResponse[]; detail: DrawerDetail; multi: boolean; replies?: Record<string, string> }>();
 
-const threads = computed(() => props.turns.map((turn, i) => ({ turn, n: i + 1, ...businessThread(turn.roots, props.detail) })));
+// si los spans no traen el texto de la respuesta, se usa el de la transcripción de esa traza
+const withReply = (turns: Turn[], traceId: string): Turn[] => {
+  const reply = props.replies?.[traceId];
+  if (!reply) return turns;
+  const last = turns.length - 1;
+  if (turns[last]?.kind === "answer" && !turns[last].text.trim()) return [...turns.slice(0, last), { kind: "answer", text: reply }];
+  return turns.some((x) => x.kind === "answer" || x.kind === "message") && turns.at(-1)?.kind !== "user" ? turns : [...turns, { kind: "answer", text: reply }];
+};
+const threads = computed(() =>
+  props.turns.map((turn, i) => {
+    const b = businessThread(turn.roots, props.detail);
+    return { turn, n: i + 1, steps: b.steps, turns: withReply(b.turns, turn.traceId) };
+  }),
+);
 </script>
 
 <template>

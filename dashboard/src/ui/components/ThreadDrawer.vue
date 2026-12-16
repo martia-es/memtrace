@@ -40,11 +40,15 @@ const experimentId = computed(() => route.params.experimentId as string);
 // ---- datos: una conversación trae su resumen y el árbol de sus threads; una traza, solo su árbol ----
 const detail = useAsync((signal) => api.getConversation(props.id, { limit: 1 }, signal));
 const tree = useAsync((signal) => api.getConversationTree(props.id, { limit: 100 }, signal));
+// la respuesta final también viene en la transcripción: rellena el hueco cuando los spans no la traen
+const transcript = useAsync((signal) => api.getTranscript(props.id, signal));
+const replies = computed(() => Object.fromEntries((transcript.data.value?.turns ?? []).filter((x) => x.assistant).map((x) => [x.traceId, x.assistant as string])));
 const single = useAsync((signal) => api.getTrace(props.id, signal));
 function load() {
   if (props.kind === "conversation") {
     void detail.run();
     void tree.run();
+    void transcript.run();
   } else void single.run();
 }
 watch(() => [props.kind, props.id] as const, load, { immediate: true });
@@ -222,7 +226,7 @@ onBeforeUnmount(() => {
 
         <HarnessView v-if="mode.view === 'harness'" class="fill" :turns="turns" @select="openTrace" />
         <ThreadTechnicalPane v-else-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
-        <ThreadBusinessPane v-else :turns="turns" :detail="mode.detail" :multi="mode.multi" />
+        <ThreadBusinessPane v-else :turns="turns" :replies="replies" :detail="mode.detail" :multi="mode.multi" />
       </template>
     </Card>
   </Teleport>
