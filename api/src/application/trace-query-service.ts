@@ -28,7 +28,7 @@ export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
 export const MAX_SPANS_PER_TRACE = 5000;
 /** Eventos de un sandbox que se devuelven en su detalle; si hay más, se marca `truncated`. */
-export const SANDBOX_ACTIVITY_LIMIT = 500;
+export const SANDBOX_ACTIVITY_LIMIT = 1000;
 /** El catálogo de precios (ADR-025) se sincroniza una vez al día: cachearlo en memoria evita una consulta extra por request. */
 const PRICING_CACHE_TTL_MS = 5 * 60 * 1000;
 /** Longitud máxima del título de una conversación (su primer mensaje de usuario). */

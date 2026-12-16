@@ -276,10 +276,10 @@ describe("sandboxes endpoints", () => {
   it("returns a sandbox with its activity, and 404 when there is no signal from it", async () => {
     const { repo, handlers } = setup();
     repo.sandboxes = [sandbox("weldon-a-t-0007")];
-    repo.sandboxActivity = [{ spanId: "s1", traceId: "t1", conversationId: "c1", timeUs: NOW * 1000, name: "bash", event: null, tool: "bash", denied: false, failed: false, detail: "npm test" }];
+    repo.sandboxActivity = [{ spanId: "s1", traceId: "t1", conversationId: "c1", timeUs: NOW * 1000, name: "bash", event: null, tool: "bash", denied: false, failed: false, detail: "npm test", result: "ok", durationMs: 12, exitCode: 0 }];
     const found = await handlers.getSandbox(get("/sandboxes/weldon-a-t-0007"), SCOPE, "weldon-a-t-0007");
     expect(found.status).toBe(200);
-    expect(await found.json()).toMatchObject({ id: "weldon-a-t-0007", activity: [{ tool: "bash", detail: "npm test" }], truncated: false });
+    expect(await found.json()).toMatchObject({ id: "weldon-a-t-0007", activity: [{ tool: "bash", detail: "npm test", result: "ok", exitCode: 0 }], truncated: false });
     expect((await handlers.getSandbox(get("/sandboxes/x"), SCOPE, "x")).status).toBe(404);
   });
 });

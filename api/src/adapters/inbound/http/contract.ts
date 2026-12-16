@@ -320,6 +320,10 @@ export interface SandboxActivityDto {
   failed: boolean;
   /** argumentos de la herramienta, recortados; null si el agente no capturó contenido */
   detail: string | null;
+  /** lo que devolvió la herramienta, recortado; null si el agente no capturó contenido */
+  result: string | null;
+  durationMs: number;
+  exitCode: number | null;
 }
 
 export interface SandboxDetailResponse extends SandboxDto {

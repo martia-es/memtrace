@@ -553,7 +553,8 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (!found) return null;
     const rows = await this.rows(
       `SELECT SpanId, TraceId, ConversationId, toUnixTimestamp64Micro(Timestamp) AS us, SpanName, ${EVENT} AS event, ${OP} AS op, ${TOOL_NAME} AS tool,
-              ${DENIED} AS denied, StatusCode = ${ERROR} AS failed, substring(${attr("gen_ai.tool.call.arguments")}, 1, 300) AS detail
+              ${DENIED} AS denied, StatusCode = ${ERROR} AS failed, substring(${attr("gen_ai.tool.call.arguments")}, 1, 1000) AS detail,
+              substring(${attr("gen_ai.tool.call.result")}, 1, 2000) AS result, Duration / 1e6 AS durationMs, ${attr("process.exit.code")} AS exitCode
        FROM ${this.spans} WHERE SandboxId = {id:String} AND ${TENANT_SQL} AND ${clause}
        ORDER BY Timestamp ASC LIMIT {limit:UInt32}`,
       { ...base, limit: limit + 1 },
@@ -572,6 +573,9 @@ export class ClickHouseTraceRepository implements TraceRepository {
         denied: Boolean(num(r.denied)),
         failed: Boolean(num(r.failed)),
         detail: r.detail ? String(r.detail) : null,
+        result: r.result ? String(r.result) : null,
+        durationMs: num(r.durationMs),
+        exitCode: r.exitCode !== "" && r.exitCode !== undefined && r.exitCode !== null ? num(r.exitCode) : null,
       })),
     };
   }

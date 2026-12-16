@@ -132,7 +132,7 @@ export function toSandboxDto(s: SandboxItem): SandboxDto {
 }
 
 export function toSandboxDetailResponse(sandbox: SandboxItem, activity: SandboxActivity[], truncated: boolean): SandboxDetailResponse {
-  const items: SandboxActivityDto[] = activity.map((a) => ({ spanId: a.spanId, traceId: a.traceId, conversationId: a.conversationId, time: isoFromUs(a.timeUs), name: a.name, event: a.event, tool: a.tool, denied: a.denied, failed: a.failed, detail: a.detail }));
+  const items: SandboxActivityDto[] = activity.map((a) => ({ spanId: a.spanId, traceId: a.traceId, conversationId: a.conversationId, time: isoFromUs(a.timeUs), name: a.name, event: a.event, tool: a.tool, denied: a.denied, failed: a.failed, detail: a.detail, result: a.result, durationMs: a.durationMs, exitCode: a.exitCode }));
   return { ...toSandboxDto(sandbox), activity: items, truncated };
 }
 

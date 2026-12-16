@@ -46,16 +46,16 @@ describe.skipIf(!enabled)("harness columns and sandboxes (integration)", () => {
       table: `${config.database}.otel_traces`,
       format: "JSONEachRow",
       clickhouse_settings: { date_time_input_format: "best_effort" },
-      values: [
+      values: ([
         // fuera de un turno: el ciclo de vida del sandbox
         { trace: T3, service: SERVICE, name: "sandbox created", offsetMs: 0, attrs: { "weldon.sandbox.event": "created", "container.name": SBX, "container.id": "abc123def456", "container.image.name": "weldon-img", "weldon.task.id": "T-0007" } },
         { trace: T1, service: SERVICE, spanId: root, name: "turno", offsetMs: 1000, attrs: { ...conv, "gen_ai.operation.name": "invoke_agent" }, resource: { "vcs.ref.head.revision": "c".repeat(40) } },
-        { trace: T1, service: SERVICE, parent: root, name: "bash", offsetMs: 1100, attrs: { ...conv, "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "bash", "gen_ai.tool.call.arguments": '{"command":"npm test"}', "container.name": SBX, "weldon.sandbox.network": "setup", "weldon.task.id": "T-0007" } },
+        { trace: T1, service: SERVICE, parent: root, name: "bash", offsetMs: 1100, attrs: { ...conv, "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "bash", "gen_ai.tool.call.arguments": '{"command":"npm test"}', "gen_ai.tool.call.result": "all passed", "process.exit.code": "0", "container.name": SBX, "weldon.sandbox.network": "setup", "weldon.task.id": "T-0007" } },
         { trace: T1, service: SERVICE, parent: root, name: "bash", offsetMs: 1200, attrs: { ...conv, "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "bash", "weldon.sandbox.denied": "true", "container.name": SBX, "weldon.sandbox.network": "none" } },
         { trace: T3, service: SERVICE, name: "sandbox stopped", offsetMs: 5000, attrs: { "weldon.sandbox.event": "stopped", "container.name": SBX } },
         // un agente normal: no es un harness
         { trace: T2, service: PLAIN, name: "turno", offsetMs: 2000, attrs: { "gen_ai.conversation.id": `${PLAIN}-c`, "gen_ai.operation.name": "invoke_agent" }, resource: { "vcs.repository.ref.revision": "d".repeat(40) } },
-      ].map(toRow),
+      ] as Row[]).map(toRow),
     });
   });
 
@@ -93,7 +93,8 @@ describe.skipIf(!enabled)("harness columns and sandboxes (integration)", () => {
     expect(found).toMatchObject({ id: SBX, harness: SERVICE, taskId: "T-0007", lastEvent: "stopped", commands: 2, denied: 1, image: "weldon-img", conversationId: CONV });
     const detail = await repo.getSandbox(sc(SERVICE), SBX, range, 100);
     expect(detail!.activity.map((a) => a.name)).toEqual(["sandbox created", "bash", "bash", "sandbox stopped"]);
-    expect(detail!.activity[1]).toMatchObject({ tool: "bash", detail: '{"command":"npm test"}', denied: false });
+    expect(detail!.activity[1]).toMatchObject({ tool: "bash", detail: '{"command":"npm test"}', denied: false, result: "all passed", exitCode: 0 });
+    expect(detail!.activity[2]).toMatchObject({ result: null, exitCode: null });
     expect(detail!.activity[2]!.denied).toBe(true);
     expect(await repo.getSandbox(sc(PLAIN), SBX, range, 100)).toBeNull(); // otro experimento no lo ve
   });

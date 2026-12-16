@@ -28,7 +28,7 @@ describe("Sandboxes page", () => {
   const api = () => {
     const a = new FakeTraceApi();
     a.sandboxes = { items: [sandbox("weldon-a-t-0007"), sandbox("weldon-a-t-0006", { state: "stopped", lastEvent: "stopped", denied: 0 }), sandbox("weldon-a-t-0005", { state: "no_signal", lastSignal: new Date(Date.now() - 5 * 3_600_000).toISOString() })] };
-    a.sandboxDetail = { ...sandbox("weldon-a-t-0007"), truncated: false, activity: [{ spanId: "s1", traceId: "t1", conversationId: "c1", time: "2026-12-15T10:00:05.000Z", name: "bash", event: null, tool: "bash", denied: false, failed: false, detail: "npm test" }, { spanId: "s2", traceId: "t1", conversationId: "c1", time: "2026-12-15T10:00:09.000Z", name: "bash", event: null, tool: "bash", denied: true, failed: false, detail: null }] };
+    a.sandboxDetail = { ...sandbox("weldon-a-t-0007"), truncated: false, activity: [{ spanId: "s1", traceId: "t1", conversationId: "c1", time: "2026-12-15T10:00:05.000Z", name: "bash", event: null, tool: "bash", denied: false, failed: false, detail: "{\"command\":\"npm test\"}", result: "all passed", durationMs: 1200, exitCode: 0 }, { spanId: "s2", traceId: "t1", conversationId: "c1", time: "2026-12-15T10:00:09.000Z", name: "bash", event: null, tool: "bash", denied: true, failed: false, detail: null, result: null, durationMs: 0, exitCode: null }] };
     return a;
   };
 
@@ -53,8 +53,18 @@ describe("Sandboxes page", () => {
     expect(router.currentRoute.value.query.sandbox).toBe("weldon-a-t-0007");
     const acts = wrapper.findAll('[data-testid="sandbox-activity"]');
     expect(acts).toHaveLength(2);
-    expect(acts[0]!.text()).toContain("npm test");
+    expect(acts[0]!.text()).toContain("npm test"); // el comando, no el JSON de argumentos
+    expect(acts[0]!.text()).not.toContain("{");
+    expect(acts[0]!.text()).toContain("all passed"); // lo que devolvió, debajo de la línea
     expect(acts[1]!.text()).toContain("refused");
+  });
+
+  it("shows the activity as a log that fills the height beside the list", async () => {
+    const { wrapper } = await mountPage(api());
+    await wrapper.findAll('[data-testid="sandbox-row"]')[0]!.trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="sandbox-log"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="sandbox-activity"] .ts').text()).toMatch(/^\d{2}:\d{2}:\d{2}\.\d{3}$/);
   });
 
   it("explains how to get sandboxes when there are none", async () => {

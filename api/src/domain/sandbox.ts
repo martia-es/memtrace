@@ -44,6 +44,10 @@ export interface SandboxActivity {
   failed: boolean;
   /** argumentos de la herramienta, recortados; null si el agente no capturó contenido */
   detail: string | null;
+  /** lo que devolvió la herramienta, recortado; null si el agente no capturó contenido */
+  result: string | null;
+  durationMs: number;
+  exitCode: number | null;
 }
 
 /** Estado según la última señal: un sandbox parado lo está; uno en uso sin señal reciente es "sin señal". */
