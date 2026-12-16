@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
   background: var(--mt-card);
   border-radius: var(--mt-radius-lg) var(--mt-radius-lg) 2px var(--mt-radius-lg);
 }
-.bubble.assistant p {
+.bubble.assistant .text {
   background: var(--mt-accent-tint);
   border-color: var(--mt-accent-soft);
   border-radius: var(--mt-radius-lg) var(--mt-radius-lg) var(--mt-radius-lg) 2px;
