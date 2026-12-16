@@ -1,6 +1,6 @@
 ---
 id: T-20261216-helm-ci-validation
-status: verification
+status: done
 phase: F8 Operación en producción (instalación verificable)
 review: human
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: e32cc608eba5
 sessions: 08f009f7-266f-4458-ad13-d3942f21a616
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Validar el chart de Helm contra Kubernetes en CI
 
@@ -43,8 +45,8 @@ Sin descargar imágenes ni arrancar pods: unos 3 minutos. El job `parity` existe
 - [x] `docs/backlog.md` refleja lo hecho y lo que queda | evidence: F8 añade el punto (4) y se quita el pendiente de renderizar el chart en CI
 
 ## Assumptions
-- [ ] kubeconform y kind se instalan con acciones o binarios fijados por versión (azure/setup-helm ya se usa; helm/kind-action).
-- [ ] La versión de Kubernetes de kind es la estable por defecto de la acción.
+- [x] kubeconform y kind se instalan con acciones o binarios fijados por versión (azure/setup-helm ya se usa; helm/kind-action). | confirmed: Marta 2026-12-16
+- [x] La versión de Kubernetes de kind es la estable por defecto de la acción. | confirmed: Marta 2026-12-16
 
 ## Next step
 Esperar `/approve T-20261216-helm-ci-validation` (toca `.github/`).
