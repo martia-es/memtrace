@@ -1,6 +1,6 @@
 ---
 id: T-20261216-drawer-compact
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/ThreadDrawer.vue
@@ -15,6 +15,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: affe11b67bb5
 sessions: e2ebcb6b-33df-4e2e-9e05-5500d640c227
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Conversation drawer: compact summary, unlimited width, user and reply in Business view
 
@@ -42,8 +44,8 @@ assistant's reply appear as chat bubbles (root `memtrace.input`/`memtrace.output
 - [x] dashboard typecheck, tests and build pass | evidence: vue-tsc ok, 1099 tests ok, vite build ok
 
 ## Assumptions
-- [ ] Plain-text roots count as user/assistant only when the value is not JSON (structured values keep the generic look)
-- [ ] Single-trace drawer uses the same compact line (duration shown as Latency)
+- [x] Plain-text roots count as user/assistant only when the value is not JSON (structured values keep the generic look) | confirmed: Marta 2026-12-16
+- [x] Single-trace drawer uses the same compact line (duration shown as Latency) | confirmed: Marta 2026-12-16
 
 ## Next step
 Marta validates in the browser (`make dashboard` from this branch), `/confirm`, `/accept`, then merge.
