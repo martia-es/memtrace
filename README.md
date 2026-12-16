@@ -10,7 +10,7 @@
 [![Load gate](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml)
 [![Helm chart](https://github.com/martia-es/memtrace/actions/workflows/helm-chart.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/helm-chart.yml)
 
-![MemTrace dashboard overview](docs/images/dashboard-overview.png)
+![MemTrace dashboard: overview, conversations and trace timeline](docs/images/demo.gif)
 
 ## 🎯 The problem
 
