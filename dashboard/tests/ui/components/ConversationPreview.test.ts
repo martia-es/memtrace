@@ -37,10 +37,14 @@ describe("ConversationPreview messages", () => {
   it("renders markdown in the messages instead of showing it literally", () => {
     mounted = mount(ConversationPreview, {
       props: { title: "t", subtitle: "s", stats: [], messages: [{ role: "assistant", text: "La **T-0002** usa `hola.txt`\n- uno\n- dos" }] },
-      global: { plugins: [[Quasar, {}]] },
+      global: { stubs: { teleport: true }, plugins: [[Quasar, {}]] },
     });
     expect(mounted.find("strong").text()).toBe("T-0002");
     expect(mounted.find("code").text()).toBe("hola.txt");
     expect(mounted.findAll("li")).toHaveLength(2);
+    // Quasar oculta `.md`, `.lg`, `.xl`… con `display: none !important` según el ancho de la ventana: la raíz no puede llevarlas
+    const root = mounted.find(".text");
+    expect(root.classes()).toContain("markdown");
+    for (const quasar of ["xs", "sm", "md", "lg", "xl"]) expect(root.classes()).not.toContain(quasar);
   });
 });
