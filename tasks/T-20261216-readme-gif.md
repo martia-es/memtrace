@@ -1,6 +1,6 @@
 ---
 id: T-20261216-readme-gif
-status: verification
+status: done
 phase: Adopción (primera impresión del repo)
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-16
 fingerprint: ec22c7ab93a3
 sessions: 75c7f228-e000-409b-a825-ff11ebc6fbb8
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # GIF de demo del dashboard en el README
 
@@ -48,11 +50,11 @@ README.md, línea 13, antes y después:
 - [x] `python3 scripts/check-md-links.py` pasa | evidence: OK, 213 archivos, sin enlaces rotos
 
 ## Assumptions
-- [ ] Se añaden datos de ejemplo al entorno local solo para grabar; no se commitean
-- [ ] Texto alternativo del GIF en inglés, como el README actual
-- [ ] No hay cambios en docs-site/ (no es información para usuarios de la librería)
-- [ ] La extensión de Chrome no estaba conectada y el dashboard del clúster exige Google/Microsoft: se grabó con Chrome headless (playwright-core + Pillow, en carpeta temporal) contra la demo con Docker Compose de `main` (`make demo`, puertos 8090/3091), con 6 ejecuciones de `examples/02_multi_step_agent.py` como datos
-- [ ] La demo y el entorno temporal de grabación son locales; la demo se detiene con `make demo-down` al terminar
+- [x] Se añaden datos de ejemplo al entorno local solo para grabar; no se commitean | confirmed: Marta 2026-12-16
+- [x] Texto alternativo del GIF en inglés, como el README actual | confirmed: Marta 2026-12-16
+- [x] No hay cambios en docs-site/ (no es información para usuarios de la librería) | confirmed: Marta 2026-12-16
+- [x] La extensión de Chrome no estaba conectada y el dashboard del clúster exige Google/Microsoft: se grabó con Chrome headless (playwright-core + Pillow, en carpeta temporal) contra la demo con Docker Compose de `main` (`make demo`, puertos 8090/3091), con 6 ejecuciones de `examples/02_multi_step_agent.py` como datos | confirmed: Marta 2026-12-16
+- [x] La demo y el entorno temporal de grabación son locales; la demo se detiene con `make demo-down` al terminar | confirmed: Marta 2026-12-16
 
 ## Next step
 Hecho. Marta valida con el plan de pruebas del mensaje de entrega, luego `/confirm`, `/accept` y fusión a main.
