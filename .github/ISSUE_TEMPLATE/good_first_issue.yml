@@ -1,0 +1,45 @@
+name: Good first issue (maintainers)
+description: A small, well-scoped task for a new contributor
+labels: ["good first issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For maintainers. A good first issue needs no knowledge of the whole system, touches few files and can be checked by hand.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this matters and what the person needs to know. No chat history required.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Where to look
+      description: The files or folders to change, and a similar example already in the repo.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Observable criteria and the command that proves them.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - docs
+        - sdk
+        - api
+        - dashboard
+        - examples
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Reminder for the contributor: start with the `task` skill before modifying any file (see CONTRIBUTING.md).
