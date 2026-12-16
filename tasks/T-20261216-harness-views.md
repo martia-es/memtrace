@@ -1,6 +1,6 @@
 ---
 id: T-20261216-harness-views
-status: definition
+status: done
 phase: Observability for harnesses (4 of 4)
 depends_on: T-20261216-harness-sandboxes
 review: human
@@ -11,9 +11,11 @@ files:
   - dashboard/tests/
   - docs-site/platform/dashboard.md
   - docs/backlog.md
-approved_by:
-approved_on:
-fingerprint:
+approved_by: Marta
+approved_on: 2026-12-16
+fingerprint: eaa638e54e8a
+accepted_by: Marta
+accepted_on: 2026-12-16
 ---
 # Harness questions on the existing custom charts
 
@@ -40,16 +42,16 @@ reports and can be changed like any chart.
 - The templates are plain definitions; the query engine knows nothing about harnesses.
 
 ## Acceptance criteria
-- [ ] With `weldon.sandbox.denied` seen in tools, the builder offers "Which tasks had commands refused?"; without it, it does not.
-- [ ] The three questions produce a valid definition for the existing chart engine and can be saved.
-- [ ] `dashboard`: `npm run typecheck`, `npm test`, `npm run build`.
+- [x] With `weldon.sandbox.denied` seen in tools, the builder offers "Which tasks had commands refused?"; without it, it does not. | evidence: custom-chart-vocabulary.test.ts: templatesFor without the attribute excludes it, with it includes it
+- [x] The three questions produce a valid definition for the existing chart engine and can be saved. | evidence: custom-chart-vocabulary.test.ts: definitions checked (bar/pie, groupByAttribute, filters)
+- [x] `dashboard`: `npm run typecheck`, `npm test`, `npm run build`. | evidence: typecheck clean, vitest 1086 passed, vite build OK
 
 ## Assumptions
-- [ ] 1. The "board" chart type (cards grouped by a field) is NOT in this task: it touches the query engine, reports, the report email and alerts, which all know the six current types. It is recorded as F12 in `docs/backlog.md`.
-- [ ] 2. The questions count commands as step type `tool`, which is what Weldon's bash steps are; another harness needs to send its commands the same way.
+- [x] 1. The "board" chart type (cards grouped by a field) is NOT in this task: it touches the query engine, reports, the report email and alerts, which all know the six current types. It is recorded as F12 in `docs/backlog.md`. | confirmed: Marta 2026-12-16
+- [x] 2. The questions count commands as step type `tool`, which is what Weldon's bash steps are; another harness needs to send its commands the same way. | confirmed: Marta 2026-12-16
 
 ## Next step
-Built. Person validates, `/approve`, `/confirm`, `/accept`, merge after tasks 1 to 3.
+Person validates (plan in chat), `/confirm`, `/accept`.
 
 ## History
 - 2026-12-16 created in worktree `.worktrees/harness-views`, branch `feat/harness-views` (from `feat/harness-sandboxes`).
