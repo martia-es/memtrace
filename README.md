@@ -2,65 +2,40 @@
 
 > **An integrated observability and learning platform for AI agents.**
 
+[![PyPI](https://img.shields.io/pypi/v/memtrace-ai)](https://pypi.org/project/memtrace-ai/)
+[![npm](https://img.shields.io/npm/v/@memtrace-ai/sdk)](https://www.npmjs.com/package/@memtrace-ai/sdk)
+[![License: MIT](https://img.shields.io/github/license/martia-es/memtrace)](LICENSE)
+[![Python SDK CI](https://github.com/martia-es/memtrace/actions/workflows/sdk-python-ci.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/sdk-python-ci.yml)
+[![TypeScript SDK CI](https://github.com/martia-es/memtrace/actions/workflows/sdk-typescript-ci.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/sdk-typescript-ci.yml)
+[![Load gate](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml/badge.svg)](https://github.com/martia-es/memtrace/actions/workflows/load-gate.yml)
+
 ![MemTrace dashboard overview](docs/images/dashboard-overview.png)
 
-MemTrace is open-source infrastructure, running locally, to capture, store and analyze the execution traces of AI agents in real time, so you can extract iterative knowledge from their behavior.
+## 🎯 The problem
 
----
+When an agent does something odd in production, you need to answer: *what exactly did it do, with what data, and who approved it?*
 
-## 🌟 Project Pillars
+MemTrace is open-source infrastructure that you run yourself. It captures each agent's execution trace over OpenTelemetry (LLM calls, tools, latencies, costs), masks personal data on the way in, stores it in your own infrastructure and gives every organization and experiment its own access control.
 
-MemTrace has two core pillars:
+* **Trace (observability):** columnar capture and storage of execution traces under the OpenTelemetry standard.
+* **Mem (learning), experimental:** proposes lessons from the traces that people review and approve before they reach the agent. It is early: expect changes.
 
-1. **Trace (Observability):** Columnar capture and storage of execution traces following the OpenTelemetry standard (LLM calls, tools used, latencies, costs and impressions).
-2. **Mem (Memory and Learning):** Automated extraction of patterns and knowledge from the traces to progressively improve agent behavior.
+## ⚡ Try the SDK
 
----
-
-## 🏗️ System Architecture (Phase 1 + 1.5)
-
-The environment runs entirely on your machine, on **Kubernetes** (`kind` / `k3d`) with containers (**Podman** or **Docker**):
-
-```mermaid
-graph LR
-    Agent["🤖 AI Agent<br/>(OpenTelemetry SDK)"] -->|OTLP/HTTP + API key| Gateway["🚪 ingest service<br/>(:3002, ADR-089, ADR-098)"]
-    Gateway -->|validate API key| Postgres
-    Gateway -->|OTLP/HTTP + internal token| Collector["📡 Ingress Collector<br/>(masks PII)"]
-    Collector -->|publishes, acks=all| Kafka["📨 Apache Kafka<br/>(durable buffer, ADR-098)"]
-    Kafka -->|group read| Writer["📡 Writer Collector"]
-    Writer -->|inserts| ClickHouse["🗄️ ClickHouse DB<br/>(Columnar Store - Traces)"]
-    MigrateCH["⚙️ Migrations Job<br/>(clickhouse-migrate)"] -->|Versioned SQL schema| ClickHouse
-    User["👤 Developer"] -->|OIDC login Google/Microsoft| API["🔌 Query API<br/>(Next.js + Auth.js)"]
-    API -->|Traces / Spans| ClickHouse
-    API -->|Users, Orgs, Experiments, RBAC| Postgres["🐘 PostgreSQL<br/>(Identity Store)"]
-    MigratePG["⚙️ Migrations Job<br/>(postgres-migrate)"] -->|Versioned SQL schema| Postgres
-    User -->|Browser :8080| Dashboard["📊 Dashboard<br/>(Vue 3)"]
-    Dashboard -->|HTTP/JSON| API
-    User -->|Play UI :8123| ClickHouse
+```bash
+pip install memtrace-ai
 ```
 
-### Main Components:
-* **OpenTelemetry Collector (ingress):** Receives traces only over OTLP/HTTP (`4318`) and only from the `ingest` service, which validates the API key and sets the experiment (ADR-089, ADR-090). It masks personal data and publishes the traces to Kafka, keeping no state of its own.
-* **Apache Kafka:** the durable buffer between the two Collectors (ADR-098). If ClickHouse goes down, the traces wait there.
-* **OpenTelemetry Collector (writer):** reads from Kafka and writes to ClickHouse; you can run several.
-* **ClickHouse Server:** Columnar database optimized for high-performance trace analytics.
-* **ClickHouse Migrations Job:** Declarative orchestrator that applies versioned SQL migrations (`migrations/clickhouse/*.sql`).
-* **PostgreSQL:** Transactional identity store (users, organizations, experiments, memberships and sessions), separate from ClickHouse — see [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md).
-* **Postgres Migrations Job:** Applies versioned SQL migrations of the identity schema (`migrations/postgres/*.sql`).
-* **Query API:** Next.js + Auth.js; the only access point to ClickHouse and PostgreSQL. It handles OIDC login (Google/Microsoft) and 2-level RBAC authorization (organization/experiment).
-* **Kustomize & Kubernetes:** Declarative infrastructure definition in [`k8s/`](k8s/) and [`kustomization.yaml`](kustomization.yaml).
+```python
+from memtrace import init_tracer, trace_step
 
-### Identity Data Model (PostgreSQL)
+init_tracer(service_name="my-agent")
 
-Transactional store separate from ClickHouse, with referential integrity (see [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md)):
+@trace_step(name="search", step_type="tool")
+def search(q: str) -> str: ...
+```
 
-* **`users` / `accounts` / `sessions` / `verification_token`:** standard Auth.js adapter tables (federated login, no passwords of our own).
-* **`organizations`:** multi-tenant isolation unit; groups any number of experiments.
-* **`experiments`:** trace/dashboard view of an instrumented agent (maps to OTel's `service.name`); belongs to exactly one organization.
-* **`org_memberships`:** `org_admin` role over an organization — implicit admin of all its experiments.
-* **`experiment_memberships`:** `admin` or `member` role over a specific experiment.
-
-2-level RBAC with no global role: a user can act on an experiment if they are `org_admin` of its organization, or have a direct membership on that experiment.
+For TypeScript use `@memtrace-ai/sdk`. Details in [`sdk/python/README.md`](sdk/python/README.md) and [`sdk/typescript/README.md`](sdk/typescript/README.md). The SDK sends traces to a MemTrace server: the quickstart below starts one on your machine.
 
 ---
 
@@ -159,6 +134,53 @@ The project includes an interactive `Makefile` to manage the lifecycle easily:
 | **`make docs`** | Documentation site in development mode with hot reload (http://localhost:5174). `make up` already serves it at http://localhost:8081. |
 | **`make down`** | Stops the cluster, keeping all stored data. |
 | **`make reset`** | **Deletes** the Kubernetes cluster and its data volumes entirely. |
+
+---
+
+## 🏗️ System Architecture (Phase 1 + 1.5)
+
+The environment runs entirely on your machine, on **Kubernetes** (`kind` / `k3d`) with containers (**Podman** or **Docker**):
+
+```mermaid
+graph LR
+    Agent["🤖 AI Agent<br/>(OpenTelemetry SDK)"] -->|OTLP/HTTP + API key| Gateway["🚪 ingest service<br/>(:3002, ADR-089, ADR-098)"]
+    Gateway -->|validate API key| Postgres
+    Gateway -->|OTLP/HTTP + internal token| Collector["📡 Ingress Collector<br/>(masks PII)"]
+    Collector -->|publishes, acks=all| Kafka["📨 Apache Kafka<br/>(durable buffer, ADR-098)"]
+    Kafka -->|group read| Writer["📡 Writer Collector"]
+    Writer -->|inserts| ClickHouse["🗄️ ClickHouse DB<br/>(Columnar Store - Traces)"]
+    MigrateCH["⚙️ Migrations Job<br/>(clickhouse-migrate)"] -->|Versioned SQL schema| ClickHouse
+    User["👤 Developer"] -->|OIDC login Google/Microsoft| API["🔌 Query API<br/>(Next.js + Auth.js)"]
+    API -->|Traces / Spans| ClickHouse
+    API -->|Users, Orgs, Experiments, RBAC| Postgres["🐘 PostgreSQL<br/>(Identity Store)"]
+    MigratePG["⚙️ Migrations Job<br/>(postgres-migrate)"] -->|Versioned SQL schema| Postgres
+    User -->|Browser :8080| Dashboard["📊 Dashboard<br/>(Vue 3)"]
+    Dashboard -->|HTTP/JSON| API
+    User -->|Play UI :8123| ClickHouse
+```
+
+### Main Components:
+* **OpenTelemetry Collector (ingress):** Receives traces only over OTLP/HTTP (`4318`) and only from the `ingest` service, which validates the API key and sets the experiment (ADR-089, ADR-090). It masks personal data and publishes the traces to Kafka, keeping no state of its own.
+* **Apache Kafka:** the durable buffer between the two Collectors (ADR-098). If ClickHouse goes down, the traces wait there.
+* **OpenTelemetry Collector (writer):** reads from Kafka and writes to ClickHouse; you can run several.
+* **ClickHouse Server:** Columnar database optimized for high-performance trace analytics.
+* **ClickHouse Migrations Job:** Declarative orchestrator that applies versioned SQL migrations (`migrations/clickhouse/*.sql`).
+* **PostgreSQL:** Transactional identity store (users, organizations, experiments, memberships and sessions), separate from ClickHouse — see [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md).
+* **Postgres Migrations Job:** Applies versioned SQL migrations of the identity schema (`migrations/postgres/*.sql`).
+* **Query API:** Next.js + Auth.js; the only access point to ClickHouse and PostgreSQL. It handles OIDC login (Google/Microsoft) and 2-level RBAC authorization (organization/experiment).
+* **Kustomize & Kubernetes:** Declarative infrastructure definition in [`k8s/`](k8s/) and [`kustomization.yaml`](kustomization.yaml).
+
+### Identity Data Model (PostgreSQL)
+
+Transactional store separate from ClickHouse, with referential integrity (see [ADR-013](docs/adrs/identity/adr-013-identity-postgres-and-oauth-rbac.md)):
+
+* **`users` / `accounts` / `sessions` / `verification_token`:** standard Auth.js adapter tables (federated login, no passwords of our own).
+* **`organizations`:** multi-tenant isolation unit; groups any number of experiments.
+* **`experiments`:** trace/dashboard view of an instrumented agent (maps to OTel's `service.name`); belongs to exactly one organization.
+* **`org_memberships`:** `org_admin` role over an organization — implicit admin of all its experiments.
+* **`experiment_memberships`:** `admin` or `member` role over a specific experiment.
+
+2-level RBAC with no global role: a user can act on an experiment if they are `org_admin` of its organization, or have a direct membership on that experiment.
 
 ---
 
