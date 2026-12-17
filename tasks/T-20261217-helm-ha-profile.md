@@ -1,6 +1,6 @@
 ---
 id: T-20261217-helm-ha-profile
-status: in_progress
+status: verification
 phase: F8 Operación en producción (alta disponibilidad, parte sin estado)
 review: human
 files:
@@ -65,11 +65,11 @@ usan las bases gestionadas (`externalDatabase`, ya soportado). El job `install` 
 - Si `autoscaling.enabled` está activo, el HPA/KEDA manda sobre `replicas` (supuesto: el chart ya lo hace así para ingest).
 
 ## Acceptance criteria
-- [ ] `helm template` sin `profile` sigue coincidiendo con Kustomize (`check-helm-parity.py` OK)
-- [ ] `helm template --set profile=ha` da las réplicas de la tabla y un PodDisruptionBudget por pieza
-- [ ] `helm install --dry-run=server --set profile=ha` pasa en CI (kind) y kubeconform valida el render
-- [ ] Un valor puesto a mano (`replicas.api: 4`) gana sobre el perfil
-- [ ] `operations.md` explica el perfil, qué réplicas da y que las bases de datos se recomiendan gestionadas; el backlog lo recoge
+- [x] `helm template` sin `profile` sigue coincidiendo con Kustomize (`check-helm-parity.py` OK) | evidence: `OK: el chart coincide con Kustomize (95 objetos de Kustomize, 93 del chart)`; ejecución 50017217915, job «Chart matches Kustomize»: success
+- [x] `helm template --set profile=ha` da las réplicas de la tabla y un PodDisruptionBudget por pieza | evidence: api 2, dashboard 2, docs 2, otel-collector 2, otel-collector-writer 2, ingest 3, todas con afinidad y 6 PodDisruptionBudget (`maxUnavailable: 1`)
+- [x] `helm install --dry-run=server --set profile=ha` pasa en CI (kind) y kubeconform valida el render | evidence: ejecución 50017217915, job «Chart is valid and installs (dry run)»: success; en local, kubeconform con `profile=ha`: `Valid: 71, Invalid: 0`
+- [x] Un valor puesto a mano (`replicas.api: 4`) gana sobre el perfil | evidence: `--set profile=ha --set replicas.api=4 --set replicas.docs=1` da api 4 y docs 1, y docs sin PodDisruptionBudget (con una réplica bloquearía el drenaje); un `profile` distinto de `""`/`ha` falla con mensaje claro
+- [x] `operations.md` explica el perfil, qué réplicas da y que las bases de datos se recomiendan gestionadas; el backlog lo recoge | evidence: sección «High availability» nueva; F8 del backlog actualizado; `check-md-links.py` OK
 
 ## Assumptions
 - [ ] La API y el dashboard no guardan estado en el pod (sesión por JWT con `AUTH_SECRET` compartido): se pueden replicar sin sticky sessions. Se comprobó que la API no usa temporizadores propios; no se probó con carga real.
