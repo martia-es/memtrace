@@ -11,14 +11,24 @@ import { useAsync } from "../composables/useAsync";
 import { useTraceApi } from "../composables/useTraceApi";
 import Button from "./Button.vue";
 import FormField from "./FormField.vue";
+import Checkbox from "./Checkbox.vue";
+import ConversationTracePicker from "./ConversationTracePicker.vue";
 import { lazyMessages } from "@/domain/translate";
+import { PROMOTE_BATCH_SIZE } from "@/domain/queue-promotion";
 import { t } from "../i18n";
 
 /**
  * Promueve esta traza a un item de dataset (ADR-038). El item es una COPIA: la persona ve y puede corregir la entrada
  * (p. ej. tachar datos personales) y escribe la respuesta correcta; lo que dijo el agente queda solo como contexto.
  */
-const props = defineProps<{ traceId: string; roots: SpanNodeDto[] }>();
+const props = defineProps<{
+  traceId?: string;
+  roots?: SpanNodeDto[];
+  /** selección múltiple: trazas marcadas en la tabla (la entrada se copia de cada una, sin editarla) */
+  traceIds?: string[];
+  /** selección múltiple de conversaciones: se eligen sus trazas en el diálogo */
+  conversationIds?: string[];
+}>();
 const emit = defineEmits<{ close: [] }>();
 
 const REASONS: Record<PromotionSkipReasonDto, string> = lazyMessages({
@@ -34,21 +44,42 @@ const $q = useQuasar();
 const datasets = useAsync((signal) => api.listDatasets(signal));
 void datasets.run();
 
-const draft = fixtureDraftOf(props.roots);
+const bulk = computed(() => !!props.traceIds || !!props.conversationIds);
+const picked = ref<string[]>([]);
+const useObserved = ref(false);
+const bulkIds = computed(() => (props.conversationIds ? picked.value : props.traceIds ?? []));
+const draft = props.roots ? fixtureDraftOf(props.roots) : null;
 const datasetId = ref<string | null>(null);
 const input = ref(draft?.input ?? "");
 const expected = ref("");
 const saving = ref(false);
 const items = computed(() => datasets.data.value?.items ?? []);
 const datasetOptions = computed(() => items.value.map((d) => ({ label: d.name, value: d.id })));
-const canSave = computed(() => !!datasetId.value && input.value.trim() !== "" && !saving.value);
+const canSave = computed(() => !!datasetId.value && !saving.value && (bulk.value ? bulkIds.value.length > 0 && bulkIds.value.length <= PROMOTE_BATCH_SIZE : input.value.trim() !== ""));
+
+/** Varias trazas a la vez (ADR-038): UNA versión major; la entrada la copia el servidor de cada traza y las omitidas se cuentan. */
+async function saveBulk() {
+  saving.value = true;
+  try {
+    const result = await api.promoteTracesToDataset(datasetId.value!, { items: bulkIds.value.map((traceId) => ({ traceId, ...(useObserved.value ? { useObservedOutput: true } : {}) })) });
+    const v = result.version;
+    const skipped = result.skipped.length ? ` · ${t("bulkSelection.skipped_count", { count: result.skipped.length })}: ${[...new Set(result.skipped.map((s) => REASONS[s.reason]))].join(" / ")}` : "";
+    $q.notify({ message: result.added.length ? `${t("bulkSelection.added_count", { count: result.added.length })}${v ? ` · ${t("addToDatasetModal.new_version_version", { version: `${v.major}.${v.minor}` })}` : ""}${skipped}` : `${t("bulkSelection.nothing_added")}${skipped}`, color: result.added.length ? "positive" : "warning", timeout: 6000 });
+    emit("close");
+  } catch (error) {
+    $q.notify({ message: `${t("addToDatasetModal.could_not_add_the_trace")}: ${error instanceof Error ? error.message : String(error)}`, color: "negative", timeout: 4000 });
+  } finally {
+    saving.value = false;
+  }
+}
 
 async function save() {
   if (!datasetId.value) return;
+  if (bulk.value) return saveBulk();
   saving.value = true;
   try {
     const result = await api.promoteTracesToDataset(datasetId.value, {
-      items: [{ traceId: props.traceId, input: parseFixtureText(input.value), ...(expected.value.trim() ? { expectedOutput: parseFixtureText(expected.value) } : {}) }],
+      items: [{ traceId: props.traceId!, input: parseFixtureText(input.value), ...(expected.value.trim() ? { expectedOutput: parseFixtureText(expected.value) } : {}) }],
     });
     const skipped = result.skipped[0];
     if (skipped) {
@@ -74,12 +105,18 @@ async function save() {
       <FormField :label="t('addToDatasetModal.dataset')">
         <Select v-model="datasetId" :options="datasetOptions" :placeholder="t('addToDatasetModal.choose_a_dataset')" data-testid="dataset-select" />
       </FormField>
-      <FormField :label="t('addToDatasetModal.input')">
+      <template v-if="bulk">
+        <p v-if="traceIds" class="muted" data-testid="bulk-summary">{{ t("bulkSelection.traces_to_add", { count: traceIds.length }) }}</p>
+        <ConversationTracePicker v-if="conversationIds" v-model="picked" :conversation-ids="conversationIds" />
+        <Checkbox v-model="useObserved" data-testid="use-observed"> {{ t("bulkSelection.use_observed_output") }}</Checkbox>
+        <small class="muted">{{ t("bulkSelection.bulk_dataset_hint") }}</small>
+      </template>
+      <FormField v-if="!bulk" :label="t('addToDatasetModal.input')">
         <TextInput v-model="input" multiline mono :rows="5" data-testid="input" spellcheck="false" />
         <small v-if="!draft" class="warn" data-testid="no-content">{{ t("addToDatasetModal.no_input_was_saved_in_this") }}</small>
         <small v-else class="muted">{{ t("addToDatasetModal.copied_from_the_trace_remove_personal") }}</small>
       </FormField>
-      <FormField :label="t('addToDatasetModal.expected_output')">
+      <FormField v-if="!bulk" :label="t('addToDatasetModal.expected_output')">
         <TextInput v-model="expected" multiline mono :rows="3" data-testid="expected" spellcheck="false" :placeholder="t('addToDatasetModal.the_correct_answer_optional')" />
         <small v-if="!expected.trim()" class="muted" data-testid="no-expected">{{ t("addToDatasetModal.without_it_only_evaluators_that_need") }}</small>
       </FormField>

@@ -131,7 +131,7 @@ describe("ConversationsPage", () => {
     const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
     expect(wrapper.findAll('[data-testid="trace-count"]').map((l) => l.text())).toEqual(["⇆ 3", "⇆ 1"]);
     expect(wrapper.findAll('[data-testid="trace-count"]').map((l) => l.attributes("title"))).toEqual(["3 traces", "1 trace"]);
-    expect(wrapper.findAll("thead th").map((h) => h.text())).toEqual(["Turns", "First input", "Last output", "Conversation", "Last error", "Last activity", "Latency", "Tokens", "Cost", "Status", "Prompt", "Harness", "Note", "Feedback"]);
+    expect(wrapper.findAll("thead th").map((h) => h.text())).toEqual(["", "Turns", "First input", "Last output", "Conversation", "Last error", "Last activity", "Latency", "Tokens", "Cost", "Status", "Prompt", "Harness", "Note", "Feedback"]);
     expect(wrapper.findAll("tbody tr")).toHaveLength(2); // no stacked sheets under the rows
   });
 
@@ -141,10 +141,10 @@ describe("ConversationsPage", () => {
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-ok", lastOutput: "Todo bien." }), conversation({ conversationId: "conv-bad", errorTurns: 1 })], nextCursor: null }];
     const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
     const [ok, bad] = wrapper.findAll("tbody tr.item");
-    expect(ok!.findAll("td")[2]!.text()).not.toBe("–");
-    expect(ok!.findAll("td")[4]!.text()).toBe("–");
-    expect(bad!.findAll("td")[2]!.text()).toBe("–");
-    expect(bad!.findAll("td")[4]!.text()).not.toBe("–");
+    expect(ok!.findAll("td")[3]!.text()).not.toBe("–");
+    expect(ok!.findAll("td")[5]!.text()).toBe("–");
+    expect(bad!.findAll("td")[3]!.text()).toBe("–");
+    expect(bad!.findAll("td")[5]!.text()).not.toBe("–");
   });
 
   it("puts the summary in one Stats line and keeps the harness and version filters behind the Filters button", async () => {

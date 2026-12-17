@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { TraceSummaryDto } from "@contract";
 import { formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import type { RepoConfigDto } from "@contract";
@@ -9,6 +10,7 @@ import FeedbackChip from "./FeedbackChip.vue";
 import PromptChips from "./PromptChips.vue";
 import DataTable from "./DataTable.vue";
 import Button from "./Button.vue";
+import Checkbox from "./Checkbox.vue";
 import { t } from "../i18n";
 
 const props = defineProps<{
@@ -30,9 +32,16 @@ const props = defineProps<{
   feedback?: Map<string, { up: number; down: number }>;
   /** repositorio del agente: con él, la versión de cada traza enlaza a su commit (ADR-065) */
   repo?: RepoConfigDto | null;
+  /** selección múltiple: casilla por fila y en la cabecera (marca/desmarca todas las cargadas) */
+  checkable?: boolean;
+  checked?: Set<string>;
+  /** tope de filas marcables: al alcanzarlo, las casillas sin marcar se desactivan */
+  checkMax?: number;
 }>();
-const emit = defineEmits<{ open: [traceId: string]; select: [traceId: string]; openConversation: [conversationId: string]; annotate: [traceId: string] }>();
+const emit = defineEmits<{ open: [traceId: string]; select: [traceId: string]; openConversation: [conversationId: string]; annotate: [traceId: string]; check: [traceId: string, on: boolean]; checkAll: [on: boolean] }>();
 
+const allChecked = computed(() => !!props.items.length && props.items.every((r) => props.checked?.has(r.traceId)));
+const full = computed(() => props.checkMax !== undefined && (props.checked?.size ?? 0) >= props.checkMax);
 const activate = (traceId: string) => (props.selectable ? emit("select", traceId) : emit("open", traceId));
 </script>
 
@@ -40,6 +49,7 @@ const activate = (traceId: string) => (props.selectable ? emit("select", traceId
   <DataTable class="traces" sticky nowrap>
     <thead>
       <tr>
+        <th v-if="checkable" class="col-check"><Checkbox :model-value="allChecked" :aria-label="t('bulkSelection.select_page')" data-testid="check-all" @update:model-value="$emit('checkAll', Boolean($event))" /></th>
         <th>{{ t("traceTable.trace") }}</th>
         <th>{{ t("traceTable.input") }}</th>
         <th>{{ t("traceTable.output") }}</th>
@@ -65,6 +75,9 @@ const activate = (traceId: string) => (props.selectable ? emit("select", traceId
         @dblclick="$emit('open', row.traceId)"
         @keydown.enter="$emit('open', row.traceId)"
       >
+        <td v-if="checkable" class="col-check" @click.stop @dblclick.stop @keydown.enter.stop>
+          <Checkbox :model-value="checked?.has(row.traceId) ?? false" :disabled="full && !checked?.has(row.traceId)" :aria-label="t('bulkSelection.select_row')" data-testid="row-check" @update:model-value="$emit('check', row.traceId, Boolean($event))" />
+        </td>
         <td class="name-cell">
           <span class="name" :title="labels?.get(row.traceId) ?? row.rootSpanName">{{ labels?.get(row.traceId) ?? row.rootSpanName }}</span>
           <span class="mono id" :title="row.traceId">{{ row.traceId }}</span>
@@ -91,6 +104,10 @@ const activate = (traceId: string) => (props.selectable ? emit("select", traceId
 </template>
 
 <style scoped>
+.col-check {
+  width: 32px;
+  padding-right: 0;
+}
 
 .num {
   text-align: right;
