@@ -36,6 +36,8 @@ describe("Sandboxes page", () => {
     const { wrapper } = await mountPage(api());
     const states = wrapper.findAll('[data-testid="sandbox-state"]').map((s) => s.text());
     expect(states).toEqual(["In use", "Stopped", "No signal"]);
+    expect(wrapper.get('[data-testid="state-note"]').text()).toContain("Closed or stopped by the harness");
+    await wrapper.get('[data-testid="state-note-toggle"]').trigger("click");
     expect(wrapper.get('[data-testid="state-note"]').text()).toContain("does not see the container");
   });
 
