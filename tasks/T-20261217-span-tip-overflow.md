@@ -1,6 +1,6 @@
 ---
 id: T-20261217-span-tip-overflow
-status: verification
+status: done
 phase: Maintenance (UI)
 files:
   - dashboard/src/ui/components/SpanTree.vue
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: 0ab8310a5d5c
 sessions: 6cccd523-ad5b-4a95-9ab8-14f60b68ac86
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Span hover card: long values must not overflow
 
