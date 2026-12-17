@@ -68,6 +68,7 @@ const cur = computed(() => {
     events: n.events.map((e) => ({ ...e, offset: Date.parse(e.time) - Date.parse(n.startTime) })),
     meta: [
       ...genAiRows(n),
+      ...(io.params ?? []),
       ...parseMetadataRows(n.attributes["memtrace.metadata"]),
       ...metaTags,
       [t("spanInspector.service"), n.serviceName],

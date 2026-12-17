@@ -124,8 +124,9 @@ const summary = computed(() => {
   width: 100%;
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   padding: 8px 12px;
   border: 0;
   background: none;
@@ -169,9 +170,9 @@ const summary = computed(() => {
 .run-pills {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
   margin-left: auto;
-  flex-shrink: 0;
 }
 .mt-pill {
   display: inline-flex;

@@ -219,21 +219,42 @@ export function messageBlocks(value: unknown): IoBlock[] | null {
   return fromMessages(value);
 }
 
-function single(label: string, value: unknown): IoBlock[] {
+type Side = "input" | "output";
+
+/** Who "speaks" in a plain value: the person on the input side, the assistant on the output side, the tool for a tool span. */
+const speaker = (side: Side, tool: boolean): IoBlock["role"] => (tool ? "tool" : side === "input" ? "user" : "assistant");
+
+function single(label: string, value: unknown, role: IoBlock["role"] = "other"): IoBlock[] {
   const text = pretty(value);
   const structured = typeof value !== "string" || /^\s*[{[]/.test(text);
-  return [{ label, text, structured, role: "other", calls: [] }];
+  return [{ label, text, structured, role, calls: [] }];
 }
 
-/** A flat object of simple values (what `@trace_step` records: `{"message": "..."}`) as one labelled block per key.
- * Nested values keep the generic JSON rendering; the JSON tab always shows the raw data.
- * `message` is what the user wrote and `reply` what the assistant answered, so each reads as theirs. */
-function fromFlatObject(value: unknown): IoBlock[] | null {
+/** Names that, in the arguments or result of a function, hold the message itself and not a parameter of the call. */
+const MESSAGE_KEYS: Record<Side, readonly string[]> = {
+  input: ["question", "message", "query", "prompt", "input", "text"],
+  output: ["output", "reply", "answer", "response", "result"],
+};
+
+/** A flat object of simple values (what `@trace_step` records) split in two: the keys that hold the message become
+ * one block each, with the role of whoever speaks on that side, and every other key is a parameter of the call
+ * (metadata of the span, not a message). `reply` in an input is the assistant's earlier answer.
+ * Nested values keep the generic JSON rendering; the JSON tab always shows the raw data. */
+function fromFlatObject(value: unknown, side: Side, tool: boolean): { blocks: IoBlock[]; params: [string, string][] } | null {
   const obj = typeof value === "string" && value.trimStart().startsWith("{") ? asObject(value) : value;
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
   const entries = Object.entries(obj as Record<string, unknown>);
   if (entries.length === 0 || entries.some(([, v]) => v !== null && typeof v === "object")) return null;
-  return entries.map(([key, v]) => ({ label: key, text: v === null ? "null" : String(v), structured: false, role: key === "message" ? "user" : key === "reply" ? "assistant" : "other", calls: [] }));
+  const blocks: IoBlock[] = [];
+  const params: [string, string][] = [];
+  for (const [key, v] of entries) {
+    const text = v === null ? "null" : String(v);
+    const k = key.toLowerCase();
+    if (side === "input" && k === "reply") blocks.push({ label: key, text, structured: false, role: "assistant", calls: [] });
+    else if (MESSAGE_KEYS[side].includes(k)) blocks.push({ label: key, text, structured: false, role: speaker(side, tool), calls: [] });
+    else params.push([key, text]);
+  }
+  return { blocks, params };
 }
 
 function messagesIn(value: unknown): unknown {
@@ -246,6 +267,8 @@ export interface SpanIo {
   ordered?: IoBlock[];
   input: IoBlock[];
   output: IoBlock[];
+  /** parameters of the call that are not a message (`order_id`, `model`…): shown as metadata of the span */
+  params?: [string, string][];
   inputJson: string;
   outputJson: string;
 }
@@ -278,20 +301,29 @@ export function spanIo(node: SpanNodeDto): SpanIo {
 
   const c = node.content;
   if (!c) return { input: [], output: [], inputJson: "", outputJson: "" };
-  const pick = (messages: unknown, tool: unknown, generic: unknown, toolLabel: string, genericLabel: string) => {
-    if (messages !== undefined) return { blocks: fromMessages(messages) ?? single("messages", messages), raw: messages };
-    if (tool !== undefined) return { blocks: single(toolLabel, tool), raw: tool };
-    if (generic !== undefined) return { blocks: fromMessages(messagesIn(generic)) ?? fromFlatObject(generic) ?? single(genericLabel, generic), raw: generic };
-    return { blocks: [], raw: undefined };
+  const isTool = node.kind === "tool";
+  const pick = (side: Side, messages: unknown, tool: unknown, generic: unknown, toolLabel: string, genericLabel: string) => {
+    const params: [string, string][] = [];
+    if (messages !== undefined) return { blocks: fromMessages(messages) ?? single("messages", messages), params, raw: messages };
+    if (tool !== undefined) return { blocks: single(toolLabel, tool, "tool"), params, raw: tool };
+    if (generic !== undefined) {
+      const chat = fromMessages(messagesIn(generic));
+      if (chat) return { blocks: chat, params, raw: generic };
+      const flat = fromFlatObject(generic, side, isTool);
+      if (flat) return { blocks: flat.blocks, params: flat.params, raw: generic };
+      return { blocks: single(genericLabel, generic, typeof generic === "string" ? speaker(side, isTool) : "other"), params, raw: generic };
+    }
+    return { blocks: [], params, raw: undefined };
   };
-  const input = pick(c.inputMessages, c.toolArguments, c.input, "arguments", "input");
-  const output = pick(c.outputMessages, c.toolResult, c.output, "result", "output");
+  const input = pick("input", c.inputMessages, c.toolArguments, c.input, "arguments", "input");
+  const output = pick("output", c.outputMessages, c.toolResult, c.output, "result", "output");
   // A plain text output that repeats the `reply` of the input is the assistant's answer: shown once, in the output
   const reply = input.blocks.find((b) => b.label === "reply" && b.role === "assistant")?.text;
   const answered = output.blocks.map((b): IoBlock => (typeof output.raw === "string" && b.text === reply ? { ...b, role: "assistant" } : b));
   const repeated = typeof output.raw === "string" && output.raw === reply;
   const asked = repeated ? input.blocks.filter((b) => !(b.label === "reply" && b.role === "assistant")) : input.blocks;
-  return { input: asked, output: answered, inputJson: raw(input.raw), outputJson: raw(output.raw) };
+  const params = [...input.params, ...output.params];
+  return { input: asked, output: answered, ...(params.length ? { params } : {}), inputJson: raw(input.raw), outputJson: raw(output.raw) };
 }
 
 const raw = (value: unknown): string => (value === undefined ? "" : pretty(value));
