@@ -1,6 +1,6 @@
 ---
 id: T-20261217-span-waterfall
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: de583ccee49d
 sessions: 9044d1bd-8048-4572-ab6d-306112354941
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Árbol de spans como waterfall y un solo turno abierto
 
@@ -67,11 +69,11 @@ Summary  16 runs · P50 801ms · 80 spans · 29.6K tok · $0.09
 - [x] `npm run typecheck`, `npm test`, `npm run build` en `dashboard/` en verde | evidence: typecheck sin errores, 122 archivos / 1114 tests OK, `built in 1.19s`
 
 ## Assumptions
-- [ ] Varios turnos pueden abrirse a mano con la cabecera (solo el estado inicial es «uno abierto»)
-- [ ] Sin cambios en docs-site/ ni docs/: es un ajuste visual de una pantalla existente
-- [ ] Sin sangría extra por profundidad: el inicio real de cada barra ya la desplaza sobre el eje (no distorsiono la escala)
-- [ ] La card de hover es propia (Card + Teleport a body), porque los tests prohíben `q-tooltip` y la librería martia no tiene tooltip
-- [ ] El modelo y los tokens ya no van en la fila del árbol, solo en la card (como en la propuesta aprobada)
+- [x] Varios turnos pueden abrirse a mano con la cabecera (solo el estado inicial es «uno abierto») | confirmed: Marta 2026-12-17
+- [x] Sin cambios en docs-site/ ni docs/: es un ajuste visual de una pantalla existente | confirmed: Marta 2026-12-17
+- [x] Sin sangría extra por profundidad: el inicio real de cada barra ya la desplaza sobre el eje (no distorsiono la escala) | confirmed: Marta 2026-12-17
+- [x] La card de hover es propia (Card + Teleport a body), porque los tests prohíben `q-tooltip` y la librería martia no tiene tooltip | confirmed: Marta 2026-12-17
+- [x] El modelo y los tokens ya no van en la fila del árbol, solo en la card (como en la propuesta aprobada) | confirmed: Marta 2026-12-17
 
 ## Next step
 Validación de Marta con el plan de pruebas y, si da el ok, fusionar `feat/span-waterfall` en main. Pendiente comprobarlo a ojo en el navegador.
