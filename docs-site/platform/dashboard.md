@@ -214,7 +214,7 @@ In the list, the **Harness** column shows which harness produced each conversati
 
 ### Harness data in a conversation
 
-When a conversation comes from a harness, its panel header also shows the harness name, how many sandboxes were used and how many permissions were denied. There is no separate view: in **Technical**, pick a span and, under its detail, **Reported by the harness** lists everything that span reports outside the common core (`gen_ai.*`), grouped by prefix (`container`, `vcs.ref`, `weldon.sandbox`, `weldon.task`...). Each harness shows its own fields without MemTrace needing to know them in advance, and the block only appears when the span has any.
+When a conversation comes from a harness, its panel header also shows the harness name, how many sandboxes were used and how many permissions were denied. There is no separate view: in **Technical**, pick a span and, under its detail, **Reported by the harness** lists everything that span reports outside the common core (`gen_ai.*`), grouped by prefix (`container`, `vcs.ref`, `weldon.sandbox`, `weldon.task`...). The block starts closed, as one line with the number of groups and fields; open it and then each group to see its values. Values that are JSON (like the full message list some frameworks report) are shown indented, with a copy button. Each harness shows its own fields without MemTrace needing to know them in advance, and the block only appears when the span has any.
 
 ### Questions about a harness
 

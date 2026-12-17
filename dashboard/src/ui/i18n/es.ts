@@ -937,6 +937,8 @@ const es: Record<keyof typeof en, string> = {
   "conversationsPage.error": "Error",
   "conversationsPage.with_failures": "Con fallos",
   "spanHarnessFields.title": "Reportado por el harness",
+  "spanHarnessFields.summary": "{groups} grupos · {fields} campos",
+  "spanHarnessFields.n_fields": "{n} campos",
   "conversationsPage.harness": "Harness",
   "conversationsPage.all_harnesses": "Todos los harnesses",
   "conversationsPage.filter_by_harness": "Filtrar por harness",

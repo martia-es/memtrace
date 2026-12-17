@@ -937,6 +937,8 @@ export default {
   "conversationsPage.error": "Error",
   "conversationsPage.with_failures": "With failures",
   "spanHarnessFields.title": "Reported by the harness",
+  "spanHarnessFields.summary": "{groups} groups · {fields} fields",
+  "spanHarnessFields.n_fields": "{n} fields",
   "conversationsPage.harness": "Harness",
   "conversationsPage.all_harnesses": "All harnesses",
   "conversationsPage.filter_by_harness": "Filter by harness",
