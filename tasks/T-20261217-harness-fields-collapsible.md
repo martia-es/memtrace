@@ -1,6 +1,6 @@
 ---
 id: T-20261217-harness-fields-collapsible
-status: verification
+status: done
 phase: Maintenance (UI)
 files:
   - dashboard/src/ui/components/SpanHarnessFields.vue
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: 183cff552005
 sessions: f232b11c-884a-4108-9973-99486231c6cd
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Collapsible, readable "Reported by the harness" block
 
@@ -47,8 +49,8 @@ existing `JsonBlock` (copy button, max height, scroll). Uses `Disclosure` and `J
 - [ ] Seen in the browser with a Pydantic AI trace | pending: needs `make dashboard` redeploy, left for Marta's validation
 
 ## Assumptions
-- [ ] Text for the summary line in en/es i18n, with counts
-- [ ] Docs-site: one sentence added in docs-site/platform/dashboard.md (it described this block)
+- [x] Text for the summary line in en/es i18n, with counts | confirmed: Marta 2026-12-17
+- [x] Docs-site: one sentence added in docs-site/platform/dashboard.md (it described this block) | confirmed: Marta 2026-12-17
 
 ## Next step
 Marta validates in the browser, then `/confirm` and `/accept`.
