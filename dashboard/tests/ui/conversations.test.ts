@@ -79,8 +79,6 @@ describe("ThreadDrawer", () => {
     expect(body().textContent).toContain("Do I need an umbrella?");
     expect(body().textContent).toContain("get_forecast");
     expect(body().textContent).toContain("child-span");
-    expect(q("detail-locked")).toBeNull();
-
     await click("detail-summary");
     expect(router.currentRoute.value.query.detail).toBe("summary");
     expect(body().textContent).not.toContain("child-span"); // Summary lists the threads, not their spans
@@ -98,7 +96,7 @@ describe("ThreadDrawer", () => {
 
   it("several threads: shows the whole conversation with the detail locked, and the view is still chosen", async () => {
     await mountDrawer(manyThreads(), "/e/exp-1/conversations?open=conv-1&detail=summary", { kind: "conversation", id: "conv-1" });
-    expect(q("detail-locked")).not.toBeNull();
+    expect(q("detail-summary")).toBeNull();
     expect(q("detail-summary")).toBeNull();
     expect(q("thread-technical")).not.toBeNull();
     expect(q("thread-1")).toBeNull(); // the chat only lives in the Business view
@@ -106,7 +104,7 @@ describe("ThreadDrawer", () => {
     expect(q("thread-business")).not.toBeNull();
     expect(q("thread-1")).not.toBeNull();
     expect(q("thread-2")).not.toBeNull();
-    expect(q("detail-locked")).not.toBeNull();
+    expect(q("detail-summary")).toBeNull();
   });
 
   it("several threads: the Technical view opens on a span, with no chat and no 'Open trace'", async () => {

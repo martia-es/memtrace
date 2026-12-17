@@ -14,16 +14,15 @@ import { useTraceApi } from "../composables/useTraceApi";
 import Button from "./Button.vue";
 import Card from "./Card.vue";
 import CommitLink from "./CommitLink.vue";
-import Disclosure from "./Disclosure.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import LoadingState from "./LoadingState.vue";
-import Pill from "./Pill.vue";
 import PromptChips from "./PromptChips.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import ThreadBusinessPane from "./ThreadBusinessPane.vue";
 import ThreadTechnicalPane from "./ThreadTechnicalPane.vue";
 import TraceFeedbackStrip from "./TraceFeedbackStrip.vue";
 import TraceSummaryPanel from "./TraceSummaryPanel.vue";
+import { PhChatsCircle, PhCoins, PhCopy, PhCurrencyCircleDollar, PhDatabase, PhListPlus, PhPackage, PhPencilSimple, PhProhibit, PhTimer, PhTreeStructure, PhWarningCircle, PhX } from "@phosphor-icons/vue";
 import { t, tp } from "../i18n";
 
 /**
@@ -94,6 +93,8 @@ const detailOptions = computed(() => [
 // ---- cabecera ----
 const title = computed(() => (conversation.value ? conversation.value.title ?? props.id : rootSpan(turns.value[0]!)?.name ?? props.id));
 // resumen compacto (una línea): icono + valor; fallos, sandboxes y permisos denegados solo si son > 0
+/** Iconos de las métricas de la cabecera (Phosphor); `Stat.icon` es la clave. */
+const STAT_ICONS: Record<string, unknown> = { forum: PhChatsCircle, timer: PhTimer, toll: PhCoins, payments: PhCurrencyCircleDollar, error_outline: PhWarningCircle, inventory_2: PhPackage, block: PhProhibit, account_tree: PhTreeStructure };
 interface Stat { icon: string; label: string; value: string; bad?: boolean }
 const stats = computed<Stat[]>(() => {
   const c = conversation.value;
@@ -150,7 +151,6 @@ async function openPromptFor(tab: "try" | "fix") {
     replayProblem.value = error instanceof Error ? error.message : t("threadDrawer.could_not_open_prompt");
   }
 }
-const summaryOpen = ref(false);
 
 // ---- se superpone a la página: Esc cierra; el ancho se puede cambiar arrastrando el borde izquierdo hasta ocupar toda la ventana, y se recuerda ----
 // cierre animado: se marca `closing`, se espera a que el panel salga y entonces se avisa; con "reducir movimiento" es al instante
@@ -242,14 +242,14 @@ onBeforeUnmount(() => {
       <header class="bar">
         <span class="label">{{ kind === "conversation" ? t("threadDrawer.conversation") : t("threadDrawer.thread") }}</span>
         <span class="id mono" :title="id">{{ id }}</span>
-        <Button variant="link" size="sm" data-testid="drawer-copy-id" @click="copyId">{{ t("threadDrawer.copy_id") }}</Button>
+        <Button variant="link" size="sm" data-testid="drawer-copy-id" @click="copyId"><PhCopy :size="15" aria-hidden="true" />{{ t("threadDrawer.copy_id") }}</Button>
         <span class="grow" />
-        <Button variant="primary" size="sm" data-testid="drawer-annotate" :disabled="!actionTraceId" @click="actionTraceId && emit('annotate', actionTraceId)">{{ t("threadDrawer.annotate") }}</Button>
-        <Button size="sm" data-testid="drawer-add-to-queue" :disabled="!actionTraceId" @click="actionTraceId && emit('addToQueue', actionTraceId)">{{ t("threadDrawer.add_to_queue") }}</Button>
+        <Button variant="primary" size="sm" data-testid="drawer-annotate" :disabled="!actionTraceId" @click="actionTraceId && emit('annotate', actionTraceId)"><PhPencilSimple :size="16" aria-hidden="true" />{{ t("threadDrawer.annotate") }}</Button>
+        <Button size="sm" data-testid="drawer-add-to-queue" :disabled="!actionTraceId" @click="actionTraceId && emit('addToQueue', actionTraceId)"><PhListPlus :size="16" aria-hidden="true" />{{ t("threadDrawer.add_to_queue") }}</Button>
         <Button v-if="mode.view === 'technical' && promptsUsed.length" size="sm" data-testid="drawer-replay" :title="t('threadDrawer.replay_hint', { name: promptsUsed[0]!.name, version: promptsUsed[0]!.version })" @click="openPromptFor('try')">{{ t("threadDrawer.try_another_prompt_version") }}</Button>
         <Button v-if="mode.view === 'technical' && promptsUsed.length && (lastTurn?.errorCount ?? 0) > 0" size="sm" data-testid="drawer-fix" :title="t('threadDrawer.fix_hint', { name: promptsUsed[0]!.name })" @click="openPromptFor('fix')">{{ t("threadDrawer.fix_with_a_prompt_change") }}</Button>
-        <Button v-if="mode.view === 'technical'" size="sm" data-testid="drawer-add-to-dataset" :disabled="!actionTraceId" @click="actionTraceId && emit('addToDataset', actionTraceId)">{{ t("threadDrawer.add_to_dataset") }}</Button>
-        <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="drawer-close" @click="requestClose">✕</Button>
+        <Button v-if="mode.view === 'technical'" size="sm" data-testid="drawer-add-to-dataset" :disabled="!actionTraceId" @click="actionTraceId && emit('addToDataset', actionTraceId)"><PhDatabase :size="16" aria-hidden="true" />{{ t("threadDrawer.add_to_dataset") }}</Button>
+        <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="drawer-close" @click="requestClose"><PhX :size="18" aria-hidden="true" /></Button>
       </header>
 
       <ErrorBanner v-if="error" :error="error" @retry="load" />
@@ -260,15 +260,14 @@ onBeforeUnmount(() => {
             <span class="k">{{ t("threadDrawer.view") }}</span>
             <SegmentedControl size="sm" :aria-label="t('threadDrawer.view')" :options="viewOptions" :model-value="mode.view" @update:model-value="setQuery({ view: $event as string })" />
           </div>
-          <div class="control">
+          <div v-if="!mode.detailLocked" class="control">
             <span class="k">{{ t("threadDrawer.detail") }}</span>
-            <Pill v-if="mode.detailLocked" data-testid="detail-locked" :title="t('threadDrawer.whole_conversation_hint')">🔒 {{ t("threadDrawer.whole_conversation") }}</Pill>
-            <SegmentedControl v-else size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
+            <SegmentedControl size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
           </div>
           <span class="grow" />
           <span class="sub">{{ subtitle }}</span>
           <div class="stats">
-            <span v-for="s in stats" :key="s.label" class="stat" :class="{ bad: s.bad }" :title="s.label" :aria-label="`${s.label}: ${s.value}`"><q-icon :name="s.icon" size="14px" /><span class="v mono">{{ s.value }}</span></span>
+            <span v-for="s in stats" :key="s.label" class="stat" :class="{ bad: s.bad }" :title="s.label" :aria-label="`${s.label}: ${s.value}`"><component :is="STAT_ICONS[s.icon]" :size="16" aria-hidden="true" /><span class="v mono">{{ s.value }}</span></span>
           </div>
         </div>
 
@@ -285,10 +284,7 @@ onBeforeUnmount(() => {
         <p v-if="hasOrphans" class="notice warn">{{ inProgress ? t("threadDrawer.in_progress") : t("threadDrawer.orphans") }}</p>
         <div v-if="actionTraceId" class="extras">
           <TraceFeedbackStrip :trace-id="actionTraceId" :refresh-key="refreshKey" />
-          <Disclosure :open="summaryOpen" toggle-testid="drawer-summary-toggle" @toggle="summaryOpen = !summaryOpen">
-            <template #head><span class="k">{{ t("threadDrawer.labels_and_queues") }}</span></template>
-            <TraceSummaryPanel :trace-id="actionTraceId" :refresh-key="refreshKey" />
-          </Disclosure>
+          <TraceSummaryPanel :trace-id="actionTraceId" :refresh-key="refreshKey" @annotate="emit('annotate', actionTraceId)" @add-to-queue="emit('addToQueue', actionTraceId)" />
         </div>
 
         <ThreadTechnicalPane v-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
@@ -445,5 +441,4 @@ onBeforeUnmount(() => {
 .notice.warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); font-weight: 600; }
 .notice.bad { color: var(--mt-bad); }
 .extras { border-bottom: 1px solid var(--mt-line); }
-.extras :deep(.martia-fold__head) { padding-top: 6px; padding-bottom: 6px; }
 </style>

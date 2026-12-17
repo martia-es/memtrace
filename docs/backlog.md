@@ -124,3 +124,4 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | 2026-12-12 | F11 cerrado: la alerta de caída de evaluación descuenta el ruido de `repeats` (ADR-086). F10 y M13 marcados como hechos |
 | 2026-12-12 | Fase 2 (Mem): aparcados los experimentos de causas con LLM ([ADR-105](adrs/evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md)) y de [grafo](research/mem-graph-spike.md); su código se descarta |
 | 2026-12-16 | Demo con Docker Compose (`make demo`, ADR-002 y ADR-013, ampliaciones). Nuevo pendiente: M18 (comprobar `sync.py` en el CI) |
+| 2026-12-17 | Cabecera del panel de conversación: iconos Phosphor, franja de etiquetas y botones compactos (en `@martia_es/css`, rama `feat/compact-buttons`). Pendiente: publicar esa versión de la librería, migrar el resto de iconos Material a Phosphor y quitar `q-icon` |

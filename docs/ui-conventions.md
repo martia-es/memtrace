@@ -36,7 +36,7 @@ Reglas vigentes del dashboard (`dashboard/`). El sistema de diseño de base sigu
 
 ## 3. Componentes propios
 
-Los controles son componentes propios; Quasar queda solo para el armazón de página (`q-layout`, `q-page-container`, `q-page`), los iconos (`q-icon`) y los plugins `Notify` y `Dark`. Un test guardián falla si aparece otro `<q-*>`.
+Los controles son componentes propios; Quasar queda solo para el armazón de página (`q-layout`, `q-page-container`, `q-page`), los iconos antiguos (`q-icon`, Material; los nuevos son Phosphor, ver abajo) y los plugins `Notify` y `Dark`. Un test guardián falla si aparece otro `<q-*>`.
 
 | Componente | Uso |
 |---|---|
@@ -50,6 +50,12 @@ Los controles son componentes propios; Quasar queda solo para el armazón de pá
 | `Spinner` | Único indicador de carga: el logo animado (trazas que se funden en una barra coral). `size` = `sm` / `md` / `lg`; `tone` = `brand` (colores del logo sobre el fondo, por defecto) o `current` (color del texto, para botones y controles). No dibujes spinners propios; `Button loading` y `Select loading` ya lo usan. |
 
 Un `<button>` crudo solo se admite en las interioridades de estos componentes y en piezas cuyo diseño es el botón entero (disparadores de popover, filas desplegables, cabeceras ordenables, respuestas con atajo de teclado, botones OAuth). La lista, con su motivo, está en `Widgets.test.ts`.
+
+### Iconos y cabecera del panel de conversación
+
+- **Iconos nuevos: Phosphor** (`@phosphor-icons/vue`, peso regular, 16 px junto al texto; `aria-hidden` si el texto ya lo dice). Hoy los usa `ThreadDrawer`; el resto del dashboard sigue con Material hasta migrarlo.
+- **Botones**: planos, 34 px (28 px `sm`), texto 13 px en negrita. Una sola acción primaria por zona (Annotate en el panel); el resto, secundarios con borde.
+- **Etiquetas y colas** (`TraceSummaryPanel`): cerrada es una franja de una línea con chips resumen («Sin etiquetas», «En ninguna cola», «2 evaluaciones») y «Mostrar»; abierta, tres columnas planas (Etiquetas humanas, Colas, Evaluaciones), sin tarjetas con borde, cada una con su acción. El panel ya no muestra «Conversación completa» cuando hay varios threads: el selector de detalle simplemente no aparece.
 
 ### Librería de componentes compartida (`@martia_es/*`)
 
