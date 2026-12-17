@@ -105,7 +105,7 @@ metadata:
   name: otel-collector
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 1                 # sin estado: se puede escalar (ADR-098)
+  replicas: {{ include "memtrace.replicas" (dict "name" "entryCollector" "default" 1 "ha" 2 "root" $) }}                 # sin estado: se puede escalar (ADR-098)
   selector:
     matchLabels:
       app: otel-collector
@@ -114,6 +114,9 @@ spec:
       labels:
         app: otel-collector
     spec:
+{{- if eq .Values.profile "ha" }}
+      {{- include "memtrace.spread" (dict "app" "otel-collector") | nindent 6 }}
+{{- end }}
       containers:
       - name: otel-collector
         image: {{ include "memtrace.image" (dict "image" .Values.images.otelCollector "root" $) }}

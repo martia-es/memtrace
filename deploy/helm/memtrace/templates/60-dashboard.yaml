@@ -6,7 +6,7 @@ metadata:
   name: dashboard
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 1
+  replicas: {{ include "memtrace.replicas" (dict "name" "dashboard" "default" 1 "ha" 2 "root" $) }}
   selector:
     matchLabels:
       app: dashboard
@@ -15,6 +15,9 @@ spec:
       labels:
         app: dashboard
     spec:
+{{- if eq .Values.profile "ha" }}
+      {{- include "memtrace.spread" (dict "app" "dashboard") | nindent 6 }}
+{{- end }}
       containers:
       - name: dashboard
         image: {{ include "memtrace.image" (dict "image" .Values.images.dashboard "root" $) }}

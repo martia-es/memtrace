@@ -47,6 +47,27 @@ Do not add `--wait`: one volume stays `Pending` until its first job runs, and He
 
 The database migrations run as jobs on every install and upgrade (`kubectl -n memtrace get jobs`). To upgrade, change the values or the image tags and run `helm upgrade` with the same `-f`.
 
+### High availability
+
+By default the chart runs one copy of most pieces, as `make up` does. For a shared cluster, turn on the high availability profile:
+
+```yaml
+profile: ha
+```
+
+It runs two copies of the API, the dashboard, the docs and the two Collectors, and three of the ingestion service. Each piece gets a `PodDisruptionBudget` (an upgrade or a node drain never takes down more than one copy) and its pods are spread across nodes when the cluster has several. To pick a number yourself, set it by hand and it wins over the profile:
+
+```yaml
+profile: ha
+replicas:
+  api: 4
+```
+
+What the profile does **not** cover:
+
+- **Kafka:** set `broker.replicas: 3` as before.
+- **ClickHouse and Postgres:** they stay as one copy each. For a database that survives the loss of a node, use a managed one (see *Use a managed database*).
+
 ### Check the images
 
 Every image is signed with [cosign](https://docs.sigstore.dev/cosign/overview/) (keyless, with the identity of the GitHub workflow that built it) and carries its SBOM in SPDX format. Check that an image comes from this project's release workflow before you run it:

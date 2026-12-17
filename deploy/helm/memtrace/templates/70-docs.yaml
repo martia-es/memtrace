@@ -6,7 +6,7 @@ metadata:
   name: docs
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 1
+  replicas: {{ include "memtrace.replicas" (dict "name" "docs" "default" 1 "ha" 2 "root" $) }}
   selector:
     matchLabels:
       app: docs
@@ -15,6 +15,9 @@ spec:
       labels:
         app: docs
     spec:
+{{- if eq .Values.profile "ha" }}
+      {{- include "memtrace.spread" (dict "app" "docs") | nindent 6 }}
+{{- end }}
       containers:
       - name: docs
         image: {{ include "memtrace.image" (dict "image" .Values.images.docs "root" $) }}

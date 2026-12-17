@@ -2,6 +2,20 @@
 # secretos: aquí se generan al azar en la primera instalación y se conservan en las siguientes.
 # Guía de uso: docs-site/platform/operations.md
 
+# Perfil de despliegue. Vacío = desarrollo (1 réplica en casi todo, como `make up`). `ha` = alta disponibilidad de las piezas sin estado:
+# api, dashboard y docs a 2 réplicas, ingest a 3, los dos Collectors a 2, con PodDisruptionBudget y reparto preferente entre nodos.
+# No afecta a las bases de datos (usa las gestionadas, ver `externalDatabase`) ni a Kafka (`broker.replicas: 3`).
+profile: ""
+
+# Réplicas puestas a mano: ganan sobre el perfil. Sin valor (null) manda el perfil. Con `autoscaling.enabled`, manda el autoescalado.
+replicas:
+  api: null
+  dashboard: null
+  docs: null
+  ingest: null
+  entryCollector: null
+  writer: null
+
 # URL pública desde la que se abre el dashboard (la usa el login federado: AUTH_URL). Con ingress: https://<host>
 publicUrl: http://localhost:8080
 

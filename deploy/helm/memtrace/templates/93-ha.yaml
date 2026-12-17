@@ -1,0 +1,26 @@
+{{- if eq .Values.profile "ha" }}
+# Perfil de alta disponibilidad (`profile: ha`): una actualización o un drenaje de nodo no tumba más de un pod de cada pieza sin estado.
+# Solo si la pieza tiene más de una réplica (con una, un PodDisruptionBudget bloquearía el drenaje del nodo). Kafka tiene el suyo.
+{{- $pieces := list
+  (dict "app" "api" "name" "api" "default" 1 "ha" 2)
+  (dict "app" "ingest" "name" "ingest" "default" 2 "ha" 3)
+  (dict "app" "dashboard" "name" "dashboard" "default" 1 "ha" 2)
+  (dict "app" "docs" "name" "docs" "default" 1 "ha" 2)
+  (dict "app" "otel-collector" "name" "entryCollector" "default" 1 "ha" 2)
+  (dict "app" "otel-collector-writer" "name" "writer" "default" 1 "ha" 2) }}
+{{- range $pieces }}
+{{- if gt (int (include "memtrace.replicas" (dict "name" .name "default" .default "ha" .ha "root" $))) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .app }}
+  namespace: {{ $.Release.Namespace }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: {{ .app }}
+{{- end }}
+{{- end }}
+{{- end }}
