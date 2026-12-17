@@ -42,6 +42,14 @@ A conversation is made of **threads**, one per run of your agent (a trace). The 
 
 The buttons at the top act on the last thread of the conversation: **Annotate**, **Add to queue** and, in the Technical view, **Add to dataset**. The header shows a one-line summary (threads, latency, tokens, cost; failed spans, sandboxes and denied permissions only when there are any, failures in red; hover an icon for its name). Drag the panel's left edge to make it as wide as the window; it remembers the width. In the Technical view it also shows the prompts and the commit the last thread used, with **Try another prompt version** and **Fix with a prompt change** when it read its prompt from MemTrace. A strip with the end users' 👍/👎 and a section with the human labels, evaluations and review queues of the last thread sit under it. A trace still being exported refreshes by itself. Old links to a single trace (`/traces/<id>`) open the Traces list with that trace in the panel.
 
+### Selecting several at once
+
+Both the Conversations and the Traces lists have a checkbox on every row; the one in the header selects all the loaded rows (up to 100 in total). A bar appears with the count and three actions: **Add to dataset**, **Add to queue** and **Clear**. Ticking a row does not open the side panel.
+
+- From Conversations, the dialog lists the threads of each selected conversation, all ticked, so you can untick the ones you do not want.
+- **Add to queue** sends those traces to the queue you pick; the ones already in it are counted as duplicates.
+- **Add to dataset** copies the input of each trace and leaves the expected output empty, unless you tick *Use the agent's answer as the expected output*. It creates one new dataset version and tells you how many traces were skipped (already in the dataset, or without saved content). Complete the expected outputs later in the dataset.
+
 ## Traces
 
 One trace is one run of your agent. The Traces list shows the root span, input and output preview, start time, duration, tokens, status and the conversation it belongs to. If the run failed before the agent produced an answer (for example, the model call returned a quota error after a tool had already run), the Output column shows the error message in red instead of the tool's result.

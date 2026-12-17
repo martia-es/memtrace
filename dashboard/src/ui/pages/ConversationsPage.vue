@@ -17,6 +17,8 @@ import AnnotationChip from "../components/AnnotationChip.vue";
 import FeedbackChip from "../components/FeedbackChip.vue";
 import AddToDatasetModal from "../components/AddToDatasetModal.vue";
 import AddToQueueModal from "../components/AddToQueueModal.vue";
+import BulkSelectionBar from "../components/BulkSelectionBar.vue";
+import Checkbox from "../components/Checkbox.vue";
 import Modal from "../components/Modal.vue";
 import TraceAnnotationsPanel from "../components/TraceAnnotationsPanel.vue";
 import StatusChip from "../components/StatusChip.vue";
@@ -31,6 +33,7 @@ import { usePagedList } from "../composables/usePagedList";
 import { useTraceApi } from "../composables/useTraceApi";
 import { useExperimentRepo } from "../composables/useExperimentRepo";
 import DataTable from "../components/DataTable.vue";
+import { PROMOTE_BATCH_SIZE } from "@/domain/queue-promotion";
 import LoadingState from "../components/LoadingState.vue";
 import Card from "../components/Card.vue";
 import SegmentedControl from "../components/SegmentedControl.vue";
@@ -223,6 +226,30 @@ const startAddToDataset = (traceId: string) => {
   void datasetTrace.run();
 };
 
+// ---- selección múltiple: casillas en ambas vistas; la barra abre los mismos diálogos con varias trazas (tope = el de la API, ADR-038) ----
+const checked = ref(new Set<string>());
+const bulkAction = ref<"dataset" | "queue" | null>(null);
+const bulkIds = computed(() => [...checked.value]);
+const setChecked = (id: string, on: boolean) => {
+  const next = new Set(checked.value);
+  if (on) {
+    if (next.size < PROMOTE_BATCH_SIZE) next.add(id);
+  } else next.delete(id);
+  checked.value = next;
+};
+const pageIds = computed(() => (grouped.value ? conversations.items.value.map((c) => c.conversationId) : traces.items.value.map((x) => x.traceId)));
+const allChecked = computed(() => !!pageIds.value.length && pageIds.value.every((id) => checked.value.has(id)));
+const setAllChecked = (on: boolean) => {
+  const next = new Set(checked.value);
+  for (const id of pageIds.value) {
+    if (!on) next.delete(id);
+    else if (next.size < PROMOTE_BATCH_SIZE) next.add(id);
+  }
+  checked.value = next;
+};
+const clearChecked = () => (checked.value = new Set());
+watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion], clearChecked);
+
 const openConversation = (conversationId: string) => void router.push({ name: "conversations", params: { experimentId: experimentId.value }, query: { ...f.shared.value, group: "conversation", open: conversationId } });
 
 const footer = computed(() => {
@@ -276,12 +303,13 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
     <div class="body">
       <Card as="section" padding="none" block class="table-card">
         <ErrorBanner v-if="active.error.value" :error="active.error.value" @retry="reload" />
+        <BulkSelectionBar v-if="checked.size" :count="checked.size" :max="PROMOTE_BATCH_SIZE" @dataset="bulkAction = 'dataset'" @queue="bulkAction = 'queue'" @clear="clearChecked" />
 
         <div class="list">
           <DataTable v-if="grouped && conversations.items.value.length" class="conversations" data-testid="conversations-table" sticky nowrap>
             <thead>
               <tr>
-                <th class="col-turns">{{ t("conversationsPage.turns_col") }}</th><th class="col-input">{{ t("conversationsPage.first_input") }}</th><th>{{ t("conversationsPage.last_output") }}</th><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.last_error") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.latency") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.harness") }}</th><th :title="t('conversationsPage.annotation')">{{ t("conversationsPage.note") }}</th><th :title="t('conversationsPage.user_feedback')">{{ t("conversationsPage.feedback_short") }}</th>
+                <th class="col-check"><Checkbox :model-value="allChecked" :aria-label="t('bulkSelection.select_page')" data-testid="check-all" @update:model-value="setAllChecked(Boolean($event))" /></th><th class="col-turns">{{ t("conversationsPage.turns_col") }}</th><th class="col-input">{{ t("conversationsPage.first_input") }}</th><th>{{ t("conversationsPage.last_output") }}</th><th>{{ t("conversationsPage.conversation") }}</th><th>{{ t("conversationsPage.last_error") }}</th><th>{{ t("conversationsPage.last_activity") }}</th><th class="num">{{ t("conversationsPage.latency") }}</th><th class="num">{{ t("conversationsPage.tokens") }}</th><th class="num">{{ t("conversationsPage.cost") }}</th><th>{{ t("conversationsPage.status") }}</th><th>{{ t("conversationsPage.prompt2") }}</th><th>{{ t("conversationsPage.harness") }}</th><th :title="t('conversationsPage.annotation')">{{ t("conversationsPage.note") }}</th><th :title="t('conversationsPage.user_feedback')">{{ t("conversationsPage.feedback_short") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -294,6 +322,9 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
                 @click="selected = { kind: 'conversation', id: c.conversationId }"
                 @keydown.enter="selected = { kind: 'conversation', id: c.conversationId }"
               >
+                <td class="col-check" @click.stop @keydown.enter.stop>
+                  <Checkbox :model-value="checked.has(c.conversationId)" :disabled="checked.size >= PROMOTE_BATCH_SIZE && !checked.has(c.conversationId)" :aria-label="t('bulkSelection.select_row')" data-testid="row-check" @update:model-value="setChecked(c.conversationId, Boolean($event))" />
+                </td>
                 <td class="col-turns mono" data-testid="trace-count" :title="tp('conversationsPage.count.trace', c.turnCount)">⇆ {{ c.turnCount }}</td>
                 <td class="col-input cut strong" :title="c.title ?? c.conversationId">{{ c.title ?? "–" }}</td>
                 <td class="cut muted" :title="lastOutput(c)">{{ lastOutput(c) || "–" }}</td>
@@ -326,8 +357,13 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
             :feedback="feedback"
             :repo="repo"
             selectable
+            checkable
+            :checked="checked"
+            :check-max="PROMOTE_BATCH_SIZE"
             show-conversation
             show-prompts
+            @check="setChecked"
+            @check-all="setAllChecked"
             @select="(id: string) => (selected = { kind: 'trace', id })"
             @open-conversation="openConversation"
           />
@@ -374,6 +410,11 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
         @add-to-dataset="startAddToDataset"
       />
 
+      <template v-if="bulkAction">
+        <AddToQueueModal v-if="bulkAction === 'queue'" v-bind="grouped ? { conversationIds: bulkIds } : { traceIds: bulkIds }" @close="bulkAction = null" />
+        <AddToDatasetModal v-else v-bind="grouped ? { conversationIds: bulkIds } : { traceIds: bulkIds }" @close="bulkAction = null" />
+      </template>
+
       <template v-if="actionTraceId">
         <AddToQueueModal v-if="addingToQueue" :trace-id="actionTraceId" @close="addingToQueue = false" />
         <AddToDatasetModal v-if="addingToDataset && datasetTrace.data.value" :trace-id="actionTraceId" :roots="datasetTrace.data.value.roots" @close="addingToDataset = false" />
@@ -386,6 +427,10 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 </template>
 
 <style scoped>
+.col-check {
+  width: 32px;
+  padding-right: 0;
+}
 .prompt-filter {
   height: 32px;
   padding: 0 10px;
