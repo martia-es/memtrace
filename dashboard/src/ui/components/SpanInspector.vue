@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SpanNodeDto } from "@contract";
 import { computed, ref } from "vue";
-import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
+import { formatDateTime, formatDuration } from "@/domain/format";
 import { kindMeta } from "@/domain/meta";
 import { genAiRows, spanIo, type IoBlock } from "@/domain/span-io";
 import { retrievedDocs } from "@/domain/retrieved-docs";
@@ -35,9 +35,6 @@ const cur = computed(() => {
   const io = spanIo(n);
   const chat = n.content?.inputMessages !== undefined;
   const output: IoBlock[] = n.status.code === "error" ? [{ label: "error", text: n.status.message || t("spanInspector.the_span_ended_with_an_error"), structured: false, role: "error" }, ...io.output] : io.output;
-  const g = n.genAi;
-  const tokens = g && (g.totalTokens ?? (g.inputTokens ?? 0) + (g.outputTokens ?? 0));
-  const stat = (k: string, v: string | null) => (v ? { k, v } : null);
   const metaTags = (() => {
     const raw = n.attributes["memtrace.tags"];
     if (!raw) return [];
@@ -57,13 +54,6 @@ const cur = computed(() => {
     docs: retrievedDocs(n),
     inBadge: chat ? `${io.input.length} ${io.input.length === 1 ? "message" : "messages"}` : n.content?.toolArguments !== undefined ? "arguments" : "input",
     outBadge: n.status.code === "error" ? "error" : n.content?.outputMessages !== undefined ? "response" : n.content?.toolResult !== undefined ? "result" : "output",
-    stats: [
-      stat(t("spanInspector.duration"), formatDuration(n.durationMs)),
-      stat(t("spanInspector.tokens"), tokens ? formatCount(tokens) : null),
-      stat(t("spanInspector.cost"), formatCostUsd(n.costUsd)),
-    ].filter((s): s is { k: string; v: string } => s !== null),
-    modelChip: g?.responseModel ?? g?.requestModel ?? g?.toolName ?? null,
-    providerChip: g?.provider ?? null,
     attrs: Object.entries(n.attributes),
     events: n.events.map((e) => ({ ...e, offset: Date.parse(e.time) - Date.parse(n.startTime) })),
     meta: [
@@ -96,16 +86,7 @@ const tabs = computed(() => [
       <div class="title">
         <div class="name-row">
           <span class="mono name" :title="node.name">{{ node.name }}</span>
-          <span v-if="cur.modelChip" class="chip mono">{{ cur.modelChip }}</span>
-          <span v-if="cur.providerChip" class="chip mono muted-chip">{{ cur.providerChip }}</span>
         </div>
-        <span class="muted">
-          {{ cur.kind.label }} · start +{{ formatDuration(node.offsetMs) }} ·
-          <span class="st" :class="node.status.code">{{ node.status.code === "ok" ? t("spanInspector.ok") : node.status.code === "error" ? t("spanInspector.error") : t("spanInspector.no_status") }}</span>
-        </span>
-      </div>
-      <div class="stats">
-        <div v-for="s in cur.stats" :key="s.k" class="stat"><span class="muted k">{{ s.k }}</span><span class="mono v">{{ s.v }}</span></div>
       </div>
     </div>
 
@@ -187,47 +168,6 @@ const tabs = computed(() => [
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.chip {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-soft);
-  color: var(--mt-ink);
-  font-size: 11px;
-}
-.chip.muted-chip {
-  background: transparent;
-  border: 1px solid var(--mt-line);
-  color: var(--mt-muted);
-}
-.st {
-  font-weight: 600;
-}
-.st.ok {
-  color: var(--mt-ok-ink);
-}
-.st.error {
-  color: var(--mt-err-ink);
-}
-.stats {
-  display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.stat .k {
-  font-size: 11px;
-}
-.stat .v {
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 /* input arriba, output abajo, metadata al final; la columna hace scroll si no cabe */
 /* Un único scroll para todo el lateral: Input, Output y las pestañas fluyen en la misma columna
