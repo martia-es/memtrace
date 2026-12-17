@@ -33,6 +33,20 @@ describe("SpanTree as a waterfall", () => {
     expect(rows[1]!.text()).toContain("llm_razonar");
   });
 
+  it("puts the label of a narrow bar on the side with more room, never wider than it", () => {
+    const early = node({ spanId: "early", name: "early", offsetMs: 10, durationMs: 20 });
+    const late = node({ spanId: "late", name: "request_transition", offsetMs: 920, durationMs: 20 });
+    const w = mount(SpanTree, { props: { roots: [node({ spanId: "r", kind: "agent", durationMs: 1000, children: [early, late] })], totalMs: 1000, selectedId: null }, global });
+    const [, earlyRow, lateRow] = w.findAll("[role=treeitem]");
+    const earlyStyle = earlyRow!.find(".label").attributes("style")!;
+    const lateStyle = lateRow!.find(".label").attributes("style")!;
+    expect(earlyStyle).toContain("left: calc(3%");
+    expect(earlyStyle).not.toContain("right:");
+    expect(lateStyle).toContain("right: calc(8% + 6px)");
+    expect(lateStyle).toContain("max-width: calc(92% - 6px)");
+    expect(lateStyle).not.toContain("left:");
+  });
+
   it("shows the breakdown card when the pointer rests on a span and hides it when it leaves", async () => {
     const w = mount(SpanTree, { props: { roots: [root], totalMs: 1000, selectedId: null }, global, attachTo: document.body });
     const row = w.findAll("[role=treeitem]")[1]!;
