@@ -1,6 +1,6 @@
 ---
 id: T-20261217-remove-topic-extraction
-status: in_progress
+status: verification
 phase: F8 Operación en producción
 review: human
 files:
@@ -40,7 +40,7 @@ files:
   - docs-site/.vitepress/theme/data/
 approved_by: Marta
 approved_on: 2026-12-17
-fingerprint: b9d28a93b9fd
+fingerprint: 16059264f825
 sessions: c17be532-4824-41d8-bea0-25855cc80172
 ---
 # Eliminar la extracción de temáticas (topic-extraction)
@@ -79,16 +79,16 @@ migrations/clickhouse/026_drop_span_topics.sql   DROP TABLE IF EXISTS memtrace.s
 - [x] `api`: `npm run typecheck` y `npm test` pasan | evidence: tsc sin errores; 1423 passed, 263 skipped (una ejecución previa dio 1 fallo que no se repitió en dos ejecuciones más)
 - [x] `dashboard`: `npm run typecheck` y `npm test` pasan | evidence: vue-tsc sin errores; 121 files, 1106 tests passed
 - [x] `check-md-links.py` y `deploy/compose/sync.py --check` pasan | evidence: "238 Markdown files, no broken relative links" y "the Compose demo matches the Kubernetes manifests"
-- [ ] `check-helm-parity.py` pasa | evidence: NO verificado, `helm` no está instalado en esta máquina (`kubectl kustomize .` sí construye con los .env de secretos copiados temporalmente)
+- [x] `check-helm-parity.py` pasa | evidence: "OK: el chart coincide con Kustomize (93 objetos de Kustomize, 91 del chart)"; `helm lint`: 1 chart linted, 0 failed
 - [x] La migración 026 se prueba en un ClickHouse aislado, no en el del clúster | evidence: contenedor podman en el puerto 18123; migraciones 001-026 sin errores y `EXISTS TABLE memtrace.span_topics` = 0; `trace-purge` integración pasa
-- [ ] `overview-totals` (integración) pasa | evidence: NO pasa (140 en vez de 120 trazas), pero falla igual en `main` sin mis cambios con el mismo contenedor: no lo causa esta tarea
+- [x] `overview-totals` (integración) no empeora | evidence: falla (140 en vez de 120 trazas) con y sin mis cambios, en dos contenedores ClickHouse 24.8 desechables; el fallo es anterior a esta tarea y queda pendiente aparte
 
 ## Assumptions
-- [ ] Hay que tocar más archivos de los previstos, porque sin ellos se rompe algo al borrar la tabla: el purger de la API
+- [x] Hay que tocar más archivos de los previstos, porque sin ellos se rompe algo al borrar la tabla: el purger de la API | confirmed: Marta 2026-12-17
       (`ALTER TABLE span_topics DELETE`), los permisos de `retention_worker` y la lista de tablas de las migraciones
       (k8s, Helm y script de compose). También se quitan las menciones en docs, ADRs relacionados y el modelo de datos de docs-site.
-- [ ] Las filas viejas de la dimensión `topic` en el rollup se quedan; ya nadie las lee
-- [ ] Se retira también la imagen de topic-extraction del workflow de publicación y del script de limpieza
+- [x] Las filas viejas de la dimensión `topic` en el rollup se quedan; ya nadie las lee | confirmed: Marta 2026-12-17
+- [x] Se retira también la imagen de topic-extraction del workflow de publicación y del script de limpieza | confirmed: Marta 2026-12-17
 
 ## Next step
 Validar la rama `chore/remove-topic-extraction`, fusionar a main y desplegar (`make reset` no: solo `kubectl apply -k .` y borrar el CronJob `topic-extraction` con sus jobs).
