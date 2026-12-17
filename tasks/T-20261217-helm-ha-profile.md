@@ -1,6 +1,6 @@
 ---
 id: T-20261217-helm-ha-profile
-status: verification
+status: done
 phase: F8 Operación en producción (alta disponibilidad, parte sin estado)
 review: human
 files:
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: 3ad6e9fd2e10
 sessions: 08f009f7-266f-4458-ad13-d3942f21a616
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Perfil de alta disponibilidad en el chart de Helm (parte sin estado)
 
@@ -72,9 +74,9 @@ usan las bases gestionadas (`externalDatabase`, ya soportado). El job `install` 
 - [x] `operations.md` explica el perfil, qué réplicas da y que las bases de datos se recomiendan gestionadas; el backlog lo recoge | evidence: sección «High availability» nueva; F8 del backlog actualizado; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] La API y el dashboard no guardan estado en el pod (sesión por JWT con `AUTH_SECRET` compartido): se pueden replicar sin sticky sessions. Se comprobó que la API no usa temporizadores propios; no se probó con carga real.
-- [ ] 2 réplicas (3 en ingest) es el mínimo útil; el número exacto se ajusta con los valores.
-- [ ] Sin probar en un clúster de varios nodos (CI usa un kind de un nodo): el reparto entre nodos es preferente, no obligatorio.
+- [x] La API y el dashboard no guardan estado en el pod (sesión por JWT con `AUTH_SECRET` compartido): se pueden replicar sin sticky sessions. Se comprobó que la API no usa temporizadores propios; no se probó con carga real. | confirmed: Marta 2026-12-17
+- [x] 2 réplicas (3 en ingest) es el mínimo útil; el número exacto se ajusta con los valores. | confirmed: Marta 2026-12-17
+- [x] Sin probar en un clúster de varios nodos (CI usa un kind de un nodo): el reparto entre nodos es preferente, no obligatorio. | confirmed: Marta 2026-12-17
 
 ## Next step
 Esperar `/approve T-20261217-helm-ha-profile` (toca `deploy/` y `.github/`).
