@@ -345,7 +345,14 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
 }
 .tip-facts dd {
   margin: 0;
+  min-width: 0;
   text-align: right;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
 }
 </style>
 
