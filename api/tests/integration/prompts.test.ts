@@ -23,7 +23,7 @@ describe.skipIf(!url)("prompt registry (postgres)", () => {
   let agentB: string;
   let foreignAgent: string;
   let userId: string;
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
 
   beforeAll(async () => {
     pool = new Pool({ connectionString: url });

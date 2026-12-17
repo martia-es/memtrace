@@ -28,7 +28,7 @@ describe.skipIf(!url)("prompt approvals (postgres)", () => {
   let agentA: string;
   let agentB: string;
   const users: Record<string, string> = {};
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
 
   const addUser = async (key: string): Promise<string> => {
     const id = (await pool.query<{ id: string }>(`INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`, [`${key}-${stamp}@example.com`, key])).rows[0]!.id;

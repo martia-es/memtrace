@@ -23,7 +23,7 @@ describe.skipIf(!url)("alerts and budgets (postgres)", () => {
   let expB: string;
   let expOther: string;
   let userId: string;
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
   const input = (over: Record<string, unknown> = {}) =>
     validateAlertRule({ name: "Errors up", metric: "error_rate", comparator: "above", threshold: 5, windowMinutes: 15, recipients: ["ops@example.com"], ...over });
   const status = (state: AlertStatus["state"], over: Partial<AlertStatus> = {}): AlertStatus => ({ state, since: "2026-10-10T10:00:00.000Z", lastValue: 9, lastCheckedAt: "2026-10-10T10:00:00.000Z", lastNotifiedAt: null, ...over });
@@ -290,6 +290,8 @@ describe.skipIf(!url)("alerts and budgets (postgres)", () => {
       const scoped = Object.create(repo) as PostgresAlertRepository;
       scoped.listEvaluableRules = async () => only(await repo.listEvaluableRules());
       scoped.listEvaluableBudgets = async () => [];
+      // y del refresco de costes de otros experimentos: otro fichero de prueba puede borrar uno mientras tanto (clave foránea)
+      scoped.listCostTrackedExperiments = async () => [];
       // la organización ya envió 99 de 100 hoy: solo cabe un destinatario
       await pool.query(`INSERT INTO alert_events (rule_id, experiment_id, kind, value, threshold, emailed) VALUES ($1, $2, 'reminder', 1, 1, 99)`, [rule.id, expOther]);
 

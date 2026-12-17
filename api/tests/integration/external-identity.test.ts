@@ -18,7 +18,7 @@ describe.skipIf(!url)("external identity (postgres)", () => {
   let exp1: string;
   let exp2: string;
   let admin: string;
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
 
   const newUser = async (name: string) => (await pool.query<{ id: string }>(`INSERT INTO users (email) VALUES ($1) RETURNING id`, [`${name}-${stamp}@example.com`])).rows[0]!.id;
   const roleIn = async (experimentId: string, userId: string) =>

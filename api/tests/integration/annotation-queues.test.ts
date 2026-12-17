@@ -17,7 +17,7 @@ describe.skipIf(!url)("annotation queues (postgres)", () => {
   let experimentId: string;
   let configId: string;
   const users: string[] = [];
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
 
   const newUser = async (n: number) => (await pool.query<{ id: string }>(`INSERT INTO users (email) VALUES ($1) RETURNING id`, [`q${n}-${stamp}@example.com`])).rows[0]!.id;
   const newQueue = async (name: string, requiredAnnotations = 1): Promise<AnnotationQueue> =>
