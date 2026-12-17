@@ -9,6 +9,7 @@ import { useFilters } from "../composables/useFilters";
 import { useTraceApi } from "../composables/useTraceApi";
 import Card from "../components/Card.vue";
 import DataTable from "../components/DataTable.vue";
+import Disclosure from "../components/Disclosure.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import FilterPill from "../components/FilterPill.vue";
@@ -40,6 +41,8 @@ const stateOptions = computed(() => (["running", "stopped", "no_signal"] as cons
 const items = computed(() => (list.data.value?.items ?? []).filter((s) => !state.value || s.state === state.value));
 
 const TONE = { running: "ok", stopped: "neutral", no_signal: "warn" } as const;
+const LEGEND = ["running", "stopped", "no_signal"] as const;
+const noteOpen = ref(false);
 const stateLabel = (s: SandboxDto) => t(`sandboxesPage.state.${s.state}`);
 
 const detail = useAsync((signal) => api.getSandbox(selectedId.value!, f.resolve(), signal));
@@ -83,10 +86,18 @@ const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `
       <FilterPill :label="t('sandboxesPage.state')" :model-value="state" :options="stateOptions" data-testid="sandbox-state-filter" @update:model-value="state = $event" />
     </div>
 
-    <Card padding="none" block class="note" data-testid="state-note">
-      <h2>{{ t("sandboxesPage.how_state_works") }}</h2>
-      <p class="muted">{{ t("sandboxesPage.how_state_body") }}</p>
-    </Card>
+    <section class="legend" data-testid="state-note">
+      <ul class="states">
+        <li v-for="value in LEGEND" :key="value">
+          <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
+          <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
+        </li>
+      </ul>
+      <Disclosure :open="noteOpen" toggle-testid="state-note-toggle" @toggle="noteOpen = !noteOpen">
+        <template #head>{{ t("sandboxesPage.how_state_works") }}</template>
+        <p class="muted body">{{ t("sandboxesPage.how_state_body") }}</p>
+      </Disclosure>
+    </section>
 
     <ErrorBanner v-if="list.error.value" :error="list.error.value" @retry="list.run()" />
     <LoadingState v-else-if="list.loading.value && !list.data.value" size="lg" />
@@ -158,9 +169,12 @@ const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `
 <style scoped>
 .page { box-sizing: border-box; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 20px; background: var(--mt-bg); }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
-.note { padding: 12px 16px; }
-.note h2 { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
-.note p { margin: 0; }
+.legend { display: flex; flex-direction: column; gap: 4px; }
+.states { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.states li { display: flex; align-items: center; gap: 8px; }
+.legend :deep(.mt-fold) { border: 0; width: fit-content; }
+.legend :deep(.martia-fold__head) { padding: 4px 0; font-size: 12px; color: var(--mt-accent-text); }
+.body { margin: 0 0 4px; max-width: 760px; font-size: 13px; line-height: 1.5; }
 .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 3fr); gap: 12px; }
 .table-card { min-height: 0; overflow: auto; align-self: start; max-height: 100%; }
 .detail { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
