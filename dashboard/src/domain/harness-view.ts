@@ -47,6 +47,17 @@ export function spanHarnessFields(node: SpanNodeDto): HarnessFieldGroup[] {
   return [...groups.values()];
 }
 
+/** Si el valor es un objeto o una lista en JSON, lo devuelve ya parseado para pintarlo formateado; si no, `null`. */
+export function harnessFieldJson(value: string): unknown {
+  const v = value.trim();
+  if (!v.startsWith("{") && !v.startsWith("[")) return null;
+  try {
+    return JSON.parse(v) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export function harnessSummary(turns: TraceDetailResponse[]): HarnessSummary {
   const sandboxes = new Set<string>();
   let files = 0;
