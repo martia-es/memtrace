@@ -7,7 +7,7 @@ metadata:
   name: ingest
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 2                 # con una, a 2.000 trazas/s se reinicia y rechaza peticiones (load-testing/INGEST-RESULTS.md)
+  replicas: {{ include "memtrace.replicas" (dict "name" "ingest" "default" 2 "ha" 3 "root" $) }}                 # con una, a 2.000 trazas/s se reinicia y rechaza peticiones (load-testing/INGEST-RESULTS.md)
   selector:
     matchLabels:
       app: ingest
@@ -16,6 +16,9 @@ spec:
       labels:
         app: ingest
     spec:
+{{- if eq .Values.profile "ha" }}
+      {{- include "memtrace.spread" (dict "app" "ingest") | nindent 6 }}
+{{- end }}
       terminationGracePeriodSeconds: 30   # el servicio deja de estar listo 5 s antes de cerrar, y luego termina lo que tenga en curso
       containers:
       - name: ingest

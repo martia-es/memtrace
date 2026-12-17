@@ -56,8 +56,10 @@ jobs:
       - name: Manifests match the Kubernetes schema
         # Incluye los CronJob de Mem (mem-episodes, mem-discovery). El chart no usa CRDs: si aparece uno sin esquema, se avisa.
         run: |
-          helm template memtrace deploy/helm/memtrace -n memtrace \
-            | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
+          for profile in "" ha; do
+            helm template memtrace deploy/helm/memtrace -n memtrace --set profile=$profile \
+              | kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0
+          done
       - uses: helm/kind-action@v1
         with:
           cluster_name: chart-test
@@ -66,3 +68,4 @@ jobs:
         run: |
           kubectl create namespace memtrace
           helm install memtrace deploy/helm/memtrace -n memtrace --dry-run=server > /dev/null
+          helm install memtrace deploy/helm/memtrace -n memtrace --dry-run=server --set profile=ha > /dev/null

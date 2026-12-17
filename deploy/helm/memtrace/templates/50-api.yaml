@@ -6,7 +6,7 @@ metadata:
   name: api
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 1
+  replicas: {{ include "memtrace.replicas" (dict "name" "api" "default" 1 "ha" 2 "root" $) }}
   selector:
     matchLabels:
       app: api
@@ -15,6 +15,9 @@ spec:
       labels:
         app: api
     spec:
+{{- if eq .Values.profile "ha" }}
+      {{- include "memtrace.spread" (dict "app" "api") | nindent 6 }}
+{{- end }}
       containers:
       - name: api
         image: {{ include "memtrace.image" (dict "image" .Values.images.api "root" $) }}

@@ -69,7 +69,7 @@ metadata:
   name: otel-collector-writer
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 1                 # sin estado: hasta 12 (las particiones del tópico), idealmente con KEDA sobre el lag
+  replicas: {{ include "memtrace.replicas" (dict "name" "writer" "default" 1 "ha" 2 "root" $) }}                 # sin estado: hasta 12 (las particiones del tópico), idealmente con KEDA sobre el lag
   selector:
     matchLabels:
       app: otel-collector-writer
@@ -78,6 +78,9 @@ spec:
       labels:
         app: otel-collector-writer
     spec:
+{{- if eq .Values.profile "ha" }}
+      {{- include "memtrace.spread" (dict "app" "otel-collector-writer") | nindent 6 }}
+{{- end }}
       containers:
       - name: otel-collector-writer
         image: {{ include "memtrace.image" (dict "image" .Values.images.otelCollector "root" $) }}
