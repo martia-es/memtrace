@@ -4,7 +4,7 @@
  */
 export const HOUR_MS = 3_600_000;
 
-export type OverviewDim = "total" | "model" | "tool" | "topic" | "error";
+export type OverviewDim = "total" | "model" | "tool" | "error";
 
 export const OVERVIEW_COLUMNS = "Hour, Dim, Key, ComputedAt, N, Errs, SpanN, InTok, OutTok, TotTok, Cost, ConfSum, Mcp, FirstMs, LastMs, Latency, TraceSet, ConvSet, FailedTraceSet, FailedConvSet";
 
@@ -47,9 +47,8 @@ function select(dim: OverviewDim, hour: string, key: string, computedAt: string,
 }
 
 export interface DimSource {
-  /** `memtrace.otel_traces` y `memtrace.span_topics` */
+  /** `memtrace.otel_traces` */
   spans: string;
-  topics: string;
   /** predicado de inquilino y de fechas de los spans que se agregan */
   where: string;
   /** el mismo, con la ventana ampliada, para buscar los hijos que también fallaron */
@@ -97,13 +96,6 @@ export function dimSql(dim: OverviewDim, s: DimSource): string {
         Mcp: "anyIf(toString(McpServer), McpServer != '')",
         Latency: quantiles("Duration", "1"),
       })} ${from} AND Operation = 'execute_tool' GROUP BY Hour, Key`;
-    case "topic":
-      return `${select(dim, s.hour ?? "toStartOfHour(toDateTime(t.Timestamp))", "[toString(st.Topic)]", s.computedAt, {
-        N: "count()",
-        ConfSum: "sum(st.Confidence)",
-      })} FROM (SELECT TraceId, SpanId, Timestamp ${from}) AS t
-        INNER JOIN (SELECT TraceId, SpanId, Topic, Confidence FROM ${s.topics} FINAL WHERE (TraceId, SpanId) IN (SELECT TraceId, SpanId ${from})) AS st
-        ON st.TraceId = t.TraceId AND st.SpanId = t.SpanId GROUP BY Hour, Key`;
     case "error": {
       const key = `[toString(${KIND}), toString(multiIf(ToolName != '', ToolName, RequestModel != '', RequestModel, SpanName)), substring(StatusMessage, 1, 300), ${exceptionAttr("exception.type")}, substring(${exceptionAttr("exception.message")}, 1, 300)]`;
       // solo el fallo más profundo: un span cuyo hijo también falla es una propagación del mismo error

@@ -233,7 +233,6 @@ export function toOverviewResponse(o: MetricsOverview & { fromMs: number; toMs: 
     timeseries: o.timeseries.map(({ bucketStartMs, ...rest }) => ({ bucketStart: isoFromMs(bucketStartMs), ...rest })),
     byModel: o.byModel,
     byTool: o.byTool,
-    byTopic: o.byTopic,
   };
 }
 

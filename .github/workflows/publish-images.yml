@@ -63,7 +63,6 @@ jobs:
           - { name: model-quality, context: analytics/model_quality }
           - { name: mem, context: analytics/mem, target: episodes }
           - { name: mem-discovery, context: analytics/mem, target: discovery }
-          - { name: topic-extraction, context: analytics, file: analytics/Dockerfile }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

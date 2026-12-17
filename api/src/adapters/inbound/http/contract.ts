@@ -220,7 +220,6 @@ export interface OverviewResponse {
   byModel: { model: string; calls: number; inputTokens: number; outputTokens: number; p95Ms: number; costUsd: number | null }[];
   byTool: { tool: string; calls: number; errors: number; p95Ms: number; mcpServer?: string | null }[];
   /** vacío si el worker de temáticas (ADR-022) aún no ha corrido sobre este rango */
-  byTopic: { topic: string; responses: number; avgConfidence: number }[];
 }
 
 export interface MemPatternsResponse {

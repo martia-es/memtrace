@@ -39,7 +39,6 @@ const overview = (over: { traces?: number; errorTraces?: number; errorRate?: num
   timeseries: [],
   byModel: [{ model: "sonnet-4-5", calls: 3, inputTokens: 1, outputTokens: 1, p95Ms: 10, costUsd: 1 }],
   byTool: over.byTool ?? [],
-  byTopic: [],
 });
 
 describe("Overview (MetricsPage)", () => {

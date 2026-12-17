@@ -253,12 +253,6 @@ export const TEXT: Record<string, TableText> = {
     why: "It lets you locate a trace without scanning the whole table. It fills itself.",
     relations: ["Fed by otel_traces."],
   },
-  span_topics: {
-    short: "Topic per span · 30 d TTL",
-    what: "Topic that a worker extracts from a span's response.",
-    why: "It lets you group conversations by topic without reading the text. It is not written by the Collector but by a separate process.",
-    relations: ["Joins otel_traces by TraceId and SpanId."],
-  },
   model_pricing: {
     short: "Price per token (LiteLLM)",
     what: "Price per token of each model.",

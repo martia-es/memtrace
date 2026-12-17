@@ -56,7 +56,7 @@ describe.skipIf(!enabled)("hourly totals for Overview and Errors (ADR-106)", () 
     const read = async (stored: boolean) => {
       const overview = await repository.getOverview({ ...query, stored });
       const errors = await repository.listErrorGroups({ ...range, stored });
-      return { ...overview, byModel: sorted(overview.byModel), byTool: sorted(overview.byTool), byTopic: sorted(overview.byTopic), errors: { ...errors, groups: sorted(errors.groups) } };
+      return { ...overview, byModel: sorted(overview.byModel), byTool: sorted(overview.byTool), errors: { ...errors, groups: sorted(errors.groups) } };
     };
     return { raw: await read(false), stored: await read(true) };
   };
@@ -92,12 +92,6 @@ describe.skipIf(!enabled)("hourly totals for Overview and Errors (ADR-106)", () 
     const spans = Array.from({ length: 120 }, (_, i) => trace(now - 89 * HOUR + i * 44 * 60_000, i)).flat();
     await insert(spans);
     await insert(spans.slice(0, 60)); // entrega al menos una vez: los mismos spans otra vez
-    const chats = spans.filter((s) => s.SpanName === "chat").slice(0, 30);
-    await writer.insert({
-      table: `${config.database}.span_topics`,
-      format: "JSONEachRow",
-      values: chats.map((s, i) => ({ TraceId: s.TraceId, SpanId: s.SpanId, Topic: i % 3 ? "billing" : "weather", Confidence: 0.5, ModelVersion: "v", ExtractedAt: ts(now).slice(0, 23) })),
-    });
   }, 60_000);
 
   afterAll(async () => {
@@ -112,7 +106,6 @@ describe.skipIf(!enabled)("hourly totals for Overview and Errors (ADR-106)", () 
     expect(await pendingHours()).toBe(0); // no queda ninguna pendiente: la comparación lee lo guardado
     const raw = await expectSame();
     expect(raw.totals.traces).toBe(120);
-    expect(raw.byTopic.length).toBe(2);
     expect(raw.errors.groups.map((g) => g.kind)).toEqual(["tool"]);
   }, 120_000);
 

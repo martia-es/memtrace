@@ -7,7 +7,7 @@ viejas) y el disco de la máquina de contenedores se llena.
 
 Se conserva una imagen si:
   - la referencia algún workload del clúster (Pod, Deployment, StatefulSet, DaemonSet, Job o CronJob, de cualquier namespace). Eso
-    protege las imágenes de los CronJob que ahora no corren (model-pricing, model-quality, topic-extraction), que `crictl rmi --prune`
+    protege las imágenes de los CronJob que ahora no corren (model-pricing, model-quality), que `crictl rmi --prune`
     borraría;
   - la usa algún contenedor en marcha;
   - es la imagen `pause` del sandbox de Kubernetes, que no aparece en ningún manifiesto.

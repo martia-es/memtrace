@@ -9,12 +9,12 @@
 
 The Overview and Errors screens aggregated raw spans on every request: with 1,000,000 traces, 30 days took 1.9 s and 1.1 s
 (target: p95 under 500 ms). Span delivery is at least once (ADR-099), so a span can be stored twice until ClickHouse merges it.
-Some figures also change after the insert: late spans, cost filled when a model reaches the catalog, topics classified later.
+Some figures also change after the insert: late spans, cost filled when a model reaches the catalog.
 
 ## Decision
 
 * Each insert only **marks** its hour as changed (`overview_dirty_hours`, filled by a materialized view). Jobs that change stored
-  figures (price sync, topic extraction, dedupe catch-up) add the same mark.
+  figures (price sync, dedupe catch-up) add the same mark.
 * A CronJob (`rollup-overview`, every minute) recomputes each marked, closed hour **from deduplicated spans** and replaces it in
   `overview_hours`. Totals are never incremented, so repeating anything is harmless.
 * The API reads stored hours and computes live, from spans, the current hour, the partial hours at the ends of the range and every
@@ -33,6 +33,5 @@ Some figures also change after the insert: late spans, cost filled when a model 
 
 * A span inserted twice, late or updated is reflected as soon as its hour is read.
 * A failed child span that starts more than an hour after its failed parent may count both as separate errors.
-* Stored topics outlive the 30-day expiry of `span_topics` until their hour is recomputed.
 * Retention purge deletes the totals of purged hours. Both tables expire after 365 days.
 * Breakdown and custom charts still aggregate raw spans.

@@ -34,9 +34,9 @@ Default deny for ingress and egress in the namespace, DNS for everyone, then onl
 | dashboard (and `ingress-nginx` if present) | api | 3001 |
 | api | otel-collector | 4318 |
 | otel-collector | clickhouse | 9000 |
-| api, health-probe, backfill, topic-extraction, model-pricing-sync, clickhouse-migrate | clickhouse | 8123, 9000 |
+| api, health-probe, backfill, model-pricing-sync, clickhouse-migrate | clickhouse | 8123, 9000 |
 | api, health-probe, backfill, postgres-migrate | postgres | 5432 |
-| api, health-probe, topic-extraction, model-pricing-sync | Internet, **excluding the cluster's pod and service CIDRs** | any |
+| api, health-probe, model-pricing-sync | Internet, **excluding the cluster's pod and service CIDRs** | any |
 
 The API needs arbitrary outbound destinations (identity provider, Resend, GitHub, LLM judges, the chat of each registered agent) and Kubernetes cannot filter by hostname, so it is allowed everywhere except the cluster's own networks: a compromised API cannot pivot sideways. The `except` list uses kind's default CIDRs and must be adjusted elsewhere. The dashboard and docs have no egress to the stores. Job and CronJob pods now carry an `app` label so policies can select them.
 
@@ -58,7 +58,7 @@ API, dashboard, docs, Collector, health-probe and backfill drop all capabilities
 
 - **Real Collector 0.96.0 against ClickHouse 23.8** (the deployed versions), using the config rendered from the ConfigMap: no token → `401`, wrong token → `401`, right token → `200`; the span lands in `otel_traces` with `ExperimentId` filled from the resource attribute and in the trace index; port 4317 is closed; no errors in the Collector log while running as the `collector` user.
 - The migration Job script was executed verbatim against ClickHouse 23.8: it creates exactly the three users and grants shown above.
-- `tests/integration/least-privilege.test.ts`: `api_reader` runs every read the API makes (including the topics join) and cannot insert, alter, drop, read `system.users` or lift `readonly`; `api_writer` cannot read or touch `otel_traces`; `collector` cannot read span content or write other tables.
+- `tests/integration/least-privilege.test.ts`: `api_reader` runs every read the API makes and cannot insert, alter, drop, read `system.users` or lift `readonly`; `api_writer` cannot read or touch `otel_traces`; `collector` cannot read span content or write other tables.
 - `tests/k8s-security.test.ts` (19 checks, mutation-tested): default deny exists, every workload is selected by a policy, only the API reaches the Collector and only on 4318, databases do not accept the dashboard or docs, Internet egress always excludes the cluster networks, no gRPC port anywhere, the API and the Collector read the token from the same secret, the users above.
 - `make netpol-check` runs an unrelated pod against the Collector and reports whether the CNI enforced the policies.
 
@@ -67,7 +67,7 @@ API, dashboard, docs, Collector, health-probe and backfill drop all capabilities
 - **The policies were never applied to a running cluster** (there is none in the environment where this was written). kind's default CNI may not enforce `NetworkPolicy`; run `make netpol-check` and, if it reports that the intruder pod reached the Collector, create the cluster without the default CNI and install Calico or Cilium. Until then layer 1 (the token) and layer 3 (database users) are what protect you.
 - `kubectl port-forward` bypasses policies by design; it still reaches ClickHouse and Postgres for development.
 - StatefulSets (ClickHouse, Postgres) and the Python jobs are not hardened beyond what they had: their images start as root and drop privileges, so `runAsNonRoot` and `drop: ALL` need testing on a cluster first.
-- The topic-extraction, model-pricing and health-probe jobs and the backfill still connect as `default`; they need their own users.
+- The model-pricing and health-probe jobs and the backfill still connect as `default`; they need their own users.
 - (Update 2026-10-17: ClickHouse is deployed at 24.3 since ADR-099; the Collector 0.96 exporter and the grants were re-checked on it.) ClickHouse is deployed at 23.8 while the migration Job image is 24.3; align them.
 
 ## Consequences

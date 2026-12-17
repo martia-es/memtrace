@@ -1,8 +1,12 @@
 # ADR-022: Topic Extraction with BERTopic, as an Async Enrichment Pipeline
 
-* **Status**: Accepted
+* **Status**: Deprecated (2026-12-17)
 * **Date**: 2026-09-28
 * **Deciders**: MemTrace Core Team
+
+> **Retired on 2026-12-17.** The topic worker (`analytics/topic_extraction`), its `CronJob`, the `span_topics` table (dropped by
+> migration `026_drop_span_topics.sql`) and `byTopic` in the overview API were removed: the dashboard never showed topics and
+> there is no plan to. This ADR stays as history of the decision.
 
 ## Context and Problem Statement
 

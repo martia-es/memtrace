@@ -39,7 +39,6 @@ const overview = () => ({
   timeseries: [],
   byModel: [{ model: "sonnet-4-5", calls: 3, inputTokens: 1, outputTokens: 1, p95Ms: 10, costUsd: null }],
   byTool: [],
-  byTopic: [],
 });
 
 describe("ConversationsPage", () => {

@@ -29,7 +29,7 @@ make down      # stop it
 | `sdk/python/`, `sdk/typescript/` | SDKs (OTLP). Shared scenarios live in `sdk/conformance/` |
 | `api/` | Next.js + TypeScript: query API, ingest service (`src/ingest/`) and workers (`src/worker/`) |
 | `dashboard/` | Vue 3 + Quasar |
-| `analytics/` | Python jobs (topics, pricing, quality, Mem) |
+| `analytics/` | Python jobs (pricing, quality, Mem) |
 | `migrations/` | Versioned SQL for ClickHouse and Postgres |
 | `k8s/`, `deploy/helm/` | Kustomize (development) and Helm (production). They must stay in sync |
 | `docs/`, `docs-site/` | Internal docs and public docs |

@@ -127,7 +127,6 @@ export class ClickHouseTraceRepository implements TraceRepository {
   private readonly overviewHours: string;
   private readonly dirtyHours: string;
   private readonly conversationRange: string;
-  private readonly topics: string;
   private readonly pricing: string;
   private readonly quality: string;
   private readonly matches: string;
@@ -144,7 +143,6 @@ export class ClickHouseTraceRepository implements TraceRepository {
     this.spans = `${database}.otel_traces`;
     this.traceIndex = `${database}.otel_traces_trace_id_ts`;
     this.conversationRange = `${database}.conversation_time_range`;
-    this.topics = `${database}.span_topics`;
     this.overviewHours = `${database}.overview_hours`;
     this.dirtyHours = `${database}.overview_dirty_hours`;
     this.pricing = `${database}.model_pricing`;
@@ -370,7 +368,6 @@ export class ClickHouseTraceRepository implements TraceRepository {
           .join(" OR ")})`;
       sql += ` UNION ALL ${dimSql(dim, {
         spans: this.spans,
-        topics: this.topics,
         where: ranges(0, "live"),
         childWhere: dim === "error" ? ranges(HOUR_MS, "child") : "",
         computedAt: "now64(3)",
@@ -385,7 +382,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
       return this.rows(`SELECT ${select} ${source.from} ${tail}`, { ...source.params, bucket: q.bucketSeconds });
     };
     const latency = "quantilesIfMerge(0.5, 0.95, 0.99)(Latency)";
-    const [totals, series, models, tools, topics] = await Promise.all([
+    const [totals, series, models, tools] = await Promise.all([
       read(
         "total",
         `sum(N) AS traces, sum(Errs) AS errorTraces, ${latency} AS q, sum(SpanN) AS spans, uniqExactIfMerge(ConvSet) AS conversations,
@@ -399,9 +396,8 @@ export class ClickHouseTraceRepository implements TraceRepository {
       ),
       read("model", `Key[1] AS model, sum(N) AS calls, sum(InTok) AS inputTokens, sum(OutTok) AS outputTokens, sum(Cost) AS costUsd, ${latency}[2] AS p95`, "GROUP BY model ORDER BY calls DESC LIMIT 50"),
       read("tool", `Key[1] AS tool, sum(N) AS calls, sum(Errs) AS errors, ${latency}[2] AS p95, anyIf(Mcp, Mcp != '') AS mcpServer`, "GROUP BY tool ORDER BY calls DESC LIMIT 50"),
-      read("topic", "Key[1] AS topic, sum(N) AS responses, sum(ConfSum) / sum(N) AS avgConfidence", "GROUP BY topic ORDER BY responses DESC LIMIT 100"),
     ]);
-    return ClickHouseTraceRepository.overviewOf(q, { totals, spanTotals: totals, series, tokenSeries: series, models, tools, topics });
+    return ClickHouseTraceRepository.overviewOf(q, { totals, spanTotals: totals, series, tokenSeries: series, models, tools });
   }
 
   private async storedErrorGroups(scope: TenantScope, plan: OverviewPlan): Promise<ErrorGroupsResult> {
@@ -1239,7 +1235,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     const from = `FROM ${this.spans} WHERE ${clause}${svc}`;
     const bucket = "intDiv(toUnixTimestamp(Timestamp), {bucket:UInt32}) * {bucket:UInt32}";
 
-    const [totals, spanTotals, series, tokenSeries, models, tools, topics] = await Promise.all([
+    const [totals, spanTotals, series, tokenSeries, models, tools] = await Promise.all([
       this.rows(
         `SELECT count() AS traces, countIf(StatusCode = ${ERROR}) AS errorTraces,
                 quantiles(0.5, 0.95, 0.99)(Duration) AS q ${from} AND ParentSpanId = ''`,
@@ -1274,20 +1270,12 @@ export class ClickHouseTraceRepository implements TraceRepository {
          ${from} AND ${OP} = 'execute_tool' GROUP BY tool ORDER BY calls DESC LIMIT 50`,
         p,
       ),
-      this.rows(
-        `SELECT st.Topic AS topic, count() AS responses, avg(st.Confidence) AS avgConfidence
-         FROM ${this.topics} AS st FINAL
-         INNER JOIN ${this.spans} AS t ON t.TraceId = st.TraceId AND t.SpanId = st.SpanId
-         WHERE ${clause.replace(/(?<![\w.])Timestamp\b/g, "t.Timestamp")}AND ${tenantSqlFor("t")}
-         GROUP BY st.Topic ORDER BY responses DESC LIMIT 100`,
-        p,
-      ),
     ]);
 
-    return ClickHouseTraceRepository.overviewOf(q, { totals, spanTotals, series, tokenSeries, models, tools, topics });
+    return ClickHouseTraceRepository.overviewOf(q, { totals, spanTotals, series, tokenSeries, models, tools });
   }
 
-  private static overviewOf(q: MetricsQuery, { totals, spanTotals, series, tokenSeries, models, tools, topics }: Record<"totals" | "spanTotals" | "series" | "tokenSeries" | "models" | "tools" | "topics", Row[]>): MetricsOverview {
+  private static overviewOf(q: MetricsQuery, { totals, spanTotals, series, tokenSeries, models, tools }: Record<"totals" | "spanTotals" | "series" | "tokenSeries" | "models" | "tools", Row[]>): MetricsOverview {
     const t = totals[0] ?? {};
     const quantiles = (t.q as unknown[]) ?? [];
     const traces = num(t.traces);
@@ -1337,11 +1325,6 @@ export class ClickHouseTraceRepository implements TraceRepository {
         errors: num(r.errors),
         p95Ms: nsToMs(r.p95),
         mcpServer: r.mcpServer ? String(r.mcpServer) : null,
-      })),
-      byTopic: topics.map((r) => ({
-        topic: String(r.topic),
-        responses: num(r.responses),
-        avgConfidence: num(r.avgConfidence),
       })),
     };
   }

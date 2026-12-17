@@ -85,9 +85,6 @@ images:
   prometheus:
     repository: prom/prometheus
     tag: v2.53.2
-  topicExtraction:
-    repository: ghcr.io/martia-es/memtrace/topic-extraction
-    tag: ""
 
 # Disco de cada almacén. `className` vacío usa la StorageClass por defecto del clúster.
 storage:

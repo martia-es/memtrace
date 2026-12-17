@@ -954,35 +954,6 @@
     }
    ]
   },
-  "span_topics": {
-   "store": "clickhouse",
-   "fields": [
-    {
-     "name": "TraceId",
-     "type": "String"
-    },
-    {
-     "name": "SpanId",
-     "type": "String"
-    },
-    {
-     "name": "Topic",
-     "type": "LowCard"
-    },
-    {
-     "name": "Confidence",
-     "type": "Float32"
-    },
-    {
-     "name": "ModelVersion",
-     "type": "LowCard"
-    },
-    {
-     "name": "ExtractedAt",
-     "type": "DateTime64"
-    }
-   ]
-  },
   "model_pricing": {
    "store": "clickhouse",
    "fields": [
@@ -1374,10 +1345,6 @@
    8,
    1
   ],
-  "span_topics": [
-   7,
-   2
-  ],
   "model_pricing": [
    8,
    2
@@ -1497,8 +1464,7 @@
    "otel_traces_trace_id_ts"
   ],
   [
-   "otel_traces",
-   "span_topics"
+   "otel_traces"
   ],
   [
    "dataset_runs",

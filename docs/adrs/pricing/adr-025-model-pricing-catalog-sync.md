@@ -18,7 +18,7 @@
 ## Decision Outcome
 
 1. **Source**: LiteLLM's public `model_prices_and_context_window.json` (https://github.com/BerriAI/litellm), a community-maintained JSON with input/output price-per-token for thousands of models across providers. It is the de-facto standard other LLM observability tools (Langfuse, Helicone) already use for this same purpose. No auth, no rate limits, no paid tier.
-2. **New component**: `analytics/model_pricing`, a standalone Python worker (same shape as `analytics/topic_extraction`, ADR-022) that downloads the JSON and upserts it into ClickHouse. It does not interpret or correct prices — it mirrors the source.
+2. **New component**: `analytics/model_pricing`, a standalone Python worker (same shape as the other jobs in `analytics/`) that downloads the JSON and upserts it into ClickHouse. It does not interpret or correct prices — it mirrors the source.
 3. **Storage**: new table `memtrace.model_pricing` (migration `004_model_pricing.sql`), `ReplacingMergeTree(UpdatedAt)` keyed by `ModelId`, so a re-sync overwrites a model's price without duplicate rows. No TTL — this is a catalog, not a trace; the entire point is to always have the current price on hand.
 4. **Scheduling**: Kubernetes `CronJob` (`k8s/81-model-pricing-sync.yaml`), daily — prices don't change often enough to justify a tighter interval.
 5. **Read path**: like every other query, consumed through `TraceRepository` (roadmap piece 4) once the cost-per-trace/cost-per-tool feature is built on top of it — not part of this ADR's scope.
