@@ -1,6 +1,6 @@
 ---
 id: T-20261217-bulk-select-traces
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: af9fd0369b34
 sessions: 0195b8d0-fce8-41d1-8b37-aca88ef0561b
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Bulk selection in Conversations/Traces to add to a dataset or annotation queue
 
@@ -48,10 +50,10 @@ sessions: 0195b8d0-fce8-41d1-8b37-aca88ef0561b
 - [x] Tests and typecheck pass; docs-site updated | evidence: `npm run typecheck` clean, `npm run build` ok, full vitest 1118 tests pass (CustomChartsPanel failed once under load, passes alone), `check-md-links.py` OK; docs-site/platform/dashboard.md "Selecting several at once"
 
 ## Assumptions
-- [ ] Conversation traces are fetched in the modal via the existing conversation tree endpoint
-- [ ] The cap of 100 counts rows when ticking; after expanding conversations into traces, the modal blocks sending if there are more than 100 traces
-- [ ] Selection stays after closing the dialog (cleared only with Clear or a filter change)
-- [ ] Existing column-index tests in pages-and-components.test.ts were shifted by the new checkbox column
+- [x] Conversation traces are fetched in the modal via the existing conversation tree endpoint | confirmed: Marta 2026-12-17
+- [x] The cap of 100 counts rows when ticking; after expanding conversations into traces, the modal blocks sending if there are more than 100 traces | confirmed: Marta 2026-12-17
+- [x] Selection stays after closing the dialog (cleared only with Clear or a filter change) | confirmed: Marta 2026-12-17
+- [x] Existing column-index tests in pages-and-components.test.ts were shifted by the new checkbox column | confirmed: Marta 2026-12-17
 
 ## Next step
 Marta validates (test plan in the hand-over), `/confirm`, `/accept`; then merge.
