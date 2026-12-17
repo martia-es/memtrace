@@ -1,6 +1,6 @@
 ---
 id: T-20261217-span-waterfall
-status: in_progress
+status: verification
 phase: F8 Operación en producción
 review: human
 files:
@@ -14,7 +14,7 @@ files:
   - dashboard/tests/
 approved_by: Marta
 approved_on: 2026-12-17
-fingerprint: dec3de327092
+fingerprint: de583ccee49d
 sessions: 9044d1bd-8048-4572-ab6d-306112354941
 ---
 # Árbol de spans como waterfall y un solo turno abierto
