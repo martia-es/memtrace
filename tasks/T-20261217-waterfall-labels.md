@@ -1,6 +1,6 @@
 ---
 id: T-20261217-waterfall-labels
-status: verification
+status: done
 phase: F8 Operación en producción
 files:
   - dashboard/src/ui/components/SpanTree.vue
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: a87c34369db5
 sessions: 9044d1bd-8048-4572-ab6d-306112354941
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Etiquetas del waterfall que no se salgan del espacio
 
