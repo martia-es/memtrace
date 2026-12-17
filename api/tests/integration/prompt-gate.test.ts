@@ -22,7 +22,7 @@ const pgUrl = process.env.POSTGRES_INTEGRATION_URL;
 const chEnabled = Boolean(process.env.CLICKHOUSE_INTEGRATION);
 const config = { ...configFromEnv(), password: process.env.CLICKHOUSE_PASSWORD ?? "memtrace-dev-only" };
 
-const stamp = Date.now();
+const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
 const SERVICE = `gate-${randomBytes(4).toString("hex")}`;
 const PROMPT = "gated-prompt";
 const hex = (n: number) => randomBytes(n).toString("hex");

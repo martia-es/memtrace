@@ -24,7 +24,7 @@ describe.skipIf(!url)("retention and audit (postgres)", () => {
   let expA: string;
   let expB: string;
   let userId: string;
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
   const svcA = `ret-a-${stamp}`;
   const svcB = `ret-b-${stamp}`;
   const actor = () => ({ userId, email: `ret-${stamp}@example.com` });
@@ -108,7 +108,20 @@ describe.skipIf(!url)("retention and audit (postgres)", () => {
     await pool.query(`UPDATE experiments SET trace_retention_days = 7 WHERE id = $1`, [exp]);
     const fs = await import("node:fs");
     const path = await import("node:path");
-    await pool.query(fs.readFileSync(path.resolve(__dirname, "../../../migrations/postgres/051_risk_policies.sql"), "utf8"));
+    // La migración inserta una política por cada organización de la base: si otro fichero de prueba borra una a la vez, la clave
+    // foránea falla. SHARE bloquea esos borrados (y altas) hasta que acabe la transacción.
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("LOCK TABLE organizations IN SHARE MODE");
+      await client.query(fs.readFileSync(path.resolve(__dirname, "../../../migrations/postgres/051_risk_policies.sql"), "utf8"));
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     const policy = await retention.getPolicy(org);
     expect(policy.levels.map((l) => [l.level, l.days])).toEqual([["high", 180], ["limited", 90], ["minimal", 90], ["unclassified", 180]]);
     expect((await pool.query(`SELECT trace_retention_days FROM experiments WHERE id = $1`, [exp])).rows[0].trace_retention_days).toBeNull();

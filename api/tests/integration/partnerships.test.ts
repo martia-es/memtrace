@@ -20,7 +20,7 @@ describe.skipIf(!url)("partnerships (postgres)", () => {
   let identity: PostgresIdentityRepository;
   let authz: AuthorizationService;
   let service: PartnershipService;
-  const stamp = Date.now();
+  const stamp = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`; // único por fichero: los ficheros arrancan a la vez y limpian por `%-${stamp}@…`
   let c1Admin: string, c2Admin: string, pAdmin: string, ana: string, luis: string, stranger: string;
   let c1: string, c2: string, p: string;
   let c1Exp1: string, c1Exp2: string, c2Exp: string;
