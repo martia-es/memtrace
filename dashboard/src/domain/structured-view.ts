@@ -33,12 +33,56 @@ function collect(value: Record<string, unknown>, prefix: string, depth: number, 
   }
 }
 
-/** The rows for a JSON text, or null when it is not an object (plain text, a list, a number…). */
+const PY_WORDS: Record<string, string> = { None: "null", True: "true", False: "false" };
+
+/** A Python `repr` of a dict (single quotes, None/True/False) rewritten as JSON; null when it does not read as one. */
+function pythonToJson(text: string): string | null {
+  let out = "";
+  for (let i = 0; i < text.length; ) {
+    const c = text[i]!;
+    if (c === "'" || c === '"') {
+      let str = "";
+      i++;
+      while (i < text.length && text[i] !== c) {
+        if (text[i] === "\\" && i + 1 < text.length) {
+          const next = text[i + 1]!;
+          str += next === "'" ? "'" : `\\${next}`;
+          i += 2;
+        } else {
+          str += text[i] === '"' ? '\\"' : text[i]!;
+          i++;
+        }
+      }
+      if (i >= text.length) return null;
+      i++;
+      out += `"${str}"`;
+    } else if (/[A-Za-z_]/.test(c)) {
+      const word = /^[A-Za-z_]\w*/.exec(text.slice(i))![0];
+      out += PY_WORDS[word] ?? word;
+      i += word.length;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
+function parseObject(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    const json = pythonToJson(text);
+    return json === null ? undefined : JSON.parse(json);
+  }
+}
+
+/** The rows for a JSON (or Python dict) text, or null when it is not an object (plain text, a list, a number…). */
 export function structuredRows(json: string): StructuredRow[] | null {
   const text = json.trim();
   if (!text.startsWith("{")) return null;
   try {
-    const parsed: unknown = JSON.parse(text);
+    const parsed: unknown = parseObject(text);
     if (!isObject(parsed) || Object.keys(parsed).length === 0) return null;
     const rows: StructuredRow[] = [];
     collect(parsed, "", 0, rows);

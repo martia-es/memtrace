@@ -89,6 +89,26 @@ describe("spanIo", () => {
   });
 });
 
+describe("spanIo tool message name", () => {
+  const input = (messages: unknown[]) => spanIo(node({ content: { inputMessages: messages } })).input;
+
+  it("takes the name from the message itself", () => {
+    expect(input([{ role: "tool", name: "consultar_pedido", content: "{}" }])[0]).toMatchObject({ role: "tool", toolName: "consultar_pedido" });
+  });
+
+  it("falls back to the earlier call with the same tool_call_id", () => {
+    const blocks = input([
+      { role: "assistant", content: "", tool_calls: [{ id: "c9", name: "consultar_pedido", args: {} }] },
+      { role: "tool", tool_call_id: "c9", content: "{'order_id': 'A-1005'}" },
+    ]);
+    expect(blocks[1]).toMatchObject({ role: "tool", toolName: "consultar_pedido" });
+  });
+
+  it("has no name when nothing says which tool it is", () => {
+    expect(input([{ role: "tool", content: "ok" }])[0]!.toolName).toBeUndefined();
+  });
+});
+
 describe("spanIo ordered conversation", () => {
   it("keeps the real order of a Pydantic AI history (user, assistant, user)", () => {
     const all = JSON.stringify([
