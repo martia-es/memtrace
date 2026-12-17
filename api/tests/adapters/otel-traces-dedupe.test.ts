@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ClickHouseClient } from "@clickhouse/client";
 import { OtelTracesDedupe } from "@/adapters/outbound/clickhouse/otel-traces-dedupe";
 
+interface Col { name: string; type: string; default_kind: string; default_expression: string }
 interface Table { engine: string; sorting_key: string }
 const MV = "CREATE MATERIALIZED VIEW memtrace.otel_traces_trace_id_ts_mv TO memtrace.otel_traces_trace_id_ts AS SELECT TraceId, min(Timestamp) AS Start, max(Timestamp) AS End FROM memtrace.otel_traces WHERE TraceId != '' GROUP BY TraceId";
 
 /** Un ClickHouse de mentira: guarda las órdenes y contesta a las consultas con lo que se le diga. */
-function fake(tables: Record<string, Table>, opts: { days?: string[]; oldCounts?: number[]; newCounts?: number[]; done?: boolean; hourRows?: number } = {}) {
+function fake(tables: Record<string, Table>, opts: { days?: string[]; oldCounts?: number[]; newCounts?: number[]; done?: boolean; hourRows?: number; columns?: { live: Col[]; next: Col[] } } = {}) {
   const settingsUsed: Array<Record<string, string> | undefined> = [];
   let done = opts.done ?? false;
   const commands: string[] = [];
@@ -30,7 +31,8 @@ function fake(tables: Record<string, Table>, opts: { days?: string[]; oldCounts?
       if (query.includes("FROM system.tables") && query.includes("name = {name:String}")) {
         const t = tables[query_params!.name!];
         rows = t ? [t] : [];
-      } else if (query.includes("engine = 'MaterializedView'")) rows = [{ name: "otel_traces_trace_id_ts_mv", create_table_query: MV }, { name: "other_mv", create_table_query: "CREATE MATERIALIZED VIEW memtrace.other_mv AS SELECT 1 FROM memtrace.other" }];
+      } else if (query.includes("FROM system.columns")) rows = opts.columns ? (query_params!.table === "otel_traces" ? opts.columns.live : opts.columns.next) : [];
+      else if (query.includes("engine = 'MaterializedView'")) rows = [{ name: "otel_traces_trace_id_ts_mv", create_table_query: MV }, { name: "other_mv", create_table_query: "CREATE MATERIALIZED VIEW memtrace.other_mv AS SELECT 1 FROM memtrace.other" }];
       else if (query.includes("toStartOfHour(Timestamp)) AS h")) rows = [{ h: "2026-10-16 10:00:00", n: String(opts.hourRows ?? 100) }];
       else if (query.includes("toDate(Timestamp)) AS d")) rows = (opts.days ?? ["2026-10-16", "2026-10-17"]).map((d) => ({ d }));
       else if (query.includes("now64")) rows = [{ now: "2026-10-17 12:00:00.000" }];
@@ -125,6 +127,24 @@ describe("OtelTracesDedupe (ADR-099)", () => {
     const report = await new OtelTracesDedupe(f.client, "memtrace", quick).run();
     expect(report.status).toBe("resumed");
     expect(f.commands.some((c) => c.startsWith("EXCHANGE") || c.startsWith("RENAME") || c.startsWith("DROP"))).toBe(false);
+  });
+
+  it("adds the missing columns and aligns the expression a later migration changed, before copying", async () => {
+    const col = (name: string, expr: string, kind = "MATERIALIZED"): Col => ({ name, type: "LowCardinality(String)", default_kind: expr ? kind : "", default_expression: expr });
+    const same = col("UserId", "SpanAttributes['user.id']");
+    const f = fake({ ...plain }, {
+      columns: {
+        live: [same, col("Revision", "if(a != '', a, b)"), col("Harness", "ServiceName"), col("Plain", "")],
+        next: [same, col("Revision", "b"), col("Plain", "")],
+      },
+    });
+    await new OtelTracesDedupe(f.client, "memtrace", quick).run();
+    const alters = f.commands.filter((c) => c.startsWith("ALTER TABLE memtrace.otel_traces_v2"));
+    expect(alters).toEqual([
+      "ALTER TABLE memtrace.otel_traces_v2 MODIFY COLUMN `Revision` LowCardinality(String) MATERIALIZED if(a != '', a, b)",
+      "ALTER TABLE memtrace.otel_traces_v2 ADD COLUMN IF NOT EXISTS `Harness` LowCardinality(String) MATERIALIZED ServiceName",
+    ]);
+    expect(f.commands.findIndex((c) => c.includes("MODIFY COLUMN"))).toBeLessThan(f.commands.findIndex((c) => c.startsWith("INSERT INTO memtrace.otel_traces_v2")));
   });
 
   it("refuses to swap when migration 017 has not created the new table", async () => {
