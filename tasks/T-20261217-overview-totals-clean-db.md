@@ -1,6 +1,6 @@
 ---
 id: T-20261217-overview-totals-clean-db
-status: verification
+status: done
 phase: Maintenance (tests)
 files:
   - api/tests/integration/overview-totals.test.ts
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: 09c6ce6dd24c
 sessions: c744bd71-e50f-4df5-8cb8-6e9343056d45
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Fix the overview-totals integration test on a clean database
 
@@ -39,8 +41,8 @@ Validation: in a disposable ClickHouse with migrations 001-025 applied, `CLICKHO
 - [x] Full integration suite run on a clean DB; failures with other causes listed as pending | evidence: 96 passed, 1 failed: `prompt-evidence` "prices the tokens" (empty `model_pricing` on a clean DB, needs `make pricing-sync`); 16 files skipped (they need Postgres, not run)
 
 ## Assumptions
-- [ ] The disposable ClickHouse is a podman container on its own port and password, deleted afterwards (never the cluster database)
-- [ ] Only the expression of MATERIALIZED/DEFAULT columns is aligned; types and codecs are not changed (a type change would be a migration decision)
+- [x] The disposable ClickHouse is a podman container on its own port and password, deleted afterwards (never the cluster database) | confirmed: Marta 2026-12-17
+- [x] Only the expression of MATERIALIZED/DEFAULT columns is aligned; types and codecs are not changed (a type change would be a migration decision) | confirmed: Marta 2026-12-17
 
 ## Next step
 Definition changed (files and scope extended): Marta approves again with `/approve T-20261217-overview-totals-clean-db`, then I fix the Job.
