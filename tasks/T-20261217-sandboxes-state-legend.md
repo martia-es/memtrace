@@ -1,6 +1,6 @@
 ---
 id: T-20261217-sandboxes-state-legend
-status: verification
+status: done
 phase: Maintenance (UI)
 files:
   - dashboard/src/ui/pages/SandboxesPage.vue
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: c51c6c883d7c
 sessions: b25adab3-433c-4ef5-8489-57b44c9938bc
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Sandboxes: leyenda de estados en lugar de la card de texto
 
@@ -40,8 +42,8 @@ Una fila plana (sin card con borde) con tres `Pill` + frase corta cada una; «¿
 - [x] `npm run typecheck` y `npm test` en dashboard pasan | evidence: typecheck limpio, 1123 tests OK
 
 ## Assumptions
-- [ ] Frases cortas de la leyenda redactadas por mí (en y es)
-- [ ] Mejora del estado vacío limitada a copy y espaciado, sin icono nuevo
+- [x] Frases cortas de la leyenda redactadas por mí (en y es) | confirmed: Marta 2026-12-17
+- [x] Mejora del estado vacío limitada a copy y espaciado, sin icono nuevo | confirmed: Marta 2026-12-17
 
 ## Next step
 Marta: validar en el navegador y `/confirm` + `/accept`; luego merge a main.
