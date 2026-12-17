@@ -25,6 +25,3 @@ Retention: traces are kept for the period of the risk level of their agent, 30 d
 
 Trace attributes follow the OpenTelemetry [GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/), so traces from other libraries that emit `gen_ai.*` attributes work too.
 
-## Topic extraction (analytics enrichment)
-
-A scheduled worker (`analytics/topic_extraction`) reads AI responses from ClickHouse and assigns each one a topic, using a local embedding + clustering model (BERTopic) — no calls to an external LLM. It writes into its own table (`span_topics`), separate from the raw trace data, so it can be recomputed without touching `otel_traces`. This runs asynchronously on a schedule, so topics for very recent responses may not appear immediately.

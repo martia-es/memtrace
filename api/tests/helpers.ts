@@ -68,7 +68,6 @@ export const emptyOverview: MetricsOverview = {
   timeseries: [],
   byModel: [],
   byTool: [],
-  byTopic: [],
 };
 
 /** Repositorio en memoria: prueba servicio y HTTP sin ClickHouse. */

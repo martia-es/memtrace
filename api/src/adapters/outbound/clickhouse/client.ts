@@ -82,7 +82,7 @@ export function createEvaluationWriteClient(config: ClickHouseConfig): ClickHous
 
 /**
  * Cliente del worker de retención (ADR-084): con `CLICKHOUSE_RETENTION_USER` (en k8s, `retention_worker`) ClickHouse solo le
- * deja leer y borrar en `otel_traces`, `otel_traces_trace_id_ts` y `span_topics`. Lo usa solo el CronJob de purga, nunca la API.
+ * deja leer y borrar en `otel_traces` y `otel_traces_trace_id_ts`. Lo usa solo el CronJob de purga, nunca la API.
  */
 export function createRetentionClient(config: ClickHouseConfig): ClickHouseClient {
   return createClient({

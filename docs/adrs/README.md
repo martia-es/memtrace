@@ -33,7 +33,6 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 009 | Query API Contract and `TraceRepository` Port | [api/adr-009-query-api-contract.md](api/adr-009-query-api-contract.md) |
 | 013 | PostgreSQL Identity Store with Federated OAuth Login and Two-Level RBAC (amended: demo login) | [identity/adr-013-identity-postgres-and-oauth-rbac.md](identity/adr-013-identity-postgres-and-oauth-rbac.md) |
 | 021 | SDK Hands Its Tracer Provider to Auto-Instrumentors and Redacts Captured Content | [sdk/adr-021-sdk-explicit-tracer-provider-and-content-redaction.md](sdk/adr-021-sdk-explicit-tracer-provider-and-content-redaction.md) |
-| 022 | Topic Extraction with BERTopic, as an Async Enrichment Pipeline | [observability/adr-022-topic-extraction-bertopic.md](observability/adr-022-topic-extraction-bertopic.md) |
 | 024 | Per-Framework Integration Packages Under a Public `memtrace.<framework>` Namespace | [sdk/adr-024-per-framework-integration-packages.md](sdk/adr-024-per-framework-integration-packages.md) |
 | 025 | Model Pricing Catalog Synced from LiteLLM, with Arena Quality Scores | [pricing/adr-025-model-pricing-catalog-sync.md](pricing/adr-025-model-pricing-catalog-sync.md) |
 | 028 | Offline Evaluation as a Decoupled, Client-Side SDK Module | [evaluation/adr-028-offline-evaluation-decoupled-sdk.md](evaluation/adr-028-offline-evaluation-decoupled-sdk.md) |
@@ -96,6 +95,7 @@ These were removed in the documentation cleanup because they described features,
 | 018 | Centralized Border-Radius Tokens | [docs/ui-conventions.md](../ui-conventions.md) |
 | 019 | Per-Organization Theme via CSS Custom Property Overrides | [docs/ui-conventions.md](../ui-conventions.md) |
 | 020 | Standalone Public Docs Site with VitePress | `docs-site/` and its README |
+| 022 | Topic Extraction with BERTopic, as an Async Enrichment Pipeline | Removed: nothing replaces it. History in [observability/adr-022-topic-extraction-bertopic.md](observability/adr-022-topic-extraction-bertopic.md) |
 | 023 | Cross-Experiment Usage Endpoint for the Cost Comparison View | Code and `docs-site/platform/api.md` |
 | 026 | Custom step trees via manual instrumentation | Code and `docs-site/library/tracing.md` |
 | 027 | Custom metrics on user-defined spans | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |

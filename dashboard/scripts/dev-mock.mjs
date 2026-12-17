@@ -315,7 +315,6 @@ const overview = {
 
 // --- Evaluación, revisión y precios (ADR-031/039/025/049): lo justo para recorrer todas las pantallas -----------------
 
-overview.byTopic = [];
 overview.totals.costUsd = 12.34;
 overview.byModel[0].costUsd = 12.34;
 

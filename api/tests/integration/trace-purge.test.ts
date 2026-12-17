@@ -51,8 +51,6 @@ describe.skipIf(!enabled)("ClickHouseTracePurger", () => {
       format: "JSONEachRow",
       values: [span(SERVICE, oldTrace, 45), span(SERVICE, oldTrace, 45), span(SERVICE, newTrace, 2), span(OTHER, otherOldTrace, 45), span(SERVICE, siblingOldTrace, 45, SAME_NAME_EXP)],
     });
-    const topic = (trace: string) => ({ TraceId: trace, SpanId: id(8), Topic: "t", Confidence: 0.9, ModelVersion: "v", ExtractedAt: ts(now) });
-    await client.insert({ table: `${config.database}.span_topics`, format: "JSONEachRow", values: [topic(oldTrace), topic(newTrace), topic(otherOldTrace), topic(siblingOldTrace)] });
     const episode = (service: string, experimentId: string, trace: string) => ({
       ServiceName: service, ExperimentId: experimentId, TraceId: trace, StartedAt: ts(now), Goal: "g", Answer: "a", Steps: ["chat"], NChat: 1, NTools: 0, HasError: 0, Loop: 0,
       Thumbs: 0, Value: 0, Outcome: "ok", Reasons: [], EpisodeVersion: 1, BuiltAt: ts(now),
@@ -75,13 +73,12 @@ describe.skipIf(!enabled)("ClickHouseTracePurger", () => {
 
   afterAll(async () => {
     await client.command({ query: `ALTER TABLE ${config.database}.otel_traces DELETE WHERE ServiceName IN ({a:String}, {b:String})`, query_params: { a: SERVICE, b: OTHER } });
-    await client.command({ query: `ALTER TABLE ${config.database}.span_topics DELETE WHERE TraceId IN ({a:String}, {b:String}, {c:String}, {d:String})`, query_params: { a: oldTrace, b: newTrace, c: otherOldTrace, d: siblingOldTrace } });
     await client.command({ query: `ALTER TABLE ${config.database}.mem_findings DELETE WHERE ServiceName IN ({a:String}, {b:String})`, query_params: { a: SERVICE, b: OTHER } });
     await client.command({ query: `ALTER TABLE ${config.database}.mem_episodes DELETE WHERE TraceId IN ({a:String}, {b:String}, {c:String}, {d:String})`, query_params: { a: oldTrace, b: newTrace, c: otherOldTrace, d: siblingOldTrace } });
     await client.close();
   });
 
-  it("deletes only the old spans of that service, with their topics", async () => {
+  it("deletes only the old spans of that service, with their Mem episodes", async () => {
     const purger = new ClickHouseTracePurger(purgeClient() ?? client, config.database);
     const result = await purger.purge({ serviceName: SERVICE, experimentId: EXP }, new Date(now - 30 * DAY));
     expect(result.spans).toBe(2);
@@ -89,12 +86,8 @@ describe.skipIf(!enabled)("ClickHouseTracePurger", () => {
     expect(await count("otel_traces", `ServiceName = '${SERVICE}' AND TraceId = '${oldTrace}'`)).toBe(0);
     expect(await count("otel_traces", `ServiceName = '${SERVICE}' AND TraceId = '${newTrace}'`)).toBe(1);
     expect(await count("otel_traces", `ServiceName = '${OTHER}'`)).toBe(1);
-    expect(await count("span_topics", `TraceId = '${oldTrace}'`)).toBe(0);
-    expect(await count("span_topics", `TraceId = '${newTrace}'`)).toBe(1);
-    expect(await count("span_topics", `TraceId = '${otherOldTrace}'`)).toBe(1);
     // mismo nombre de servicio, otro experimento: intacto
     expect(await count("otel_traces", `ServiceName = '${SERVICE}' AND ExperimentId = '${SAME_NAME_EXP}'`)).toBe(1);
-    expect(await count("span_topics", `TraceId = '${siblingOldTrace}'`)).toBe(1);
     // los episodios de Mem siguen la misma retención y el mismo aislamiento
     expect(await count("mem_episodes", `TraceId = '${oldTrace}'`)).toBe(0);
     expect(await count("mem_episodes", `TraceId = '${newTrace}'`)).toBe(1);

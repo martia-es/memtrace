@@ -35,9 +35,9 @@ The mask is the same fixed `****` everywhere (secrets in the SDK, Presidio, the 
 ### 2. Retention: organization default, experiment override, enforced by a daily job
 
 * PostgreSQL stores `organizations.trace_retention_days` (default 30) and `experiments.trace_retention_days` (nullable override). The effective value is `min(override, organization)`; an override longer than the organization default is refused. Range 1–365 days.
-* ClickHouse TTL is per table, not per tenant. The TTL of `otel_traces`, `otel_traces_trace_id_ts` and `span_topics` becomes the **ceiling** (365 days). A daily CronJob (`purge-traces`) deletes, per experiment (`ServiceName`), the rows older than its effective value. Nothing changes for existing installations: the default stays 30 days.
+* ClickHouse TTL is per table, not per tenant. The TTL of `otel_traces` and `otel_traces_trace_id_ts` becomes the **ceiling** (365 days). A daily CronJob (`purge-traces`) deletes, per experiment (`ServiceName`), the rows older than its effective value. Nothing changes for existing installations: the default stays 30 days.
 * The job uses its own ClickHouse user, `retention_worker`, with `SELECT` and `ALTER DELETE` on only those tables (same idea as `api_writer` in ADR-045). The API user still cannot delete.
-* Scope: spans and derived topics. Scores, annotations and end-user feedback are not traces and keep their own lifecycle (feedback must outlive trace retention, ADR-062).
+* Scope: spans and what is derived from them (Mem episodes and findings). Scores, annotations and end-user feedback are not traces and keep their own lifecycle (feedback must outlive trace retention, ADR-062).
 * Changing a retention is permission `retention:manage` (organization role `org_admin`) and is written to the audit log; so is every purge.
 
 ### 3. Audit log in PostgreSQL

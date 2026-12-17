@@ -54,7 +54,6 @@ export class OverviewRollup {
     const range = (to: string) => `${TENANT_SQL} AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({${to}:Int64})`;
     const source: DimSource = {
       spans: `${this.database}.otel_traces`,
-      topics: `${this.database}.span_topics`,
       where: range("toMs"),
       childWhere: range("childToMs"),
       computedAt: "fromUnixTimestamp64Milli({computedMs:Int64})",
@@ -66,7 +65,7 @@ export class OverviewRollup {
         query_params: params,
         clickhouse_settings: { ...DEDUPED_READS, max_threads: 2 },
       });
-    await insert((["model", "tool", "topic", "error"] as const).map((dim) => dimSql(dim, source)).join(" UNION ALL "));
+    await insert((["model", "tool", "error"] as const).map((dim) => dimSql(dim, source)).join(" UNION ALL "));
     // la fila `total` va al final: es la que publica esta versión de la hora
     await insert(dimSql("total", source));
   }

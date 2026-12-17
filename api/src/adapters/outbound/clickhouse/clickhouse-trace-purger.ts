@@ -32,14 +32,9 @@ export class ClickHouseTracePurger implements TracePurger {
     const spans = Number(((await counted.json()) as { n: string | number }[])[0]?.n ?? 0);
     if (spans === 0) return { spans: 0 };
 
-    // `mutations_sync: 1` espera a que termine cada mutación: las temáticas se buscan en `otel_traces`, así que los spans
+    // `mutations_sync: 1` espera a que termine cada mutación: los episodios se buscan en `otel_traces`, así que los spans
     // no pueden desaparecer antes.
     const settings = { mutations_sync: "1" as const };
-    await this.client.command({
-      query: `ALTER TABLE ${this.database}.span_topics DELETE WHERE TraceId IN (SELECT TraceId FROM ${this.database}.otel_traces WHERE ${where})`,
-      query_params: params,
-      clickhouse_settings: settings,
-    });
     // Episodios de Mem (Fase 2.0): llevan texto de la conversación (objetivo y respuesta), así que siguen la misma retención.
     await this.client.command({
       query: `ALTER TABLE ${this.database}.mem_episodes DELETE WHERE TraceId IN (SELECT TraceId FROM ${this.database}.otel_traces WHERE ${where})`,

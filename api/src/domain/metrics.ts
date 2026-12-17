@@ -60,13 +60,6 @@ export interface ToolUsage {
   mcpServer: string | null;
 }
 
-/** Distribución de temáticas de las respuestas del agente (ADR-022). */
-export interface TopicUsage {
-  topic: string;
-  responses: number;
-  avgConfidence: number;
-}
-
 /** Tokens totales de un experimento en un rango, para la comparativa de coste entre agentes. */
 export interface ServiceUsage {
   experimentId: string;
@@ -84,8 +77,6 @@ export interface MetricsOverview {
   timeseries: TimeseriesPoint[];
   byModel: ModelUsage[];
   byTool: ToolUsage[];
-  /** vacío si el worker de temáticas (ADR-022) aún no ha corrido sobre este rango */
-  byTopic: TopicUsage[];
 }
 
 const TARGET_BUCKETS = 60;

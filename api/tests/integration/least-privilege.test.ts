@@ -36,7 +36,7 @@ describe.skipIf(!enabled)("least privilege (integration)", () => {
     it("runs every kind of read the API needs", async () => {
       const repo = new ClickHouseTraceRepository(reader(), config.database);
       await expect(repo.listTraces({ ...range, scope: SCOPE, limit: 5 })).resolves.toBeDefined();
-      await expect(repo.getOverview({ ...range, scope: SCOPE, bucketSeconds: 3600 })).resolves.toBeDefined(); // incluye span_topics FINAL y el JOIN
+      await expect(repo.getOverview({ ...range, scope: SCOPE, bucketSeconds: 3600 })).resolves.toBeDefined();
       await expect(repo.listErrorGroups({ ...range, scope: SCOPE })).resolves.toBeDefined();
       await expect(repo.getModelPricing()).resolves.toBeDefined();
       await expect(repo.getModelQuality()).resolves.toBeDefined();

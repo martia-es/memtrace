@@ -17,7 +17,7 @@ const overview = {
   range: { from: "", to: "", bucketSeconds: 60 },
   totals: { traces: 57, spans: 900, conversations: 13, errorTraces: 4, errorRate: 0.07, inputTokens: 10, outputTokens: 5, totalTokens: 15, costUsd: 1.5 },
   latencyMs: { p50: 100, p95: 2700, p99: 9000 },
-  timeseries: [], byModel: [], byTool: [], byTopic: [],
+  timeseries: [], byModel: [], byTool: [],
 };
 const rule = (over: Partial<AlertRuleDto>): AlertRuleDto => ({
   id: "r1", experimentId: "exp-1", name: "goal", metric: "error_rate", customMetricId: null, comparator: "above", threshold: 3, windowMinutes: 1440,
