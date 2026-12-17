@@ -1,6 +1,6 @@
 ---
 id: T-20261217-drawer-header
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: c7d8ddc77924
 sessions: cd2226db-2219-41d2-b34a-83091e319355
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Cabecera del panel de conversación: iconos Phosphor, franja de labels y botones nuevos
 
@@ -52,9 +54,9 @@ Según el tablero 142 del artifact de diseño:
 - [x] `npm run typecheck`, `npm test` y `npm run build` pasan en dashboard/ | evidence: typecheck OK, 1106/1106 tests, build OK
 
 ## Assumptions
-- [ ] El cambio de la librería va en una rama de /Users/marta/Proyectos/design-system y el dashboard la consume por versión nueva (o enlace local mientras validas); publicar en npm lo decides tú
-- [ ] Solo se migran a Phosphor los iconos de ThreadDrawer; el resto de la app sigue con Material hasta otra tarea
-- [ ] Los chips de la franja usan los datos que ya carga el drawer (labels, colas, evaluaciones)
+- [x] El cambio de la librería va en una rama de /Users/marta/Proyectos/design-system y el dashboard la consume por versión nueva (o enlace local mientras validas); publicar en npm lo decides tú | confirmed: Marta 2026-12-17
+- [x] Solo se migran a Phosphor los iconos de ThreadDrawer; el resto de la app sigue con Material hasta otra tarea | confirmed: Marta 2026-12-17
+- [x] Los chips de la franja usan los datos que ya carga el drawer (labels, colas, evaluaciones) | confirmed: Marta 2026-12-17
 
 ## Next step
 Persona valida visualmente; después `/confirm` y `/accept`. Publicar `@martia_es/css` con la rama feat/compact-buttons y subir la versión en el dashboard.
