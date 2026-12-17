@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { configFromEnv, createReadOnlyClient } from "@/adapters/outbound/clickhouse/client";
 import { ClickHouseTracePurger } from "@/adapters/outbound/clickhouse/clickhouse-trace-purger";
 import { ClickHouseTraceRepository } from "@/adapters/outbound/clickhouse/clickhouse-trace-repository";
+import { OtelTracesDedupe } from "@/adapters/outbound/clickhouse/otel-traces-dedupe";
 import { OverviewRollup } from "@/adapters/outbound/clickhouse/overview-rollup";
 
 const enabled = Boolean(process.env.CLICKHOUSE_INTEGRATION);
@@ -89,6 +90,9 @@ describe.skipIf(!enabled)("hourly totals for Overview and Errors (ADR-106)", () 
     reader = createReadOnlyClient(config);
     repository = new ClickHouseTraceRepository(reader, config.database);
     rollup = new OverviewRollup(writer, config.database, 0);
+    // En una base limpia `otel_traces` aún es MergeTree: el cambio a ReplacingMergeTree (ADR-099) lo hace el Job `dedupe`. Sin él, el
+    // reenvío de abajo contaría dos veces. Es idempotente: donde ya se hizo, no toca nada.
+    await new OtelTracesDedupe(writer, config.database, { catchupHours: 24 }).run();
     const spans = Array.from({ length: 120 }, (_, i) => trace(now - 89 * HOUR + i * 44 * 60_000, i)).flat();
     await insert(spans);
     await insert(spans.slice(0, 60)); // entrega al menos una vez: los mismos spans otra vez

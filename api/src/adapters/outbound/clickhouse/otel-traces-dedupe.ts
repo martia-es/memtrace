@@ -131,7 +131,7 @@ export class OtelTracesDedupe {
 
   /**
    * `otel_traces_v2` la crea la migración 017, antes de las columnas que añaden las posteriores: se le ponen las que le falten,
-   * en el mismo orden, para que la copia y el intercambio no las pierdan.
+   * en el mismo orden, y se igualan las expresiones que una migración posterior cambió, para que la copia y el intercambio no las pierdan.
    */
   private async addMissingColumns(): Promise<void> {
     const columns = (table: string) =>
@@ -140,11 +140,18 @@ export class OtelTracesDedupe {
         { database: this.database, table },
       );
     const [live, next] = await Promise.all([columns("otel_traces"), columns("otel_traces_v2")]);
-    const present = new Set(next.map((c) => c.name));
-    for (const c of live.filter((c) => !present.has(c.name))) {
-      const value = c.default_kind ? ` ${c.default_kind} ${c.default_expression}` : "";
-      await this.command(`ALTER TABLE ${this.database}.otel_traces_v2 ADD COLUMN IF NOT EXISTS \`${c.name}\` ${c.type}${value}`);
-      this.options.log(`added column ${c.name} to otel_traces_v2`);
+    const present = new Map(next.map((c) => [c.name, c]));
+    const definition = (c: { type: string; default_kind: string; default_expression: string }) => `${c.type}${c.default_kind ? ` ${c.default_kind} ${c.default_expression}` : ""}`;
+    for (const c of live) {
+      const existing = present.get(c.name);
+      if (!existing) {
+        await this.command(`ALTER TABLE ${this.database}.otel_traces_v2 ADD COLUMN IF NOT EXISTS \`${c.name}\` ${definition(c)}`);
+        this.options.log(`added column ${c.name} to otel_traces_v2`);
+      } else if (c.default_kind && (existing.default_kind !== c.default_kind || existing.default_expression !== c.default_expression)) {
+        // una migración posterior a la 017 cambió la expresión de la columna con MODIFY COLUMN (p. ej. Revision, 024): sin esto, la tabla nueva conserva la antigua
+        await this.command(`ALTER TABLE ${this.database}.otel_traces_v2 MODIFY COLUMN \`${c.name}\` ${definition(c)}`);
+        this.options.log(`aligned the expression of column ${c.name} in otel_traces_v2`);
+      }
     }
   }
 
