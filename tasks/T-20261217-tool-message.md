@@ -1,6 +1,6 @@
 ---
 id: T-20261217-tool-message
-status: verification
+status: done
 phase: F8 Operación en producción
 files:
   - dashboard/src/domain/span-io.ts
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: b89d98a56e0c
 sessions: 327b74a2-c27e-473f-b225-9dc2bdbb3cda
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Mensaje Tool del Input del LLM: con nombre y como tabla
 
@@ -46,8 +48,8 @@ si no hay ninguno, solo `Tool`. Solo dashboard: sin cambios en SDK ni en datos g
 - [x] `npm run typecheck` y `npm test` pasan en `dashboard/` | evidence: typecheck sin errores; vitest 1106/1106
 
 ## Assumptions
-- [ ] "Como ya se hace" = mismas filas que el Output de la tool, aplicadas en el dashboard (no se cambia el SDK)
-- [ ] Sin cambio en docs-site (no cambia nada que el usuario configure)
+- [x] "Como ya se hace" = mismas filas que el Output de la tool, aplicadas en el dashboard (no se cambia el SDK) | confirmed: Marta 2026-12-17
+- [x] Sin cambio en docs-site (no cambia nada que el usuario configure) | confirmed: Marta 2026-12-17
 
 ## Next step
 Marta valida en el navegador y ejecuta `/confirm` y `/accept T-20261217-tool-message`.
