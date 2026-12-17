@@ -1,6 +1,6 @@
 ---
 id: T-20261217-clean-span-detail
-status: verification
+status: done
 phase: F8 Operación en producción
 files:
   - dashboard/src/ui/components/SpanInspector.vue
@@ -12,6 +12,8 @@ sessions: 766c08a4-c851-4f9a-9688-1d430c4ba619
 approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: 30d20d695926
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Panel de detalle del span limpio; métricas solo en el árbol
 
@@ -42,10 +44,10 @@ sin "LLM · start +474 ms · OK", sin Duration/Tokens/Cost. Debajo, Input/Output
 - [x] `npm run typecheck` y `npm test` pasan en `dashboard/` | evidence: typecheck sin errores; vitest 1101/1101
 
 ## Assumptions
-- [ ] Se quitan también los chips de modelo/proveedor del panel (entran en "modelos")
-- [ ] El estado OK/error se quita del panel; el árbol lo sigue marcando
-- [ ] Las pestañas Attributes/Events/Metadata no cambian (siguen con start time y offset)
-- [ ] Sin cambio de docs-site
+- [x] Se quitan también los chips de modelo/proveedor del panel (entran en "modelos") | confirmed: Marta 2026-12-17
+- [x] El estado OK/error se quita del panel; el árbol lo sigue marcando | confirmed: Marta 2026-12-17
+- [x] Las pestañas Attributes/Events/Metadata no cambian (siguen con start time y offset) | confirmed: Marta 2026-12-17
+- [x] Sin cambio de docs-site | confirmed: Marta 2026-12-17
 
 ## Next step
 Marta valida en navegador y ejecuta `/confirm` y `/accept`; después se fusiona a main.
