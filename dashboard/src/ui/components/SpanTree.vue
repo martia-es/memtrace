@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SpanNodeDto } from "@contract";
 import { computed, ref, watch } from "vue";
-import { formatCostUsd, formatDuration } from "@/domain/format";
+import { formatCostUsd, formatCount, formatDuration } from "@/domain/format";
 import { kindMeta } from "@/domain/meta";
 import { guardrailGroups, type SpanFilter } from "@/domain/trace-summary";
 import { ancestorIds, axisTicks, buildRows, parentIds } from "@/domain/waterfall";
@@ -53,8 +53,10 @@ const kindsPresent = computed(() => [...new Set(rows.value.map((r) => r.node.kin
 const subLabel = (node: SpanNodeDto) => {
   if (node.kind === "llm") {
     const model = node.genAi?.responseModel ?? node.genAi?.requestModel ?? null;
+    const g = node.genAi;
+    const total = g && (g.totalTokens ?? (g.inputTokens ?? 0) + (g.outputTokens ?? 0));
     const cost = formatCostUsd(node.costUsd);
-    return [model, cost].filter(Boolean).join(" · ") || null;
+    return [model, total ? `${formatCount(total)} tok` : null, cost].filter(Boolean).join(" · ") || null;
   }
   return node.kind === "tool" ? node.genAi?.toolName ?? null : null;
 };
