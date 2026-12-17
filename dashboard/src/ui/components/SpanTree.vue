@@ -26,8 +26,7 @@ defineEmits<{ select: [spanId: string] }>();
 
 /** A bar narrower than this (in % of the turn) cannot hold its label: the label goes beside it. */
 const INSIDE_MIN_PCT = 14;
-/** A label beside a bar that ends past this point goes on its left, so it does not overflow the lane. */
-const FLIP_AFTER_PCT = 78;
+const LABEL_GAP_PX = 6;
 
 const groups = computed(() => guardrailGroups(props.roots));
 // a group is folded unless a check failed or the selected span is inside it
@@ -59,11 +58,16 @@ const isError = (node: SpanNodeDto) => node.status.code === "error";
 
 /** The bar: where the span starts on the turn's axis and how long it lasts. */
 const barStyle = (r: WaterfallRow) => ({ left: `${r.leftPct}%`, width: `${r.widthPct}%`, background: isError(r.node) ? "var(--mt-err-bg)" : kindMeta(r.node.kind).bg, borderColor: isError(r.node) ? "var(--mt-err-ink)" : kindMeta(r.node.kind).color });
-/** The label sits on its bar when it fits and beside it when it does not. */
+/**
+ * The label sits on its bar when it fits. Otherwise it goes beside it, on the side with more room, and never wider
+ * than that room: the name is cut with an ellipsis, the duration stays (the hover card has the full name).
+ */
 const labelStyle = (r: WaterfallRow) => {
   if (r.widthPct >= INSIDE_MIN_PCT) return { left: `${r.leftPct}%`, width: `${r.widthPct}%` };
-  if (r.leftPct + r.widthPct > FLIP_AFTER_PCT) return { right: `calc(${100 - r.leftPct}% + 6px)`, justifyContent: "flex-end" };
-  return { left: `calc(${r.leftPct + r.widthPct}% + 6px)` };
+  const endPct = r.leftPct + r.widthPct;
+  const roomRight = 100 - endPct;
+  if (roomRight >= r.leftPct) return { left: `calc(${endPct}% + ${LABEL_GAP_PX}px)`, maxWidth: `calc(${roomRight}% - ${LABEL_GAP_PX}px)` };
+  return { right: `calc(${100 - r.leftPct}% + ${LABEL_GAP_PX}px)`, maxWidth: `calc(${r.leftPct}% - ${LABEL_GAP_PX}px)`, justifyContent: "flex-end" };
 };
 
 // la tarjeta con el desglose: fuera del árbol (Teleport) para que ningún contenedor con scroll la recorte
@@ -189,6 +193,7 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
 .plot {
   position: relative;
   margin: 0 12px;
+  overflow: hidden;
 }
 .grid {
   position: absolute;
@@ -270,11 +275,13 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   display: flex;
 }
 .name {
+  min-width: 0;
   font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .dur {
+  flex: none;
   font-size: 11px;
   color: var(--mt-muted);
 }
