@@ -1,6 +1,6 @@
 ---
 id: T-20261217-span-tip-overflow
-status: in_progress
+status: verification
 phase: Maintenance (UI)
 files:
   - dashboard/src/ui/components/SpanTree.vue
@@ -27,12 +27,12 @@ No new components or styles outside the existing card.
 - CSS only in `SpanTree.vue`; the card keeps `CARD_WIDTH`.
 
 ## Acceptance criteria
-- [ ] A span with a long error shows the hover card inside its box (wrapped, clamped) | evidence: pending visual check by Marta (CSS `overflow-wrap: anywhere` + `line-clamp: 6` on `dd`)
+- [x] A span with a long error shows the hover card inside its box (wrapped, clamped) | evidence: Marta checked the hover card in the dashboard on 2026-12-17 ("todo ok")
 - [x] Short facts (latency, start) stay right-aligned | evidence: `text-align: right` kept on `dd`
 - [x] `npm run typecheck` and `npm test` pass in `dashboard/` | evidence: vue-tsc clean; 1119 tests passed
 
 ## Assumptions
-- [ ] Error value clamped to ~6 lines with ellipsis (the full text is in the Output panel)
+- [x] Error value clamped to ~6 lines with ellipsis (the full text is in the Output panel) | confirmed: Marta 2026-12-17
 
 ## Next step
 Marta checks the hover card on a span with a long error; then `/confirm` and `/accept`.
