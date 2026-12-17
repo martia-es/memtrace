@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TraceDetailResponse } from "@contract";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import StatusBadge from "./StatusBadge.vue";
 import SpanTree from "./SpanTree.vue";
@@ -13,11 +13,18 @@ const emit = defineEmits<{ select: [traceId: string, spanId: string] }>();
 
 const rootName = (t: TraceDetailResponse) => t.roots.find((r) => !r.orphan)?.name ?? t.roots[0]?.name ?? tr("conversationTree.trace");
 
-const collapsed = ref<Set<string>>(new Set());
+// solo está abierto el turno elegido (el de entrada o el del span seleccionado); el resto, comprimidos, y cada uno se abre desde su cabecera
+const opened = ref<Set<string>>(new Set(props.selectedTraceId ? [props.selectedTraceId] : []));
+watch(
+  () => props.selectedTraceId,
+  (id) => {
+    if (id && !opened.value.has(id)) opened.value = new Set([...opened.value, id]);
+  },
+);
 const toggle = (traceId: string) => {
-  const next = new Set(collapsed.value);
+  const next = new Set(opened.value);
   if (!next.delete(traceId)) next.add(traceId);
-  collapsed.value = next;
+  opened.value = next;
 };
 
 const summary = computed(() => {
@@ -48,7 +55,7 @@ const summary = computed(() => {
       <li v-for="(t, i) in turns" :key="t.traceId" class="run">
         <button type="button" class="run-head" @click="toggle(t.traceId)">
           <span class="badge">{{ i + 1 }}</span>
-          <span class="caret" :class="{ collapsed: collapsed.has(t.traceId) }">
+          <span class="caret" :class="{ collapsed: !opened.has(t.traceId) }">
             <q-icon name="expand_more" size="16px" />
           </span>
           <span class="run-name mono" :title="rootName(t)">{{ t.framework ?? rootName(t) }}</span>
@@ -61,7 +68,7 @@ const summary = computed(() => {
             <Pill tone="error" v-if="t.errorCount">{{ tr("conversationTree.count_err", { count: t.errorCount }) }}</Pill>
           </span>
         </button>
-        <div v-show="!collapsed.has(t.traceId)" class="run-body">
+        <div v-if="opened.has(t.traceId)" class="run-body">
           <SpanTree
             :roots="t.roots"
             :total-ms="t.durationMs"

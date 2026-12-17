@@ -38,15 +38,19 @@ export function drawerMode(input: DrawerModeInput): DrawerMode {
   return { views, view, detail, detailLocked, multi };
 }
 
-/** Span que se enseña al abrir la vista técnica de un solo thread: el primero con error y, si no hay, la raíz del primer turno. */
+/** Turno que queda abierto al entrar (el resto, comprimidos): el primero con error y, si no hay, el último. */
+export function defaultOpenTurn(turns: TraceDetailResponse[]): TraceDetailResponse | null {
+  return turns.find((turn) => firstErrorNode(turn.roots)) ?? turns.at(-1) ?? null;
+}
+
+/** Span que se enseña al abrir la vista técnica: el primero con error y, si no hay, la raíz del turno abierto. */
 export function defaultSelection(turns: TraceDetailResponse[]): { traceId: string; spanId: string } | null {
-  for (const turn of turns) {
-    const failed = firstErrorNode(turn.roots);
-    if (failed) return { traceId: turn.traceId, spanId: failed.spanId };
-  }
-  const first = turns[0];
-  const root = first?.roots.find((r) => !r.orphan) ?? first?.roots[0];
-  return first && root ? { traceId: first.traceId, spanId: root.spanId } : null;
+  const turn = defaultOpenTurn(turns);
+  if (!turn) return null;
+  const failed = firstErrorNode(turn.roots);
+  const root = turn.roots.find((r) => !r.orphan) ?? turn.roots[0];
+  const span = failed ?? root;
+  return span ? { traceId: turn.traceId, spanId: span.spanId } : null;
 }
 
 export const rootSpan = (turn: TraceDetailResponse): SpanNodeDto | null => turn.roots.find((r) => !r.orphan) ?? turn.roots[0] ?? null;

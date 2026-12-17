@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessThread, defaultSelection, drawerMode } from "@/domain/thread-drawer";
+import { businessThread, defaultOpenTurn, defaultSelection, drawerMode } from "@/domain/thread-drawer";
 import { node, traceDetail } from "../fakes";
 
 const base = { threadCount: 1, canTechnical: true };
@@ -39,6 +39,23 @@ describe("defaultSelection", () => {
     const clean = traceDetail({ traceId: "b".repeat(32), roots: [node({ spanId: "only" })] });
     expect(defaultSelection([clean])).toEqual({ traceId: clean.traceId, spanId: "only" });
     expect(defaultSelection([])).toBeNull();
+  });
+});
+
+describe("defaultOpenTurn", () => {
+  const turn = (id: string, ...roots: ReturnType<typeof node>[]) => traceDetail({ traceId: id.repeat(32), roots });
+  const failing = node({ spanId: "bad", status: { code: "error", message: "x" } });
+
+  it("opens the first turn with an error, else the last one", () => {
+    const [a, b, c] = [turn("a", node({ spanId: "ra" })), turn("b", node({ spanId: "rb", children: [failing] })), turn("c", node({ spanId: "rc" }))];
+    expect(defaultOpenTurn([a, b, c])?.traceId).toBe(b.traceId);
+    expect(defaultOpenTurn([a, c])?.traceId).toBe(c.traceId);
+    expect(defaultOpenTurn([])).toBeNull();
+  });
+
+  it("selects inside the open turn", () => {
+    const [a, c] = [turn("a", node({ spanId: "ra" })), turn("c", node({ spanId: "rc" }))];
+    expect(defaultSelection([a, c])).toEqual({ traceId: c.traceId, spanId: "rc" });
   });
 });
 
