@@ -26,4 +26,18 @@ describe("structuredRows", () => {
     expect(row).toMatchObject({ kind: "table", key: "forecast", columns: ["date", "max", "extra"], total: 7 });
     expect(row!.kind === "table" && row!.rows[0]).toEqual(["2026-10-12", "29", '{"x":1}']);
   });
+
+  it("reads a Python dict (single quotes, None/True/False) like JSON", () => {
+    expect(structuredRows("{'order_id': 'A-1005', 'estado': 'enviado', 'ok': True, 'nota': None}")).toEqual([
+      { kind: "field", key: "order_id", value: "A-1005" },
+      { kind: "field", key: "estado", value: "enviado" },
+      { kind: "field", key: "ok", value: "true" },
+      { kind: "field", key: "nota", value: "–" },
+    ]);
+  });
+
+  it("keeps plain text and broken dicts as not structured", () => {
+    expect(structuredRows("Tu pedido está enviado")).toBeNull();
+    expect(structuredRows("{'a': 'sin cerrar")).toBeNull();
+  });
 });

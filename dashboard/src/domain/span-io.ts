@@ -15,6 +15,8 @@ export interface IoBlock {
   calls?: ToolCall[];
   /** the message has no text, only tool calls */
   hideText?: boolean;
+  /** name of the tool that produced a `tool` message */
+  toolName?: string;
 }
 
 export interface ToolCall {
@@ -66,6 +68,19 @@ export function toolCallsOf(value: unknown): ToolCall[] {
   });
 }
 
+/** Name of the tool behind a `tool` message: its own `name`, else the earlier call it answers (by `tool_call_id`). */
+function toolNameOf(m: { name?: unknown; tool_call_id?: unknown }, content: unknown, known: Map<string, string>): string | undefined {
+  if (typeof m.name === "string" && m.name) return m.name;
+  const ids: unknown[] = [m.tool_call_id];
+  if (Array.isArray(content)) for (const p of content) if (p && typeof p === "object") ids.push((p as { id?: unknown }).id);
+  for (const id of ids) if (typeof id === "string" && known.has(id)) return known.get(id);
+  return undefined;
+}
+
+const rememberCalls = (calls: ToolCall[], known: Map<string, string>) => {
+  for (const c of calls) if (c.id) known.set(c.id, c.name);
+};
+
 // ---------------------------------------------------------------------------
 // Adaptadores por Framework
 // ---------------------------------------------------------------------------
@@ -80,7 +95,8 @@ export const langchainAdapter: SpanIoAdapter = {
     return value.every((m) => typeof m === "object" && m !== null && "role" in m && "content" in m);
   },
   parse(value: unknown): IoBlock[] {
-    return (value as { role: unknown; content: unknown; tool_calls?: unknown }[]).map((m) => {
+    const known = new Map<string, string>();
+    return (value as { role: unknown; content: unknown; tool_calls?: unknown; name?: unknown; tool_call_id?: unknown }[]).map((m) => {
       let role = String(m.role);
       // OpenTelemetry-style content: a list of typed parts (text, tool_call, tool_call_response)
       const calls = [...toolCallsOf(m.tool_calls), ...extractPartsToolCalls(m.content)];
@@ -90,7 +106,10 @@ export const langchainAdapter: SpanIoAdapter = {
       const partsText = Array.isArray(m.content) && (calls.length > 0 || toolOnly) ? extractPartsText(m.content) : null;
       const text = partsText !== null ? partsText : empty ? (calls.length ? JSON.stringify(m.tool_calls, null, 2) : "") : textOfContent(m.content);
       const hideText = calls.length > 0 && (empty || (partsText !== null && !partsText.trim()));
+      rememberCalls(calls, known);
+      const isTool = ROLES[role.toLowerCase()] === "tool";
       return {
+        toolName: isTool ? toolNameOf(m, m.content, known) : undefined,
         label: role,
         text: hideText ? "" : text,
         structured: toolOnly || (!empty && typeof m.content !== "string" && text.trimStart().startsWith("{")),
@@ -112,7 +131,8 @@ export const googleGenAiAdapter: SpanIoAdapter = {
     return value.some((m) => typeof m === "object" && m !== null && ("parts" in m || "role" in m));
   },
   parse(value: unknown): IoBlock[] {
-    return (value as { role?: unknown; parts?: unknown; content?: unknown; tool_calls?: unknown }[]).map((m) => {
+    const known = new Map<string, string>();
+    return (value as { role?: unknown; parts?: unknown; content?: unknown; tool_calls?: unknown; name?: unknown; tool_call_id?: unknown }[]).map((m) => {
       let roleStr = String(m.role || "user");
       const calls = [...toolCallsOf(m.tool_calls), ...extractPartsToolCalls(m.parts)];
       const textFromParts = extractPartsText(m.parts ?? m.content);
@@ -124,7 +144,9 @@ export const googleGenAiAdapter: SpanIoAdapter = {
       const hideText = calls.length > 0 && !rawText.trim();
       const text = hideText ? "" : (rawText || pretty(m.parts ?? m.content ?? m));
       const structured = isToolResponseOnly || (roleStr === "tool" && text.trimStart().startsWith("{"));
+      rememberCalls(calls, known);
       return {
+        toolName: ROLES[roleStr.toLowerCase()] === "tool" ? toolNameOf(m, m.parts, known) : undefined,
         label: roleStr,
         text,
         structured,

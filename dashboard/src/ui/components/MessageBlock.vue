@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { IoBlock } from "@/domain/span-io";
+import type { StructuredRow } from "@/domain/structured-view";
 import Button from "./Button.vue";
+import StructuredData from "./StructuredData.vue";
 import { t } from "../i18n";
 
-defineProps<{ block: IoBlock }>();
+defineProps<{ block: IoBlock; /** the text read as rows (a tool result): replaces the text body */ rows?: StructuredRow[] | null }>();
 
 const roleName = (role: IoBlock["role"]) =>
   ({ user: t("messageBlock.user"), assistant: t("messageBlock.ai"), system: t("messageBlock.system"), tool: t("messageBlock.tool"), error: t("messageBlock.error"), other: t("messageBlock.content") })[role];
@@ -45,12 +47,16 @@ async function copyCall(i: number, name: string, args: Record<string, unknown>) 
       </span>
       <span class="role">{{ roleName(block.role) }}</span>
       <span v-if="block.label.toLowerCase() !== roleName(block.role).toLowerCase() && block.label !== block.role" class="tag mono">{{ block.label }}</span>
+      <span v-if="block.toolName" class="chip mono" data-testid="tool-name">{{ block.toolName }}</span>
       <Button variant="icon" size="sm" v-if="!block.hideText && block.text" class="copy-btn" :aria-label="t('messageBlock.copy')" @click="copyText(block.text)">
         <q-icon :name="copiedText ? 'check' : 'content_copy'" size="12px" />
       </Button>
     </header>
 
-    <div v-if="!block.hideText" class="body">
+    <div v-if="!block.hideText && rows" class="body">
+      <StructuredData :rows="rows" />
+    </div>
+    <div v-else-if="!block.hideText" class="body">
       <pre v-if="block.structured" class="text mono">{{ block.text }}</pre>
       <p v-else-if="block.text" class="text">{{ block.text }}</p>
       <p v-else class="text muted">{{ t("messageBlock.empty_message") }}</p>

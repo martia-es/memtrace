@@ -24,7 +24,7 @@ const props = defineProps<{
 }>();
 
 // tool arguments and results (JSON objects) read as a table; chat messages keep their own rendering
-const tableOf = (b: IoBlock) => (b.structured && (b.role === "other" || b.role === "tool") ? structuredRows(b.text) : null);
+const tableOf = (b: IoBlock) => (b.role === "tool" || (b.structured && b.role === "other") ? structuredRows(b.text) : null);
 const shown = computed(() => (props.docs?.length ? props.blocks.filter((b) => b.role === "error") : props.blocks));
 const empty = computed(() => props.blocks.length === 0 && !props.docs?.length);
 const mode = ref<"text" | "json">("text");
@@ -64,8 +64,8 @@ async function copy() {
       <pre v-else-if="mode === 'json'" class="block mono json">{{ json }}</pre>
       <template v-else>
         <template v-for="(b, i) in shown" :key="i">
-          <StructuredData v-if="tableOf(b)" :rows="tableOf(b)!" />
-          <MessageBlock v-else :block="b" />
+          <StructuredData v-if="tableOf(b) && b.role !== 'tool'" :rows="tableOf(b)!" />
+          <MessageBlock v-else :block="b" :rows="tableOf(b)" />
         </template>
         <div v-if="docs?.length" class="docs">
           <DocumentCard v-for="d in docs" :key="`${d.rank}:${d.text}`" :doc="d" />
