@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ancestorIds, axisTicks, buildRows, findNode, parentIds } from "@/domain/waterfall";
+import { ancestorIds, axisTicks, buildRows, findNode, parentIds, spanFacts } from "@/domain/waterfall";
 import { node } from "../fakes";
 
 const tree = () => {
@@ -51,5 +51,23 @@ describe("tree helpers", () => {
   });
   it("builds evenly spaced axis ticks", () => {
     expect(axisTicks(100, 4).map((t) => t.ms)).toEqual([0, 25, 50, 75, 100]);
+  });
+});
+
+describe("spanFacts", () => {
+  const byLabel = (facts: { label: string; value: string }[]) => Object.fromEntries(facts.map((f) => [f.label, f.value]));
+
+  it("gives latency, share of the turn and start for any span", () => {
+    const facts = byLabel(spanFacts(node({ offsetMs: 100, durationMs: 250 }), 1000));
+    expect(facts.Latency).toBe("250 ms · 25% of the turn");
+    expect(facts.Start).toBe("+100 ms");
+    expect(facts.Model).toBeUndefined();
+  });
+
+  it("adds model, tokens and cost for an LLM call, and the error for a failed span", () => {
+    const genAi = { operation: "chat", provider: "anthropic", requestModel: "m-req", responseModel: "m-resp", inputTokens: 520, outputTokens: 149, totalTokens: null, finishReasons: ["stop"], temperature: null, maxTokens: null, toolName: null, toolCallId: null };
+    const facts = byLabel(spanFacts(node({ kind: "llm", genAi, costUsd: 0.00181, status: { code: "error", message: "boom" } }), 0));
+    expect(facts).toMatchObject({ Model: "m-resp", Provider: "anthropic", Tokens: "520 in · 149 out", "Total tokens": "669", Cost: "$0.00181", "Finish reason": "stop", Error: "boom" });
+    expect(facts.Latency).not.toContain("of the turn");
   });
 });

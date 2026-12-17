@@ -1,5 +1,7 @@
 import type { SpanNodeDto } from "@contract";
+import { formatCostUsd, formatCount, formatDuration, formatPercent } from "./format";
 import { matchesFilter, type SpanFilter } from "./trace-summary";
+import { tr } from "./translate";
 
 export interface WaterfallRow {
   node: SpanNodeDto;
@@ -100,4 +102,35 @@ export function axisTicks(totalMs: number, count = 4): { pct: number; ms: number
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+export interface SpanFact {
+  label: string;
+  value: string;
+}
+
+/**
+ * Desglose de un span para la tarjeta que sale al pasar el ratón por su barra: lo que la fila del waterfall ya no
+ * cabe (latencia y su peso en el turno, inicio, modelo, tokens, coste, herramienta). Solo salen los datos que el span tiene.
+ */
+export function spanFacts(node: SpanNodeDto, totalMs: number): SpanFact[] {
+  const facts: SpanFact[] = [];
+  const share = totalMs > 0 ? ` · ${tr("spanTree.of_turn", { pct: formatPercent(node.durationMs / totalMs) })}` : "";
+  facts.push({ label: tr("spanTree.latency"), value: `${formatDuration(node.durationMs)}${share}` });
+  facts.push({ label: tr("spanTree.start"), value: `+${formatDuration(node.offsetMs)}` });
+  const g = node.genAi;
+  const model = g?.responseModel ?? g?.requestModel ?? null;
+  if (model) facts.push({ label: tr("spanTree.model"), value: model });
+  if (g?.provider) facts.push({ label: tr("spanTree.provider"), value: g.provider });
+  if (g && (g.inputTokens !== null || g.outputTokens !== null)) {
+    facts.push({ label: tr("spanTree.tokens"), value: tr("spanTree.tokens_in_out", { input: formatCount(g.inputTokens ?? 0), output: formatCount(g.outputTokens ?? 0) }) });
+  }
+  const total = g ? g.totalTokens ?? (g.inputTokens !== null || g.outputTokens !== null ? (g.inputTokens ?? 0) + (g.outputTokens ?? 0) : null) : null;
+  if (total) facts.push({ label: tr("spanTree.total_tokens"), value: formatCount(total) });
+  const cost = formatCostUsd(node.costUsd);
+  if (cost) facts.push({ label: tr("spanTree.cost"), value: cost });
+  if (node.kind === "tool" && g?.toolName) facts.push({ label: tr("spanTree.tool"), value: g.toolName });
+  if (g && g.finishReasons.length > 0) facts.push({ label: tr("spanTree.finish"), value: g.finishReasons.join(", ") });
+  if (node.status.code === "error") facts.push({ label: tr("spanTree.error"), value: node.status.message || tr("spanTree.error") });
+  return facts;
 }

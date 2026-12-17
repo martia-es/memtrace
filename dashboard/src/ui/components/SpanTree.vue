@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { SpanNodeDto } from "@contract";
-import { computed, ref, watch } from "vue";
-import { formatCostUsd, formatCount, formatDuration } from "@/domain/format";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { formatDuration } from "@/domain/format";
 import { kindMeta } from "@/domain/meta";
 import { guardrailGroups, type SpanFilter } from "@/domain/trace-summary";
-import { ancestorIds, axisTicks, buildRows, parentIds } from "@/domain/waterfall";
+import { ancestorIds, axisTicks, buildRows, parentIds, spanFacts, type WaterfallRow } from "@/domain/waterfall";
+import Card from "./Card.vue";
 import Pill from "./Pill.vue";
 import { t } from "../i18n";
 
@@ -23,7 +24,11 @@ const props = withDefaults(
 );
 defineEmits<{ select: [spanId: string] }>();
 
-const INDENT = 16;
+/** A bar narrower than this (in % of the turn) cannot hold its label: the label goes beside it. */
+const INSIDE_MIN_PCT = 14;
+/** A label beside a bar that ends past this point goes on its left, so it does not overflow the lane. */
+const FLIP_AFTER_PCT = 78;
+
 const groups = computed(() => guardrailGroups(props.roots));
 // a group is folded unless a check failed or the selected span is inside it
 const foldedGroups = (): Set<string> => {
@@ -50,73 +55,105 @@ const toggle = (spanId: string) => {
   collapsed.value = next;
 };
 const kindsPresent = computed(() => [...new Set(rows.value.map((r) => r.node.kind))]);
-const subLabel = (node: SpanNodeDto) => {
-  if (node.kind === "llm") {
-    const model = node.genAi?.responseModel ?? node.genAi?.requestModel ?? null;
-    const g = node.genAi;
-    const total = g && (g.totalTokens ?? (g.inputTokens ?? 0) + (g.outputTokens ?? 0));
-    const cost = formatCostUsd(node.costUsd);
-    return [model, total ? `${formatCount(total)} tok` : null, cost].filter(Boolean).join(" · ") || null;
-  }
-  return node.kind === "tool" ? node.genAi?.toolName ?? null : null;
+const isError = (node: SpanNodeDto) => node.status.code === "error";
+
+/** The bar: where the span starts on the turn's axis and how long it lasts. */
+const barStyle = (r: WaterfallRow) => ({ left: `${r.leftPct}%`, width: `${r.widthPct}%`, background: isError(r.node) ? "var(--mt-err-bg)" : kindMeta(r.node.kind).bg, borderColor: isError(r.node) ? "var(--mt-err-ink)" : kindMeta(r.node.kind).color });
+/** The label sits on its bar when it fits and beside it when it does not. */
+const labelStyle = (r: WaterfallRow) => {
+  if (r.widthPct >= INSIDE_MIN_PCT) return { left: `${r.leftPct}%`, width: `${r.widthPct}%` };
+  if (r.leftPct + r.widthPct > FLIP_AFTER_PCT) return { right: `calc(${100 - r.leftPct}% + 6px)`, justifyContent: "flex-end" };
+  return { left: `calc(${r.leftPct + r.widthPct}% + 6px)` };
 };
+
+// la tarjeta con el desglose: fuera del árbol (Teleport) para que ningún contenedor con scroll la recorte
+const HOVER_DELAY_MS = 250;
+const CARD_WIDTH = 340;
+const hover = ref<{ node: SpanNodeDto; left: number; top: number; above: boolean } | null>(null);
+let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+const showCard = (node: SpanNodeDto, e: Event) => {
+  clearTimeout(hoverTimer);
+  const row = e.currentTarget as HTMLElement;
+  const pointerX = e instanceof MouseEvent ? e.clientX : null;
+  hoverTimer = setTimeout(() => {
+    const rect = row.getBoundingClientRect();
+    const left = Math.max(8, Math.min(pointerX ?? rect.left, window.innerWidth - CARD_WIDTH - 8));
+    const above = rect.bottom + 230 > window.innerHeight;
+    hover.value = { node, left, top: above ? rect.top - 6 : rect.bottom + 6, above };
+  }, HOVER_DELAY_MS);
+};
+const hideCard = () => {
+  clearTimeout(hoverTimer);
+  hover.value = null;
+};
+onBeforeUnmount(hideCard);
 defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roots))), expandAll: () => (collapsed.value = new Set()) });
 </script>
 
 <template>
   <div class="tree">
     <div class="axis" aria-hidden="true">
-      <span class="axis-edge start">0</span>
-      <div class="axis-track">
-        <span v-for="t in ticks" :key="t.pct" class="axis-tick" :style="{ left: `${t.pct}%` }">
-          <span class="axis-label">{{ formatDuration(t.ms) }}</span>
-        </span>
+      <span v-for="tick in ticks" :key="tick.pct" class="axis-label" :class="{ first: tick.pct === 0, last: tick.pct === 100 }" :style="{ left: `${tick.pct}%` }">{{ tick.pct === 0 ? "0" : formatDuration(tick.ms) }}</span>
+    </div>
+    <div class="plot">
+      <div class="grid" aria-hidden="true">
+        <span v-for="tick in ticks" :key="tick.pct" class="grid-line" :style="{ left: `${tick.pct}%` }" />
       </div>
-      <span class="axis-edge end">{{ formatDuration(props.totalMs) }}</span>
+      <div class="rows" role="tree" :aria-label="t('spanTree.span_tree')">
+        <button
+          v-for="r in rows"
+          :key="r.node.spanId"
+          type="button"
+          class="row"
+          :class="{ selected: r.node.spanId === selectedId }"
+          role="treeitem"
+          :aria-selected="r.node.spanId === selectedId"
+          :aria-level="r.depth + 1"
+          :aria-expanded="r.hasChildren ? !r.collapsed : undefined"
+          @click="$emit('select', r.node.spanId)"
+          @mouseenter="showCard(r.node, $event)"
+          @mouseleave="hideCard"
+          @focus="showCard(r.node, $event)"
+          @blur="hideCard"
+        >
+          <span class="bar" :class="{ err: isError(r.node) }" :style="barStyle(r)" />
+          <span class="label" :class="{ inside: r.widthPct >= INSIDE_MIN_PCT, err: isError(r.node) }" :style="labelStyle(r)">
+            <span v-if="r.hasChildren" class="caret" @click.stop="toggle(r.node.spanId)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#56655c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path :d="r.collapsed ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6'" />
+              </svg>
+            </span>
+            <span class="kind-box">
+              <q-icon :name="kindMeta(r.node.kind).icon" :style="{ color: isError(r.node) ? 'var(--mt-err-ink)' : kindMeta(r.node.kind).color }" size="13px" />
+            </span>
+            <span class="name mono" :title="r.node.name">{{ r.node.name }}</span>
+            <Pill v-if="r.collapsed && groups.get(r.node.spanId)" tone="ok" class="tag" data-testid="guardrail-group">{{ t("spanTree.count_checks_passed", { count: groups.get(r.node.spanId)!.total }) }}</Pill>
+            <Pill v-if="r.node.spanId === slowestId" tone="warn" class="tag" data-testid="slowest-tag">{{ t("spanTree.slowest") }}</Pill>
+            <span class="dur mono">{{ formatDuration(r.node.durationMs) }}</span>
+          </span>
+        </button>
+      </div>
     </div>
-    <div class="rows" role="tree" :aria-label="t('spanTree.span_tree')">
-      <button
-        v-for="r in rows"
-        :key="r.node.spanId"
-        type="button"
-        class="row"
-        :class="{ selected: r.node.spanId === selectedId }"
-        role="treeitem"
-        :aria-selected="r.node.spanId === selectedId"
-        :aria-level="r.depth + 1"
-        :aria-expanded="r.hasChildren ? !r.collapsed : undefined"
-        @click="$emit('select', r.node.spanId)"
-      >
-        <template v-for="d in r.depth" :key="d">
-          <span v-if="d < r.depth" class="guide" :style="{ left: `${12 + (d - 1) * INDENT + 6}px` }" />
-          <span v-else class="elbow" :style="{ left: `${12 + (d - 1) * INDENT + 6}px` }" />
-        </template>
-        <span class="name-cell" :style="{ paddingLeft: `${r.depth * INDENT}px` }">
-          <span class="caret" :class="{ hidden: !r.hasChildren }" @click.stop="toggle(r.node.spanId)">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#56655c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path :d="r.collapsed ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6'" />
-            </svg>
-          </span>
-          <span class="kind-box" :style="{ background: kindMeta(r.node.kind).bg }">
-            <q-icon :name="kindMeta(r.node.kind).icon" :style="{ color: r.node.status.code === 'error' ? 'var(--mt-err-ink)' : kindMeta(r.node.kind).color }" size="11px" />
-          </span>
-          <span class="name-lines">
-            <span class="name mono" :class="{ err: r.node.status.code === 'error' }" :title="r.node.name">{{ r.node.name }}</span>
-            <span v-if="subLabel(r.node)" class="sub muted">{{ subLabel(r.node) }}</span>
-          </span>
-          <Pill v-if="r.collapsed && groups.get(r.node.spanId)" tone="ok" class="tag" data-testid="guardrail-group">{{ t("spanTree.count_checks_passed", { count: groups.get(r.node.spanId)!.total }) }}</Pill>
-          <Pill v-if="r.node.spanId === slowestId" tone="warn" class="tag" data-testid="slowest-tag">{{ t("spanTree.slowest") }}</Pill>
-        </span>
-        <span class="track" :title="`${formatDuration(r.node.offsetMs)} → ${formatDuration(r.node.offsetMs + r.node.durationMs)}`">
-          <span v-for="t in ticks" :key="t.pct" class="grid" :style="{ left: `${t.pct}%` }" />
-          <span class="bar" :style="{ left: `${r.leftPct}%`, width: `${r.widthPct}%`, background: r.node.status.code === 'error' ? 'var(--mt-err-ink)' : kindMeta(r.node.kind).color }" />
-        </span>
-        <span class="dur mono" :class="{ err: r.node.status.code === 'error' }">{{ formatDuration(r.node.durationMs) }}</span>
-      </button>
-    </div>
+    <Teleport to="body">
+      <Card v-if="hover" as="div" padding="sm" class="span-tip" :style="{ left: `${hover.left}px`, top: `${hover.top}px`, width: `${CARD_WIDTH}px`, transform: hover.above ? 'translateY(-100%)' : undefined }" data-testid="span-hover" role="tooltip">
+        <div class="tip-head">
+          <q-icon :name="kindMeta(hover.node.kind).icon" :style="{ color: isError(hover.node) ? 'var(--mt-err-ink)' : kindMeta(hover.node.kind).color }" size="14px" />
+          <span class="mono tip-name">{{ hover.node.name }}</span>
+          <span class="tip-kind">{{ kindMeta(hover.node.kind).label }}</span>
+        </div>
+        <dl class="tip-facts">
+          <template v-for="fact in spanFacts(hover.node, totalMs)" :key="fact.label">
+            <dt>{{ fact.label }}</dt>
+            <dd class="mono">{{ fact.value }}</dd>
+          </template>
+        </dl>
+      </Card>
+    </Teleport>
     <div class="legend">
-      <span v-for="k in kindsPresent" :key="k"><span class="sw" :style="{ background: kindMeta(k).color }" />{{ kindMeta(k).label }}</span>
-      <span><span class="sw" style="background: var(--mt-err-ink)" />{{ t("spanTree.error") }}</span>
+      <span v-for="k in kindsPresent" :key="k" class="legend-item">
+        <span class="kind-box"><q-icon :name="kindMeta(k).icon" :style="{ color: kindMeta(k).color }" size="13px" /></span>{{ kindMeta(k).label }}
+      </span>
+      <span class="legend-item"><span class="sw" style="background: var(--mt-err-ink)" />{{ t("spanTree.error") }}</span>
     </div>
   </div>
 </template>
@@ -129,66 +166,55 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   flex: 1;
 }
 .axis {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 42px;
-  gap: 8px;
-  align-items: end;
-  padding: 2px 12px 8px;
+  position: relative;
+  height: 20px;
+  margin: 0 12px;
   color: var(--mt-muted);
   font-family: var(--mt-mono);
   font-size: 10.5px;
-  line-height: 1;
-}
-.axis-edge {
-  white-space: nowrap;
-}
-.axis-edge.end {
-  text-align: right;
-}
-.axis-track {
-  position: relative;
-  height: 18px;
-  border-bottom: 1px solid var(--mt-line-2);
-}
-.axis-tick {
-  position: absolute;
-  top: 0;
-  bottom: -1px;
-  width: 1px;
-  background: var(--mt-line-2);
+  line-height: 20px;
 }
 .axis-label {
   position: absolute;
-  left: 0;
-  top: -1px;
-  transform: translate(-50%, -100%);
+  top: 0;
+  transform: translateX(-50%);
   white-space: nowrap;
 }
-.axis-tick:first-child .axis-label {
-  transform: translate(0, -100%);
+.axis-label.first {
+  transform: none;
 }
-.axis-tick:last-child .axis-label {
-  transform: translate(-100%, -100%);
+.axis-label.last {
+  transform: translateX(-100%);
+}
+.plot {
+  position: relative;
+  margin: 0 12px;
+}
+.grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.grid-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mt-line-2);
 }
 .rows {
-  overflow-y: auto;
-  min-height: 0;
-  flex: 1;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 .row {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 68px 56px;
-  gap: 8px;
-  align-items: center;
+  display: block;
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 6px 12px;
+  height: 30px;
+  padding: 0;
   border: 0;
-  border-radius: var(--mt-radius-lg);
+  border-radius: var(--mt-radius-sm);
   background: transparent;
   color: var(--mt-ink);
   font: inherit;
@@ -196,115 +222,80 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   cursor: pointer;
 }
 .row:hover {
-  background: var(--mt-soft-2);
+  background: color-mix(in srgb, var(--mt-soft-2) 70%, transparent);
 }
 .row.selected {
   background: var(--wf-selected);
   box-shadow: inset 0 0 0 1px var(--mt-accent);
 }
-.guide {
+.bar {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--mt-line);
+  top: 3px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: var(--mt-radius-sm);
 }
-.elbow {
+.label {
   position: absolute;
-  top: 0;
-  height: 50%;
-  width: 9px;
-  border-left: 1px solid var(--mt-line);
-  border-bottom: 1px solid var(--mt-line);
-  border-bottom-left-radius: 6px;
-}
-.name-cell {
+  top: 3px;
+  height: 24px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
+  white-space: nowrap;
+}
+.label.inside {
+  padding: 0 6px;
+  overflow: hidden;
+}
+.label.inside .dur {
+  margin-left: auto;
+}
+.kind-box {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mt-radius-xs);
+  background: var(--mt-card, #fff);
 }
 .caret {
   width: 12px;
   height: 12px;
-  flex-shrink: 0;
+  flex: none;
   display: flex;
-}
-.caret.hidden {
-  visibility: hidden;
-}
-.kind-box {
-  width: 18px;
-  height: 18px;
-  border-radius: var(--mt-radius-sm);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.name-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  line-height: 1.2;
-}
-.sub {
-  font-size: 10.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .name {
   font-size: 12.5px;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tag {
-  flex: none;
+.dur {
+  font-size: 11px;
+  color: var(--mt-muted);
 }
-.name.err,
-.dur.err {
+.label.err .name,
+.label.err .dur {
   color: var(--mt-err-ink);
 }
-.track {
-  position: relative;
-  height: 8px;
-  border-radius: var(--mt-radius-xs);
-  background: var(--mt-line-2);
-  overflow: hidden;
-}
-.grid {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: color-mix(in srgb, var(--mt-line) 80%, transparent);
-}
-.bar {
-  position: absolute;
-  top: 0;
-  height: 8px;
-  border-radius: var(--mt-radius-xs);
-}
-.dur {
-  text-align: right;
-  font-size: 11.5px;
-  color: var(--mt-muted);
-  white-space: nowrap;
+.tag {
+  flex: none;
 }
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
   margin-top: 10px;
-  padding: 14px 10px 0;
+  padding: 12px 12px 0;
   border-top: 1px solid var(--mt-line-2);
   color: var(--mt-muted);
   font-size: 11.5px;
 }
-.legend > span {
+.legend-item {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -314,4 +305,40 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   height: 9px;
   border-radius: var(--mt-radius-xs);
 }
+.span-tip {
+  position: fixed;
+  z-index: 3000;
+  box-sizing: border-box;
+  pointer-events: none;
+  box-shadow: var(--mt-shadow);
+  font-size: 12px;
+}
+.tip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.tip-name {
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.tip-kind {
+  margin-left: auto;
+  color: var(--mt-muted);
+}
+.tip-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 16px;
+  margin: 0;
+}
+.tip-facts dt {
+  color: var(--mt-muted);
+}
+.tip-facts dd {
+  margin: 0;
+  text-align: right;
+}
 </style>
+
