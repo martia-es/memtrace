@@ -1,6 +1,6 @@
 ---
 id: T-20261217-remove-topic-extraction
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -42,6 +42,8 @@ approved_by: Marta
 approved_on: 2026-12-17
 fingerprint: 16059264f825
 sessions: c17be532-4824-41d8-bea0-25855cc80172
+accepted_by: Marta
+accepted_on: 2026-12-17
 ---
 # Eliminar la extracción de temáticas (topic-extraction)
 
