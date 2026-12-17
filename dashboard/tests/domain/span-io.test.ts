@@ -29,9 +29,10 @@ describe("spanIo", () => {
     expect(io.output[0]).toMatchObject({ label: "output", text: "respuesta" });
   });
 
-  it("shows a flat object of simple values as one labelled block per key, not as JSON", () => {
+  it("shows the message of a flat object as the user's and moves the other keys to params", () => {
     const io = spanIo(node({ content: { input: '{"message":"Where is the branch?","max":3}', output: false } }));
-    expect(io.input.map((b) => [b.label, b.text, b.structured])).toEqual([["message", "Where is the branch?", false], ["max", "3", false]]);
+    expect(io.input.map((b) => [b.label, b.text, b.role])).toEqual([["message", "Where is the branch?", "user"]]);
+    expect(io.params).toEqual([["max", "3"]]);
     expect(JSON.parse(io.inputJson)).toEqual({ message: "Where is the branch?", max: 3 });
     expect(io.output[0]).toMatchObject({ label: "output", text: "false" });
   });
@@ -150,6 +151,20 @@ describe("spanIo assistant reply", () => {
   it("keeps a different output as content", () => {
     const io = spanIo(node({ content: { input: { message: "hola", reply: "no puedo" }, output: "ok" } }));
     expect(io.input.map((b) => b.role)).toEqual(["user", "assistant"]);
-    expect(io.output[0]!.role).toBe("other");
+    expect(io.output[0]!.role).toBe("assistant");
+  });
+
+  it("never labels a block as generic content: question is the user's, the rest are params", () => {
+    const io = spanIo(node({ content: { input: { question: "¿Stock?", order_id: "A-1005", model: "m" }, output: { output: "Enviado" } } }));
+    expect(io.input.map((b) => [b.role, b.text])).toEqual([["user", "¿Stock?"]]);
+    expect(io.output.map((b) => [b.role, b.text])).toEqual([["assistant", "Enviado"]]);
+    expect(io.params).toEqual([["order_id", "A-1005"], ["model", "m"]]);
+  });
+
+  it("labels the plain input and output of a tool span as the tool's, and keeps unknown keys as params only", () => {
+    const io = spanIo(node({ kind: "tool", content: { input: { city: "Madrid" }, output: "20 grados" } }));
+    expect(io.input).toEqual([]);
+    expect(io.params).toEqual([["city", "Madrid"]]);
+    expect(io.output[0]).toMatchObject({ role: "tool", text: "20 grados" });
   });
 });
