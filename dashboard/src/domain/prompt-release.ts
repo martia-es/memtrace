@@ -110,12 +110,21 @@ export function groupByMonth<T extends { createdAt: string }>(versions: T[]): Ve
   return groups;
 }
 
-/** Filtro de la lista de versiones: por número (`12` o `v12`) o por texto del mensaje. */
-export function filterVersions<T extends { version: number; message: string }>(versions: T[], query: string): T[] {
+/** Hash corto de una versión: los 7 primeros caracteres del hash de su contenido. */
+export const shortHash = (v: { contentHash: string }): string => v.contentHash.slice(0, 7);
+
+/** Filtro de la lista de versiones: por prefijo del hash, por número (`12` o `v12`) o por texto del mensaje. */
+export function filterVersions<T extends { version: number; message: string; contentHash?: string }>(versions: T[], query: string): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return versions;
   const asNumber = /^v?(\d+)$/.exec(q);
-  return versions.filter((v) => (asNumber ? String(v.version) === asNumber[1] : false) || v.message.toLowerCase().includes(q));
+  const asHash = /^[0-9a-f]{2,}$/.test(q);
+  return versions.filter(
+    (v) =>
+      (asNumber ? String(v.version) === asNumber[1] : false) ||
+      (asHash && (v.contentHash ?? "").startsWith(q)) ||
+      v.message.toLowerCase().includes(q),
+  );
 }
 
 export interface TextPart {

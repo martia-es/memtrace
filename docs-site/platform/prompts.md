@@ -10,13 +10,13 @@ Narrow the list with the **All / Prompts / Fragments** switch and the status chi
 
 ## Versions
 
-Every save creates a new, **immutable version** (`v1`, `v2`, `v3`…): the text, the variables it uses, who saved it, when and a message about what changed. Versions are never edited or deleted, so you can always see exactly what ran at any moment. Saving a text identical to the latest version is rejected: there is nothing to version.
+Every save creates a new, **immutable version**, identified by a short **hash of its text** (like `7f3a9c2`, as in git): the text, the variables it uses, who saved it, when and a message about what changed. Versions are never edited or deleted, so you can always see exactly what ran at any moment. Saving a text identical to the latest version is rejected: there is nothing to version. Two versions with the same text share the same hash. The version number (`v1`, `v2`…) still exists: hover a hash to see it, and use it in links and in the SDK.
 
 Variables are written `{{city}}`; MemTrace detects them when you save and lists them on the version.
 
 A prompt page has the environments across the top and, below, the selected version on the left and the list of versions on the right.
 
-**At the top**, what is live and where to change it. There is one card per environment (`dev`, `pre`, `pro`) with the version it runs, whether it is *up to date* or *N versions behind*, and what the agents report (*agent on v9*, or *no agent has reported it yet*). Next to a card that is behind, **Promote vN** moves that environment to the latest version (or **Request approval** when the step needs one). The **⋯** button of a card opens its options: the agent's state, a reason, **Point to…** any version and **remove the tag**. Below the cards, your **custom tags** as chips. **On the right**, the **versions** as a timeline: search by number (`12`) or a word of the message, each one grouped by month, with its tags, who created it and where it runs.
+**At the top**, what is live and where to change it. There is one card per environment (`dev`, `pre`, `pro`) with the version it runs, whether it is *up to date* or *N versions behind*, and what the agents report (*agent on v9*, or *no agent has reported it yet*). Next to a card that is behind, **Promote vN** moves that environment to the latest version (or **Request approval** when the step needs one). The **⋯** button of a card opens its options: the agent's state, a reason, **Point to…** any version and **remove the tag**. Below the cards, your **custom tags** as chips. **On the right**, the **versions** as a timeline: search by hash (`7f3a`), number (`12`) or a word of the message, each one grouped by month, with its tags, who created it and where it runs.
 
 **On the right**, the version you picked, with **Edit as new version** and four tabs:
 

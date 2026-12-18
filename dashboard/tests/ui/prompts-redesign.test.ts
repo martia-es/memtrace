@@ -121,7 +121,7 @@ describe("prompt detail: version rail", () => {
 
   it("says how far production is behind the latest version, and offers to promote it", async () => {
     const wrapper = await setup(PromptDetailPage, withProduction(), { promptId: "p1" });
-    expect(wrapper.find("[data-testid='env-card-pro']").text()).toContain("v1");
+    expect(wrapper.find("[data-testid='env-card-pro']").text()).toContain("h1");
     expect(wrapper.find("[data-testid='env-note-pro']").text()).toBe("1 version behind");
     expect(wrapper.find("[data-testid='env-note-dev']").text()).toBe("Up to date");
     expect(wrapper.find("[data-testid='promote-pro']").text()).toBe("Promote v2");

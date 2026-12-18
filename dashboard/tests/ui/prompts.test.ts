@@ -170,9 +170,9 @@ describe("prompt detail (ADR-067)", () => {
     const api = new FakePromptApi();
     api.detail = promptDetail({ versions: [promptVersion(2, "Nuevo"), promptVersion(1, "Antiguo")] });
     const { wrapper } = await setup(PromptDetailPage, "technical", api, { promptId: "p1" });
-    expect(wrapper.get("[data-testid='version-picker']").text()).toContain("v2");
+    expect(wrapper.get("[data-testid='version-picker']").text()).toBe("h2");
     await wrapper.get("[data-testid='version-1']").trigger("click");
-    expect(wrapper.get("[data-testid='version-picker']").text()).toContain("v1");
+    expect(wrapper.get("[data-testid='version-picker']").text()).toBe("h1");
     expect(wrapper.find("[data-testid='version-content']").text()).toBe("Antiguo");
   });
 
@@ -362,7 +362,7 @@ describe("prompt detail (ADR-067)", () => {
     const { wrapper } = await setup(PromptDetailPage, "business", new FakePromptApi(), { promptId: "p1" });
     await wrapper.get("[data-testid='env-menu-pre']").trigger("click");
     expect(wrapper.find("[data-testid='move-pre']").exists()).toBe(false);
-    expect(wrapper.find("[data-testid='env-card-dev']").text()).toContain("v2");
+    expect(wrapper.find("[data-testid='env-card-dev']").text()).toContain("h2");
   });
 
   describe("custom tags next to the environments", () => {

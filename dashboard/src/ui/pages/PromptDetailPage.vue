@@ -9,7 +9,7 @@ import { formatDateTime } from "@/domain/format";
 import { formatRelativeTime } from "../i18n/format";
 import { requestTitle } from "@/domain/approvals";
 import { describeUsage, environmentsRunning, followersOf, followSnippet, tagNameError, type UsageState } from "@/domain/prompt-usage";
-import { sortEnvironments, splitVariables } from "@/domain/prompt-release";
+import { shortHash, sortEnvironments, splitVariables } from "@/domain/prompt-release";
 import { includeSyntax } from "@/domain/prompt-fragment";
 import { sideBySideDiff } from "@/domain/text-diff";
 import EnvFlag from "../components/EnvFlag.vue";
@@ -97,6 +97,11 @@ const envCards = computed(() =>
     return { key, version, behind: version === null ? null : Math.max(0, latestVersion.value - version), usage: usageOf(key) };
   }),
 );
+/** Hash corto de una versión por su número; si no está cargada, cae a `vN`. */
+const hashOfVersion = (n: number): string => {
+  const v = versions.value.find((o) => o.version === n);
+  return v ? shortHash(v) : `v${n}`;
+};
 /** Versiones que va por detrás el entorno protegido (pro) que sirve `version`, para marcarlo en la línea de versiones. */
 function behindBy(version: number): number {
   const pro = envCards.value.find((e) => e.key === "pro" && e.version === version);
@@ -513,11 +518,11 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
 
         <div class="detail">
           <header v-if="selectedVersion" class="vhead" data-testid="version-head">
-            <strong class="mono vnum" data-testid="version-picker">v{{ selected }}</strong>
+            <strong class="mono vnum" data-testid="version-picker" :title="`v${selected}`">{{ shortHash(selectedVersion) }}</strong>
             <EnvFlag v-for="tag in tagsByVersion.get(selected ?? -1) ?? []" :key="tag" :env="tag" />
             <Pill v-if="isDraft" class="draft-pill">{{ t("promptDetailPage.draft") }}</Pill>
             <span v-if="selectedVersion.message" class="vmsg">{{ selectedVersion.message }}</span>
-            <span class="soft">{{ t("promptDetailPage.saved_when", { when: formatDateTime(selectedVersion.createdAt) }) }}<template v-if="authorName(selectedVersion.createdBy)"> · {{ authorName(selectedVersion.createdBy) }}</template><template v-if="parentOfSelected"> · {{ t('promptDetailPage.from_v_version', { version: parentOfSelected.version }) }}</template></span>
+            <span class="soft">{{ t("promptDetailPage.saved_when", { when: formatDateTime(selectedVersion.createdAt) }) }}<template v-if="authorName(selectedVersion.createdBy)"> · {{ authorName(selectedVersion.createdBy) }}</template><template v-if="parentOfSelected"> · {{ t('promptDetailPage.from_v_version', { version: shortHash(parentOfSelected) }) }}</template></span>
             <span class="grow" />
             <Button variant="primary" v-if="canWrite && mode === 'text' && !editing" data-testid="edit-version" @click="startEdit">{{ t("promptDetailPage.edit_as_new_version") }}</Button>
           </header>
@@ -526,7 +531,7 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
               <div v-for="e in envCards" :key="e.key" class="env-card" :class="[{ open: envOpen === e.key }, `env-${e.key === 'dev' || e.key === 'pre' || e.key === 'pro' ? e.key : 'other'}`, { late: e.behind !== null && e.behind > 0 && e.key === 'pro' }]" :data-testid="`env-card-${e.key}`">
                 <div class="env-row">
                   <EnvFlag :env="e.key" />
-                  <strong class="mono env-card-ver">{{ e.version === null ? "—" : `v${e.version}` }}</strong>
+                  <strong class="mono env-card-ver" :title="e.version === null ? undefined : `v${e.version}`">{{ e.version === null ? "—" : hashOfVersion(e.version) }}</strong>
                   <Pill v-if="isProtected(e.key)" :title="t('promptDetailPage.needs_a_passing_evaluation_to_be')" :data-testid="`protected-${e.key}`" class="protected">{{ t("promptDetailPage.protected") }}</Pill>
                   <span class="grow" />
                   <Button
