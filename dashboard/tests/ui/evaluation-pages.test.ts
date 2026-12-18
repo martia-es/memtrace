@@ -25,6 +25,7 @@ async function setup(component: object, api: FakeTraceApi, path: string, assista
       { path: "/runs", name: "runs", component: { template: "<div />" } },
       { path: "/prompts", name: "prompts", component: { template: "<div />" } },
       { path: "/trends", name: "trends", component: { template: "<div />" } },
+      { path: "/trends/compare", name: "trends-compare", component: { template: "<div />" } },
       { path: "/datasets/:datasetId/runs/:runId", name: "dataset-run", component: { template: "<div />" } },
     ],
   });
@@ -323,7 +324,7 @@ describe("RunsPage", () => {
 
     await wrapper.get('[data-testid="compare-go"]').trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe("trends");
+    expect(router.currentRoute.value.name).toBe("trends-compare");
     expect(router.currentRoute.value.query).toMatchObject({ compare: "run-a,run-b" });
   });
 

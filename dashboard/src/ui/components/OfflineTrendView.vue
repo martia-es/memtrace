@@ -10,8 +10,8 @@ import {
   offlineEvalChartOption,
   offlineRunLabel,
   offlineVerdict,
-  passFailChartOption,
   summarizeEvaluators,
+  type ComparisonReference,
   type EvaluatorStatus,
   type EvaluatorTargets,
   type EvaluatorSummary,
@@ -22,7 +22,7 @@ import Card from "./Card.vue";
 import Button from "./Button.vue";
 import { t, tp } from "../i18n";
 
-const props = defineProps<{ runs: RunListItemDto[]; targets?: EvaluatorTargets }>();
+const props = defineProps<{ runs: RunListItemDto[]; targets?: EvaluatorTargets; /** con qué se comparan las flechas; por defecto, la run anterior */ reference?: ComparisonReference; referenceLabel?: string }>();
 const emit = defineEmits<{ "open-run": [run: RunListItemDto]; compare: [ids: [string, string]] }>();
 
 const $q = useQuasar();
@@ -32,7 +32,8 @@ const averageSeries = computed(() => buildOfflineSeries(props.runs, "average"));
 const passRateOption = computed(() => offlineEvalChartOption(props.runs, passRateSeries.value, "passRate", $q.dark.isActive, props.targets));
 const averageOption = computed(() => offlineEvalChartOption(props.runs, averageSeries.value, "average", $q.dark.isActive));
 
-const summary = computed(() => summarizeEvaluators(props.runs, props.targets));
+const summary = computed(() => summarizeEvaluators(props.runs, props.targets, props.reference));
+const referenceText = computed(() => props.referenceLabel ?? t("offlineTrendView.reference_previous"));
 const verdict = computed(() => offlineVerdict(summary.value));
 const attention = computed(() => offlineAttention(props.runs, summary.value));
 function goToAttention(a: (typeof attention.value)[number]) {
@@ -40,8 +41,6 @@ function goToAttention(a: (typeof attention.value)[number]) {
   const run = props.runs.find((r) => r.id === a.runId);
   if (run) emit("open-run", run);
 }
-const passFailOption = computed(() => passFailChartOption(summary.value, $q.dark.isActive));
-const hasPassFail = computed(() => summary.value.some((s) => s.kind === "passRate"));
 const hasTrend = computed(() => props.runs.length >= 2);
 const judgeNotices = computed(() => judgeChangeNotices(props.runs));
 const newestFirst = computed(() => [...props.runs].reverse());
@@ -74,6 +73,19 @@ function sparkPoints(s: EvaluatorSummary): string {
   return h.map((v, i) => `${((i / (h.length - 1)) * 100).toFixed(1)},${(26 - ((v - lo) / span) * 24).toFixed(1)}`).join(" ");
 }
 
+/** Valor de un evaluador en una run (para las columnas de la tabla); `null` si esa run no lo tiene. */
+function cellValue(run: RunListItemDto, s: EvaluatorSummary): string {
+  const a = run.aggregates.find((x) => x.name === s.name);
+  const v = a ? (s.kind === "passRate" ? a.passRate : a.average) : null;
+  return fmt(v, s.kind);
+}
+
+function cellBelowTarget(run: RunListItemDto, s: EvaluatorSummary): boolean {
+  if (s.kind !== "passRate") return false;
+  const v = run.aggregates.find((x) => x.name === s.name)?.passRate;
+  return v !== null && v !== undefined && v < s.target;
+}
+
 function itemsLabel(s: EvaluatorSummary): string {
   return s.passed !== null ? t("offlineTrendView.passed_of_count_items_passed", { passed: s.passed, count: s.count }) : t("offlineTrendView.count_items_scored", { count: s.count });
 }
@@ -102,19 +114,6 @@ function openAt(index: number) {
       <span class="meta">{{ tp("offlineTrendView.evaluators", summary.length) }} · {{ tp("offlineTrendView.runsInRange", runs.length) }}</span>
     </section>
 
-    <section v-if="summary.length" class="attention" :aria-label="t('offlineTrendView.needs_attention')">
-      <div class="attention-head">
-        <h3>{{ t("offlineTrendView.needs_attention") }}</h3>
-        <span v-if="attention.length" class="attention-count">{{ attention.length }}</span>
-      </div>
-      <p v-if="!attention.length" class="all-clear" data-testid="offline-all-clear">{{ t("offlineTrendView.nothing_needs_your_attention_in_the") }}</p>
-      <button v-for="a in attention" :key="a.key" type="button" class="attn" :class="a.tone" data-testid="offline-attention-item" @click="goToAttention(a)">
-        <span class="attn-dot" aria-hidden="true" />
-        <span class="attn-text"><strong>{{ a.title }}</strong><span>{{ a.text }}</span></span>
-        <span class="attn-cta">{{ a.cta }} →</span>
-      </button>
-    </section>
-
     <div v-if="summary.length" class="scorecards">
       <article v-for="s in summary" :key="s.name" class="score" :class="s.tone">
         <header class="score-head">
@@ -131,8 +130,8 @@ function openAt(index: number) {
         </div>
         <footer class="score-foot">
           <span class="muted">{{ itemsLabel(s) }}</span>
-          <span v-if="s.delta !== null" :class="deltaTone(s)">{{ t("offlineTrendView.delta_vs_previous", { delta: deltaLabel(s) }) }}</span>
-          <span v-else class="muted">{{ t("offlineTrendView.no_previous_run") }}</span>
+          <span v-if="s.delta !== null" :class="deltaTone(s)">{{ t("offlineTrendView.delta_vs_reference", { delta: deltaLabel(s), reference: referenceText }) }}</span>
+          <span v-else class="muted">{{ t("offlineTrendView.no_reference_run") }}</span>
         </footer>
         <svg v-if="s.history.length > 1" class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
           <polyline :points="sparkPoints(s)" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" />
@@ -140,6 +139,20 @@ function openAt(index: number) {
       </article>
     </div>
     <p v-else class="sub">{{ t("offlineTrendView.no_evaluator_produced_numeric_or_boolean") }}</p>
+
+    <section v-if="summary.length" class="attention" :aria-label="t('offlineTrendView.needs_attention')">
+      <div class="attention-head">
+        <h3>{{ t("offlineTrendView.needs_attention") }}</h3>
+        <span v-if="attention.length" class="attention-count">{{ attention.length }}</span>
+      </div>
+      <p v-if="!attention.length" class="all-clear" data-testid="offline-all-clear">{{ t("offlineTrendView.nothing_needs_your_attention_in_the") }}</p>
+      <button v-for="a in attention" :key="a.key" type="button" class="attn" :class="a.tone" data-testid="offline-attention-item" @click="goToAttention(a)">
+        <span class="attn-dot" aria-hidden="true" />
+        <span class="attn-text"><strong>{{ a.title }}</strong><span>{{ a.text }}</span></span>
+        <span class="attn-cta">{{ a.cta }} →</span>
+      </button>
+    </section>
+
 
     <div v-if="judgeNotices.length" class="notice" role="alert">
       <strong>{{ t("offlineTrendView.the_judge_changed_between_runs") }}</strong>
@@ -152,16 +165,6 @@ function openAt(index: number) {
     </div>
 
     <div class="charts">
-      <Card as="section" padding="lg" v-if="hasPassFail" class="card">
-        <header class="card-head">
-          <div>
-            <h3>{{ t("offlineTrendView.latest_run_passed_vs_failed") }}</h3>
-            <p class="sub">{{ t("offlineTrendView.items_per_pass_fail_evaluator_in") }}</p>
-          </div>
-        </header>
-        <EChart :option="passFailOption" :height="`${Math.max(160, summary.length * 64 + 60)}px`" :label="t('offlineTrendView.passed_and_failed_items_per_evaluator')" />
-      </Card>
-
       <Card as="section" padding="lg" v-if="passRateSeries.length" class="card">
         <header class="card-head">
           <div>
@@ -198,7 +201,7 @@ function openAt(index: number) {
               <th>{{ t("offlineTrendView.run") }}</th>
               <th>{{ t("offlineTrendView.dataset") }}</th>
               <th>{{ t("offlineTrendView.version") }}</th>
-              <th class="num">{{ t("offlineTrendView.items") }}</th>
+              <th v-for="s in summary" :key="s.name" class="num">{{ s.name }}</th>
               <th>{{ t("offlineTrendView.created") }}</th>
               <th><span class="sr-only">{{ t("offlineTrendView.actions") }}</span></th>
             </tr>
@@ -208,7 +211,7 @@ function openAt(index: number) {
               <td class="strong">{{ offlineRunLabel(r) }}</td>
               <td>{{ r.datasetName }}</td>
               <td class="muted">v{{ r.versionMajor }}.{{ r.versionMinor }}</td>
-              <td class="num">{{ r.itemCount }}</td>
+              <td v-for="s in summary" :key="s.name" class="num" :class="{ below: cellBelowTarget(r, s) }">{{ cellValue(r, s) }}</td>
               <td class="muted">{{ formatDateTime(r.createdAt) }}</td>
               <td class="actions"><Button size="sm" class="open" @click.stop="emit('open-run', r)">{{ t("offlineTrendView.open") }}</Button></td>
             </tr>
@@ -279,6 +282,7 @@ h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .up { color: var(--mt-ok-ink); font-weight: 600; }
 .down { color: var(--mt-err-ink); font-weight: 600; }
 .clickable { cursor: pointer; }
+.below { color: var(--mt-err-ink); font-weight: 700; }
 .clickable:hover td { background: var(--mt-accent-tint); }
 .status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--mt-line); white-space: nowrap; }
 .status.improving { color: var(--mt-ok-ink); }

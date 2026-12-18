@@ -145,3 +145,36 @@ describe("per-evaluator target (ADR-060)", () => {
     expect(offlineAttention(runs, summary)[0]!.title).toBe("exact is below the 95% target");
   });
 });
+
+describe("summarizeEvaluators · comparison reference", () => {
+  const exact = (rate: number) => [{ name: "exact", dataType: "boolean" as const, passRate: rate, average: null, count: 10, judges: [] }];
+  const runs = [
+    run("a", "2026-03-01T00:00:00Z", { aggregates: exact(0.6) }),
+    run("b", "2026-03-02T00:00:00Z", { aggregates: exact(0.8) }),
+    run("c", "2026-03-03T00:00:00Z", { aggregates: exact(0.7) }),
+  ];
+  const first = (reference?: Parameters<typeof summarizeEvaluators>[2]) => summarizeEvaluators(runs, undefined, reference)[0]!;
+
+  it("compares with the previous run by default", () => {
+    expect(first().previous).toBeCloseTo(0.8);
+    expect(first().delta).toBeCloseTo(-0.1);
+    expect(first().status).toBe("regressing");
+  });
+
+  it("compares with the average of the other runs in range", () => {
+    const s = first({ kind: "average" });
+    expect(s.previous).toBeCloseTo(0.7);
+    expect(s.delta).toBeCloseTo(0);
+    expect(s.status).toBe("stable");
+  });
+
+  it("compares with a chosen run, falling back to the previous one if it is not in range", () => {
+    expect(first({ kind: "run", id: "a" }).delta).toBeCloseTo(0.1);
+    expect(first({ kind: "run", id: "a" }).status).toBe("improving");
+    expect(first({ kind: "run", id: "gone" }).previous).toBeCloseTo(0.8);
+  });
+
+  it("has nothing to compare with when only one run has the evaluator", () => {
+    expect(summarizeEvaluators([runs[0]!], undefined, { kind: "average" })[0]).toMatchObject({ previous: null, delta: null, status: "first-run" });
+  });
+});

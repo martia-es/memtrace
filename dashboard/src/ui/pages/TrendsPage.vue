@@ -7,23 +7,19 @@ import { useFilters } from "../composables/useFilters";
 import { t } from "../i18n";
 
 /**
- * Evaluations › Trends: how offline evaluation scores evolve across runs (ADR-059). It used to be the "Offline evals"
- * tab of Overview; `?compare=<baseline>,<candidate>` deep-links here from the run list's "Compare runs".
+ * Evaluations › Quality trends: ¿mejora o empeora el agente? Veredicto, una tarjeta por evaluador, la gráfica por run y la
+ * lista de runs (ADR-059). Abrir una run o comparar lleva a su propia página; `?compare=` se redirige en el router.
  */
 const route = useRoute();
 const f = useFilters();
 const experimentId = computed(() => route.params.experimentId as string);
 const range = computed(() => f.resolve());
-const compareIds = computed<[string, string] | null>(() => {
-  const [a, b] = String(route.query.compare ?? "").split(",");
-  return a && b ? [a, b] : null;
-});
 </script>
 
 <template>
   <div class="page">
     <PageHeader :crumbs="[{ label: 'Evaluations' }, { label: 'Trends' }]" icon="M3 3v18h18M7 14l4-4 3 3 5-6" :title="t('trendsPage.trends')" />
-    <OfflineEvalPanel :experiment-id="experimentId" :range="range" :compare-ids="compareIds" />
+    <OfflineEvalPanel :experiment-id="experimentId" :range="range" />
   </div>
 </template>
 
