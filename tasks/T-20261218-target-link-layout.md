@@ -1,6 +1,6 @@
 ---
 id: T-20261218-target-link-layout
-status: verification
+status: done
 phase: Evaluación (objetivo de calidad por evaluador)
 files:
   - dashboard/src/ui/components/OfflineTrendView.vue
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 8041a3c598bc
 sessions: 3f36ef96-5162-4342-9cc3-b7be2a944d4e
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Colocar el enlace «Target N % · Edit» fuera del pie de la tarjeta
 
