@@ -1,3 +1,4 @@
+import type { ConversationMetricFilter, ConversationSort, SearchScope } from "@/domain/conversation-filter";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { AttributeKeyCount, AttributeValueCount, CustomMetricQuery, CustomMetricResult, MetricsOverview, MetricsQuery, ServiceUsage, StepKindCount } from "@/domain/metrics";
@@ -85,6 +86,13 @@ export interface ConversationListQuery extends TimeRange {
   /** solo las conversaciones con algún span que usó este prompt del registro, y opcionalmente esta versión (ADR-068) */
   promptName?: string;
   promptVersion?: number;
+  /** dónde se busca `text`; por defecto en cualquier contenido capturado */
+  searchIn?: SearchScope;
+  /** filtros sobre cifras de la conversación (todos a la vez) */
+  metricFilters?: ConversationMetricFilter[];
+  /** por defecto, la más reciente primero */
+  sort?: ConversationSort;
+  order?: "asc" | "desc";
   limit: number;
   cursor?: ConversationCursor;
 }

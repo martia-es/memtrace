@@ -157,6 +157,25 @@ describe("conversations endpoints", () => {
     expect((await handlers.listConversations(get("/conversations?harness="), SCOPE)).status).toBe(400);
   });
 
+  it("passes metric filters, sort and search scope to the repository and keeps the sort value in the cursor", async () => {
+    const { repo, handlers } = setup();
+    const cursor = { lastActivityUs: 1_790_000_060_000_000, conversationId: "c1", sortValue: 7250.5 };
+    repo.conversationPage = { items: [summary("c1")], nextCursor: cursor };
+    const response = await handlers.listConversations(get("/conversations?filters=latency:gt:5000,cost:lte:0.01&sort=latency&order=asc&text=x&searchIn=output"), SCOPE);
+    expect(repo.lastConversationQuery).toMatchObject({
+      metricFilters: [{ field: "latency", op: "gt", value: 5000 }, { field: "cost", op: "lte", value: 0.01 }],
+      sort: "latency",
+      order: "asc",
+      searchIn: "output",
+    });
+    const body = await response.json();
+    await handlers.listConversations(get(`/conversations?sort=latency&cursor=${body.nextCursor}`), SCOPE);
+    expect(repo.lastConversationQuery).toMatchObject({ cursor });
+    for (const bad of ["filters=bogus:gt:1", "sort=prompt", "searchIn=title", "order=up"]) {
+      expect((await handlers.listConversations(get(`/conversations?${bad}`), SCOPE)).status).toBe(400);
+    }
+  });
+
   it("rejects an invalid cursor or limit", async () => {
     const { handlers } = setup();
     expect((await handlers.listConversations(get("/conversations?cursor=%%%"), SCOPE)).status).toBe(400);

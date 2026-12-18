@@ -3,6 +3,7 @@ import { DATASET_CATEGORIES, RUN_KINDS } from "@/domain/identity";
 import { ValidationError } from "@/domain/errors";
 import { ATTRIBUTE_METRICS } from "@/domain/metrics";
 import type { ConversationCursor } from "@/domain/conversation";
+import { CONVERSATION_SORTS, SEARCH_SCOPES, parseMetricFilters } from "@/domain/conversation-filter";
 import type { SpanCursor } from "@/domain/span-row";
 import type { PageCursor } from "@/domain/trace";
 
@@ -61,6 +62,22 @@ export const listConversationsQuery = z.object({
   revision: z.string().regex(/^[0-9a-fA-F]{7,64}$/).optional(),
   harness: z.string().min(1).max(100).optional(),
   ...promptFilterShape,
+  searchIn: z.enum(SEARCH_SCOPES).optional(),
+  /** `latency:gt:5000,cost:lte:0.01` */
+  filters: z
+    .string()
+    .max(500)
+    .transform((raw, ctx) => {
+      try {
+        return parseMetricFilters(raw);
+      } catch (error) {
+        ctx.addIssue({ code: "custom", message: error instanceof Error ? error.message : "Invalid filters" });
+        return z.NEVER;
+      }
+    })
+    .optional(),
+  sort: z.enum(CONVERSATION_SORTS).optional(),
+  order: z.enum(["asc", "desc"]).optional(),
   limit: z.coerce.number().int().optional(),
   cursor: z.string().max(512).optional(),
 });
@@ -286,16 +303,16 @@ export function encodeCursor(cursor: PageCursor): string {
   return Buffer.from(JSON.stringify({ t: cursor.startTimeUs, id: cursor.traceId })).toString("base64url");
 }
 
-const conversationCursorSchema = z.object({ t: z.number().int(), id: z.string().min(1).max(200) });
+const conversationCursorSchema = z.object({ t: z.number().int(), id: z.string().min(1).max(200), v: z.number().finite().optional() });
 
 export function encodeConversationCursor(cursor: ConversationCursor): string {
-  return Buffer.from(JSON.stringify({ t: cursor.lastActivityUs, id: cursor.conversationId })).toString("base64url");
+  return Buffer.from(JSON.stringify({ t: cursor.lastActivityUs, id: cursor.conversationId, ...(cursor.sortValue !== undefined ? { v: cursor.sortValue } : {}) })).toString("base64url");
 }
 
 export function decodeConversationCursor(raw: string): ConversationCursor {
   try {
     const parsed = conversationCursorSchema.parse(JSON.parse(Buffer.from(raw, "base64url").toString("utf8")));
-    return { lastActivityUs: parsed.t, conversationId: parsed.id };
+    return { lastActivityUs: parsed.t, conversationId: parsed.id, ...(parsed.v !== undefined ? { sortValue: parsed.v } : {}) };
   } catch {
     throw new ValidationError("Invalid request", { cursor: "invalid or expired cursor" });
   }

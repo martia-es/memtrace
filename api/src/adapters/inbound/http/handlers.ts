@@ -94,8 +94,8 @@ export function createHandlers(service: TraceQueryService) {
 
     listConversations: (request: Request, scope: TenantScope) =>
       guard(async () => {
-        const { cursor, ...filters } = parseOrThrow(listConversationsQuery, query(request));
-        const page = await service.listConversations({ ...filters, scope, cursor: cursor ? decodeConversationCursor(cursor) : undefined });
+        const { cursor, filters: metricFilters, ...filters } = parseOrThrow(listConversationsQuery, query(request));
+        const page = await service.listConversations({ ...filters, metricFilters, scope, cursor: cursor ? decodeConversationCursor(cursor) : undefined });
         return json(toConversationListResponse(page));
       }),
 

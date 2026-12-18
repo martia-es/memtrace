@@ -3,6 +3,7 @@ import { DEDUPED_READS } from "./client";
 import { RepositoryUnavailableError } from "@/application/errors";
 import type { ConversationListQuery, MemPatterns, RevisionSummary, SandboxListQuery, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
+import type { ConversationMetric, ConversationMetricFilter, ConversationSort, FilterOperator, SearchScope } from "@/domain/conversation-filter";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { SandboxEvent, SandboxSummary } from "@/domain/sandbox";
 import type { ArenaModel, ModelMatch } from "@/domain/model-quality";
@@ -89,6 +90,25 @@ const toSandboxSummary = (r: Record<string, unknown>): SandboxSummary => ({
 const CONTENT_KEYS = ["gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.tool.call.arguments", "gen_ai.tool.call.result", "memtrace.input", "memtrace.output"];
 /** el parámetro `{text}` aparece (sin distinguir mayúsculas) en la entrada o salida capturadas del span */
 const CONTENT_MATCH = `(${CONTENT_KEYS.map((k) => `positionCaseInsensitiveUTF8(${attr(k)}, {text:String}) > 0`).join(" OR ")})`;
+const INPUT_KEYS = ["gen_ai.input.messages", "gen_ai.tool.call.arguments", "memtrace.input"];
+const OUTPUT_KEYS = ["gen_ai.output.messages", "gen_ai.tool.call.result", "memtrace.output"];
+const matchAny = (keys: string[]) => `(${keys.map((k) => `positionCaseInsensitiveUTF8(${attr(k)}, {text:String}) > 0`).join(" OR ")})`;
+/** Condición de búsqueda de texto según el ámbito elegido (entrada, salida, errores o cualquier contenido). */
+export function textMatch(scope: SearchScope | undefined): string {
+  if (scope === "input") return matchAny(INPUT_KEYS);
+  if (scope === "output") return matchAny(OUTPUT_KEYS);
+  if (scope === "error") return `(StatusCode = ${ERROR} AND positionCaseInsensitiveUTF8(StatusMessage, {text:String}) > 0)`;
+  return CONTENT_MATCH;
+}
+/** Cifras por conversación con las que se filtra y ordena el listado (se agregan sobre todos sus spans). */
+const METRIC_SQL: Record<ConversationMetric, string> = {
+  turns: "toFloat64(uniqExactIf(TraceId, ParentSpanId = ''))",
+  latency: "toFloat64(sumIf(Duration, ParentSpanId = '')) / 1e6",
+  tokens: `toFloat64(sumIf(TotalTokens, ${OP} = 'chat'))`,
+  cost: "toFloat64(ifNull(sum(CostUsd), 0))",
+  errors: `toFloat64(countIf(ParentSpanId = '' AND StatusCode = ${ERROR}))`,
+};
+const OPERATOR_SQL: Record<FilterOperator, string> = { eq: "=", neq: "!=", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 /** Tipo de paso: el declarado por el SDK o, si falta, el que se deduce de la operación GenAI. */
 export const KIND = `multiIf(StepType != '', StepType, ${OP} = 'chat', 'llm', ${OP} = 'execute_tool', 'tool', 'unknown')`;
 /** Nombre de la tool: el atributo GenAI o, si falta, el nombre del span. */
@@ -868,7 +888,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     }
     if (q.text) {
       where.push(
-        `ConversationId IN (SELECT ConversationId FROM ${this.spans} WHERE ${TENANT_SQL} AND ConversationId != '' AND ${CONTENT_MATCH} AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({toWithWindowMs:Int64}))`,
+        `ConversationId IN (SELECT ConversationId FROM ${this.spans} WHERE ${TENANT_SQL} AND ConversationId != '' AND ${textMatch(q.searchIn)} AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({toWithWindowMs:Int64}))`,
       );
       p.text = q.text;
       p.toWithWindowMs = q.toMs + TRACE_WINDOW_MS;
@@ -894,20 +914,58 @@ export class ClickHouseTraceRepository implements TraceRepository {
       if (q.promptVersion) p.promptVersion = q.promptVersion;
       p.toWithWindowMs = q.toMs + TRACE_WINDOW_MS;
     }
-    const having = q.cursor ? "HAVING (lastUs, ConversationId) < ({cursorUs:Int64}, {cursorId:String})" : "";
-    if (q.cursor) {
-      p.cursorUs = q.cursor.lastActivityUs;
-      p.cursorId = q.cursor.conversationId;
-    }
+    const sort: ConversationSort = q.sort ?? "recent";
+    const asc = q.order === "asc";
+    const dir = asc ? "ASC" : "DESC";
+    const cmp = asc ? ">" : "<";
+    const metricFilters = q.metricFilters ?? [];
+    let found: Record<string, unknown>[];
+    let valueOf: (r: Record<string, unknown>) => number;
 
-    // 1) qué conversaciones (por su última actividad dentro del rango)
-    const found = await this.rows(
-      `SELECT ConversationId, max(toUnixTimestamp64Micro(Timestamp)) AS lastUs
-       FROM ${this.spans} WHERE ${where.join(" AND ")}
-       GROUP BY ConversationId ${having}
-       ORDER BY lastUs DESC, ConversationId DESC LIMIT {limit:UInt32}`,
-      p,
-    );
+    if (sort === "recent" && metricFilters.length === 0) {
+      // camino habitual: solo la última actividad, sin agregar el resto de columnas
+      const having = q.cursor ? `HAVING (lastUs, ConversationId) ${cmp} ({cursorUs:Int64}, {cursorId:String})` : "";
+      if (q.cursor) {
+        p.cursorUs = q.cursor.lastActivityUs;
+        p.cursorId = q.cursor.conversationId;
+      }
+      found = await this.rows(
+        `SELECT ConversationId, max(toUnixTimestamp64Micro(Timestamp)) AS lastUs
+         FROM ${this.spans} WHERE ${where.join(" AND ")}
+         GROUP BY ConversationId ${having}
+         ORDER BY lastUs ${dir}, ConversationId ${dir} LIMIT {limit:UInt32}`,
+        p,
+      );
+      valueOf = (r) => num(r.lastUs);
+    } else {
+      // con filtros o orden por cifras hay que agregar toda la conversación, no solo sus raíces
+      p.toWithWindowMs = q.toMs + TRACE_WINDOW_MS;
+      const conditions = metricFilters.map((f: ConversationMetricFilter, i) => {
+        p[`mf${i}`] = f.value;
+        return `${f.field}Value ${OPERATOR_SQL[f.op]} {mf${i}:Float64}`;
+      });
+      const sortExpr = sort === "recent" ? "toFloat64(lastUs)" : `${sort}Value`;
+      if (q.cursor) {
+        p.cursorValue = q.cursor.sortValue ?? q.cursor.lastActivityUs;
+        p.cursorId = q.cursor.conversationId;
+        conditions.push(`(sortValue, ConversationId) ${cmp} ({cursorValue:Float64}, {cursorId:String})`);
+      }
+      const used = new Set<ConversationMetric>(metricFilters.map((f) => f.field));
+      if (sort !== "recent") used.add(sort);
+      const metricCols = [...used].map((m) => `${METRIC_SQL[m]} AS ${m}Value`).join(", ");
+      found = await this.rows(
+        `SELECT ConversationId, lastUs, sortValue FROM (
+           SELECT ConversationId, maxIf(toUnixTimestamp64Micro(Timestamp), ParentSpanId = '') AS lastUs${metricCols ? `, ${metricCols}` : ""}, ${sortExpr} AS sortValue
+           FROM ${this.spans}
+           WHERE ${TENANT_SQL} AND ConversationId IN (SELECT ConversationId FROM ${this.spans} WHERE ${where.join(" AND ")})
+             AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({toWithWindowMs:Int64})
+           GROUP BY ConversationId
+           ${conditions.length ? `HAVING ${conditions.join(" AND ")}` : ""}
+         ) ORDER BY sortValue ${dir}, ConversationId ${dir} LIMIT {limit:UInt32}`,
+        p,
+      );
+      valueOf = (r) => num(r.sortValue);
+    }
     const hasMore = found.length > q.limit;
     const page = found.slice(0, q.limit).map((r) => String(r.ConversationId));
 
@@ -917,7 +975,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     const lastRow = found[q.limit - 1];
     return {
       items,
-      nextCursor: hasMore && lastRow ? { lastActivityUs: num(lastRow.lastUs), conversationId: String(lastRow.ConversationId) } : null,
+      nextCursor: hasMore && lastRow ? { lastActivityUs: num(lastRow.lastUs), conversationId: String(lastRow.ConversationId), ...(sort === "recent" ? {} : { sortValue: valueOf(lastRow) }) } : null,
     };
   }
 
