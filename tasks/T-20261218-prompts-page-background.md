@@ -1,6 +1,6 @@
 ---
 id: T-20261218-prompts-page-background
-status: verification
+status: done
 phase: Prompts (pulido de UI)
 files:
   - dashboard/src/ui/pages/PromptsPage.vue
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 5bb209f4956f
 sessions: 6cf2c74e-54f1-4fe2-9d0a-5e405b447d2f
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Fondo de la pantalla Prompts: tinte de página y blanco solo en cada componente
 
@@ -35,8 +37,8 @@ Solo cambian `PromptsPage.vue` (fondo de `.page` y envolver la tabla en `Card` d
 - [x] Los tests de `dashboard/tests/ui/prompt*` y `npm run typecheck` pasan | evidence: typecheck OK; vitest tests/ui/prompt 9 archivos, 155 tests OK
 
 ## Assumptions
-- [ ] El estado vacío (`welcome`) ya usa tarjetas blancas, así que queda sobre el tinte sin más cambios
-- [ ] La tabla sigue llevando la clase `prompt-table` y sus `data-testid`
+- [x] El estado vacío (`welcome`) ya usa tarjetas blancas, así que queda sobre el tinte sin más cambios | confirmed: Marta 2026-12-18
+- [x] La tabla sigue llevando la clase `prompt-table` y sus `data-testid` | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida en `/prompts`; luego `/confirm` y `/accept`.
