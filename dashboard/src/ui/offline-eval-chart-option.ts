@@ -163,25 +163,39 @@ export interface EvaluatorSummary {
 /** Diferencias menores que esto se consideran ruido, no movimiento. */
 const STABLE_EPSILON = 0.005;
 
-/** Resumen por evaluador: el último valor frente al anterior. Pensado para la tabla de cabecera, no para gráficas. */
-export function summarizeEvaluators(runs: RunListItemDto[], targets?: EvaluatorTargets): EvaluatorSummary[] {
+/** Con qué se compara el último valor de cada evaluador: la run anterior (por defecto), la media del resto de runs del rango o una run concreta. */
+export type ComparisonReference = { kind: "previous" } | { kind: "average" } | { kind: "run"; id: string };
+
+/** Resumen por evaluador: el último valor frente a la referencia elegida. Pensado para la tabla de cabecera, no para gráficas. */
+export function summarizeEvaluators(runs: RunListItemDto[], targets?: EvaluatorTargets, reference: ComparisonReference = { kind: "previous" }): EvaluatorSummary[] {
   const names = new Set<string>();
   for (const r of runs) for (const a of r.aggregates) names.add(a.name);
   const out: EvaluatorSummary[] = [];
   for (const name of [...names].sort()) {
-    const withEvaluator = runs.flatMap((r) => r.aggregates.filter((a) => a.name === name));
-    const kind: OfflineMetricKind = withEvaluator.some((a) => a.passRate !== null) ? "passRate" : "average";
+    const withEvaluator = runs.flatMap((r) => r.aggregates.filter((a) => a.name === name).map((a) => ({ runId: r.id, agg: a })));
+    const kind: OfflineMetricKind = withEvaluator.some((e) => e.agg.passRate !== null) ? "passRate" : "average";
     const value = (a: RunListItemDto["aggregates"][number] | undefined) => (a ? (kind === "passRate" ? a.passRate : a.average) : null);
-    const valued = withEvaluator.filter((a) => value(a) !== null);
-    const latestAgg = valued[valued.length - 1];
-    const prevAgg = valued[valued.length - 2];
-    if (!latestAgg) continue;
+    const valued = withEvaluator.filter((e) => value(e.agg) !== null);
+    const latestEntry = valued[valued.length - 1];
+    if (!latestEntry) continue;
+    const latestAgg = latestEntry.agg;
+    const others = valued.slice(0, -1);
     const latest = value(latestAgg);
-    const previous = prevAgg ? value(prevAgg) : null;
+    let previous: number | null = null;
+    let prevAgg: RunListItemDto["aggregates"][number] | undefined;
+    if (reference.kind === "average") {
+      const values = others.map((e) => value(e.agg)!);
+      previous = values.length ? values.reduce((x, y) => x + y, 0) / values.length : null;
+    } else {
+      const picked = reference.kind === "run" ? others.find((e) => e.runId === reference.id) : undefined;
+      prevAgg = (picked ?? others[others.length - 1])?.agg;
+      previous = prevAgg ? value(prevAgg) : null;
+    }
+    const hasReference = previous !== null;
     const delta = latest !== null && previous !== null ? latest - previous : null;
     let status: EvaluatorStatus;
-    if (!prevAgg) status = "first-run";
-    else if (judgeChanged(prevAgg, latestAgg)) status = "judge-changed";
+    if (!hasReference) status = "first-run";
+    else if (prevAgg && judgeChanged(prevAgg, latestAgg)) status = "judge-changed";
     else if (delta === null || Math.abs(delta) < STABLE_EPSILON) status = "stable";
     else status = delta > 0 ? "improving" : "regressing";
     const passed = kind === "passRate" && latestAgg.passRate !== null ? Math.round(latestAgg.passRate * latestAgg.count) : null;
@@ -197,7 +211,7 @@ export function summarizeEvaluators(runs: RunListItemDto[], targets?: EvaluatorT
       count: latestAgg.count,
       passed,
       failed: passed === null ? null : latestAgg.count - passed,
-      history: valued.map((a) => value(a)!),
+      history: valued.map((e) => value(e.agg)!),
     });
   }
   return out;

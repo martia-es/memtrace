@@ -79,7 +79,9 @@ export const router = createRouter({
         { path: "datasets/:datasetId", name: "dataset", component: () => import("./pages/DatasetDetailPage.vue"), props: true, meta: { title: "Dataset", section: "datasets", framed: true, timeRange: false } },
         { path: "runs", name: "runs", component: () => import("./pages/RunsPage.vue"), meta: { title: "Runs", section: "runs", timeRange: false } },
         // antes la pestaña "Offline evals" de Overview (ADR-059)
-        { path: "evaluations/trends", name: "trends", component: () => import("./pages/TrendsPage.vue"), meta: { title: "Quality trends", section: "trends" } },
+        // enlaces guardados con ?compare=a,b (antes un modo dentro de Trends): ahora la comparación tiene su ruta
+        { path: "evaluations/trends", name: "trends", component: () => import("./pages/TrendsPage.vue"), meta: { title: "Quality trends", section: "trends" }, beforeEnter: (to) => (to.query.compare ? { name: "trends-compare", params: to.params, query: { compare: to.query.compare } } : true) },
+        { path: "evaluations/trends/compare", name: "trends-compare", component: () => import("./pages/TrendsComparePage.vue"), meta: { title: "Compare runs", section: "trends", timeRange: false } },
         { path: "datasets/:datasetId/runs/:runId", name: "dataset-run", component: () => import("./pages/DatasetRunDetailPage.vue"), props: true, meta: { title: "Run", section: "runs", framed: true, timeRange: false } },
       ],
     },

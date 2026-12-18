@@ -173,7 +173,7 @@ While you build, the chart also shows the overall figure compared with the previ
 
 ## Evaluations
 
-**Evaluations** opens **Runs**, every run uploaded by the SDK; **Datasets**, the versioned sets of examples your agent is evaluated against; and **Quality trends**, how scores evolve across runs. To compare two runs, tick them in the Runs list (only completed runs can be compared) and choose **Compare runs**: it opens the comparison under **Evaluations → Quality trends**, with the first run you ticked as the baseline. See [Datasets & offline evals](/platform/evaluation).
+**Evaluations** opens **Runs**, every run uploaded by the SDK; **Datasets**, the versioned sets of examples your agent is evaluated against; and **Quality trends**, which answers whether your agent is getting better or worse: a verdict on top, a card per evaluator (latest pass rate, change and target), the pass rate over runs and the list of runs with each evaluator's score. The arrows compare the latest run with the previous one by default; **Compare with** switches the reference to the average of the other runs in the range or to a specific run. Click a run to open its detail. To compare two runs, tick them in the Runs list (only completed runs can be compared) and choose **Compare runs**: it opens **Evaluations → Quality trends → Compare runs**, with the first run you ticked as the baseline. See [Datasets & offline evals](/platform/evaluation).
 
 ## Review
 

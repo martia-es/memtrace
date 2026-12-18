@@ -118,7 +118,7 @@ function togglePick(r: RunListItemDto) {
 const pickedRuns = computed(() => picked.value.map((id) => runs.data.value?.items.find((r) => r.id === id)).filter((r): r is RunListItemDto => !!r));
 const compare = () => {
   if (picked.value.length !== 2) return;
-  void router.push({ name: "trends", params: { experimentId: route.params.experimentId as string }, query: { compare: picked.value.join(",") } });
+  void router.push({ name: "trends-compare", params: { experimentId: route.params.experimentId as string }, query: { compare: picked.value.join(",") } });
 };
 
 function openRun(run: RunListItemDto) {
