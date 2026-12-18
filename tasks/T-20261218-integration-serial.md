@@ -1,6 +1,6 @@
 ---
 id: T-20261218-integration-serial
-status: verification
+status: done
 phase: Maintenance (tests)
 depends_on: T-20261217-integration-clean-db
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 22fe370084bb
 sessions: e6762f92-beef-4ffd-914e-9ff50a118bca
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Integration suite runs its files one after another
 
@@ -34,8 +36,8 @@ Follow-up of T-20261217-integration-clean-db. About 1 in 8 full runs of `npm run
 - [x] `npm test` (unit) keeps running in parallel and passes | evidence: 1424 passed, 263 skipped; its script is unchanged
 
 ## Assumptions
-- [ ] I used the CLI flag in `package.json` (first option of Target shape), not `vitest.config.mts`, so `npm test` is untouched
-- [ ] I applied the migrations by hand to the disposable containers (`clickhouse-client --multiquery`, `psql`), deleted afterwards
+- [x] I used the CLI flag in `package.json` (first option of Target shape), not `vitest.config.mts`, so `npm test` is untouched | confirmed: Marta 2026-12-18
+- [x] I applied the migrations by hand to the disposable containers (`clickhouse-client --multiquery`, `psql`), deleted afterwards | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta validates (test plan in the hand-over message), `/confirm`, `/accept`; then merge `test/integration-serial` to main.
