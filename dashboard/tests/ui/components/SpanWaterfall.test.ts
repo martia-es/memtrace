@@ -64,22 +64,40 @@ describe("SpanTree as a waterfall", () => {
   });
 });
 
-describe("ConversationTree opens a single turn", () => {
+describe("ConversationTree shows one turn under a strip of bars", () => {
   const turns = ["a", "b", "c"].map((c) => traceDetail({ traceId: c.repeat(32), durationMs: 1000, roots: [node({ spanId: `r-${c}`, children: [] })] }));
-  const mountTree = (selectedTraceId: string | null) => mount(ConversationTree, { props: { turns, selectedTraceId, selectedSpanId: null }, global });
+  const mountTree = (selectedTraceId: string | null, list = turns) => mount(ConversationTree, { props: { turns: list, selectedTraceId, selectedSpanId: null }, global });
 
-  it("only the selected turn is open; the others keep their header", async () => {
+  it("draws one bar per turn and opens only the selected one", () => {
     const w = mountTree(turns[1]!.traceId);
-    expect(w.findAll(".run-body")).toHaveLength(1);
-    expect(w.findAll(".run")[1]!.find(".run-body").exists()).toBe(true);
-    // a header opens its turn without closing the one that is open
-    await w.findAll(".run-head")[2]!.trigger("click");
-    expect(w.findAll(".run-body")).toHaveLength(2);
+    expect(w.findAll(".bar-cell")).toHaveLength(3);
+    expect(w.findAll("[data-testid=turn-open]")).toHaveLength(1);
+    expect(w.find(".strip-title").text()).toBe("Turn 2 of 3");
+    expect(w.findAll(".bar-cell")[1]!.attributes("aria-pressed")).toBe("true");
   });
 
-  it("selecting a span of another turn opens that turn", async () => {
-    const w = mountTree(turns[0]!.traceId);
-    await w.setProps({ selectedTraceId: turns[2]!.traceId });
-    expect(w.findAll(".run")[2]!.find(".run-body").exists()).toBe(true);
+  it("a bar and the arrows ask for another turn's root span", async () => {
+    const w = mountTree(turns[1]!.traceId);
+    await w.findAll(".bar-cell")[2]!.trigger("click");
+    expect(w.emitted("select")![0]).toEqual([turns[2]!.traceId, "r-c"]);
+    await w.find(".strip").trigger("keydown", { key: "ArrowLeft" });
+    expect(w.emitted("select")![1]).toEqual([turns[0]!.traceId, "r-a"]);
+  });
+
+  it("colours the bar of a failed turn and of a turn above the P90", () => {
+    const list = Array.from({ length: 10 }, (_, i) =>
+      traceDetail({ traceId: String(i).repeat(32), durationMs: i === 9 ? 5000 : 500, status: i === 3 ? "error" : "ok", roots: [node({ spanId: `r${i}`, children: [] })] }),
+    );
+    const w = mountTree(list[0]!.traceId, list);
+    const states = w.findAll(".bar-cell").map((b) => b.attributes("data-state"));
+    expect(states[3]).toBe("error");
+    expect(states[9]).toBe("slow");
+    expect(states.filter((s) => s === "ok")).toHaveLength(8);
+  });
+
+  it("hides the strip with a single turn", () => {
+    const w = mountTree(turns[0]!.traceId, [turns[0]!]);
+    expect(w.find(".strip-card").exists()).toBe(false);
+    expect(w.findAll("[data-testid=turn-open]")).toHaveLength(1);
   });
 });
