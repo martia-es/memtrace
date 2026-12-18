@@ -832,12 +832,22 @@ export interface ScoreConfigDto {
   minValue: number | null;
   maxValue: number | null;
   categories: ScoreConfigCategoryDto[] | null;
-  /** Solo boolean: objetivo de pass rate (0-1); null = valor por defecto del dashboard. */
-  targetPassRate: number | null;
   description: string | null;
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
+}
+
+/** Objetivo de pass rate de un evaluador (ADR-106). Sin objetivo propio se aplica el 80 % por defecto. */
+export interface EvaluatorTargetDto {
+  evaluatorName: string;
+  /** Fracción 0-1. */
+  targetPassRate: number;
+  updatedAt: string;
+}
+
+export interface EvaluatorTargetsListResponse {
+  items: EvaluatorTargetDto[];
 }
 
 export interface ScoreConfigsListResponse {

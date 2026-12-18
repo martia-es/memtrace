@@ -13,7 +13,7 @@ import { ClickHouseScoreRepository } from "@/adapters/outbound/clickhouse/clickh
 import { configFromEnv, createReadOnlyClient } from "@/adapters/outbound/clickhouse/client";
 import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
 import { PostgresPromptRepository } from "@/adapters/outbound/postgres/postgres-prompt-repository";
-import { PostgresScoreConfigRepository } from "@/adapters/outbound/postgres/postgres-score-config-repository";
+import { PostgresEvaluatorTargetRepository } from "@/adapters/outbound/postgres/postgres-evaluator-target-repository";
 import { PromptGateService } from "@/application/prompt-gate-service";
 import { PromptService } from "@/application/prompt-service";
 import { PromptGateBlockedError, PromptInvariantError } from "@/domain/errors";
@@ -83,7 +83,7 @@ describe.skipIf(!pgUrl || !chEnabled)("prompt promotion gate (postgres + clickho
     identity = new PostgresIdentityRepository(pool);
     prompts = new PostgresPromptRepository(pool);
     scores = new ClickHouseScoreRepository(writer, createReadOnlyClient(config), config.database);
-    gate = new PromptGateService(prompts, identity, scores, new PostgresScoreConfigRepository(pool), new ClickHousePromptEvidenceRepository(createReadOnlyClient(config), config.database));
+    gate = new PromptGateService(prompts, identity, scores, new PostgresEvaluatorTargetRepository(pool), new ClickHousePromptEvidenceRepository(createReadOnlyClient(config), config.database));
     service = new PromptService(prompts, gate);
 
     userId = (await pool.query<{ id: string }>(`INSERT INTO users (email, name) VALUES ($1, 'Owner') RETURNING id`, [`gate-${stamp}@example.com`])).rows[0]!.id;

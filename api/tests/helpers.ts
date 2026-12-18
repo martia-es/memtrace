@@ -256,7 +256,7 @@ export class FakeScoreConfigRepository implements ScoreConfigRepository {
     if (this.nameTaken(experimentId, input.name)) throw new ScoreConfigInvariantError(`name "${input.name}" taken`);
     this.seq += 1;
     const now = "2026-10-03T00:00:00.000Z";
-    const config: ScoreConfig = { ...input, targetPassRate: input.targetPassRate ?? null, id: `cfg-${this.seq}`, experimentId, createdBy: createdByUserId, createdAt: now, updatedAt: now, archivedAt: null };
+    const config: ScoreConfig = { ...input, id: `cfg-${this.seq}`, experimentId, createdBy: createdByUserId, createdAt: now, updatedAt: now, archivedAt: null };
     this.configs.push(config);
     return config;
   }

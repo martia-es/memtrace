@@ -122,6 +122,7 @@ configMapGenerator:
       - migrations/postgres/056_user_avatars.sql
       - migrations/postgres/057_report_layout.sql
       - migrations/postgres/058_run_kind.sql
+      - migrations/postgres/059_evaluator_targets.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: clickhouse-config

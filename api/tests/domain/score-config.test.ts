@@ -12,7 +12,6 @@ const stored = (overrides: Partial<ScoreConfig> = {}): ScoreConfig => ({
   minValue: 1,
   maxValue: 5,
   categories: null,
-  targetPassRate: null,
   description: null,
   createdBy: "u1",
   createdAt: "",
@@ -82,22 +81,10 @@ describe("applyScoreConfigPatch", () => {
   });
 });
 
-describe("targetPassRate (ADR-060)", () => {
-  const bool: NewScoreConfig = { name: "ok", dataType: "boolean", minValue: null, maxValue: null, categories: null, description: null };
-
-  it("is optional and only valid on boolean configs within (0, 1]", () => {
-    expect(validateNewScoreConfig(bool).targetPassRate).toBeNull();
-    expect(validateNewScoreConfig({ ...bool, targetPassRate: 0.9 }).targetPassRate).toBe(0.9);
-    expect(() => validateNewScoreConfig({ ...bool, targetPassRate: 0 })).toThrow(ScoreConfigShapeError);
-    expect(() => validateNewScoreConfig({ ...bool, targetPassRate: 1.2 })).toThrow(ScoreConfigShapeError);
-    expect(() => validateNewScoreConfig({ ...base, targetPassRate: 0.9 })).toThrow(ScoreConfigShapeError);
-  });
-
-  it("can be changed or cleared by a patch, but not on non-boolean configs", () => {
-    const current = stored({ dataType: "boolean", minValue: null, maxValue: null, targetPassRate: 0.8 });
-    expect(applyScoreConfigPatch(current, { targetPassRate: 0.95 }).targetPassRate).toBe(0.95);
-    expect(applyScoreConfigPatch(current, { targetPassRate: null }).targetPassRate).toBeNull();
-    expect(applyScoreConfigPatch(current, {}).targetPassRate).toBe(0.8);
-    expect(() => applyScoreConfigPatch(stored(), { targetPassRate: 0.9 })).toThrow(ScoreConfigShapeError);
+describe("score configs no longer carry a pass rate target (ADR-106)", () => {
+  it("drops the target from the created config and from patches", () => {
+    const bool: NewScoreConfig = { name: "ok", dataType: "boolean", minValue: null, maxValue: null, categories: null, description: null };
+    expect(validateNewScoreConfig(bool)).not.toHaveProperty("targetPassRate");
+    expect(applyScoreConfigPatch(stored({ dataType: "boolean", minValue: null, maxValue: null }), {})).not.toHaveProperty("targetPassRate");
   });
 });

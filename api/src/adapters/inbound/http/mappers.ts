@@ -7,6 +7,7 @@ import type { AttributeKeyCount, AttributeValueCount, CustomMetricResult, Metric
 import type { DatasetVersionDiff } from "@/domain/dataset-diff";
 import type { CustomMetric, Dataset, DatasetItem, DatasetRun, DatasetRunWithDataset, DatasetVersion, MetricReport, MetricReportWithLayout } from "@/domain/identity";
 import type { DatasetRunItemResult, ScoreAggregate } from "@/domain/evaluation";
+import type { EvaluatorTarget } from "@/domain/evaluator-target";
 import type { ScoreConfig } from "@/domain/score-config";
 import type { AnnotationQueue, QueueItem } from "@/domain/annotation-queue";
 import type { QueueDetail, QueueListItem, QueueResults } from "@/application/annotation-queue-service";
@@ -59,6 +60,8 @@ import type {
   MemPatternsResponse,
   ErrorOverviewResponse,
   SavedCustomMetricDto,
+  EvaluatorTargetDto,
+  EvaluatorTargetsListResponse,
   ScoreConfigDto,
   AnnotationQueueDetailResponse,
   InterAnnotatorAgreementResponse,
@@ -508,12 +511,19 @@ export function toScoreConfigDto(c: ScoreConfig): ScoreConfigDto {
     minValue: c.minValue,
     maxValue: c.maxValue,
     categories: c.categories,
-    targetPassRate: c.targetPassRate,
     description: c.description,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
     archivedAt: c.archivedAt,
   };
+}
+
+export function toEvaluatorTargetDto(t: EvaluatorTarget): EvaluatorTargetDto {
+  return { evaluatorName: t.evaluatorName, targetPassRate: t.targetPassRate, updatedAt: t.updatedAt };
+}
+
+export function toEvaluatorTargetsListResponse(items: EvaluatorTarget[]): EvaluatorTargetsListResponse {
+  return { items: items.map(toEvaluatorTargetDto) };
 }
 
 export function toScoreConfigsListResponse(items: ScoreConfig[]): ScoreConfigsListResponse {
