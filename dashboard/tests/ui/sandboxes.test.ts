@@ -73,5 +73,7 @@ describe("Sandboxes page", () => {
     const empty = new FakeTraceApi();
     const { wrapper } = await mountPage(empty);
     expect(wrapper.text()).toContain("No sandboxes yet");
+    expect(wrapper.find('[data-testid="sandboxes-empty"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="sandbox-harness-filter"]').exists()).toBe(false);
   });
 });
