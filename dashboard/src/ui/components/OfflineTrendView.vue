@@ -123,6 +123,7 @@ function openAt(index: number) {
         <div class="score-main">
           <span class="score-value">{{ fmt(s.latest, s.kind) }}</span>
           <span class="score-kind">{{ s.kind === "passRate" ? t("offlineTrendView.pass_rate") : t("offlineTrendView.average_score") }}</span>
+          <Button v-if="canEditTarget && s.kind === 'passRate'" class="score-target" variant="link" size="sm" :aria-label="t('offlineTrendView.edit_target_of_name', { name: s.name })" @click="emit('edit-target', s.name)">{{ t("offlineTrendView.target_percent_edit", { percent: Math.round(s.target * 100) }) }}</Button>
         </div>
         <div v-if="s.kind === 'passRate'" class="bar" role="img" :aria-label="t('offlineTrendView.value_pass_rate', { value: fmt(s.latest, s.kind) })">
           <span class="bar-fill" :style="{ width: `${(s.latest ?? 0) * 100}%` }" />
@@ -130,7 +131,6 @@ function openAt(index: number) {
         </div>
         <footer class="score-foot">
           <span class="muted">{{ itemsLabel(s) }}</span>
-          <Button v-if="canEditTarget && s.kind === 'passRate'" variant="link" size="sm" :aria-label="t('offlineTrendView.edit_target_of_name', { name: s.name })" @click="emit('edit-target', s.name)">{{ t("offlineTrendView.target_percent_edit", { percent: Math.round(s.target * 100) }) }}</Button>
           <span v-if="s.delta !== null" :class="deltaTone(s)">{{ t("offlineTrendView.delta_vs_reference", { delta: deltaLabel(s), reference: referenceText }) }}</span>
           <span v-else class="muted">{{ t("offlineTrendView.no_reference_run") }}</span>
         </footer>
@@ -271,6 +271,7 @@ h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .score.warning .score-value { color: var(--mt-warn-ink); }
 .score.negative .score-value { color: var(--mt-err-ink); }
 .score-kind { font-size: 12px; }
+.score-target { margin-left: auto; white-space: nowrap; }
 .bar { position: relative; height: 8px; border-radius: 999px; background: var(--mt-soft); overflow: hidden; }
 .bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--mt-muted); }
 .score.positive .bar-fill { background: var(--mt-ok); }
