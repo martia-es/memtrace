@@ -8,6 +8,7 @@ import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { useTraceApi } from "../composables/useTraceApi";
 import Card from "../components/Card.vue";
+import CodeBlock from "../components/CodeBlock.vue";
 import DataTable from "../components/DataTable.vue";
 import Disclosure from "../components/Disclosure.vue";
 import EmptyState from "../components/EmptyState.vue";
@@ -43,6 +44,8 @@ const items = computed(() => (list.data.value?.items ?? []).filter((s) => !state
 const TONE = { running: "ok", stopped: "neutral", no_signal: "warn" } as const;
 const LEGEND = ["running", "stopped", "no_signal"] as const;
 const noteOpen = ref(false);
+/** Sin sandboxes y sin filtro de harness: se enseña la guía en vez de filtros y leyenda. */
+const isEmpty = computed(() => !list.error.value && !!list.data.value && list.data.value.items.length === 0 && !harness.value);
 const stateLabel = (s: SandboxDto) => t(`sandboxesPage.state.${s.state}`);
 
 const detail = useAsync((signal) => api.getSandbox(selectedId.value!, f.resolve(), signal));
@@ -81,28 +84,46 @@ const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `
   <div class="page">
     <PageHeader :crumbs="[{ label: t('nav.observe') }, { label: t('sandboxesPage.title') }]" :title="t('sandboxesPage.title')" />
 
-    <div class="toolbar">
-      <FilterPill :label="t('sandboxesPage.harness')" :model-value="harness" :options="harnessOptions" data-testid="sandbox-harness-filter" @update:model-value="harness = $event" />
-      <FilterPill :label="t('sandboxesPage.state')" :model-value="state" :options="stateOptions" data-testid="sandbox-state-filter" @update:model-value="state = $event" />
-    </div>
+    <ErrorBanner v-if="list.error.value" :error="list.error.value" @retry="list.run()" />
+    <LoadingState v-else-if="list.loading.value && !list.data.value" size="lg" />
 
-    <section class="legend" data-testid="state-note">
+    <Card v-else-if="isEmpty" class="guide" data-testid="sandboxes-empty">
+      <q-icon name="inventory_2" size="28px" class="guide-icon" />
+      <h2 class="guide-title">{{ t("sandboxesPage.empty_title") }}</h2>
+      <p class="muted body">{{ t("sandboxesPage.empty_body") }}</p>
       <ul class="states">
         <li v-for="value in LEGEND" :key="value">
           <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
           <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
         </li>
       </ul>
+      <Card class="guide-code"><CodeBlock code="sandbox: container" lang="env" /></Card>
       <Disclosure :open="noteOpen" toggle-testid="state-note-toggle" @toggle="noteOpen = !noteOpen">
         <template #head>{{ t("sandboxesPage.how_state_works") }}</template>
-        <p class="muted body">{{ t("sandboxesPage.how_state_body") }}</p>
+        <p class="muted body" data-testid="state-note">{{ t("sandboxesPage.how_state_body") }}</p>
       </Disclosure>
-    </section>
+    </Card>
 
-    <ErrorBanner v-if="list.error.value" :error="list.error.value" @retry="list.run()" />
-    <LoadingState v-else-if="list.loading.value && !list.data.value" size="lg" />
-    <EmptyState v-else-if="(list.data.value?.items.length ?? 0) === 0" icon="inventory_2" :title="t('sandboxesPage.empty_title')">{{ t("sandboxesPage.empty_body") }}</EmptyState>
-    <EmptyState v-else-if="items.length === 0" icon="search_off" :title="t('sandboxesPage.no_matches')" />
+    <template v-else>
+      <div class="toolbar">
+        <FilterPill :label="t('sandboxesPage.harness')" :model-value="harness" :options="harnessOptions" data-testid="sandbox-harness-filter" @update:model-value="harness = $event" />
+        <FilterPill :label="t('sandboxesPage.state')" :model-value="state" :options="stateOptions" data-testid="sandbox-state-filter" @update:model-value="state = $event" />
+      </div>
+
+      <section class="legend" data-testid="state-note">
+        <ul class="states">
+          <li v-for="value in LEGEND" :key="value">
+            <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
+            <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
+          </li>
+        </ul>
+        <Disclosure :open="noteOpen" toggle-testid="state-note-toggle" @toggle="noteOpen = !noteOpen">
+          <template #head>{{ t("sandboxesPage.how_state_works") }}</template>
+          <p class="muted body">{{ t("sandboxesPage.how_state_body") }}</p>
+        </Disclosure>
+      </section>
+
+      <EmptyState v-if="items.length === 0" icon="search_off" :title="t('sandboxesPage.no_matches')" />
 
     <div v-else class="cols">
       <Card padding="none" block class="table-card">
@@ -163,6 +184,7 @@ const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `
         </template>
       </Card>
     </div>
+    </template>
   </div>
 </template>
 
@@ -174,6 +196,10 @@ const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `
 .states li { display: flex; align-items: center; gap: 8px; }
 .legend :deep(.mt-fold) { border: 0; width: fit-content; }
 .legend :deep(.martia-fold__head) { padding: 4px 0; font-size: 12px; color: var(--mt-accent-text); }
+.guide { width: 100%; max-width: 640px; margin: 24px auto 0; display: flex; flex-direction: column; gap: 14px; }
+.guide-icon { color: var(--mt-accent-text); }
+.guide-title { margin: 0; font-size: 18px; font-weight: 600; }
+.guide-code { padding: 10px 14px; }
 .body { margin: 0 0 4px; max-width: 760px; font-size: 13px; line-height: 1.5; }
 .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 3fr); gap: 12px; }
 .table-card { min-height: 0; overflow: auto; align-self: start; max-height: 100%; }
