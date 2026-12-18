@@ -89,15 +89,15 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - El SSE manda solo un aviso (`{projectId, at}`), no datos; el dashboard recarga lo que ya pide. → conversación previa.
 
 ## Acceptance criteria
-- [ ] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: 
-- [ ] Caché: dos peticiones idénticas dentro del TTL lanzan una sola consulta a ClickHouse; con Redis caído la respuesta es la misma y se cuenta el fallo | evidence: 
-- [ ] Single-flight: 20 peticiones simultáneas idénticas lanzan una sola consulta | evidence: 
-- [ ] Aislamiento: la caché de un experimento no se sirve a otro (test) | evidence: 
+- [ ] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: api OK (typecheck; 1445 tests); dashboard pendiente de la fase B
+- [x] Caché: dos peticiones idénticas dentro del TTL lanzan una sola consulta a ClickHouse; con Redis caído la respuesta es la misma y se cuenta el fallo | evidence: `read-cache.test.ts` (caché, rango en vivo redondeado, Redis caído sin romper, error no cacheado)
+- [x] Single-flight: 20 peticiones simultáneas idénticas lanzan una sola consulta | evidence: `read-cache.test.ts`: 20 peticiones simultáneas = 1 consulta, 19 `joined`
+- [x] Aislamiento: la caché de un experimento no se sirve a otro (test) | evidence: `read-cache.test.ts`: otro experimento y otros filtros no comparten resultado
 - [ ] SSE: una traza nueva produce un aviso al cliente en ≤ 2 s y el feed la muestra; con un tope de 1 aviso cada 1-2 s por proyecto | evidence: 
 - [ ] Sin SSE (bloqueado o caído) el dashboard vuelve al polling de 30 s | evidence: 
 - [ ] UI: interruptor Live/Pausado, «Refresh now» y «Updated …» sustituyen al selector 5/10/30 s, conforme a la propuesta aprobada | evidence: 
 - [ ] Carga: 100 usuarios, 1M trazas, escenario de `load-testing/read_load.js`: p95 < 500 ms y 0 % de errores; antes y después anotados en `load-testing/READ-RESULTS.md` | evidence: 
-- [ ] `k8s/` y `deploy/helm/` coinciden | evidence: `python3 scripts/check-helm-parity.py`
+- [x] `k8s/` y `deploy/helm/` coinciden | evidence: `python3 scripts/check-helm-parity.py` -> OK (96 objetos de Kustomize, 94 del chart)
 - [ ] ADR de Redis escrito, tabla de `docs/adrs/README.md` y `docs-site/` actualizados; enlaces válidos | evidence: `python3 scripts/check-md-links.py`
 
 ## Assumptions
@@ -107,10 +107,16 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - [ ] Redis sin persistencia ni contraseña en `kind` (solo desarrollo); en Helm la URL (con contraseña) sale de un secret, como las bases de datos.
 - [ ] El sondeo de novedad usa `max(Timestamp)` por proyecto sobre la tabla de spans, acotado a la última hora para no leer más de la cuenta.
 - [ ] Tope de conexiones SSE por copia de la API y latido cada 15 s para mantener viva la conexión; valores concretos al implementar.
+- [ ] En Helm el Redis externo se indica con `redis.external.host` (puerto 6379, sin contraseña), no con `externalRedis.url` como se dijo en la conversación: es el mismo patrón que `postgres.external.host` y evita un secreto nuevo.
+- [ ] Los fallos de Redis se registran en el log (como mucho 1 aviso por minuto), no en métricas: la API no tiene endpoint de métricas hoy; añadirlo queda fuera.
+- [ ] Sin `REDIS_URL` la API usa una caché en memoria de la copia (desarrollo y tests); k8s/ y Helm siempre lo fijan.
+- [ ] La caché cubre overview, errores, tipos de paso, lista de trazas y lista de conversaciones; el resto de lecturas siguen sin caché.
 - [ ] El Overview no recarga en Live más de una vez cada 5 s aunque lleguen avisos más seguidos.
 
 ## Next step
+Fase A construida (rama `feat/read-scaling`, 3 commits): falta medirla con k6 en el clúster (necesita desplegar Redis y esta API en el clúster local y cargar 1M trazas: se pregunta a Marta antes). Fase B (SSE + Live/Pausado): primero la propuesta de UI en el artifact y su visto bueno. Antes (decisión anterior):
 Esperar `/approve T-20261218-read-scaling` (tarea sensible: `review: human`). Antes de la fase B: propuesta de UI en el artifact.
 
 ## History
+- 2026-12-18 · fase A construida: puerto `QueryCache`, `ReadCache` (single-flight), Redis/in-memory, Redis en k8s y Helm, ADR-109, docs-site. Sin medir aún.
 - 2026-12-18 · definición creada en la rama `feat/read-scaling` (worktree `.worktrees/read-scaling`).
