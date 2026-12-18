@@ -1,6 +1,6 @@
 ---
 id: T-20261218-api-lock-ioredis
-status: verification
+status: done
 phase: Scalability (phase 1)
 depends_on: T-20261218-read-scaling
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 49c7a1ef34fe
 sessions: 50d3a7f9-6147-4bf4-9550-1431b4c45e3d
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Fix api/package-lock.json so `make up` builds again
 
@@ -30,8 +32,8 @@ Marta ran `make up` and the API image failed at `npm ci`: the lock file is out o
 - [x] The only differences from the earlier lock are `ioredis` and its dependencies | evidence: against the broken lock in `main`, `git diff` = 540 insertions and 0 removals (the 27 platform packages come back); against 5a9fd61 the lock gains only `@ioredis/commands`, `debug`, `denque`, `ioredis`, `ms`, `redis-errors`, `standard-as-callback`.
 
 ## Assumptions
-- [ ] The Docker image runs on Linux, so the Linux optional packages must stay in the lock.
-- [ ] `npm install --package-lock-only` also prunes those packages (same npm bug), so the lock was built by copying the 7 `ioredis` entries and the root dependency into the earlier lock with a script, not by npm.
+- [x] The Docker image runs on Linux, so the Linux optional packages must stay in the lock. | confirmed: Marta 2026-12-18
+- [x] `npm install --package-lock-only` also prunes those packages (same npm bug), so the lock was built by copying the 7 `ioredis` entries and the root dependency into the earlier lock with a script, not by npm. | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta runs `make up` (it must get past `npm ci`), then `/confirm` and `/accept`; merge to main after that.
