@@ -1,6 +1,6 @@
 ---
 id: T-20261218-compact-conversation-header
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -17,6 +17,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 97216c0bb963
 sessions: aefd6834-f737-461a-afad-9f19b8864d35
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Cabecera compacta del detalle de conversación y divisor de paneles
 
@@ -56,9 +58,9 @@ VIEW [Technical|Business]  No labels · Not in a queue · [Show]   stats…  wea
 - [x] typecheck, tests y build del dashboard pasan | evidence: `npm run typecheck` OK, `vitest run` 1132/1132, `npm run build` OK
 
 ## Assumptions
-- [ ] El detalle desplegable de Labels & queues se queda como está (solo cambia dónde está el disparador)
-- [ ] En compacto (<900 px) los paneles se apilan y el divisor se oculta
-- [ ] Proporción por defecto 2fr/3fr, guardada por navegador (no por usuario ni en servidor)
+- [x] El detalle desplegable de Labels & queues se queda como está (solo cambia dónde está el disparador) | confirmed: Marta 2026-12-18
+- [x] En compacto (<900 px) los paneles se apilan y el divisor se oculta | confirmed: Marta 2026-12-18
+- [x] Proporción por defecto 2fr/3fr, guardada por navegador (no por usuario ni en servidor) | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida en el navegador (plan de pruebas en el mensaje); luego `/confirm` y `/accept`, y fusión a main.
