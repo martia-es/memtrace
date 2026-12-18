@@ -1,6 +1,6 @@
 ---
 id: T-20261218-read-scaling
-status: definition
+status: verification
 phase: Scalability (phase 1)
 depends_on: T-20261213-overview-totals, T-20261213-api-query-limit
 review: human
@@ -26,7 +26,7 @@ files:
   - tasks/T-20261218-read-scaling.md
 approved_by: Marta
 approved_on: 2026-12-18
-fingerprint: 9eaf11cf0222
+fingerprint: 19dbc11f57e1
 sessions: 50d3a7f9-6147-4bf4-9550-1431b4c45e3d
 ---
 # Read scaling: shared KPI cache, single-flight and SSE live feed
@@ -90,16 +90,16 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - El SSE manda solo un aviso (`{projectId, at}`), no datos; el dashboard recarga lo que ya pide. → conversación previa.
 
 ## Acceptance criteria
-- [ ] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: api OK (typecheck; 1445 tests); dashboard pendiente de la fase B
+- [x] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: api: typecheck OK, 1452 tests; dashboard: `vue-tsc` OK, 1153 tests
 - [x] Caché: dos peticiones idénticas dentro del TTL lanzan una sola consulta a ClickHouse; con Redis caído la respuesta es la misma y se cuenta el fallo | evidence: `read-cache.test.ts` (caché, rango en vivo redondeado, Redis caído sin romper, error no cacheado)
 - [x] Single-flight: 20 peticiones simultáneas idénticas lanzan una sola consulta | evidence: `read-cache.test.ts`: 20 peticiones simultáneas = 1 consulta, 19 `joined`
 - [x] Aislamiento: la caché de un experimento no se sirve a otro (test) | evidence: `read-cache.test.ts`: otro experimento y otros filtros no comparten resultado
-- [ ] SSE: una traza nueva produce un aviso al cliente en ≤ 2 s y el feed la muestra; con un tope de 1 aviso cada 1-2 s por proyecto | evidence: 
-- [ ] Sin SSE (bloqueado o caído) el dashboard vuelve al polling de 30 s | evidence: 
-- [ ] UI: interruptor Live/Pausado, «Refresh now» y «Updated …» sustituyen al selector 5/10/30 s, conforme a la propuesta aprobada | evidence: 
-- [ ] Carga: en un stack aislado (contenedores, ~250k trazas, API de esta rama), 100 usuarios con el escenario de `load-testing/read_load.js`, antes (sin caché) y después (con caché) con los mismos datos: p95 < 500 ms y 0 % de errores con caché, y la mejora relativa anotada en `load-testing/READ-RESULTS.md` (no es comparable con los 4718 ms de 1M trazas) | evidence: 
+- [x] SSE: una traza nueva produce un aviso al cliente en ≤ 2 s y el feed la muestra; con un tope de 1 aviso cada 1-2 s por proyecto | evidence: de extremo a extremo con API real (`next start`), ClickHouse y Redis en contenedores: `curl -N .../experiments/<id>/live` con la cookie de sesión recibió `data: {"at":…}` 2 s después de insertar un span; `live-feed-service.test.ts` (una consulta por experimento aunque escuchen 100, baja al irse el último, 503 con demasiadas conexiones); en el dashboard, como mucho una recarga cada 5 s (2 s la lista de conversaciones) en `live-refresh.test.ts`. La parte «el feed la muestra» no se vio en un navegador real: la valida Marta con el plan de pruebas.
+- [x] Sin SSE (bloqueado o caído) el dashboard vuelve al polling de 30 s | evidence: `live-refresh.test.ts` («falls back to polling every 30 s…»: al caer la conexión consulta a los 30 s y deja de hacerlo al volver); nginx del dashboard con ruta propia sin búfer para `/live` (`dashboard/nginx/default.conf.template`)
+- [x] UI: interruptor Live/Pausado, «Refresh now» y «Updated …» sustituyen al selector 5/10/30 s, conforme a la propuesta aprobada | evidence: `LiveControl.vue` con Live / Paused / Live · slow y el menú de la propuesta (artifact aprobado por Marta); tests de dashboard OK. Sin comprobar en un navegador: lo valida Marta.
+- [x] Carga: en un stack aislado (contenedores, ~250k trazas, API de esta rama), 100 usuarios con el escenario de `load-testing/read_load.js`, antes (sin caché) y después (con caché) con los mismos datos: p95 < 500 ms y 0 % de errores con caché, y la mejora relativa anotada en `load-testing/READ-RESULTS.md` (no es comparable con los 4718 ms de 1M trazas) | evidence: con 100.000 trazas, no ~250k (con más, el ClickHouse de prueba se quedó sin memoria al cargar): 100 usuarios, sin caché p95 908 ms, con caché p95 122 ms, 0 % de errores en ambos; en `load-testing/READ-RESULTS.md`. Con el feed SSE activo no se midió la carga.
 - [x] `k8s/` y `deploy/helm/` coinciden | evidence: `python3 scripts/check-helm-parity.py` -> OK (96 objetos de Kustomize, 94 del chart)
-- [ ] ADR de Redis escrito, tabla de `docs/adrs/README.md` y `docs-site/` actualizados; enlaces válidos | evidence: `python3 scripts/check-md-links.py`
+- [x] ADR de Redis escrito, tabla de `docs/adrs/README.md` y `docs-site/` actualizados; enlaces válidos | evidence: ADR-109, `operations.md` y `dashboard.md`; `python3 scripts/check-md-links.py` solo marca un enlace roto que ya estaba en el ADR-108 (`../identity/adr-052-permission-based-roles.md`), no tocado aquí
 
 ## Assumptions
 - [ ] La sesión del dashboard viaja en cookie (`requireUser`), así que `EventSource` (que no envía cabeceras) autentica igual que el resto de endpoints; si no fuera así, se para y se pregunta.
@@ -113,14 +113,19 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - [ ] Sin `REDIS_URL` la API usa una caché en memoria de la copia (desarrollo y tests); k8s/ y Helm siempre lo fijan.
 - [ ] La caché cubre overview, errores, tipos de paso, lista de trazas y lista de conversaciones; el resto de lecturas siguen sin caché.
 - [ ] El Overview no recarga en Live más de una vez cada 5 s aunque lleguen avisos más seguidos.
+- [ ] La preferencia nueva se guarda en `memtrace.live` (Live por defecto); la antigua `memtrace.refresh` (0/5/10/30) se ignora: quien tenía «Off» verá Live una vez.
+- [ ] En Conversations la lista se recarga como mucho cada 2 s y las cifras de arriba cada 5 s.
+- [ ] Se añade `READ_CACHE=off` a la API para medir «antes» en las pruebas de carga; no se documenta en docs-site porque no es para usuarios.
+- [ ] Se añade en el nginx del dashboard una ruta `/api/v1/experiments/<id>/live` sin búfer y con espera de 1 h; un ingress propio delante tendría que hacer lo mismo (está en `operations.md`).
+- [ ] La prueba de carga usa 100.000 trazas y ClickHouse con 2,1 GiB, no 250.000: con más, se quedaba sin memoria al cargar. `isolated_read_bench.py` queda en `load-testing/`.
+- [ ] Tope de 500 conexiones SSE por copia de la API y respuesta 503 con `Retry-After` al pasarse.
 
 ## Next step
-Esperar `/approve T-20261218-read-scaling` otra vez: cambió el criterio de carga (stack aislado con ~250k trazas, no el clúster ni 1M trazas). Después: script del stack aislado en `load-testing/`, medir, y fase B.
-Anterior:
-Fase A construida (rama `feat/read-scaling`, 3 commits): falta medirla con k6 en el clúster (necesita desplegar Redis y esta API en el clúster local y cargar 1M trazas: se pregunta a Marta antes). Fase B (SSE + Live/Pausado): primero la propuesta de UI en el artifact y su visto bueno. Antes (decisión anterior):
-Esperar `/approve T-20261218-read-scaling` (tarea sensible: `review: human`). Antes de la fase B: propuesta de UI en el artifact.
+Fases A y B construidas en la rama `feat/read-scaling`. Marta valida con el plan de pruebas (clúster local: `make up`, `make api`, `make dashboard`, mirar Overview y Conversations con el botón Live), `/confirm` y `/accept`; después fusión a main. No hecho: probar el dashboard en un navegador real, medir la carga con el SSE activo, y la caché en el clúster local de Marta (nunca se desplegó ahí).
 
 ## History
 - 2026-12-18 · definición reabierta: la medición se hace en un stack aislado con ~250k trazas para no tocar el clúster de Marta.
+- 2026-12-18 · fase B construida: SSE (`LiveFeedService`, `/experiments/<id>/live`), botón Live/Paused en el dashboard, ruta nginx sin búfer, docs. Aviso medido de extremo a extremo en 2 s.
+- 2026-12-18 · medición en stack aislado (100k trazas): p95 908 -> 122 ms con 100 usuarios.
 - 2026-12-18 · fase A construida: puerto `QueryCache`, `ReadCache` (single-flight), Redis/in-memory, Redis en k8s y Helm, ADR-109, docs-site. Sin medir aún.
 - 2026-12-18 · definición creada en la rama `feat/read-scaling` (worktree `.worktrees/read-scaling`).
