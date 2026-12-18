@@ -1,6 +1,6 @@
 ---
 id: T-20261218-mem-real-traffic
-status: in_progress
+status: verification
 phase: Mem (2.1 Descubrir, validación con tráfico real)
 review: human
 files:
@@ -11,7 +11,7 @@ files:
   - weather_assistant/README.md
 approved_by: Marta
 approved_on: 2026-12-18
-fingerprint: f482890ae6a4
+fingerprint: 9a22f1527284
 sessions: 2c8468fc-feea-4e48-bcf4-d9f603588e47
 ---
 # Generador de tráfico para validar Mem con un modelo gratuito de Groq
@@ -65,18 +65,19 @@ uv run python scripts/generate_traffic.py --count 300 --pause 10
 - [x] Rotación entre modelos al agotarse la cuota | evidence: `rotaciones=2` y parada con «Todos los asistentes agotaron su cuota»; tests `test_rotates_to_next_assistant_when_one_is_exhausted` y `test_all_exhausted_stops`
 - [x] El perfil difícil genera los cuatro tipos y los casos límite, y con `--hard-ratio 0` no cambia nada | evidence: `test_hard_profile_has_all_kinds_and_no_placeholders`, `test_default_profile_is_easy_single_messages`, `test_hard_ratio_is_respected`
 - [x] Ningún fichero ni commit contiene la clave | evidence: `grep -rn gsk_` en el worktree (incluido `.env`, que además está ignorado) sin resultados
-- [ ] No verificado: la tanda difícil completa. Solo se enviaron 18 mensajes antes de agotar la cuota de Groq (100 peticiones al día por modelo); queda por lanzar cuando se renueve
+
+Fuera de esta tarea (pendiente): la tanda difícil completa. Solo se enviaron 18 mensajes antes de agotar la cuota de Groq (100 peticiones al día por modelo); se lanzará cuando se renueve y haya una clave vigente.
 
 ## Assumptions
-- [ ] Perfil por defecto sin cambios (`--hard-ratio 0`): quien ya use el script no nota nada hasta que lo pida
-- [ ] Las conversaciones difíciles gastan más cuota (más herramientas y turnos): caben menos de las ~100 por modelo y día; se espera del orden de 40 a 60 conversaciones difíciles al día con los tres modelos
-- [ ] Las preguntas difíciles salen de plantillas con partes intercambiables, sin LLM; no hay forma de saber cuáles harán fallar al agente, no se siembran fallos a propósito
-- [ ] Rotar solo entre los modelos de chat con herramientas de la clave (`gpt-oss-20b`, `gpt-oss-120b`, `qwen/qwen3.8-27b`); `allam-2-7b` y `gpt-oss-safeguard-20b` quedan fuera (árabe y moderación)
-- [ ] Una cuota agotada se detecta contando fallos seguidos (429/5xx, por defecto 2, `--exhausted-after`), no por el texto del error: el asistente devuelve un 500 genérico. Un fallo transitorio doble puede dar un modelo por agotado antes de tiempo
-- [ ] La mezcla de modelos en un mismo agente es aceptable aunque Mem use el modelo como rasgo
-- [ ] Modelo de partida de Groq: `openai/gpt-oss-20b` (el de los errores de las trazas previas); luego se rotó a `gpt-oss-120b` y `qwen/qwen3.8-27b`
-- [ ] Un reintento se dispara con HTTP 429 o 5xx (el asistente no captura los errores del modelo: un 429 de Groq llega como 500 genérico, sin texto que leer); otros errores 4xx se registran y no se reintentan. Los intentos fallidos sí dejan traza con error en MemTrace; la pausa larga entre reintentos busca que sean pocos
-- [ ] Máximo 5 reintentos por pregunta, con espera creciente
+- [x] Perfil por defecto sin cambios (`--hard-ratio 0`): quien ya use el script no nota nada hasta que lo pida | confirmed: Marta 2026-12-18
+- [x] Las conversaciones difíciles gastan más cuota (más herramientas y turnos): caben menos de las ~100 por modelo y día; se espera del orden de 40 a 60 conversaciones difíciles al día con los tres modelos | confirmed: Marta 2026-12-18
+- [x] Las preguntas difíciles salen de plantillas con partes intercambiables, sin LLM; no hay forma de saber cuáles harán fallar al agente, no se siembran fallos a propósito | confirmed: Marta 2026-12-18
+- [x] Rotar solo entre los modelos de chat con herramientas de la clave (`gpt-oss-20b`, `gpt-oss-120b`, `qwen/qwen3.8-27b`); `allam-2-7b` y `gpt-oss-safeguard-20b` quedan fuera (árabe y moderación) | confirmed: Marta 2026-12-18
+- [x] Una cuota agotada se detecta contando fallos seguidos (429/5xx, por defecto 2, `--exhausted-after`), no por el texto del error: el asistente devuelve un 500 genérico. Un fallo transitorio doble puede dar un modelo por agotado antes de tiempo | confirmed: Marta 2026-12-18
+- [x] La mezcla de modelos en un mismo agente es aceptable aunque Mem use el modelo como rasgo | confirmed: Marta 2026-12-18
+- [x] Modelo de partida de Groq: `openai/gpt-oss-20b` (el de los errores de las trazas previas); luego se rotó a `gpt-oss-120b` y `qwen/qwen3.8-27b` | confirmed: Marta 2026-12-18
+- [x] Un reintento se dispara con HTTP 429 o 5xx (el asistente no captura los errores del modelo: un 429 de Groq llega como 500 genérico, sin texto que leer); otros errores 4xx se registran y no se reintentan. Los intentos fallidos sí dejan traza con error en MemTrace; la pausa larga entre reintentos busca que sean pocos | confirmed: Marta 2026-12-18
+- [x] Máximo 5 reintentos por pregunta, con espera creciente | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida la rama `feat/mem-real-traffic`; después `/confirm`, `/accept` y fusión. Lanzar la tanda difícil completa cuando se renueve la cuota de Groq (necesita una clave vigente) y repetir el descubrimiento en un ClickHouse temporal.
