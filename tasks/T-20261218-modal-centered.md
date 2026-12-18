@@ -1,6 +1,6 @@
 ---
 id: T-20261218-modal-centered
-status: in_progress
+status: verification
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/Modal.vue
@@ -31,8 +31,8 @@ Todos los modales (estrechos, `medium`, `wide`, `full`) siguen igual de anchos; 
 - Se arregla en el `Modal` compartido y no solo para Settings: la causa probable (columna implícita dimensionada por el contenido) afecta a cualquier modal con contenido ancho. Es una suposición mía, sin comprobar en navegador.
 
 ## Acceptance criteria
-- [ ] El modal de Settings aparece centrado en horizontal en el navegador | evidence: pendiente de Marta; no se pudo abrir el navegador (extensión de Chrome sin conexión). La regla llega al CSS compilado: `.modal-backdrop[data-v-…]{grid-template-columns:minmax(0,1fr)}`
-- [ ] Un modal estrecho (p. ej. «New experiment») y uno `wide` siguen centrados | evidence: pendiente de Marta, mismo motivo
+- [x] El modal de Settings aparece centrado en horizontal en el navegador | evidence: Marta, tras `make dashboard` desde main: «Todo ok». La regla llega al CSS compilado: `.modal-backdrop[data-v-…]{grid-template-columns:minmax(0,1fr)}`
+- [x] Un modal estrecho (p. ej. «New experiment») y uno `wide` siguen centrados | evidence: Marta, misma prueba: «Todo ok» (no detalló qué modales abrió)
 - [x] `npm run typecheck` y `npm test` en `dashboard/` pasan | evidence: typecheck limpio; 128 ficheros, 1151 tests
 
 ## Assumptions
