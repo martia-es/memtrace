@@ -18,4 +18,7 @@ export const TAB_ICONS = {
   download: "M12 3v12M7 11l5 5 5-5M4 21h16",
   bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   money: "M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H7",
+  filter: "M3 5h18l-7 8v6l-4 2v-8z",
+  columns: "M4 4h16v16H4zM9.5 4v16M14.5 4v16",
+  plus: "M12 5v14M5 12h14",
 } as const;

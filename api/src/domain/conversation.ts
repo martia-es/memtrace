@@ -62,4 +62,6 @@ export interface ConversationListItem extends ConversationSummary {
 export interface ConversationCursor {
   lastActivityUs: number;
   conversationId: string;
+  /** valor de la cifra por la que se ordena, cuando no es por actividad reciente */
+  sortValue?: number;
 }

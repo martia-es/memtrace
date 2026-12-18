@@ -1,3 +1,4 @@
+import type { ConversationMetricFilter, ConversationSort, SearchScope } from "@/domain/conversation-filter";
 import type { ConversationCursor, ConversationListItem, ConversationSummary } from "@/domain/conversation";
 import { ConversationNotFoundError, SandboxNotFoundError, TraceNotFoundError, ValidationError } from "@/domain/errors";
 import {
@@ -63,6 +64,10 @@ export interface ListConversationsInput {
   harness?: string;
   promptName?: string;
   promptVersion?: number;
+  searchIn?: SearchScope;
+  metricFilters?: ConversationMetricFilter[];
+  sort?: ConversationSort;
+  order?: "asc" | "desc";
   limit?: number;
   cursor?: ConversationCursor;
 }
@@ -130,7 +135,7 @@ export class TraceQueryService {
 
   listConversations(input: ListConversationsInput): Promise<Page<ConversationListItem, ConversationCursor>> {
     // las entradas inválidas fallan ya, no dentro de la promesa
-    const query = { ...resolveTimeRange(input, this.now()), scope: input.scope, hasErrors: input.hasErrors, text: input.text, revision: input.revision, harness: input.harness, promptName: input.promptName, promptVersion: input.promptVersion, limit: this.pageSize(input.limit), cursor: input.cursor };
+    const query = { ...resolveTimeRange(input, this.now()), scope: input.scope, hasErrors: input.hasErrors, text: input.text, revision: input.revision, harness: input.harness, promptName: input.promptName, promptVersion: input.promptVersion, searchIn: input.searchIn, metricFilters: input.metricFilters, sort: input.sort, order: input.order, limit: this.pageSize(input.limit), cursor: input.cursor };
     return this.repository.listConversations(query).then(async (page) => ({ items: await this.withHighlights(input.scope, page.items), nextCursor: page.nextCursor }));
   }
 

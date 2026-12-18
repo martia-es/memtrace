@@ -105,6 +105,12 @@ export interface ListConversationsParams extends RangeParams {
   harness?: string;
   promptName?: string;
   promptVersion?: number;
+  /** dónde se busca `text`: cualquier contenido (por defecto), entrada, salida o errores */
+  searchIn?: string;
+  /** filtros por cifras: `latency:gt:5000,cost:lte:0.01` */
+  filters?: string;
+  sort?: string;
+  order?: "asc" | "desc";
   limit?: number;
   cursor?: string;
 }
