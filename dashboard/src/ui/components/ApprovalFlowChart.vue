@@ -26,7 +26,7 @@ export interface FlowStep {
 
 const props = defineProps<{ steps: FlowStep[]; names: Record<string, string>; testPrefix: string }>();
 
-interface Need { key: string; kind: "role" | "person"; mark: string; label: string; tag: string }
+interface Need { key: string; kind: "role" | "person"; mark: string; label: string; tag: string; count: number }
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 const SUBTITLE: Record<string, string> = lazyMessages({ publish: "approvalFlowChart.a_new_version_becomes_available_only", dev: "approvalFlowChart.first_environment_for_trying_changes", pre: "approvalFlowChart.close_to_production", pro: "approvalFlowChart.what_your_users_get" });
@@ -40,14 +40,14 @@ function needsOf(step: FlowStep): Need[] {
       const key = `role:${r.role}`;
       if (!inherited && seen.has(key)) continue;
       seen.add(key);
-      out.push({ key: key + inherited, kind: "role", mark: profileLabel(r.role)[0]!, label: `${r.min} ${profileLabel(r.role)}`, tag: inherited ? t("approvalFlowChart.organization") : t("approvalFlowChart.any_person") });
+      out.push({ key: key + inherited, kind: "role", mark: profileLabel(r.role)[0]!, label: t("approvalFlowChart.n_anyone_with_profile", { n: r.min, profile: profileLabel(r.role) }), tag: inherited ? t("approvalFlowChart.from_the_organization") : "", count: r.min });
     }
     for (const id of rule?.approvers ?? []) {
       const key = `approver:${id}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const name = props.names[id] ?? t("approvalFlowChart.someone");
-      out.push({ key, kind: "person", mark: initials(name), label: name, tag: inherited ? t("approvalFlowChart.organization") : t("approvalFlowChart.always") });
+      out.push({ key, kind: "person", mark: initials(name), label: name, tag: inherited ? t("approvalFlowChart.required_by_the_organization") : t("approvalFlowChart.required"), count: 1 });
     }
   }
   return out;
@@ -57,7 +57,8 @@ const cards = computed(() =>
   props.steps.map((step) => {
     const needs = needsOf(step);
     const env = step.action === "publish" ? "publish" : step.stage;
-    return { step, needs, env, id: `${step.action}-${step.stage || "publish"}`, title: step.action === "publish" ? step.label : step.label, sub: SUBTITLE[env] ?? t("approvalFlowChart.an_environment_of_your_assistant") };
+    const total = needs.reduce((sum, n) => sum + n.count, 0);
+    return { step, needs, total, env, id: `${step.action}-${step.stage || "publish"}`, title: step.action === "publish" ? step.label : step.label, sub: SUBTITLE[env] ?? t("approvalFlowChart.an_environment_of_your_assistant") };
   }),
 );
 </script>
@@ -73,7 +74,7 @@ const cards = computed(() =>
           <span class="env" :class="`env-${c.env === 'publish' ? 'publish' : ['dev', 'pre', 'pro'].includes(c.env) ? c.env : 'other'}`">{{ c.env === "publish" ? t("approvalFlowChart.publish") : c.env }}</span>
           </div>
         <div class="big">
-          <span class="count" :class="{ off: c.needs.length === 0 }"><span v-if="c.needs.length" class="num">{{ c.needs.length }}</span> {{ c.needs.length === 0 ? "No approval" : `approval${c.needs.length > 1 ? "s" : ""}` }}</span>
+          <span class="count" :class="{ off: c.needs.length === 0 }"><span v-if="c.total" class="num">{{ c.total }}</span> {{ c.total === 0 ? t("approvalFlowChart.no_approval") : t(c.total > 1 ? "approvalFlowChart.approvals" : "approvalFlowChart.approval") }}</span>
         </div>
         <div class="head">
           <span class="title">{{ c.title }}</span>
@@ -83,8 +84,10 @@ const cards = computed(() =>
           <li v-if="c.needs.length === 0" class="empty">{{ t("approvalFlowChart.nobody_has_to_approve_whoever_can") }}</li>
           <li v-for="n in c.needs" :key="n.key" class="need">
             <span class="mark" :class="n.kind">{{ n.mark }}</span>
-            <span class="label">{{ n.label }}</span>
-            <span class="tag">{{ n.tag }}</span>
+            <span class="label">
+              {{ n.label }}
+              <span v-if="n.tag" class="tag">{{ n.tag }}</span>
+            </span>
           </li>
         </ul>
         <!-- los datos de siempre, para quien los lea como texto -->
@@ -115,11 +118,11 @@ const cards = computed(() =>
 .sub { font-size: 12px; line-height: 1.45; color: var(--mt-muted); }
 .needs { display: flex; flex-direction: column; gap: 6px; flex: 1; margin: 0; padding: 0; list-style: none; }
 .empty { font-size: 12.5px; line-height: 1.45; color: var(--mt-muted); }
-.need { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; box-sizing: border-box; border-radius: 8px; background: var(--mt-card); }
+.need { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 10px; box-sizing: border-box; border-radius: 8px; background: var(--mt-card); }
 .mark { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; border-radius: 4px; background: var(--mt-accent-soft, var(--mt-line)); color: var(--mt-ink); }
 .mark.person { border-radius: 50%; font-size: 8.5px; background: var(--mt-warn-bg, var(--mt-line)); }
-.label { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: var(--mt-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tag { font-size: 11px; font-weight: 700; color: var(--mt-muted); }
+.label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.35; font-weight: 700; color: var(--mt-ink); overflow-wrap: anywhere; }
+.tag { font-size: 11px; font-weight: 600; color: var(--mt-muted); }
 .floor { font-size: 11.5px; color: var(--mt-muted); }
 .mode { width: fit-content; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 10px; font-size: 11px; font-weight: 800; background: var(--mt-card); color: var(--mt-ink); }
 .mode.none { background: var(--mt-ok-bg, var(--mt-line)); color: var(--mt-ok-ink, var(--mt-ink)); }
