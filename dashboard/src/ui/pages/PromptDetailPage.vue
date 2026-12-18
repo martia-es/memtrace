@@ -511,22 +511,8 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
 
       <div class="split">
         <aside class="side" :aria-label="t('promptDetailPage.environments_and_versions')">
-          <div class="versions-box" data-testid="versions-box">
-            <PromptVersionList :versions="versions" :selected="selected" :tags-by-version="tagsByVersion" :pinned="[]" :running="running" :author-name="authorName" :behind-by="behindBy" @pick="pick" />
-          </div>
-        </aside>
-
-        <div class="detail">
-          <header v-if="selectedVersion" class="vhead" data-testid="version-head">
-            <strong class="mono vnum" data-testid="version-picker" :title="`v${selected}`">{{ shortHash(selectedVersion) }}</strong>
-            <EnvFlag v-for="tag in tagsByVersion.get(selected ?? -1) ?? []" :key="tag" :env="tag" />
-            <Pill v-if="isDraft" class="draft-pill">{{ t("promptDetailPage.draft") }}</Pill>
-            <span v-if="selectedVersion.message" class="vmsg">{{ selectedVersion.message }}</span>
-            <span class="soft">{{ t("promptDetailPage.saved_when", { when: formatDateTime(selectedVersion.createdAt) }) }}<template v-if="authorName(selectedVersion.createdBy)"> · {{ authorName(selectedVersion.createdBy) }}</template><template v-if="parentOfSelected"> · {{ t('promptDetailPage.from_v_version', { version: shortHash(parentOfSelected) }) }}</template></span>
-            <span class="grow" />
-            <Button variant="primary" v-if="canWrite && mode === 'text' && !editing" data-testid="edit-version" @click="startEdit">{{ t("promptDetailPage.edit_as_new_version") }}</Button>
-          </header>
-        <section class="envs" :aria-label="t('promptDetailPage.environments')">
+        <section class="envs env-box" :aria-label="t('promptDetailPage.environments')">
+            <span class="eyebrow">{{ t("promptDetailPage.environments") }}</span>
             <div v-if="envCards.length > 0" class="env-list" data-testid="env-strip">
               <div v-for="e in envCards" :key="e.key" class="env-card" :class="[{ open: envOpen === e.key }, `env-${e.key === 'dev' || e.key === 'pre' || e.key === 'pro' ? e.key : 'other'}`, { late: e.behind !== null && e.behind > 0 && e.key === 'pro' }]" :data-testid="`env-card-${e.key}`">
                 <div class="env-row">
@@ -534,14 +520,6 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
                   <strong class="mono env-card-ver" :title="e.version === null ? undefined : `v${e.version}`">{{ e.version === null ? "—" : hashOfVersion(e.version) }}</strong>
                   <Pill v-if="isProtected(e.key)" :title="t('promptDetailPage.needs_a_passing_evaluation_to_be')" :data-testid="`protected-${e.key}`" class="protected">{{ t("promptDetailPage.protected") }}</Pill>
                   <span class="grow" />
-                  <Button
-                    v-if="canPromote && latestVersion > 0 && e.version !== latestVersion"
-                    size="sm"
-                    :variant="e.key === 'pro' ? 'primary' : 'secondary'"
-                    :disabled="moving"
-                    :data-testid="`promote-${e.key}`"
-                    @click="promoteLatest(e.key)"
-                  >{{ needsApproval(e.key, latestVersion) ? "Request approval" : `Promote v${latestVersion}` }}</Button>
                   <Button variant="icon" size="sm" :aria-label="t('promptDetailPage.options_for_key', { key: e.key })" :aria-expanded="envOpen === e.key" :data-testid="`env-menu-${e.key}`" @click="envOpen = envOpen === e.key ? null : e.key">⋯</Button>
                 </div>
                 <div class="env-card-meta">
@@ -553,6 +531,15 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
                     <template v-else>{{ t("promptDetailPage.no_agent_has_reported_it_yet") }}</template>
                   </span>
                 </div>
+                <Button
+                    v-if="canPromote && latestVersion > 0 && e.version !== latestVersion"
+                    size="sm"
+                    class="env-promote"
+                    :variant="e.key === 'pro' ? 'primary' : 'secondary'"
+                    :disabled="moving"
+                    :data-testid="`promote-${e.key}`"
+                    @click="promoteLatest(e.key)"
+                  >{{ needsApproval(e.key, latestVersion) ? "Request approval" : `Promote v${latestVersion}` }}</Button>
                 <div v-if="envOpen === e.key" class="env-panel" :data-testid="`env-panel-${e.key}`">
                   <p v-if="!e.usage" class="soft small" data-testid="usage-empty">
                     {{ t("promptDetailPage.no_agent_has_reported_this_environment") + " " }}<code>memtrace.prompts.get()</code>.
@@ -573,12 +560,28 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
                 </div>
               </div>
             </div>
+        </section>
+          <div class="versions-box" data-testid="versions-box">
+            <PromptVersionList :versions="versions" :selected="selected" :tags-by-version="tagsByVersion" :pinned="[]" :running="running" :author-name="authorName" :behind-by="behindBy" @pick="pick" />
+          </div>
+        </aside>
+
+        <div class="detail">
+          <header v-if="selectedVersion" class="vhead" data-testid="version-head">
+            <strong class="mono vnum" data-testid="version-picker" :title="`v${selected}`">{{ shortHash(selectedVersion) }}</strong>
+            <EnvFlag v-for="tag in tagsByVersion.get(selected ?? -1) ?? []" :key="tag" :env="tag" />
+            <Pill v-if="isDraft" class="draft-pill">{{ t("promptDetailPage.draft") }}</Pill>
+            <span v-if="selectedVersion.message" class="vmsg">{{ selectedVersion.message }}</span>
+            <span class="soft">{{ t("promptDetailPage.saved_when", { when: formatDateTime(selectedVersion.createdAt) }) }}<template v-if="authorName(selectedVersion.createdBy)"> · {{ authorName(selectedVersion.createdBy) }}</template><template v-if="parentOfSelected"> · {{ t('promptDetailPage.from_v_version', { version: shortHash(parentOfSelected) }) }}</template></span>
+            <span class="grow" />
+            <Button variant="primary" v-if="canWrite && mode === 'text' && !editing" data-testid="edit-version" @click="startEdit">{{ t("promptDetailPage.edit_as_new_version") }}</Button>
+          </header>
+        <section class="tags" :aria-label="t('promptDetailPage.custom_tags')">
             <div class="tags-row" data-testid="custom-tags">
-              <span class="eyebrow">{{ t("promptDetailPage.custom_tags") }}</span>
               <button v-for="ft in freeTags" :key="ft.tag" type="button" class="tag-chip mono" :class="{ on: openTag === ft.tag }" :aria-expanded="openTag === ft.tag" :data-testid="`chip-${ft.tag}`" @click="openTag = openTag === ft.tag ? null : ft.tag">
-                {{ ft.tag }} → <b>v{{ ft.version }}</b><span v-if="followers(ft.tag).length" class="soft"> · {{ tp("promptDetailPage.followers", followers(ft.tag).length) }}</span>
+                <svg class="tag-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg>{{ ft.tag }} → <b>v{{ ft.version }}</b><span v-if="followers(ft.tag).length" class="soft"> · {{ tp("promptDetailPage.followers", followers(ft.tag).length) }}</span>
               </button>
-              <button v-if="canWrite && selected !== null" type="button" class="tag-chip add" data-testid="new-tag-toggle" :aria-expanded="addingTag" @click="addingTag = !addingTag">{{ t("promptDetailPage.new_tag") }}</button>
+              <button v-if="canWrite && selected !== null" type="button" class="tag-chip add" data-testid="new-tag-toggle" :aria-expanded="addingTag" @click="addingTag = !addingTag"><svg class="tag-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01"/></svg>{{ t("promptDetailPage.new_tag") }}</button>
               <span v-if="freeTags.length === 0 && !addingTag" class="soft small" data-testid="no-custom-tags">{{ t("promptDetailPage.none_yet") }}</span>
             </div>
                             <div v-for="ft in openFreeTags" :key="ft.tag" class="free-card" :data-testid="`free-tag-${ft.tag}`">
@@ -947,10 +950,9 @@ h3 {
 /* contenido */
 /* texto a ancho de lectura; a su lado, el contexto (variables, includes, dependencias) siempre a la vista */
 .content-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 880px) minmax(300px, 380px);
-  gap: 16px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .context {
   display: contents;
@@ -958,9 +960,6 @@ h3 {
 /* el mapa es un diagrama de tres columnas: necesita todo el ancho, debajo del texto y su contexto */
 .deps-fold {
   grid-column: 1 / -1;
-}
-@media (max-width: 1280px) {
-  .content-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .code-card {
   border: 1px solid var(--mt-line);
@@ -1392,14 +1391,17 @@ ul.plain {
 /* ---- cabecera: descripción, franja de entornos y pestañas ---- */
 
 /* ---- propiedades del texto: variables, fragmentos que incluye, quién lo usa ---- */
+/* barra fina bajo el editor: el texto manda, esto es contexto */
 .props {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 10px 16px;
   border: 1px solid var(--mt-line);
   border-radius: 10px;
-  background: var(--mt-card);
+  background: var(--mt-bg);
+  font-size: 12.5px;
 }
 .prop {
   display: flex;
@@ -1408,7 +1410,7 @@ ul.plain {
   gap: 6px 8px;
 }
 .prop .eyebrow {
-  flex: 0 0 100%;
+  flex: none;
 }
 .include {
   display: inline-flex;
@@ -1438,7 +1440,8 @@ ul.plain {
 }
 
 .side {
-  width: 300px;
+  width: 320px;
+  overflow-y: auto;
   flex: none;
   min-height: 0;
   display: flex;
@@ -1447,9 +1450,19 @@ ul.plain {
 }
 /* entornos: filas planas (sin tarjetas); la versión que sirve cada uno ya se ve en la línea de versiones */
 .env-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.env-box {
+  padding: 14px;
+  border: 1px solid var(--mt-line);
+  border-radius: var(--mt-radius-sm);
+  background: var(--mt-card);
+}
+.env-promote {
+  width: 100%;
+  justify-content: center;
 }
 .env-card {
   display: flex;
@@ -1459,9 +1472,6 @@ ul.plain {
   border: 1px solid var(--mt-line);
   border-radius: var(--mt-radius-sm);
   background: var(--mt-card);
-}
-.env-card.open {
-  grid-column: 1 / -1;
 }
 .env-card.late {
   box-shadow: inset 3px 0 0 var(--mt-warn-ink);
@@ -1506,6 +1516,12 @@ ul.plain {
   gap: 8px;
   font-size: 12px;
 }
+.tags {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .tags-row {
   display: flex;
   flex-wrap: wrap;
@@ -1518,15 +1534,18 @@ ul.plain {
   gap: 4px;
   min-height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--mt-line);
+  border: 1px solid var(--mt-accent);
   border-radius: var(--mt-radius-sm);
-  background: var(--mt-card);
-  color: inherit;
-  font-size: 12px;
+  background: var(--mt-accent-soft);
+  color: var(--mt-ink);
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
 }
+.tag-ico { flex: none; color: var(--mt-accent); }
 .tag-chip:hover, .tag-chip.on { border-color: var(--mt-accent); }
-.tag-chip.add { color: var(--mt-muted); }
+.tag-chip.add { border-style: dashed; border-color: var(--mt-muted); background: transparent; color: var(--mt-muted); }
+.tag-chip.add .tag-ico { color: inherit; }
 .tag-chip:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
 .pending-count {
   margin-left: 8px;
@@ -1589,11 +1608,14 @@ ul.plain {
   justify-content: flex-end;
 }
 .code {
-  font-size: 14px;
+  padding: 18px 0 22px;
+  min-height: 330px;
+  font-size: 15px;
+  color: var(--mt-ink);
 }
 .ln {
-  min-height: 30px;
-  line-height: 30px;
+  min-height: 32px;
+  line-height: 32px;
 }
 
 /* ---- panel lateral: reglas, actividad y quién lo usa ---- */
