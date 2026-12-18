@@ -1,6 +1,6 @@
 ---
 id: T-20261218-prompt-detail-hierarchy
-status: verification
+status: done
 phase: Prompts (UI del detalle de un prompt)
 review: human
 files:
@@ -17,6 +17,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: a2a042aa2623
 sessions: 1d07ff54-2c7e-4171-b9c5-c22a6e676a8a
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Detalle de prompt: jerarquía visual
 
