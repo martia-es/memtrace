@@ -1,6 +1,6 @@
 ---
 id: T-20261218-sandboxes-empty-state
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 79f167fa66bd
 sessions: fc1b0921-5786-46ac-87b4-3baf50fc33db
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Rediseño del estado vacío de Sandboxes
 
