@@ -9,6 +9,7 @@ import { extractVariables, includeSyntax } from "@/domain/prompt-fragment";
 import { ENV_ORDER, releaseStatus, releaseSummary, sortEnvironments, type ReleaseState } from "@/domain/prompt-release";
 import { CURRENT_EXPERIMENT } from "@/dependency-container";
 import ApprovalInbox from "../components/ApprovalInbox.vue";
+import Card from "../components/Card.vue";
 import DataTable from "../components/DataTable.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
@@ -220,7 +221,7 @@ async function create() {
       </div>
 
       <EmptyState v-if="rows.length === 0" icon="search_off" :title="t('promptsPage.no_matches')">{{ t("promptsPage.try_a_different_search_or_filter") }}</EmptyState>
-      <DataTable v-else bare class="prompt-table" data-testid="prompt-table">
+      <Card v-else padding="none" class="table-card"><DataTable bare class="prompt-table" data-testid="prompt-table">
         <thead>
           <tr><th>{{ t("promptsPage.name") }}</th><th>{{ t("promptsPage.latest") }}</th><th>{{ t("promptsPage.dev") }}</th><th>{{ t("promptsPage.pre") }}</th><th>{{ t("promptsPage.pro") }}</th><th class="num">{{ t("promptsPage.updated") }}</th><th class="open-col" /></tr>
         </thead>
@@ -254,7 +255,7 @@ async function create() {
             <td class="open-col"><span class="open" aria-hidden="true">{{ t("promptsPage.open") }} →</span></td>
           </tr>
         </tbody>
-      </DataTable>
+      </DataTable></Card>
       <div v-if="rows.length > 0" class="legend" aria-hidden="true">
         <span><span class="dot ok" />{{ t("promptsPage.in_sync") }}</span>
         <span><span class="dot late" />{{ t("promptsPage.behind_in_pro") }}</span>
@@ -319,7 +320,7 @@ code {
   flex-direction: column;
   gap: 14px;
   padding: 16px 24px 20px;
-  background: var(--mt-card);
+  background: var(--mt-bg);
   overflow: auto;
 }
 .actions {
@@ -561,6 +562,10 @@ code {
   font-size: 11.5px;
   font-weight: 800;
   color: var(--mt-highlight-ink);
+}
+.table-card {
+  flex: none;
+  overflow: hidden;
 }
 .legend {
   display: flex;
