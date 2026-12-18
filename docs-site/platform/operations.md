@@ -111,6 +111,14 @@ Set `clickhouse.external.host` and/or `postgres.external.host` and the chart doe
 - ClickHouse backups (below) are turned off for an external ClickHouse: use your provider's backups.
 - The network policies only know the databases of the chart. Set `networkPolicy.enabled: false`, or add rules for your host.
 
+### Read cache (Redis)
+
+The chart also runs a small Redis (no disk) that the API uses as a shared cache: when many people open the same project, ClickHouse answers each query once instead of once per person. Overview, Errors and the Traces and Conversations lists can be up to 5 s old on short ranges (15 s up to 24 h, 60 s beyond). Only the API can reach it, and it never holds anything that is not already in ClickHouse.
+
+- If Redis stops, nothing breaks: the API reads ClickHouse directly, only slower, and writes a warning in its log (at most one a minute).
+- The dashboard's live updates use one long connection per open tab (`/api/v1/experiments/<id>/live`, server-sent events). The dashboard's own nginx is already set up for it. If you put another proxy or ingress in front, turn response buffering off for that path and allow connections of an hour or more; otherwise the button shows **Live · slow** and the page checks every 30 s instead. Each API copy accepts up to 500 live connections.
+- To use your own, set `redis.external.host` (port 6379, no password) and the chart does not deploy the pod. Add network policy rules for it or set `networkPolicy.enabled: false`, as with a managed database.
+
 ### Network policies
 
 They are on by default and need a network plugin that enforces them (Calico, Cilium). Set `networkPolicy.ingressNamespace` to the namespace of your ingress controller and `networkPolicy.internalCidrs` to your cluster's pod and service ranges, so the API cannot reach them. The `ingest` service talks only to Postgres (to check API keys) and to the Collector.

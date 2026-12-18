@@ -1,5 +1,10 @@
 /** Composition root: único sitio donde se eligen los adapters concretos y se lee el entorno. */
 import { TraceQueryService } from "@/application/trace-query-service";
+import { ReadCache } from "@/application/read-cache";
+import { LiveFeedService } from "@/application/live-feed-service";
+import type { QueryCache } from "@/application/ports/query-cache";
+import { RedisQueryCache } from "@/adapters/outbound/redis/redis-query-cache";
+import { InMemoryQueryCache } from "@/adapters/outbound/redis/in-memory-query-cache";
 import { createHandlers, type Handlers } from "@/adapters/inbound/http/handlers";
 import { ClickHouseTraceRepository } from "@/adapters/outbound/clickhouse/clickhouse-trace-repository";
 import { ClickHouseEpisodeRepository } from "@/adapters/outbound/clickhouse/clickhouse-episode-repository";
@@ -82,6 +87,8 @@ import { NoopEmailSender, ResendEmailSender } from "@/adapters/outbound/email/re
 const globalForContainer = globalThis as unknown as {
   __memtraceHandlers?: Handlers;
   __memtraceTraceQueryService?: TraceQueryService;
+  __memtraceQueryCache?: QueryCache;
+  __memtraceLiveFeed?: LiveFeedService;
   __memtraceTraceRepository?: ClickHouseTraceRepository;
   __memtraceIdentity?: { identityRepository: IdentityRepository; authorizationService: AuthorizationService; emailSender: EmailSender };
   __memtracePartnerships?: PartnershipService;
@@ -147,10 +154,38 @@ function getTraceRepository(): ClickHouseTraceRepository {
   return globalForContainer.__memtraceTraceRepository;
 }
 
+let lastCacheWarnMs = 0;
+/** Un fallo de la caché no tumba nada, pero se deja rastro: como mucho un aviso por minuto para no llenar el log. */
+function warnCacheFailure(operation: string): void {
+  const nowMs = Date.now();
+  if (nowMs - lastCacheWarnMs < 60_000) return;
+  lastCacheWarnMs = nowMs;
+  console.warn(`[read-cache] Redis no responde (${operation}): se consulta ClickHouse sin caché`);
+}
+
+/** `READ_CACHE=off` desactiva la caché y el single-flight: solo para medir «antes» en las pruebas de carga. */
+/** Caché de consultas compartida (ADR-109): Redis si hay `REDIS_URL`; si no, memoria de esta copia (desarrollo y tests). */
+export function getQueryCache(): QueryCache {
+  if (!globalForContainer.__memtraceQueryCache) {
+    const url = process.env.REDIS_URL;
+    globalForContainer.__memtraceQueryCache = url ? new RedisQueryCache(url, warnCacheFailure) : new InMemoryQueryCache();
+  }
+  return globalForContainer.__memtraceQueryCache;
+}
+
+/** Avisos de datos nuevos para el SSE del dashboard (ADR-109): sube la versión de la caché cuando llegan spans. */
+export function getLiveFeed(): LiveFeedService {
+  if (!globalForContainer.__memtraceLiveFeed) {
+    const cache = getQueryCache();
+    globalForContainer.__memtraceLiveFeed = new LiveFeedService(getTraceRepository(), (experimentId) => cache.bump(experimentId));
+  }
+  return globalForContainer.__memtraceLiveFeed;
+}
+
 /** Compartido por `getHandlers` y por los sitios que necesitan llamar al servicio directamente (p.ej. el envío por email de un informe, ADR-035). */
 export function getTraceQueryService(): TraceQueryService {
   if (!globalForContainer.__memtraceTraceQueryService) {
-    globalForContainer.__memtraceTraceQueryService = new TraceQueryService(getTraceRepository(), Date.now, (service) => getRetentionLookup().daysFor(service));
+    globalForContainer.__memtraceTraceQueryService = new TraceQueryService(getTraceRepository(), Date.now, (service) => getRetentionLookup().daysFor(service), process.env.READ_CACHE === "off" ? undefined : new ReadCache(getQueryCache()));
   }
   return globalForContainer.__memtraceTraceQueryService;
 }

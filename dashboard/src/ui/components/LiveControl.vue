@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue";
 import { formatRelativeTime } from "../i18n/format";
-import { REFRESH_OPTIONS, type RefreshSeconds } from "@/domain/refresh";
+import type { LiveConnection, LiveMode } from "@/domain/refresh";
 import Menu from "./Menu.vue";
 import MenuItem from "./MenuItem.vue";
 import { t } from "../i18n";
 
-defineProps<{ seconds: RefreshSeconds; updatedAt: number | null; loading?: boolean }>();
-defineEmits<{ "update:seconds": [RefreshSeconds]; refresh: [] }>();
+defineProps<{ mode: LiveMode; connection: LiveConnection; updatedAt: number | null; loading?: boolean }>();
+defineEmits<{ "update:mode": [LiveMode]; refresh: [] }>();
 
 // Own clock so "updated N s ago" advances between refreshes
 const now = ref(Date.now());
@@ -17,14 +17,13 @@ onBeforeUnmount(() => clearInterval(ticker));
 
 <template>
   <button type="button" class="live" aria-haspopup="menu" :aria-label="t('live.autoRefresh')">
-    <span class="dot" :class="{ on: seconds > 0 }" aria-hidden="true" />
-    {{ seconds > 0 ? t("live.live") : t("live.paused") }}
+    <span class="dot" :class="{ on: mode === 'live' && connection !== 'slow', slow: mode === 'live' && connection === 'slow' }" aria-hidden="true" />
+    {{ mode === "paused" ? t("live.paused") : connection === "slow" ? t("live.slow") : t("live.live") }}
     <Menu auto-close anchor="bottom right" self="top right" :offset="[0, 6]">
-      <div class="menu" role="group" :aria-label="t('live.interval')">
+      <div class="menu" role="group" :aria-label="t('live.autoRefresh')">
         <span class="status" aria-live="off">{{ updatedAt ? t("live.updated", { when: formatRelativeTime(new Date(updatedAt).toISOString(), now) }) : t("live.loading") }}</span>
-        <MenuItem v-for="s in REFRESH_OPTIONS" :key="s" :active="s === seconds" @click="$emit('update:seconds', s)">
-          {{ s === 0 ? t("live.off") : t("live.every", { s }) }}
-        </MenuItem>
+        <MenuItem :active="mode === 'live'" @click="$emit('update:mode', 'live')">{{ t("live.liveOption") }}</MenuItem>
+        <MenuItem :active="mode === 'paused'" @click="$emit('update:mode', 'paused')">{{ t("live.pausedOption") }}</MenuItem>
         <MenuItem class="refresh" :disabled="loading" @click="$emit('refresh')">{{ t("live.refreshNow") }}</MenuItem>
       </div>
     </Menu>
@@ -57,6 +56,9 @@ onBeforeUnmount(() => clearInterval(ticker));
   border-radius: 50%;
   background: var(--mt-faint);
 }
+.dot.slow {
+  background: var(--q-warning);
+}
 .dot.on {
   background: var(--q-positive);
   animation: pulse 2s ease-in-out infinite;
@@ -64,7 +66,7 @@ onBeforeUnmount(() => clearInterval(ticker));
 .menu {
   display: flex;
   flex-direction: column;
-  min-width: 160px;
+  min-width: 230px;
   padding: 6px;
 }
 .status {

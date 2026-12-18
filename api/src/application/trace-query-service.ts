@@ -14,7 +14,7 @@ import {
 } from "@/domain/metrics";
 import { summarizeErrors, type ErrorOverview } from "@/domain/error-categories";
 import { MAX_RETENTION_DAYS } from "@/domain/retention";
-import { MAX_RANGE_MS, resolveTimeRange } from "@/domain/time-range";
+import { MAX_RANGE_MS, resolveTimeRange, type TimeRange } from "@/domain/time-range";
 import { toSpanRow, type SpanCursor, type SpanRow } from "@/domain/span-row";
 import { buildTranscript, lastOf, parseMessages, type Transcript } from "@/domain/transcript";
 import type { Page, PageCursor, TraceDetail, TraceSummary } from "@/domain/trace";
@@ -23,6 +23,7 @@ import { toPricingCatalog, type ModelPricing, type PricingCatalog } from "@/doma
 import { telemetryOf, type ItemTelemetry } from "@/domain/evaluation";
 import type { TenantScope } from "@/domain/tenant";
 import type { RevisionSummary, TraceRepository } from "./ports/trace-repository";
+import { ttlSecondsFor, type ReadCache } from "./read-cache";
 import { type SandboxActivity, type SandboxItem, sandboxState } from "@/domain/sandbox";
 
 export const DEFAULT_PAGE_SIZE = 50;
@@ -105,7 +106,16 @@ export class TraceQueryService {
     private readonly now: () => number = Date.now,
     /** Días de retención efectivos de un `service.name` (o el techo si no se indica). Sin él se asume el techo (workers). */
     private readonly retentionDays: (service?: string) => Promise<number> = async () => MAX_RETENTION_DAYS,
+    /** Caché compartida y single-flight de las lecturas que repite todo el equipo (ADR-109). Sin ella, cada petición consulta. */
+    private readonly cache?: ReadCache,
   ) {}
+
+  /** Ejecuta `compute` con el rango redondeado a la ventana del TTL y pasando por la caché, si la hay. */
+  private cached<T>(scope: TenantScope, name: string, range: TimeRange, params: unknown, compute: (range: TimeRange) => Promise<T>): Promise<T> {
+    if (!this.cache) return compute(range);
+    const snapped = this.cache.snap(range);
+    return this.cache.run(scope, name, { params, ...snapped }, ttlSecondsFor(snapped.toMs - snapped.fromMs), () => compute(snapped));
+  }
 
   private async pricingCatalog(): Promise<PricingCatalog> {
     const nowMs = this.now();
@@ -135,8 +145,10 @@ export class TraceQueryService {
 
   listConversations(input: ListConversationsInput): Promise<Page<ConversationListItem, ConversationCursor>> {
     // las entradas inválidas fallan ya, no dentro de la promesa
-    const query = { ...resolveTimeRange(input, this.now()), scope: input.scope, hasErrors: input.hasErrors, text: input.text, revision: input.revision, harness: input.harness, promptName: input.promptName, promptVersion: input.promptVersion, searchIn: input.searchIn, metricFilters: input.metricFilters, sort: input.sort, order: input.order, limit: this.pageSize(input.limit), cursor: input.cursor };
-    return this.repository.listConversations(query).then(async (page) => ({ items: await this.withHighlights(input.scope, page.items), nextCursor: page.nextCursor }));
+    const filters = { scope: input.scope, hasErrors: input.hasErrors, text: input.text, revision: input.revision, harness: input.harness, promptName: input.promptName, promptVersion: input.promptVersion, searchIn: input.searchIn, metricFilters: input.metricFilters, sort: input.sort, order: input.order, limit: this.pageSize(input.limit), cursor: input.cursor };
+    return this.cached(input.scope, "conversations", resolveTimeRange(input, this.now()), filters, (range) =>
+      this.repository.listConversations({ ...range, ...filters }).then(async (page) => ({ items: await this.withHighlights(input.scope, page.items), nextCursor: page.nextCursor })),
+    );
   }
 
   /** Título (primer mensaje del usuario) y coste de cada conversación. */
@@ -190,9 +202,7 @@ export class TraceQueryService {
 
   listTraces(input: ListTracesInput): Promise<Page<TraceSummary>> {
     const limit = this.pageSize(input.limit);
-    const range = resolveTimeRange(input, this.now());
-    return this.repository.listTraces({
-      ...range,
+    const filters = {
       scope: input.scope,
       status: input.status,
       hasErrors: input.hasErrors,
@@ -204,7 +214,8 @@ export class TraceQueryService {
       promptVersion: input.promptVersion,
       limit,
       cursor: input.cursor,
-    });
+    };
+    return this.cached(input.scope, "traces", resolveTimeRange(input, this.now()), filters, (range) => this.repository.listTraces({ ...range, ...filters }));
   }
 
   async getTrace(scope: TenantScope, traceId: string): Promise<TraceDetail> {
@@ -242,7 +253,10 @@ export class TraceQueryService {
   }
 
   async getOverview(input: { from?: Date; to?: Date; scope: TenantScope; stored?: boolean }): Promise<MetricsOverview & { fromMs: number; toMs: number }> {
-    const { fromMs, toMs } = resolveTimeRange(input, this.now());
+    return this.cached(input.scope, "overview", resolveTimeRange(input, this.now()), { stored: input.stored }, (range) => this.computeOverview(input, range));
+  }
+
+  private async computeOverview(input: { scope: TenantScope; stored?: boolean }, { fromMs, toMs }: TimeRange): Promise<MetricsOverview & { fromMs: number; toMs: number }> {
     const chosen = chooseBucketSeconds(fromMs, toMs);
     // los totales guardados son por hora (ADR-106): los puntos de la gráfica tienen que ser horas enteras
     const bucketSeconds = input.stored && chosen >= 3600 ? Math.ceil(chosen / 3600) * 3600 : chosen;
@@ -258,7 +272,10 @@ export class TraceQueryService {
 
   /** Errores del rango en lenguaje de negocio (ADR-066), comparados con el periodo anterior de igual duración. */
   async getErrorOverview(input: { from?: Date; to?: Date; scope: TenantScope }): Promise<ErrorOverview> {
-    const range = resolveTimeRange(input, this.now());
+    return this.cached(input.scope, "errors", resolveTimeRange(input, this.now()), null, (range) => this.computeErrorOverview(input, range));
+  }
+
+  private async computeErrorOverview(input: { scope: TenantScope }, range: TimeRange): Promise<ErrorOverview> {
     const candidate = { fromMs: range.fromMs - (range.toMs - range.fromMs), toMs: range.fromMs };
     // más allá de la retención no hay datos y "0 antes" haría parecer nuevo cualquier error
     const retentionMs = (await this.retentionDays(input.scope.serviceName)) * 86_400_000;
@@ -310,9 +327,11 @@ export class TraceQueryService {
 
   /** `memtrace.step_type` distintos vistos en el rango, para el selector del builder de gráficos (ADR-027). */
   async getStepKinds(input: { from?: Date; to?: Date; scope: TenantScope }): Promise<{ fromMs: number; toMs: number; items: StepKindCount[] }> {
-    const { fromMs, toMs } = resolveTimeRange(input, this.now());
-    const items = await this.repository.getStepKinds({ fromMs, toMs, scope: input.scope });
-    return { fromMs, toMs, items };
+    return this.cached(input.scope, "step-kinds", resolveTimeRange(input, this.now()), null, async ({ fromMs, toMs }) => ({
+      fromMs,
+      toMs,
+      items: await this.repository.getStepKinds({ fromMs, toMs, scope: input.scope }),
+    }));
   }
 
   /** Valores distintos de un atributo, acotados a los step types dados (ADR-027): filtro/agrupación dinámicos. */

@@ -85,6 +85,9 @@ images:
   prometheus:
     repository: prom/prometheus
     tag: v2.53.2
+  redis:
+    repository: redis
+    tag: 7.4-alpine
 
 # Disco de cada almacén. `className` vacío usa la StorageClass por defecto del clúster.
 storage:
@@ -183,6 +186,11 @@ clickhouse:
   maxServerMemoryBytes: 3221225472
   maxQueryMemoryBytes: 1073741824
 postgres:
+  external:
+    host: ""
+# Caché de lecturas de la API (ADR-109). Por defecto, un pod sin disco. Con `external.host` no se despliega el pod: el Service
+# `redis` pasa a ser un ExternalName hacia ese host (puerto 6379, sin contraseña). Si la caché cae, la API consulta ClickHouse sin ella.
+redis:
   external:
     host: ""
 

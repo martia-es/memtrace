@@ -224,6 +224,12 @@ spec:
             matchLabels: { app: clickhouse }
       ports:
         - { protocol: TCP, port: 8123 }
+    # caché de lecturas (ADR-109)
+    - to:
+        - podSelector:
+            matchLabels: { app: redis }
+      ports:
+        - { protocol: TCP, port: 6379 }
     # el resto es Internet: proveedor de identidad, Resend, GitHub, jueces LLM y el chat de los agentes (ADR-055, con su
     # propia protección SSRF). Nunca las redes del clúster, para que un fallo de la API no sea un salto lateral.
     # Ajusta `except` a los CIDR de pods y servicios de tu clúster (aquí, los de kind).
@@ -408,4 +414,21 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
             except: {{ toJson .Values.networkPolicy.internalCidrs }}
+---
+# Caché de lecturas (ADR-109): solo la API le habla y ella no habla con nadie
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: { app: redis }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: api }
+      ports:
+        - { protocol: TCP, port: 6379 }
 {{- end }}

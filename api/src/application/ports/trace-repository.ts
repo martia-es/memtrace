@@ -168,6 +168,8 @@ export interface TraceRepository {
 
   /** `memtrace.step_type` distintos vistos en el rango, con conteo — alimenta el selector de tipo de paso (ADR-027) */
   getStepKinds(range: TimeRange & { scope: TenantScope }): Promise<StepKindCount[]>;
+  /** Hora (ms) del span más reciente de la última hora, o `null` si no hay: barato, lo usa el feed en vivo (ADR-109). */
+  latestSpanMs(scope: TenantScope, sinceMs: number): Promise<number | null>;
   /** valores distintos de un atributo, acotados a los step types dados — alimenta filtro/agrupación dinámicos (ADR-027) */
   getAttributeValues(query: TimeRange & { scope: TenantScope; stepTypes: string[]; attribute: string }): Promise<AttributeValueCount[]>;
   /** claves de atributo vistas en los step types dados — alimenta los selectores de "group by"/"filter by" (ADR-030) */
