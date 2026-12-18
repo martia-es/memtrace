@@ -1,6 +1,6 @@
 ---
 id: T-20261218-conversations-filters
-status: verification
+status: done
 phase: Observability (Conversations UX)
 review: human
 files:
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 90f3375a8b5e
 sessions: 8d4a51b2-43d6-48d2-9164-6231a967033b
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Conversations: constructor de filtros, columnas y orden (estilo LangSmith)
 
@@ -38,11 +40,11 @@ Barra: [+ Filter] [buscador con selector Any/Input/Output/Error] [Columns] y chi
 - [x] Tests API y dashboard, docs actualizadas | evidence: `api npm test` 1440 ok, `dashboard npm test` 1159 ok, typecheck y build ok; docs-site (dashboard y api), ui-conventions y backlog M20
 
 ## Assumptions
-- [ ] Los filtros por cifras (latencia, tokens, coste, turnos, turnos fallidos) van en el constructor; harness, versión y prompt siguen con sus controles actuales en el panel Filters (no los moví al constructor)
-- [ ] El constructor, las columnas y el orden solo salen en modo Conversations; el modo Traces no cambia
-- [ ] Columnas en localStorage, sin tocar Postgres
-- [ ] Cursor de paginación con `sortValue` (keyset) para cualquier orden; con orden distinto de «reciente» o filtros por cifras la consulta agrega todos los spans de la conversación (más pesada que la habitual, que no cambia)
-- [ ] Filtros de la URL como `?mf=`, orden `?sort=&order=`, ámbito `?in=`
+- [x] Los filtros por cifras (latencia, tokens, coste, turnos, turnos fallidos) van en el constructor; harness, versión y prompt siguen con sus controles actuales en el panel Filters (no los moví al constructor) | confirmed: Marta 2026-12-18
+- [x] El constructor, las columnas y el orden solo salen en modo Conversations; el modo Traces no cambia | confirmed: Marta 2026-12-18
+- [x] Columnas en localStorage, sin tocar Postgres | confirmed: Marta 2026-12-18
+- [x] Cursor de paginación con `sortValue` (keyset) para cualquier orden; con orden distinto de «reciente» o filtros por cifras la consulta agrega todos los spans de la conversación (más pesada que la habitual, que no cambia) | confirmed: Marta 2026-12-18
+- [x] Filtros de la URL como `?mf=`, orden `?sort=&order=`, ámbito `?in=` | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida (plan de pruebas en el mensaje); luego `/confirm`, `/accept` y fusión a main. Vistas guardadas: backlog M20.
