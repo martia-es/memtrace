@@ -81,6 +81,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 106 | Hourly Totals for Overview and Errors | [storage/adr-106-hourly-totals-for-overview-and-errors.md](storage/adr-106-hourly-totals-for-overview-and-errors.md) |
 | 107 | Report Layout Stored as One Document | [ui/adr-107-report-layout-document.md](ui/adr-107-report-layout-document.md) |
 | 108 | Pass Rate Target Stored per Evaluator, Not on the Score Config | [evaluation/adr-108-evaluator-pass-rate-target-table.md](evaluation/adr-108-evaluator-pass-rate-target-table.md) |
+| 109 | Redis as a Shared Read Cache for the Dashboard Queries | [storage/adr-109-redis-shared-read-cache.md](storage/adr-109-redis-shared-read-cache.md) |
 
 ## Retired ADRs
 

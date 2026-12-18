@@ -75,7 +75,7 @@ The sidebar groups its pages in submenus. **Overview** is the summary page; **An
 
 It starts with a plain statement of health ("Your assistant is healthy", "Some executions are failing" or "Your assistant needs attention") and one card per key figure, each with a small trend: conversations, success rate, response time p95, errors and cost. With fewer than 20 executions in the range, the banner says "Small sample" instead of passing a verdict and the trend lines are hidden, because a percentage over a handful of runs says little.
 
-For ranges longer than about two and a half days, Overview and Errors are built from hourly totals kept ready in advance, so long ranges load fast. New data still shows up on the next refresh. In those ranges each chart point covers whole hours and the response time percentiles are close estimates (within about 2 %); counts, tokens and cost are exact.
+For ranges longer than about two and a half days, Overview and Errors are built from hourly totals kept ready in advance, so long ranges load fast. New data still shows up on the next refresh (the API shares recent results between people looking at the same project, so a figure can be a few seconds old). In those ranges each chart point covers whole hours and the response time percentiles are close estimates (within about 2 %); counts, tokens and cost are exact.
 
 ### Goals
 
