@@ -312,8 +312,8 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
       <button v-if="f.prompt.value" type="button" class="prompt-filter" data-testid="prompt-filter" :title="t('conversationsPage.remove_the_prompt_filter')" @click="f.setPrompt(undefined)">
         {{ t("conversationsPage.prompt") }} <b>{{ f.prompt.value }}{{ f.promptVersion.value ? ` v${f.promptVersion.value}` : "" }}</b> ✕
       </button>
-      <Select :model-value="f.searchIn.value" :options="searchScopeOptions" class="scope" :aria-label="t('conversationsFilter.search_in')" data-testid="search-scope" @update:model-value="(v: (typeof SEARCH_SCOPES)[number]) => f.setSearchIn(v)" />
-      <TextInput type="search" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
+      <Select :model-value="f.searchIn.value" :options="searchScopeOptions" class="scope martia-sm--sm" :aria-label="t('conversationsFilter.search_in')" data-testid="search-scope" @update:model-value="(v: (typeof SEARCH_SCOPES)[number]) => f.setSearchIn(v)" />
+      <TextInput type="search" size="sm" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
       <Button v-if="grouped" size="sm" data-testid="columns-btn">
         {{ t("conversationsFilter.columns") }}
         <Menu anchor="bottom left" :offset="[0, 6]" data-testid="columns-menu">
@@ -548,14 +548,14 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
   padding: 10px 12px;
 }
 .version { width: 260px; }
-.scope { width: 120px; }
+.scope { width: 104px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 th.sortable { cursor: pointer; user-select: none; }
 th.sortable[data-mark]:not([data-mark=""])::after { content: " " attr(data-mark); }
 th.sortable:hover { color: var(--mt-text); }
 .harness-cell { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .search {
-  width: 260px;
+  width: 220px;
 }
 
 .body {
