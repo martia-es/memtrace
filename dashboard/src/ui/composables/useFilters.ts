@@ -1,5 +1,6 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter, type LocationQueryValue } from "vue-router";
+import { formatMetricFilters, isSearchScope, isSortKey, parseMetricFilters, type MetricFilter, type SearchScope, type SortKey } from "@/domain/conversation-filter";
 import { DEFAULT_RANGE, isCustomRange, isRangeKey, resolveRange, type CustomRange, type RangeKey, type RangeSelection } from "@/domain/time-range";
 
 const first = (value: LocationQueryValue | LocationQueryValue[] | undefined): string | undefined => {
@@ -81,6 +82,18 @@ export function useFilters() {
     return Number.isFinite(value) && value > 0 ? value : undefined;
   });
 
+  /** filtros por cifras de la lista (`?mf=latency:gt:5000`), orden (`?sort=&order=`) y ámbito de la búsqueda (`?in=`) */
+  const metricFilters = computed<MetricFilter[]>(() => parseMetricFilters(first(route.query.mf)));
+  const sort = computed<SortKey>(() => {
+    const v = first(route.query.sort);
+    return isSortKey(v) ? v : "recent";
+  });
+  const order = computed<"asc" | "desc">(() => (first(route.query.order) === "asc" ? "asc" : "desc"));
+  const searchIn = computed<SearchScope>(() => {
+    const v = first(route.query.in);
+    return isSearchScope(v) ? v : "any";
+  });
+
   function update(patch: Record<string, string | undefined>) {
     const query = { ...route.query };
     for (const [key, value] of Object.entries(patch)) {
@@ -109,6 +122,17 @@ export function useFilters() {
     hasErrors,
     conversationId,
     minDurationMs,
+    metricFilters,
+    sort,
+    order,
+    searchIn,
+    setMetricFilters: (value: MetricFilter[]) => update({ mf: formatMetricFilters(value) }),
+    setSearchIn: (value: SearchScope) => update({ in: value === "any" ? undefined : value }),
+    /** pulsar la cabecera activa invierte el sentido; una nueva empieza descendente (la reciente, el defecto, no se escribe en la URL) */
+    setSort: (key: SortKey) => {
+      if (key === sort.value) update({ order: order.value === "desc" ? "asc" : undefined });
+      else update({ sort: key === "recent" ? undefined : key, order: undefined });
+    },
     setRange: (value: RangeKey) => {
       remember({ range: value });
       update({ range: value === DEFAULT_RANGE ? undefined : value, from: undefined, to: undefined });
@@ -130,7 +154,7 @@ export function useFilters() {
     /** vistas rápidas de la lista (ADR-048): las dos condiciones se aplican en un único cambio de URL */
     setQuickView: (value: "all" | "errors" | "slow") => update({ hasErrors: value === "errors" ? "1" : undefined, min: value === "slow" ? "5000" : undefined }),
     /** quita de una vez los filtros de la lista (texto, errores, lentas, versión, harness y prompt); el rango y el servicio se quedan */
-    clearListFilters: () => update({ q: undefined, hasErrors: undefined, min: undefined, rev: undefined, harness: undefined, prompt: undefined, pv: undefined }),
+    clearListFilters: () => update({ mf: undefined, in: undefined, q: undefined, hasErrors: undefined, min: undefined, rev: undefined, harness: undefined, prompt: undefined, pv: undefined }),
     setConversation: (value: string | undefined) => update({ conversation: value }),
     setMinDuration: (value: number | undefined) => update({ min: value ? String(value) : undefined }),
     /** query que se conserva al navegar entre secciones */

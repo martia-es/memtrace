@@ -1,6 +1,6 @@
 ---
 id: T-20261218-conversations-filters
-status: in_progress
+status: verification
 phase: Observability (Conversations UX)
 review: human
 files:
@@ -8,6 +8,7 @@ files:
   - dashboard/src/
   - docs/ui-conventions.md
   - docs-site/
+  - docs/backlog.md
 approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 90f3375a8b5e
@@ -31,16 +32,19 @@ Barra: [+ Filter] [buscador con selector Any/Input/Output/Error] [Columns] y chi
 - Vistas guardadas fuera de alcance (a backlog).
 
 ## Acceptance criteria
-- [ ] Añadir/quitar filtros campo·operador·valor y la lista se filtra en la API
-- [ ] Búsqueda con ámbito Any/Input/Output/Error
-- [ ] Ordenar por columna y mostrar/ocultar columnas (se recuerda)
-- [ ] Tests API y dashboard, docs actualizadas
+- [x] Añadir/quitar filtros campo·operador·valor y la lista se filtra en la API | evidence: `api` integration (5 tests, ClickHouse desechable) y `dashboard/tests/ui/conversation-filters.test.ts` (añadir y quitar chip, llamada con `filters=`)
+- [x] Búsqueda con ámbito Any/Input/Output/Error | evidence: integration `limits the text search to the chosen scope` y test del selector `search-scope`
+- [x] Ordenar por columna y mostrar/ocultar columnas (se recuerda) | evidence: integration de orden y cursor; tests de cabecera (`aria-sort`, invertir) y de Columns (`localStorage`)
+- [x] Tests API y dashboard, docs actualizadas | evidence: `api npm test` 1440 ok, `dashboard npm test` 1159 ok, typecheck y build ok; docs-site (dashboard y api), ui-conventions y backlog M20
 
 ## Assumptions
-- [ ] Los filtros existentes (harness, versión, prompt, errores) pasan al constructor
+- [ ] Los filtros por cifras (latencia, tokens, coste, turnos, turnos fallidos) van en el constructor; harness, versión y prompt siguen con sus controles actuales en el panel Filters (no los moví al constructor)
+- [ ] El constructor, las columnas y el orden solo salen en modo Conversations; el modo Traces no cambia
 - [ ] Columnas en localStorage, sin tocar Postgres
+- [ ] Cursor de paginación con `sortValue` (keyset) para cualquier orden; con orden distinto de «reciente» o filtros por cifras la consulta agrega todos los spans de la conversación (más pesada que la habitual, que no cambia)
+- [ ] Filtros de la URL como `?mf=`, orden `?sort=&order=`, ámbito `?in=`
 
 ## Next step
-API hecha y probada (commit `feat(api)`): parámetros `filters=campo:op:valor,...`, `sort`, `order`, `searchIn`; cursor con `sortValue`. Falta el dashboard: constructor de filtros, selector de ámbito de búsqueda, menú de columnas, cabeceras ordenables, `useFilters`, i18n, tests, y docs (`docs/ui-conventions.md`, `docs-site/`). Vistas guardadas, a backlog.
+Marta valida (plan de pruebas en el mensaje); luego `/confirm`, `/accept` y fusión a main. Vistas guardadas: backlog M20.
 
 ## History
