@@ -1,6 +1,6 @@
 ---
 id: T-20261218-prompt-version-hash
-status: verification
+status: done
 phase: Prompts (UI)
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 37a4bf855abc
 sessions: 101bd156-28e0-4755-bad4-f34c078da700
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Mostrar el hash de cada versión de prompt en lugar de vN
 
@@ -46,8 +48,8 @@ Un helper `shortHash(v)` en `dashboard/src/domain/prompt-release.ts` (7 primeros
 - [x] docs-site menciona el hash de la versión | evidence: docs-site/platform/prompts.md; check-md-links OK
 
 ## Assumptions
-- [ ] Tooltip (`title`) con `vN` sobre el hash para no perder el orden
-- [ ] Los textos «from v2» de la cabecera pasan a «from <hash>»
+- [x] Tooltip (`title`) con `vN` sobre el hash para no perder el orden | confirmed: Marta 2026-12-18
+- [x] Los textos «from v2» de la cabecera pasan a «from <hash>» | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida en el dashboard (plan de pruebas en el mensaje); luego `/confirm`, `/accept` y fusión a main.
