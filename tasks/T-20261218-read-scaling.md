@@ -1,6 +1,6 @@
 ---
 id: T-20261218-read-scaling
-status: verification
+status: done
 phase: Scalability (phase 1)
 depends_on: T-20261213-overview-totals, T-20261213-api-query-limit
 review: human
@@ -28,6 +28,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 19dbc11f57e1
 sessions: 50d3a7f9-6147-4bf4-9550-1431b4c45e3d
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Read scaling: shared KPI cache, single-flight and SSE live feed
 
@@ -102,23 +104,23 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - [x] ADR de Redis escrito, tabla de `docs/adrs/README.md` y `docs-site/` actualizados; enlaces válidos | evidence: ADR-109, `operations.md` y `dashboard.md`; `python3 scripts/check-md-links.py` solo marca un enlace roto que ya estaba en el ADR-108 (`../identity/adr-052-permission-based-roles.md`), no tocado aquí
 
 ## Assumptions
-- [ ] La sesión del dashboard viaja en cookie (`requireUser`), así que `EventSource` (que no envía cabeceras) autentica igual que el resto de endpoints; si no fuera así, se para y se pregunta.
-- [ ] Single-flight solo por copia de la API (no un bloqueo distribuido en Redis): con N copias, ClickHouse calcula como mucho N veces por TTL.
-- [ ] Cliente Redis: `ioredis` en `api/package.json`; nombre y número del ADR se eligen al escribirlo.
-- [ ] Redis sin persistencia ni contraseña en `kind` (solo desarrollo); en Helm la URL (con contraseña) sale de un secret, como las bases de datos.
-- [ ] El sondeo de novedad usa `max(Timestamp)` por proyecto sobre la tabla de spans, acotado a la última hora para no leer más de la cuenta.
-- [ ] Tope de conexiones SSE por copia de la API y latido cada 15 s para mantener viva la conexión; valores concretos al implementar.
-- [ ] En Helm el Redis externo se indica con `redis.external.host` (puerto 6379, sin contraseña), no con `externalRedis.url` como se dijo en la conversación: es el mismo patrón que `postgres.external.host` y evita un secreto nuevo.
-- [ ] Los fallos de Redis se registran en el log (como mucho 1 aviso por minuto), no en métricas: la API no tiene endpoint de métricas hoy; añadirlo queda fuera.
-- [ ] Sin `REDIS_URL` la API usa una caché en memoria de la copia (desarrollo y tests); k8s/ y Helm siempre lo fijan.
-- [ ] La caché cubre overview, errores, tipos de paso, lista de trazas y lista de conversaciones; el resto de lecturas siguen sin caché.
-- [ ] El Overview no recarga en Live más de una vez cada 5 s aunque lleguen avisos más seguidos.
-- [ ] La preferencia nueva se guarda en `memtrace.live` (Live por defecto); la antigua `memtrace.refresh` (0/5/10/30) se ignora: quien tenía «Off» verá Live una vez.
-- [ ] En Conversations la lista se recarga como mucho cada 2 s y las cifras de arriba cada 5 s.
-- [ ] Se añade `READ_CACHE=off` a la API para medir «antes» en las pruebas de carga; no se documenta en docs-site porque no es para usuarios.
-- [ ] Se añade en el nginx del dashboard una ruta `/api/v1/experiments/<id>/live` sin búfer y con espera de 1 h; un ingress propio delante tendría que hacer lo mismo (está en `operations.md`).
-- [ ] La prueba de carga usa 100.000 trazas y ClickHouse con 2,1 GiB, no 250.000: con más, se quedaba sin memoria al cargar. `isolated_read_bench.py` queda en `load-testing/`.
-- [ ] Tope de 500 conexiones SSE por copia de la API y respuesta 503 con `Retry-After` al pasarse.
+- [x] La sesión del dashboard viaja en cookie (`requireUser`), así que `EventSource` (que no envía cabeceras) autentica igual que el resto de endpoints; si no fuera así, se para y se pregunta. | confirmed: Marta 2026-12-18
+- [x] Single-flight solo por copia de la API (no un bloqueo distribuido en Redis): con N copias, ClickHouse calcula como mucho N veces por TTL. | confirmed: Marta 2026-12-18
+- [x] Cliente Redis: `ioredis` en `api/package.json`; nombre y número del ADR se eligen al escribirlo. | confirmed: Marta 2026-12-18
+- [x] Redis sin persistencia ni contraseña en `kind` (solo desarrollo); en Helm la URL (con contraseña) sale de un secret, como las bases de datos. | confirmed: Marta 2026-12-18
+- [x] El sondeo de novedad usa `max(Timestamp)` por proyecto sobre la tabla de spans, acotado a la última hora para no leer más de la cuenta. | confirmed: Marta 2026-12-18
+- [x] Tope de conexiones SSE por copia de la API y latido cada 15 s para mantener viva la conexión; valores concretos al implementar. | confirmed: Marta 2026-12-18
+- [x] En Helm el Redis externo se indica con `redis.external.host` (puerto 6379, sin contraseña), no con `externalRedis.url` como se dijo en la conversación: es el mismo patrón que `postgres.external.host` y evita un secreto nuevo. | confirmed: Marta 2026-12-18
+- [x] Los fallos de Redis se registran en el log (como mucho 1 aviso por minuto), no en métricas: la API no tiene endpoint de métricas hoy; añadirlo queda fuera. | confirmed: Marta 2026-12-18
+- [x] Sin `REDIS_URL` la API usa una caché en memoria de la copia (desarrollo y tests); k8s/ y Helm siempre lo fijan. | confirmed: Marta 2026-12-18
+- [x] La caché cubre overview, errores, tipos de paso, lista de trazas y lista de conversaciones; el resto de lecturas siguen sin caché. | confirmed: Marta 2026-12-18
+- [x] El Overview no recarga en Live más de una vez cada 5 s aunque lleguen avisos más seguidos. | confirmed: Marta 2026-12-18
+- [x] La preferencia nueva se guarda en `memtrace.live` (Live por defecto); la antigua `memtrace.refresh` (0/5/10/30) se ignora: quien tenía «Off» verá Live una vez. | confirmed: Marta 2026-12-18
+- [x] En Conversations la lista se recarga como mucho cada 2 s y las cifras de arriba cada 5 s. | confirmed: Marta 2026-12-18
+- [x] Se añade `READ_CACHE=off` a la API para medir «antes» en las pruebas de carga; no se documenta en docs-site porque no es para usuarios. | confirmed: Marta 2026-12-18
+- [x] Se añade en el nginx del dashboard una ruta `/api/v1/experiments/<id>/live` sin búfer y con espera de 1 h; un ingress propio delante tendría que hacer lo mismo (está en `operations.md`). | confirmed: Marta 2026-12-18
+- [x] La prueba de carga usa 100.000 trazas y ClickHouse con 2,1 GiB, no 250.000: con más, se quedaba sin memoria al cargar. `isolated_read_bench.py` queda en `load-testing/`. | confirmed: Marta 2026-12-18
+- [x] Tope de 500 conexiones SSE por copia de la API y respuesta 503 con `Retry-After` al pasarse. | confirmed: Marta 2026-12-18
 
 ## Next step
 Fases A y B construidas en la rama `feat/read-scaling`. Marta valida con el plan de pruebas (clúster local: `make up`, `make api`, `make dashboard`, mirar Overview y Conversations con el botón Live), `/confirm` y `/accept`; después fusión a main. No hecho: probar el dashboard en un navegador real, medir la carga con el SSE activo, y la caché en el clúster local de Marta (nunca se desplegó ahí).
