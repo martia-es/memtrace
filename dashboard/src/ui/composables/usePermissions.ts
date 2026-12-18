@@ -10,6 +10,7 @@ export type Permission =
   | "queue:manage"
   | "queue:curate"
   | "scoreconfig:manage"
+  | "evaluator:manage"
   | "dataset:write"
   | "apikey:manage_own"
   | "apikey:manage_all"

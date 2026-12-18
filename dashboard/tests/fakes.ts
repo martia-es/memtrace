@@ -34,6 +34,7 @@ import type {
   ConversationSummaryDto,
   ConversationTreeResponse,
   CustomMetricDefinitionDto,
+  EvaluatorTargetDto,
   ScoreConfigDto,
   TraceAnnotationsResponse,
   CustomMetricResultResponse,
@@ -371,7 +372,6 @@ export class FakeIdentityApi implements IdentityApi {
       minValue: input.minValue ?? null,
       maxValue: input.maxValue ?? null,
       categories: input.categories ?? null,
-      targetPassRate: input.targetPassRate ?? null,
       description: input.description ?? null,
       createdAt: now,
       updatedAt: now,
@@ -389,6 +389,18 @@ export class FakeIdentityApi implements IdentityApi {
     const config = this.scoreConfigs.find((c) => c.id === configId)!;
     config.archivedAt = new Date().toISOString();
     return config;
+  }
+  evaluatorTargets: Array<{ evaluatorName: string; targetPassRate: number; updatedAt: string }> = [];
+  async listEvaluatorTargets(): Promise<EvaluatorTargetDto[]> {
+    return this.evaluatorTargets;
+  }
+  async setEvaluatorTarget(_experimentId: string, evaluatorName: string, targetPassRate: number): Promise<EvaluatorTargetDto> {
+    const row = { evaluatorName, targetPassRate, updatedAt: "2026-12-18T00:00:00.000Z" };
+    this.evaluatorTargets = [...this.evaluatorTargets.filter((t) => t.evaluatorName !== evaluatorName), row];
+    return row;
+  }
+  async removeEvaluatorTarget(_experimentId: string, evaluatorName: string): Promise<void> {
+    this.evaluatorTargets = this.evaluatorTargets.filter((t) => t.evaluatorName !== evaluatorName);
   }
   async unarchiveScoreConfig(_experimentId: string, configId: string): Promise<ScoreConfigDto> {
     const config = this.scoreConfigs.find((c) => c.id === configId)!;
@@ -960,7 +972,7 @@ export function queueSummary(overrides: Partial<AnnotationQueueListItemDto> = {}
 }
 
 export function scoreConfigDto(overrides: Partial<ScoreConfigDto> = {}): ScoreConfigDto {
-  return { id: "cfg-1", name: "tone", dataType: "numeric", minValue: 1, maxValue: 5, categories: null, targetPassRate: null, description: null, createdAt: "", updatedAt: "", archivedAt: null, ...overrides };
+  return { id: "cfg-1", name: "tone", dataType: "numeric", minValue: 1, maxValue: 5, categories: null, description: null, createdAt: "", updatedAt: "", archivedAt: null, ...overrides };
 }
 
 export function queueDetail(overrides: Partial<AnnotationQueueDetailResponse> = {}): AnnotationQueueDetailResponse {

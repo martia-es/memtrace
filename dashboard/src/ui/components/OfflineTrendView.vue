@@ -22,8 +22,8 @@ import Card from "./Card.vue";
 import Button from "./Button.vue";
 import { t, tp } from "../i18n";
 
-const props = defineProps<{ runs: RunListItemDto[]; targets?: EvaluatorTargets; /** con qué se comparan las flechas; por defecto, la run anterior */ reference?: ComparisonReference; referenceLabel?: string }>();
-const emit = defineEmits<{ "open-run": [run: RunListItemDto]; compare: [ids: [string, string]] }>();
+const props = defineProps<{ runs: RunListItemDto[]; targets?: EvaluatorTargets; /** con qué se comparan las flechas; por defecto, la run anterior */ reference?: ComparisonReference; referenceLabel?: string; /** muestra el botón para cambiar el objetivo de cada evaluador (permiso `evaluator:manage`) */ canEditTarget?: boolean }>();
+const emit = defineEmits<{ "open-run": [run: RunListItemDto]; compare: [ids: [string, string]]; "edit-target": [evaluatorName: string] }>();
 
 const $q = useQuasar();
 
@@ -130,6 +130,7 @@ function openAt(index: number) {
         </div>
         <footer class="score-foot">
           <span class="muted">{{ itemsLabel(s) }}</span>
+          <Button v-if="canEditTarget && s.kind === 'passRate'" variant="link" size="sm" :aria-label="t('offlineTrendView.edit_target_of_name', { name: s.name })" @click="emit('edit-target', s.name)">{{ t("offlineTrendView.target_percent_edit", { percent: Math.round(s.target * 100) }) }}</Button>
           <span v-if="s.delta !== null" :class="deltaTone(s)">{{ t("offlineTrendView.delta_vs_reference", { delta: deltaLabel(s), reference: referenceText }) }}</span>
           <span v-else class="muted">{{ t("offlineTrendView.no_reference_run") }}</span>
         </footer>

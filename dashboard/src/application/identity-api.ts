@@ -20,6 +20,7 @@ import type {
   LevelChangePreviewDto,
   RetentionLevelDto,
   RetentionPolicyDto,
+  EvaluatorTargetDto,
   ScoreConfigDto,
 } from "@contract";
 
@@ -117,8 +118,6 @@ export interface NewScoreConfigInput {
   minValue?: number | null;
   maxValue?: number | null;
   categories?: Array<{ label: string; value: number | null }> | null;
-  /** Solo boolean: objetivo de pass rate (0-1) para el dashboard de evaluaciones. */
-  targetPassRate?: number | null;
   description?: string | null;
 }
 
@@ -127,7 +126,6 @@ export interface ScoreConfigPatchInput {
   minValue?: number;
   maxValue?: number;
   categories?: Array<{ label: string; value: number | null }>;
-  targetPassRate?: number | null;
 }
 
 /** Gráfico custom guardado por el usuario (ADR-027); su definición usa la misma forma que el query de ClickHouse. */
@@ -292,6 +290,10 @@ export interface IdentityApi {
   createScoreConfig(experimentId: string, input: NewScoreConfigInput, signal?: AbortSignal): Promise<ScoreConfigDto>;
   updateScoreConfig(experimentId: string, configId: string, patch: ScoreConfigPatchInput, signal?: AbortSignal): Promise<ScoreConfigDto>;
   archiveScoreConfig(experimentId: string, configId: string, signal?: AbortSignal): Promise<ScoreConfigDto>;
+  /** Objetivos de pass rate propios de los evaluadores (ADR-106). Sin objetivo, el evaluador usa el 80 % por defecto. */
+  listEvaluatorTargets(experimentId: string, signal?: AbortSignal): Promise<EvaluatorTargetDto[]>;
+  setEvaluatorTarget(experimentId: string, evaluatorName: string, targetPassRate: number, signal?: AbortSignal): Promise<EvaluatorTargetDto>;
+  removeEvaluatorTarget(experimentId: string, evaluatorName: string, signal?: AbortSignal): Promise<void>;
   unarchiveScoreConfig(experimentId: string, configId: string, signal?: AbortSignal): Promise<ScoreConfigDto>;
 
   /** Informes guardados del experimento (ADR-035): agrupan varios gráficos ya guardados en un grid. */
