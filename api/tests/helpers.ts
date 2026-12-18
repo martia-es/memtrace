@@ -233,6 +233,11 @@ export class FakeTraceRepository implements TraceRepository {
     this.check();
     return { points: [], timeseries: [] };
   }
+  latestSpan: number | null = null;
+  async latestSpanMs() {
+    this.check();
+    return this.latestSpan;
+  }
   async ping() {
     this.check();
   }

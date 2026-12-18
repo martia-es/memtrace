@@ -230,6 +230,16 @@ export class ClickHouseTraceRepository implements TraceRepository {
     return rows.map((r) => ({ stepType: r.stepType, count: num(r.count) }));
   }
 
+  async latestSpanMs(scope: TenantScope, sinceMs: number): Promise<number | null> {
+    const { clause, params } = ClickHouseTraceRepository.range(sinceMs, sinceMs + 3_600_000 * 2);
+    const rows = await this.rows<{ ms: string | number }>(
+      `SELECT toUnixTimestamp64Milli(max(Timestamp)) AS ms, count() AS n FROM ${this.spans} WHERE ${clause} AND ${TENANT_SQL}`,
+      { ...params, ...tenantParams(scope) },
+    );
+    const ms = num(rows[0]?.ms ?? 0);
+    return ms > 0 ? ms : null;
+  }
+
   /** Valores distintos de un atributo, acotados a los step types dados (ADR-027): alimenta filtro/agrupación dinámicos. */
   async getAttributeValues(query: TimeRange & { scope: TenantScope; stepTypes: string[]; attribute: string }): Promise<AttributeValueCount[]> {
     const { clause, params } = ClickHouseTraceRepository.range(query.fromMs, query.toMs);

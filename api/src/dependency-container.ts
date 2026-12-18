@@ -1,6 +1,7 @@
 /** Composition root: único sitio donde se eligen los adapters concretos y se lee el entorno. */
 import { TraceQueryService } from "@/application/trace-query-service";
 import { ReadCache } from "@/application/read-cache";
+import { LiveFeedService } from "@/application/live-feed-service";
 import type { QueryCache } from "@/application/ports/query-cache";
 import { RedisQueryCache } from "@/adapters/outbound/redis/redis-query-cache";
 import { InMemoryQueryCache } from "@/adapters/outbound/redis/in-memory-query-cache";
@@ -87,6 +88,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceHandlers?: Handlers;
   __memtraceTraceQueryService?: TraceQueryService;
   __memtraceQueryCache?: QueryCache;
+  __memtraceLiveFeed?: LiveFeedService;
   __memtraceTraceRepository?: ClickHouseTraceRepository;
   __memtraceIdentity?: { identityRepository: IdentityRepository; authorizationService: AuthorizationService; emailSender: EmailSender };
   __memtracePartnerships?: PartnershipService;
@@ -169,6 +171,15 @@ export function getQueryCache(): QueryCache {
     globalForContainer.__memtraceQueryCache = url ? new RedisQueryCache(url, warnCacheFailure) : new InMemoryQueryCache();
   }
   return globalForContainer.__memtraceQueryCache;
+}
+
+/** Avisos de datos nuevos para el SSE del dashboard (ADR-109): sube la versión de la caché cuando llegan spans. */
+export function getLiveFeed(): LiveFeedService {
+  if (!globalForContainer.__memtraceLiveFeed) {
+    const cache = getQueryCache();
+    globalForContainer.__memtraceLiveFeed = new LiveFeedService(getTraceRepository(), (experimentId) => cache.bump(experimentId));
+  }
+  return globalForContainer.__memtraceLiveFeed;
 }
 
 /** Compartido por `getHandlers` y por los sitios que necesitan llamar al servicio directamente (p.ej. el envío por email de un informe, ADR-035). */
