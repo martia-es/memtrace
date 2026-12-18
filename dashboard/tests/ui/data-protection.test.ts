@@ -7,9 +7,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto, type OrganizationDto } from "@/application/identity-api";
 import { ApiError } from "@/application/trace-api";
-import AdminOrganizationPage from "@/ui/pages/admin/AdminOrganizationPage.vue";
-import { useSettingsNav } from "@/ui/composables/useSettingsNav";
-import AdminExperimentPage from "@/ui/pages/admin/AdminExperimentPage.vue";
+import SettingsModal from "@/ui/components/SettingsModal.vue";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
 
 // Retención, auditoría y exportación en Admin (ADR-084)
@@ -36,28 +34,25 @@ const exp = (over: Partial<ExperimentDto> = {}): ExperimentDto => ({
 
 async function setup(component: object, path: string, identity: FakeIdentityApi) {
   const routes = [
-    { path: "/admin", name: "admin", component: { template: "<div />" } },
-    { path: "/admin/members", name: "admin-members", component: { template: "<div />" } },
+    { path: "/e/:experimentId/overview", name: "overview", component: { template: "<div />" } },
     { path: "/assistants", name: "assistants", component: { template: "<div />" } },
-    { path: "/admin/organizations/:organizationId", name: "admin-organization", component: { template: "<div />" }, props: true },
-    { path: "/admin/experiments/:expId", name: "admin-experiment", component: { template: "<div />" }, props: (r: { params: Record<string, unknown> }) => ({ experimentId: r.params.expId }) },
     { path: "/e/:experimentId/conversations", name: "conversations", component: { template: "<div />" } },
   ];
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   await router.isReady();
-  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component, { experimentId: "exp-1", organizationId: "org-1" }))) });
+  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component))) });
   const wrapper = mount(Host, {
     attachTo: document.body,
-    global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: identity } },
+    global: { stubs: { teleport: true }, plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: identity } },
   });
   await flushPromises();
   return { wrapper, router };
 }
 
-// las secciones de la organización viven en el menú lateral (useSettingsNav), no en pestañas de la página
-const sectionLabels = () => (useSettingsNav().settingsNav.value?.sections ?? []).map((s) => s.label);
-const tabLabels = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[role="tab"]').map((t) => t.text().replace(/\d+$/, "").trim());
+// las secciones viven en el menú izquierdo del modal de Settings
+const sectionLabels = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-testid="settings-nav"] .st-item-label').map((l) => l.text());
+const tabLabels = sectionLabels;
 const type = (el: Element | null | undefined, value: string) => {
   (el as HTMLInputElement).value = value;
   el!.dispatchEvent(new Event("input"));
@@ -68,18 +63,18 @@ const withRetention = (identity: Fake) => identity;
 
 describe("Data protection tab (organization)", () => {
   it("is offered to people who can manage retention or read the audit log, and to nobody else", async () => {
-    const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1", new Fake([org], [exp()]));
-    expect(sectionLabels()).toContain("Data protection");
+    const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1", new Fake([org], [exp()]));
+    expect(sectionLabels(wrapper)).toContain("Data protection");
     expect(wrapper.exists()).toBe(true);
 
     const member = { ...org, myRole: null, permissions: [] };
-    await setup(AdminOrganizationPage, "/admin/organizations/org-1", new Fake([member], [exp()]));
-    expect(sectionLabels()).not.toContain("Data protection");
+    const { wrapper: plain } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1", new Fake([member], [exp()]));
+    expect(sectionLabels(plain)).not.toContain("Data protection");
   });
 
   it("shows the audit log and points to Risk & retention, where retention is now set", async () => {
     const identity = new Fake([{ ...org, permissions: ["org:manage", "audit:read"] }], [exp()]);
-    const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=data", identity);
+    const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);
     expect(wrapper.text()).toContain("Audit log");
     expect(wrapper.text()).not.toContain("How long traces are kept");
     expect(wrapper.find('input[type="number"]').exists()).toBe(false);
@@ -90,16 +85,16 @@ describe("Data protection tab (organization)", () => {
     const open = async (over: Partial<OrganizationDto> = {}, configure: (identity: Fake) => void = () => undefined) => {
       const identity = new Fake([{ ...org, ...over }], [exp()]);
       configure(identity);
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=risk", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:risk", identity);
       return { identity, wrapper };
     };
     const days = (wrapper: ReturnType<typeof mount>, level: string) => wrapper.get(`input[aria-label="Retention of ${level} agents in days"]`);
 
     it("is a section of the Governance group, offered to who manages retention or reads governance", async () => {
-      await open();
-      expect(sectionLabels()).toContain("Risk & retention");
-      await setup(AdminOrganizationPage, "/admin/organizations/org-1", new Fake([{ ...org, myRole: null, permissions: [] }], [exp()]));
-      expect(sectionLabels()).not.toContain("Risk & retention");
+      const { wrapper } = await open();
+      expect(sectionLabels(wrapper)).toContain("Risk & retention");
+      const { wrapper: plain } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1", new Fake([{ ...org, myRole: null, permissions: [] }], [exp()]));
+      expect(sectionLabels(plain)).not.toContain("Risk & retention");
     });
 
     it("shows one tile per level with its period and the AI Act floor, and one table with every agent", async () => {
@@ -217,7 +212,7 @@ describe("Data protection tab (organization)", () => {
         ],
         nextCursor: null,
       };
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=data", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);
       const text = wrapper.text();
       expect(text).toContain("Exported data");
       expect(text).toContain("traces, 1200 rows");
@@ -238,7 +233,7 @@ describe("Data protection tab (organization)", () => {
         ],
         nextCursor: null,
       };
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=data", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);
       const text = wrapper.text();
       expect(text).toContain("Set the cost budget");
       expect(text).toContain("$250/month, warn at 80 %");
@@ -251,7 +246,7 @@ describe("Data protection tab (organization)", () => {
     it("filters by action and asks the API for the older page with the cursor", async () => {
       const identity = withRetention(new Fake([org], [exp()]));
       identity.auditPage = { items: [entry("2"), entry("1")], nextCursor: "1" };
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=data", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);
       expect(button(wrapper, "Show older entries")).toHaveLength(1);
 
       await wrapper.get('select[aria-label="Filter by action"]').setValue("data.export");
@@ -265,7 +260,7 @@ describe("Data protection tab (organization)", () => {
 
     it("says so when there is nothing to show", async () => {
       const identity = withRetention(new Fake([org], [exp()]));
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=data", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);
       expect(wrapper.text()).toContain("Nothing recorded for this filter yet");
     });
   });
@@ -276,16 +271,16 @@ describe("Export tab (experiment)", () => {
   const memberOrg = { ...org, myRole: null, permissions: [] };
 
   it("is offered to the technical profile only", async () => {
-    const { wrapper } = await setup(AdminExperimentPage, "/admin/experiments/exp-1", new Fake([memberOrg], [technical]));
+    const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=exp:exp-1", new Fake([memberOrg], [technical]));
     expect(tabLabels(wrapper)).toContain("Export");
     const business = exp({ myRole: "business", permissions: permissionsOf("business") });
-    const { wrapper: other } = await setup(AdminExperimentPage, "/admin/experiments/exp-1", new Fake([memberOrg], [business]));
+    const { wrapper: other } = await setup(SettingsModal, "/e/exp-1/overview?settings=exp:exp-1", new Fake([memberOrg], [business]));
     expect(tabLabels(other)).not.toContain("Export");
-    const { wrapper: admin } = await setup(AdminExperimentPage, "/admin/experiments/exp-1", new Fake([org], [exp()]));
+    const { wrapper: admin } = await setup(SettingsModal, "/e/exp-1/overview?settings=exp:exp-1", new Fake([org], [exp()]));
     expect(tabLabels(admin)).not.toContain("Export"); // org_admin no lee datos, tampoco los exporta
   });
 
-  const open = async (identity: Fake) => setup(AdminExperimentPage, "/admin/experiments/exp-1?tab=export", identity);
+  const open = async (identity: Fake) => setup(SettingsModal, "/e/exp-1/overview?settings=exp:exp-1:export", identity);
 
   it("checks the export first and offers the download only when there is something to download", async () => {
     const identity = new Fake([memberOrg], [technical]);

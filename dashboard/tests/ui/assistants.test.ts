@@ -38,8 +38,6 @@ async function setup(component: object, path: string, assistants: FakeAssistantA
       { path: "/e/:experimentId/alerts", name: "alerts", component: stub },
       { path: "/e/:experimentId/runs", name: "runs", component: stub },
       { path: "/e/:experimentId/security", name: "security", component: stub },
-      { path: "/admin/experiments/:expId", name: "admin-experiment", component: stub },
-      { path: "/admin/organizations/:organizationId", name: "admin-organization", component: stub },
     ],
   });
   await router.push(path);

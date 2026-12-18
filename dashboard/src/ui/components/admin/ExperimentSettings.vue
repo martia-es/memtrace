@@ -1,78 +1,40 @@
 <script setup lang="ts">
-import { TAB_ICONS } from "../../tab-icons";
-import { computed, onMounted, ref } from "vue";
+import { computed } from "vue";
 import { useQuasar } from "quasar";
-import { useRoute, useRouter } from "vue-router";
 import "@/styles/admin.css";
 import { useIdentityApi } from "../../composables/useIdentityApi";
 import { hasPermission } from "../../composables/usePermissions";
-import { canManageExperiment, canUseApiKeys, notifyErrorWith, ROLE_LABEL, useAdminDirectory, roleTone } from "../../composables/useAdminDirectory";
-import PageHeader from "../../components/PageHeader.vue";
-import TabBar from "../../components/TabBar.vue";
-import ScoreConfigsPanel from "../../components/ScoreConfigsPanel.vue";
-import MemberList from "../../components/admin/MemberList.vue";
-import InviteForm from "../../components/admin/InviteForm.vue";
-import ExperimentApiKeys from "../../components/admin/ExperimentApiKeys.vue";
-import ApprovalRulesPanel from "../../components/admin/ApprovalRulesPanel.vue";
-import ExperimentExport from "../../components/admin/ExperimentExport.vue";
-import Button from "../../components/Button.vue";
-import Pill from "../../components/Pill.vue";
+import { canManageExperiment, canUseApiKeys, notifyErrorWith, ROLE_LABEL, type useAdminDirectory, roleTone } from "../../composables/useAdminDirectory";
+import ScoreConfigsPanel from "../ScoreConfigsPanel.vue";
+import MemberList from "./MemberList.vue";
+import InviteForm from "./InviteForm.vue";
+import ExperimentApiKeys from "./ExperimentApiKeys.vue";
+import ApprovalRulesPanel from "./ApprovalRulesPanel.vue";
+import ExperimentExport from "./ExperimentExport.vue";
+import Button from "../Button.vue";
+import Pill from "../Pill.vue";
 import { t } from "../../i18n";
 
 /**
- * Nivel 3: un experimento. Un paso por pestaña, en el orden en que se configura un agente:
- * Connect (qué poner en el agente) → API keys (la credencial) → Score configs (qué se evalúa) → Members (quién ve).
+ * Contenido de una sección de experimento dentro del modal de Settings, en el orden en que se configura un agente:
+ * Connect (qué poner en el agente) → API keys (la credencial) → Members → Score configs (qué se evalúa) → Approvals → Export.
+ * El menú y la sección activa los pone `SettingsModal`; `keyCount` lo calcula él porque también lo muestra el menú.
  */
-const props = defineProps<{ experimentId: string }>();
+const props = defineProps<{ experimentId: string; section: string; keyCount: number | null; dir: ReturnType<typeof useAdminDirectory> }>();
+const emit = defineEmits<{ navigate: [section: string] }>();
 
 const api = useIdentityApi();
 const $q = useQuasar();
-const route = useRoute();
-const router = useRouter();
-const dir = useAdminDirectory();
-
-const loaded = ref(false);
-onMounted(async () => {
-  await dir.load();
-  loaded.value = true;
-});
+const dir = props.dir;
 
 const experiment = computed(() => dir.experiments.value.find((e) => e.id === props.experimentId) ?? null);
-const organization = computed(() => dir.organizations.value.find((o) => o.id === experiment.value?.organizationId) ?? null);
 const canManage = computed(() => (experiment.value ? canManageExperiment(experiment.value) : false));
 const canKeys = computed(() => (experiment.value ? canUseApiKeys(experiment.value) : false));
 const canScoreConfigs = computed(() => hasPermission(experiment.value, "scoreconfig:manage"));
 const canApprovals = computed(() => hasPermission(experiment.value, "approval:manage"));
 const canExport = computed(() => hasPermission(experiment.value, "data:export"));
 const members = computed(() => dir.membersByExperiment[props.experimentId]);
-
-const keyCount = ref<number | null>(null);
-async function refreshKeyCount() {
-  try {
-    keyCount.value = (await api.listApiKeys(props.experimentId)).length;
-  } catch {
-    keyCount.value = null;
-  }
-}
-onMounted(refreshKeyCount);
-
-const tabs = computed(() => {
-  const list: { id: string; label: string; count?: number; icon?: string }[] = [
-    { id: "connect", label: t("adminExperimentPage.connect"), icon: TAB_ICONS.plug },
-    { id: "keys", label: t("adminExperimentPage.api_keys"), icon: TAB_ICONS.key, count: keyCount.value ?? undefined },
-    { id: "score-configs", label: t("adminExperimentPage.score_configs"), icon: TAB_ICONS.sliders },
-  ];
-  if (canApprovals.value) list.push({ id: "approvals", label: t("adminExperimentPage.approvals"), icon: TAB_ICONS.check });
-  if (canExport.value) list.push({ id: "export", label: t("adminExperimentPage.export"), icon: TAB_ICONS.download });
-  if (canManage.value) {
-    list.push({ id: "members", label: t("adminExperimentPage.members"), count: (members.value?.members.length ?? 0) + (members.value?.pendingInvitations.length ?? 0) });
-  }
-  return list;
-});
-const tab = computed({
-  get: () => tabs.value.find((t) => t.id === route.query.tab)?.id ?? "connect",
-  set: (id: string) => void router.replace({ query: { ...route.query, tab: id } }),
-});
+const tab = computed(() => props.section);
 
 const envTemplate = computed(
   () => `MEMTRACE_SERVICE_NAME="${experiment.value?.serviceName ?? ""}"
@@ -103,23 +65,8 @@ const MEMBER_ROLE_OPTIONS = [
 </script>
 
 <template>
-  <q-page>
-    <div class="adm-page">
-      <PageHeader
-        :crumbs="[
-          { label: 'MemTrace' },
-          { label: 'Admin', to: { name: 'admin' } },
-          { label: organization?.name ?? 'Organization', to: organization ? { name: 'admin-organization', params: { organizationId: organization.id } } : undefined },
-          { label: experiment?.name ?? 'Experiment' },
-        ]"
-        icon="M4 5h16v11H9l-5 4z"
-        :title="experiment?.name ?? t('adminExperimentPage.experiment')"
-      />
-
-      <p v-if="loaded && !experiment" class="adm-empty">
-        {{ t("adminExperimentPage.this_experiment_doesn_t_exist_or") }}
-        <router-link :to="{ name: 'admin' }">{{ t("adminExperimentPage.back_to_organizations") }}</router-link>
-      </p>
+  <div class="exp-settings">
+      <p v-if="!experiment" class="adm-empty">{{ t("adminExperimentPage.this_experiment_doesn_t_exist_or") }}</p>
 
       <template v-else-if="experiment">
         <div class="summary adm-card">
@@ -134,8 +81,6 @@ const MEMBER_ROLE_OPTIONS = [
           <Button class="push" size="sm" :to="{ name: 'conversations', params: { experimentId: experiment.id } }">{{ t("adminExperimentPage.open_traces") }}</Button>
         </div>
 
-        <TabBar v-model="tab" :tabs="tabs" />
-
         <section v-if="tab === 'connect'" class="panel">
           <p class="adm-sub">{{ t("adminExperimentPage.three_steps_to_start_sending_traces") }}</p>
           <ol class="adm-steps">
@@ -146,7 +91,7 @@ const MEMBER_ROLE_OPTIONS = [
                 <p class="adm-hint">
                   {{ keyCount ? `This experiment has ${keyCount} active key(s).` : "The agent needs a key to prove which experiment its traces belong to." }}
                 </p>
-                <Button variant="primary" size="sm" @click="tab = 'keys'">{{ keyCount ? t("adminExperimentPage.manage_api_keys") : t("adminExperimentPage.create_api_key") }}</Button>
+                <Button variant="primary" size="sm" @click="emit('navigate', 'keys')">{{ keyCount ? t("adminExperimentPage.manage_api_keys") : t("adminExperimentPage.create_api_key") }}</Button>
                 <p v-if="!canKeys && !keyCount" class="adm-hint">{{ t("adminExperimentPage.only_technical_profiles_and_organization") }}</p>
               </div>
             </li>
@@ -209,8 +154,7 @@ const MEMBER_ROLE_OPTIONS = [
           />
         </section>
       </template>
-    </div>
-  </q-page>
+  </div>
 </template>
 
 <style scoped>
@@ -235,14 +179,17 @@ const MEMBER_ROLE_OPTIONS = [
   color: var(--mt-muted);
 }
 
-/* cada pestaña es una superficie blanca sobre el fondo tintado; las tarjetas internas dejan de duplicar el blanco */
+.exp-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-family: var(--mt-sans);
+}
+/* el modal ya es una superficie blanca: la sección no repite el fondo */
 .panel {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 24px 28px;
-  background: var(--mt-card);
-  border-radius: var(--mt-radius-lg);
 }
 .panel > .adm-card {
   padding: 0;

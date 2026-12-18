@@ -1,42 +1,37 @@
 <script setup lang="ts">
 import TextInput from "@/ui/components/TextInput.vue";
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from "vue";
+import { computed, ref } from "vue";
 import { useQuasar } from "quasar";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
+import { settingsLocation } from "../../composables/useSettingsModal";
 import "@/styles/admin.css";
 import { useIdentityApi } from "../../composables/useIdentityApi";
-import { canManageOrg, notifyErrorWith, ROLE_LABEL, useAdminDirectory, roleTone } from "../../composables/useAdminDirectory";
-import PageHeader from "../../components/PageHeader.vue";
-import Modal from "../../components/Modal.vue";
-import MemberList from "../../components/admin/MemberList.vue";
-import InviteForm from "../../components/admin/InviteForm.vue";
-import OrganizationAppearance from "../../components/admin/OrganizationAppearance.vue";
-import OrganizationIdentity from "../../components/admin/OrganizationIdentity.vue";
-import ApprovalRulesPanel from "../../components/admin/ApprovalRulesPanel.vue";
-import OrganizationRiskPolicy from "../../components/admin/OrganizationRiskPolicy.vue";
-import AuditLogPanel from "../../components/admin/AuditLogPanel.vue";
-import OrganizationPartners from "../../components/admin/OrganizationPartners.vue";
+import { canManageOrg, notifyErrorWith, ROLE_LABEL, type useAdminDirectory, roleTone } from "../../composables/useAdminDirectory";
+import { ORG_ICONS } from "../../composables/useSettingsSections";
+import Modal from "../Modal.vue";
+import MemberList from "./MemberList.vue";
+import InviteForm from "./InviteForm.vue";
+import OrganizationAppearance from "./OrganizationAppearance.vue";
+import OrganizationIdentity from "./OrganizationIdentity.vue";
+import ApprovalRulesPanel from "./ApprovalRulesPanel.vue";
+import OrganizationRiskPolicy from "./OrganizationRiskPolicy.vue";
+import AuditLogPanel from "./AuditLogPanel.vue";
+import OrganizationPartners from "./OrganizationPartners.vue";
 import { hasPermission } from "../../composables/usePermissions";
-import { useSettingsNav, type SettingsSection } from "../../composables/useSettingsNav";
-import Button from "../../components/Button.vue";
-import Pill from "../../components/Pill.vue";
-import LoadingState from "../../components/LoadingState.vue";
+import Button from "../Button.vue";
+import Pill from "../Pill.vue";
 import { t } from "../../i18n";
 
-/** Nivel 2: una organización. Secciones en el menú lateral (`?tab=` en la URL): experimentos siempre; el resto solo para org_admin. */
-const props = defineProps<{ organizationId: string }>();
+/**
+ * Contenido de una sección de organización dentro del modal de Settings. El menú, el selector y la sección activa los
+ * pone `SettingsModal`; aquí solo se pinta la sección y se avisa al modal cuando hay que ir a otra.
+ */
+const props = defineProps<{ organizationId: string; section: string; dir: ReturnType<typeof useAdminDirectory> }>();
+const route = useRoute();
 
 const api = useIdentityApi();
 const $q = useQuasar();
-const route = useRoute();
-const router = useRouter();
-const dir = useAdminDirectory();
-
-const loaded = ref(false);
-onMounted(async () => {
-  await dir.load();
-  loaded.value = true;
-});
+const dir = props.dir;
 
 const organization = computed(() => dir.organizations.value.find((o) => o.id === props.organizationId) ?? null);
 const isOrgAdmin = computed(() => (organization.value ? canManageOrg(organization.value) : false));
@@ -44,43 +39,12 @@ const orgExperiments = computed(() => dir.experiments.value.filter((e) => e.orga
 const orgMembers = computed(() => dir.membersByOrg[props.organizationId]);
 // protección de datos (ADR-084): retención y registro de auditoría, cada uno con su permiso
 const canRetention = computed(() => hasPermission(organization.value, "retention:manage"));
-const canGovernanceRead = computed(() => hasPermission(organization.value, "governance:read"));
 const canGovernanceManage = computed(() => hasPermission(organization.value, "governance:manage"));
 const canAudit = computed(() => hasPermission(organization.value, "audit:read"));
+const tab = computed(() => props.section);
+const ICONS = ORG_ICONS;
 
-const ICONS = {
-  experiments: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3",
-  members: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-  approvals: "M9 12l2 2 4-4M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
-  risk: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v4M12 16h.01",
-  data: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
-  partners: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
-  identity: "M3 5h18v14H3zM8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4M5 17c0-2 1.5-3 3-3s3 1 3 3M14 9h4M14 13h4",
-  appearance: "M4 20c3 0 5-1 5-4a3 3 0 0 1 6 0c0 3-4 4-11 4zM15 10l5-6",
-};
-const sections = computed<SettingsSection[]>(() => {
-  const list: SettingsSection[] = [{ id: "experiments", label: t("adminOrganizationPage.experiments"), icon: ICONS.experiments, group: t("adminOrganizationPage.workspace"), count: orgExperiments.value.length }];
-  if (isOrgAdmin.value) {
-    list.push({ id: "members", label: t("adminOrganizationPage.members"), icon: ICONS.members, group: t("adminOrganizationPage.workspace"), count: (orgMembers.value?.members.length ?? 0) + (orgMembers.value?.pendingInvitations.length ?? 0) });
-    list.push({ id: "approvals", label: t("adminOrganizationPage.approvals"), icon: ICONS.approvals, group: t("adminOrganizationPage.governance") });
-    if (canRetention.value || canGovernanceRead.value) list.push({ id: "risk", label: t("adminOrganizationPage.risk_retention"), icon: ICONS.risk, group: t("adminOrganizationPage.governance") });
-    if (canAudit.value) list.push({ id: "data", label: t("adminOrganizationPage.data_protection"), icon: ICONS.data, group: t("adminOrganizationPage.governance") });
-    list.push({ id: "partners", label: t("adminOrganizationPage.partners"), icon: ICONS.partners, group: t("adminOrganizationPage.organization") });
-    list.push({ id: "identity", label: t("adminOrganizationPage.identity"), icon: ICONS.identity, group: t("adminOrganizationPage.organization") });
-    list.push({ id: "appearance", label: t("adminOrganizationPage.appearance"), icon: ICONS.appearance, group: t("adminOrganizationPage.organization") });
-  }
-  return list;
-});
-const tab = computed(() => sections.value.find((t) => t.id === route.query.tab)?.id ?? "experiments");
-
-// MainLayout sustituye el menú principal por estas secciones mientras la página esté montada
-const { settingsNav } = useSettingsNav();
-watchEffect(() => {
-  settingsNav.value = organization.value ? { title: organization.value.name, sections: sections.value } : null;
-});
-onBeforeUnmount(() => (settingsNav.value = null));
-
-// ---- nueva experimento (creación puntual: modal) ----
+// ---- nuevo experimento (creación puntual: modal) ----
 const showCreate = ref(false);
 const serviceName = ref("");
 const displayName = ref("");
@@ -121,19 +85,8 @@ async function inviteOrgAdmin({ email }: { email: string }) {
 </script>
 
 <template>
-  <q-page>
-    <LoadingState v-if="!loaded" fill data-testid="org-loading" />
-    <div v-else class="adm-page">
-      <PageHeader
-        :crumbs="[{ label: 'MemTrace' }, { label: 'Admin', to: { name: 'admin' } }, { label: organization?.name ?? 'Organization' }]"
-        icon="M3 21h18M5 21V7l7-4 7 4v14"
-        :title="organization?.name ?? t('adminOrganizationPage.organization')"
-      />
-
-      <p v-if="loaded && !organization" class="adm-empty">
-        {{ t("adminOrganizationPage.this_organization_doesn_t_exist_or") }}
-        <router-link :to="{ name: 'admin' }">{{ t("adminOrganizationPage.back_to_organizations") }}</router-link>
-      </p>
+  <div class="org-settings">
+      <p v-if="!organization" class="adm-empty">{{ t("adminOrganizationPage.this_organization_doesn_t_exist_or") }}</p>
 
       <template v-else-if="organization">
         <p class="adm-sub">
@@ -152,7 +105,7 @@ async function inviteOrgAdmin({ email }: { email: string }) {
 
           <ul v-if="orgExperiments.length" class="exp-grid">
             <li v-for="e in orgExperiments" :key="e.id">
-              <router-link class="exp-card" :to="{ name: 'admin-experiment', params: { expId: e.id } }">
+              <router-link replace class="exp-card" :to="settingsLocation(route.query, { scope: 'exp', id: e.id })" :data-testid="`open-experiment-${e.id}`">
                 <div class="exp-head">
                   <span class="exp-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="ICONS.experiments" /></svg>
@@ -204,7 +157,7 @@ async function inviteOrgAdmin({ email }: { email: string }) {
 
         <section v-if="tab === 'data' && organization && isOrgAdmin" class="panel">
           <p class="adm-hint" data-testid="retention-moved">
-            {{ t("adminOrganizationPage.trace_retention_is_set_by_risk_level_in") + " " }}<router-link :to="{ name: 'admin-organization', params: { organizationId }, query: { tab: 'risk' } }">{{ t("adminOrganizationPage.risk_retention") }}</router-link>.
+            {{ t("adminOrganizationPage.trace_retention_is_set_by_risk_level_in") + " " }}<router-link replace :to="settingsLocation(route.query, { scope: 'org', id: organizationId, section: 'risk' })" data-testid="retention-link">{{ t("adminOrganizationPage.risk_retention") }}</router-link>.
           </p>
           <AuditLogPanel v-if="canAudit" :organization="organization" :experiments="orgExperiments" />
         </section>
@@ -221,7 +174,6 @@ async function inviteOrgAdmin({ email }: { email: string }) {
           <OrganizationAppearance :organization="organization" :can-manage="isOrgAdmin" @saved="dir.reload" />
         </section>
       </template>
-    </div>
 
     <Modal v-if="showCreate" :title="t('adminOrganizationPage.new_experiment_agent')" @close="showCreate = false">
       <form class="adm-form" @submit.prevent="createExperiment">
@@ -234,10 +186,16 @@ async function inviteOrgAdmin({ email }: { email: string }) {
         <Button variant="primary" type="submit" :disabled="creating || !serviceName.trim() || !displayName.trim()">{{ t("adminOrganizationPage.create_experiment") }}</Button>
       </form>
     </Modal>
-  </q-page>
+  </div>
 </template>
 
 <style scoped>
+.org-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--mt-sans);
+}
 .panel {
   display: flex;
   flex-direction: column;

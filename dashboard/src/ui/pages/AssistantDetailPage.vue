@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { settingsLocation } from "../composables/useSettingsModal";
 import { useAsync } from "../composables/useAsync";
 import { useAssistantAccess } from "../composables/useAssistantAccess";
 import { useAssistantApi } from "../composables/useAssistantApi";
@@ -106,7 +107,7 @@ const editing = ref(false);
             <li class="chip" data-testid="risk">
               <span class="k">{{ t("assistantDetailPage.risk") }}</span>
               <Pill :tone="RISK_TONE[levelOf(card.data.value.risk)]">{{ RISK_LABEL[levelOf(card.data.value.risk)] }}</Pill>
-              <router-link v-if="organizationId" :to="{ name: 'admin-organization', params: { organizationId }, query: { tab: 'risk' } }" class="traces" data-testid="manage-risk">{{ t("assistantDetailPage.manage_in_settings") }}</router-link>
+              <router-link v-if="organizationId" :to="settingsLocation(route.query, { scope: 'org', id: organizationId, section: 'risk' })" class="traces" data-testid="manage-risk">{{ t("assistantDetailPage.manage_in_settings") }}</router-link>
             </li>
             <li class="chip people" data-testid="people">
               <span class="k">{{ t("assistantDetailPage.people") }}</span>
@@ -118,7 +119,7 @@ const editing = ref(false);
                 </span>
                 <span v-if="card.data.value.members.total > card.data.value.members.preview.length" class="muted">{{ t("assistantDetailPage.more", { count: card.data.value.members.total - card.data.value.members.preview.length }) }}</span>
               </template>
-              <router-link v-if="canManagePeople" :to="{ name: 'admin-experiment', params: { expId: experimentId }, query: { tab: 'members' } }" class="traces" data-testid="manage-people">{{ t("assistantDetailPage.manage_people") }}</router-link>
+              <router-link v-if="canManagePeople" :to="settingsLocation(route.query, { scope: 'exp', id: experimentId, section: 'members' })" class="traces" data-testid="manage-people">{{ t("assistantDetailPage.manage_people") }}</router-link>
             </li>
           </ul>
         </div>

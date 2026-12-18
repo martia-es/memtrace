@@ -6,9 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto, type OrganizationDto } from "@/application/identity-api";
-import AdminOrganizationPage from "@/ui/pages/admin/AdminOrganizationPage.vue";
-import { useSettingsNav } from "@/ui/composables/useSettingsNav";
-import PartnerClientsPage from "@/ui/pages/PartnerClientsPage.vue";
+import SettingsModal from "@/ui/components/SettingsModal.vue";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
 
 // Acceso de consultoras en el dashboard (ADR-091)
@@ -33,21 +31,16 @@ const exp: ExperimentDto = { id: "exp-1", organizationId: "org-1", name: "Suppor
 
 async function setup(component: object, path: string, identity: FakeIdentityApi) {
   const routes = [
-    { path: "/admin", name: "admin", component: { template: "<div />" } },
-    { path: "/admin/members", name: "admin-members", component: { template: "<div />" } },
     { path: "/assistants", name: "assistants", component: { template: "<div />" } },
-    { path: "/clients", name: "partner-clients", component: { template: "<div />" } },
-    { path: "/admin/organizations/:organizationId", name: "admin-organization", component: { template: "<div />" }, props: true },
-    { path: "/admin/experiments/:expId", name: "admin-experiment", component: { template: "<div />" } },
     { path: "/e/:experimentId/overview", name: "overview", component: { template: "<div />" } },
   ];
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   await router.isReady();
-  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component, { organizationId: "org-1" }))) });
+  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component))) });
   const wrapper = mount(Host, {
     attachTo: document.body,
-    global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: identity } },
+    global: { stubs: { teleport: true }, plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: identity } },
   });
   await flushPromises();
   return wrapper;
@@ -57,8 +50,8 @@ const type = (el: Element | null | undefined, value: string) => {
   (el as HTMLInputElement).value = value;
   el!.dispatchEvent(new Event("input"));
 };
-// las secciones de la organización viven en el menú lateral (useSettingsNav), no en pestañas de la página
-const tabLabels = (_wrapper?: unknown) => (useSettingsNav().settingsNav.value?.sections ?? []).map((s) => s.label);
+// las secciones viven en el menú izquierdo del modal de Settings
+const tabLabels = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-testid="settings-nav"] .st-item-label').map((l) => l.text());
 const button = (wrapper: ReturnType<typeof mount>, text: string) => wrapper.findAll("button").filter((b) => b.text() === text);
 
 const PARTNER = "11111111-1111-4111-8111-111111111111";
@@ -76,13 +69,13 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("Partners tab (client organization)", () => {
   it("is offered to org admins and to nobody else", async () => {
-    expect(tabLabels(await setup(AdminOrganizationPage, "/admin/organizations/org-1", new Fake([org], [exp])))).toContain("Partners");
+    expect(tabLabels(await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1", new Fake([org], [exp])))).toContain("Partners");
     const member = { ...org, myRole: null, permissions: [] };
-    expect(tabLabels(await setup(AdminOrganizationPage, "/admin/organizations/org-1", new Fake([member], [exp])))).not.toContain("Partners");
+    expect(tabLabels(await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1", new Fake([member], [exp])))).not.toContain("Partners");
   });
 
   it("lists each partner with who can enter, their role and where, and says exporting is never granted", async () => {
-    const wrapper = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=partners", withPartner(new Fake([org], [exp])));
+    const wrapper = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:partners", withPartner(new Fake([org], [exp])));
     const card = wrapper.get('[data-testid="partner-p-1"]');
     expect(card.text()).toContain("Consulting SL");
     expect(card.text()).toContain("Ana");
@@ -93,7 +86,7 @@ describe("Partners tab (client organization)", () => {
 
   it("adds a partner by its organization id, which gives no access by itself", async () => {
     const identity = new Fake([org], [exp]);
-    const wrapper = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=partners", identity);
+    const wrapper = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:partners", identity);
     type(wrapper.get('input[aria-label="Organization id of the consultancy"]').element, PARTNER);
     await flushPromises();
     await wrapper.get("form").trigger("submit");
@@ -104,7 +97,7 @@ describe("Partners tab (client organization)", () => {
 
   it("gives one person a role on the whole organization and can take it back", async () => {
     const identity = withPartner(new Fake([org], [exp]));
-    const wrapper = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=partners", identity);
+    const wrapper = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:partners", identity);
     type(wrapper.get('input[aria-label="Email of the person from the partner"]').element, "luis@consulting.com");
     await flushPromises();
     await wrapper.get('[data-testid="partner-p-1"] form').trigger("submit");
@@ -119,7 +112,7 @@ describe("Partners tab (client organization)", () => {
 
   it("asks before ending a relationship and does nothing if the answer is no", async () => {
     const identity = withPartner(new Fake([org], [exp]));
-    const wrapper = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=partners", identity);
+    const wrapper = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:partners", identity);
     vi.spyOn(window, "confirm").mockReturnValue(false);
     await button(wrapper, "End relationship")[0]!.trigger("click");
     await flushPromises();
@@ -135,7 +128,7 @@ describe("Clients page (consultancy)", () => {
   it("lists the clients and experiments that gave access, with the role", async () => {
     const identity = new Fake([{ ...org, name: "Consulting SL", id: PARTNER }], []);
     identity.partnerClients = [{ organizationId: "org-1", organizationName: "Acme", partnershipId: "p-1", experiments: [{ id: "exp-1", name: "Support bot", role: "technical" }] }];
-    const wrapper = await setup(PartnerClientsPage, "/clients", identity);
+    const wrapper = await setup(SettingsModal, "/e/exp-1/overview?settings=clients", identity);
     const card = wrapper.get('[data-testid="client-org-1"]');
     expect(card.text()).toContain("Acme");
     expect(card.text()).toContain("Support bot");
@@ -143,7 +136,7 @@ describe("Clients page (consultancy)", () => {
   });
 
   it("shows the organization id to hand to a client, and explains the empty state", async () => {
-    const wrapper = await setup(PartnerClientsPage, "/clients", new Fake([{ ...org, name: "Consulting SL", id: PARTNER }], []));
+    const wrapper = await setup(SettingsModal, "/e/exp-1/overview?settings=clients", new Fake([{ ...org, name: "Consulting SL", id: PARTNER }], []));
     expect(wrapper.text()).toContain("No client has given you access yet");
     expect(wrapper.text()).toContain(PARTNER);
   });

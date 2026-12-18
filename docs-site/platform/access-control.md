@@ -2,6 +2,10 @@
 
 MemTrace is multi-tenant. An **organization** contains any number of **experiments**; an experiment is the traces and dashboard of one agent.
 
+## Where to manage it
+
+Everything on this page is in **Settings**, at the bottom of the sidebar. It opens as a window over the page you are on, with the sections grouped on the left and the selected one on the right. The selector at the top chooses what you are configuring: an **organization** (Experiments, Members, Approvals, Risk & retention, Data protection, Partners, Identity, Appearance) or one of its **experiments** (Connect, API keys, Members, Score configs, Approvals, Export). The same selector has **New organization**, **Clients** and **All members**. The window's address keeps the section you are in (`?settings=…`), so you can send a link to it; the cross mark closes it and leaves you where you were.
+
 ## Roles
 
 | Role | Level | Can |
@@ -38,7 +42,7 @@ curl -X POST $API/api/v1/experiments/{experimentId}/members \
 
 ## Your identity provider (Entra ID, Okta, SailPoint)
 
-If your company manages who-can-do-what in its identity provider, MemTrace can follow it instead of you inviting people one by one. An `org_admin` configures it in **Admin → organization → Identity**. Two ways, which can be used together:
+If your company manages who-can-do-what in its identity provider, MemTrace can follow it instead of you inviting people one by one. An `org_admin` configures it in **Settings → your organization → Identity**. Two ways, which can be used together:
 
 - **Group mappings.** Use the groups you already have in your provider; you do not create groups in MemTrace. For each mapping, paste the group's ID (in Microsoft Entra ID it is the group's **Object ID**: Entra admin center → Groups → the group → Overview), choose where it applies and which role it gives: `technical` or `business` in one experiment, or `org_admin` for the whole organization. The form describes each role and previews the result before you add it. At each sign-in MemTrace reads the token's groups and adds or removes those roles. Entra ID sends the Object ID, not the group name; Okta sends the name. The token claim is `groups` by default; under *Advanced* on that tab, change it to `roles` if you use Entra app roles.
 - **SCIM provisioning (optional).** Without it, role changes apply at each person's next sign-in. To make them immediate, create a token, then give your provider the base URL shown on that tab (`https://<your-host>/api/scim/v2`) and the token. The provider creates and deactivates people and pushes group membership. A deactivated person loses the roles they got from groups **at once**, without waiting for their next sign-in. The tab warns you if the base URL is local or not HTTPS, because your provider cannot reach it. The SCIM `userName` must be the email the person signs in with; a person who has not signed in yet gets their roles on first sign-in.
@@ -55,7 +59,7 @@ Rules that keep this safe:
 
 If a consultancy manages your agents, give it its **own organization** and keep yours separate: nothing is shared by default, and being staff of the consultancy gives access to nothing.
 
-In the dashboard, an `org_admin` does all of this in **Admin › your organization › Partners**, and the consultancy's people find their clients (and the organization id to hand over) on the **Clients** page of the Admin area. The same steps through the API:
+In the dashboard, an `org_admin` does all of this in **Settings › your organization › Partners**, and the consultancy's people find their clients (and the organization id to hand over) under **Clients**, in the selector at the top of Settings. The same steps through the API:
 
 1. The consultancy gives you the id of its organization. As `org_admin` of your organization, `POST /api/v1/organizations/{yourOrg}/partnerships` with `{ "partnerOrganizationId": "…" }`. This alone grants nothing.
 2. Name each person: `POST …/partnerships/{partnershipId}/grants` with `{ "email": "ana@consulting.com", "role": "business", "experimentId": null }`. The person must belong to the consultancy's organization. `experimentId: null` means every experiment of your organization, including future ones; an id limits it to that experiment. The role is an experiment role (`technical`, `business`…), never an administrator role. A partner can work with your traces, prompts and datasets, but **can never export your data**: `data:export` is removed from every role granted through a partnership, even `technical`.
@@ -65,7 +69,7 @@ If the consultancy removes someone from its organization, that person loses acce
 
 ## Audit log
 
-Security-relevant actions go to the [audit log](/platform/data-protection#the-audit-log): partner relationships and grants being created or revoked, and every time someone who only has access through a consultancy grant opens one of your experiments (`partner.access`, at most once per person and experiment every five minutes). As an `org_admin`, read it in **Admin › Data protection › Audit log** or with `GET /api/v1/organizations/{id}/audit`.
+Security-relevant actions go to the [audit log](/platform/data-protection#the-audit-log): partner relationships and grants being created or revoked, and every time someone who only has access through a consultancy grant opens one of your experiments (`partner.access`, at most once per person and experiment every five minutes). As an `org_admin`, read it in **Settings › your organization › Data protection › Audit log** or with `GET /api/v1/organizations/{id}/audit`.
 
 ## Data isolation between experiments
 
@@ -81,7 +85,7 @@ The platform connects to ClickHouse with separate users: the API reads with a re
 
 ## Agent API keys
 
-Agents authenticate with an API key tied to one experiment, not with a user account. A `technical` profile creates their own keys, and an `org_admin` sees and revokes all of them, in **Admin → organization → experiment → API keys** (the **Connect** tab walks through the setup), or with `POST /api/v1/experiments/{experimentId}/api-keys`.
+Agents authenticate with an API key tied to one experiment, not with a user account. A `technical` profile creates their own keys, and an `org_admin` sees and revokes all of them, in **Settings → your experiment → API keys** (the **Connect** section walks through the setup), or with `POST /api/v1/experiments/{experimentId}/api-keys`.
 
 - Keys look like `mtk_Ab3xY9...`. The plaintext is shown **once**; only its hash is stored.
 - A key works for OTLP ingestion and for the evaluation endpoints of its own experiment. It does not reach any other experiment.

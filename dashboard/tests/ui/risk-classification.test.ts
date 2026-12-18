@@ -37,8 +37,6 @@ async function setup(component: object, path: string, assistants: FakeAssistantA
       { path: "/e/:experimentId/alerts", name: "alerts", component: stub },
       { path: "/e/:experimentId/runs", name: "runs", component: stub },
       { path: "/e/:experimentId/security", name: "security", component: stub },
-      { path: "/admin/experiments/:expId", name: "admin-experiment", component: stub },
-      { path: "/admin/organizations/:organizationId", name: "admin-organization", component: stub },
     ],
   });
   await router.push(path);
@@ -112,7 +110,7 @@ describe("risk on the assistant page", () => {
     const fact = wrapper.get('[data-testid="risk"]');
     expect(fact.text()).toContain("High");
     expect(fact.find("input, button").exists()).toBe(false);
-    expect(wrapper.get('[data-testid="manage-risk"]').attributes("href")).toContain("/admin/organizations/org-1?tab=risk");
+    expect(wrapper.get('[data-testid="manage-risk"]').attributes("href")).toContain("settings=org:org-1:risk");
   });
 
   it("shows an unclassified agent as Unclassified", async () => {

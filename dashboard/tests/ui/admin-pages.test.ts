@@ -6,10 +6,9 @@ import { describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto, type OrganizationDto } from "@/application/identity-api";
-import AdminHomePage from "@/ui/pages/admin/AdminHomePage.vue";
-import AdminOrganizationPage from "@/ui/pages/admin/AdminOrganizationPage.vue";
-import AdminExperimentPage from "@/ui/pages/admin/AdminExperimentPage.vue";
-import { useSettingsNav, withGroupHeaders, type SettingsSection } from "@/ui/composables/useSettingsNav";
+import SettingsModal from "@/ui/components/SettingsModal.vue";
+import { withGroupHeaders, type SettingsSection } from "@/ui/composables/useSettingsSections";
+import { formatSettingsTarget, parseSettingsTarget } from "@/ui/composables/useSettingsModal";
 import { chooseOption, optionLabels } from "./select";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
 
@@ -35,21 +34,18 @@ const exp: ExperimentDto = { id: "exp-1", organizationId: "org-1", name: "Suppor
 
 async function setup(component: object, path: string, identity: FakeIdentityApi) {
   const routes = [
-    { path: "/admin", name: "admin", component: { template: "<div />" } },
-    { path: "/admin/members", name: "admin-members", component: { template: "<div />" } },
-    { path: "/clients", name: "partner-clients", component: { template: "<div />" } },
+    { path: "/e/:experimentId/overview", name: "overview", component: { template: "<div />" } },
     { path: "/assistants", name: "assistants", component: { template: "<div />" } },
-    { path: "/admin/organizations/:organizationId", name: "admin-organization", component: { template: "<div />" }, props: true },
-    { path: "/admin/experiments/:expId", name: "admin-experiment", component: { template: "<div />" }, props: (r: { params: Record<string, unknown> }) => ({ experimentId: r.params.expId }) },
     { path: "/e/:experimentId/conversations", name: "conversations", component: { template: "<div />" } },
   ];
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
   await router.isReady();
-  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component, { experimentId: exp.id, organizationId: org.id }))) });
+  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(component))) });
   const wrapper = mount(Host, {
     attachTo: document.body,
     global: {
+      stubs: { teleport: true },
       plugins: [[Quasar, { plugins: { Dark, Notify } }], router],
       provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: identity },
     },
@@ -58,43 +54,81 @@ async function setup(component: object, path: string, identity: FakeIdentityApi)
   return { wrapper, router };
 }
 
-describe("admin pages", () => {
-  it("home lists organizations and links to the organization level", async () => {
-    const identity = new AdminFakeIdentityApi([org], [exp]);
-    const { wrapper, router } = await setup(AdminHomePage, "/admin", identity);
-    expect(wrapper.text()).toContain("Acme");
-    expect(wrapper.text()).toContain("1 experiment(s)");
+const OPEN = "/e/exp-1/overview?settings=";
+const labels = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-testid="settings-nav"] .st-item-label').map((l) => l.text());
 
-    await wrapper.get("a.org-card").trigger("click");
+describe("settings modal", () => {
+  it("the scope selector lists organizations with their experiments, plus Clients and All members", async () => {
+    const { wrapper } = await setup(SettingsModal, `${OPEN}org:org-1`, new AdminFakeIdentityApi([org], [exp]));
+    expect(wrapper.get('[data-testid="settings-scope"]').text()).toContain("Acme");
+    await wrapper.get('[data-testid="settings-scope"]').trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.name).toBe("admin-organization");
-    expect(router.currentRoute.value.params.organizationId).toBe("org-1");
+    const menu = wrapper.get('[data-testid="settings-scope-menu"]');
+    expect(menu.text()).toContain("Acme");
+    expect(menu.text()).toContain("Support bot");
+    expect(menu.text()).toContain("New organization");
+    expect(menu.text()).toContain("Clients");
+    expect(menu.text()).toContain("All members");
   });
 
-  it("experiment page opens on Connect with the env snippet for its service name", async () => {
+  it("choosing an experiment in the selector switches the menu to the experiment's sections", async () => {
+    const { wrapper, router } = await setup(SettingsModal, `${OPEN}org:org-1`, new AdminFakeIdentityApi([org], [exp]));
+    await wrapper.get('[data-testid="settings-scope"]').trigger("click");
+    await flushPromises();
+    await wrapper.get('[data-testid="scope-exp-exp-1"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.settings).toBe("exp:exp-1");
+    expect(labels(wrapper)).toContain("API keys");
+    expect(labels(wrapper)).not.toContain("Partners");
+  });
+
+  it("an experiment opens on Connect with the env snippet for its service name", async () => {
     const identity = new AdminFakeIdentityApi([org], [exp]);
-    const { wrapper } = await setup(AdminExperimentPage, "/admin/experiments/exp-1", identity);
-    expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toContain("Connect");
+    const { wrapper } = await setup(SettingsModal, `${OPEN}exp:exp-1`, identity);
+    expect(wrapper.get(".st-item.active").text()).toContain("Connect");
     expect(wrapper.text()).toContain('MEMTRACE_SERVICE_NAME="support-bot"');
     expect(wrapper.text()).toContain("<your-api-key>");
   });
 
-  it("hides the member tab from a business profile of the experiment", async () => {
+  it("without any organization it offers to create the first one", async () => {
+    const { wrapper } = await setup(SettingsModal, `${OPEN}members`, new AdminFakeIdentityApi([], []));
+    expect(wrapper.text()).toContain("Create organization");
+  });
+
+  it("an unknown section falls back to the first one of the scope", async () => {
+    const { wrapper } = await setup(SettingsModal, `${OPEN}exp:exp-1:nope`, new AdminFakeIdentityApi([org], [exp]));
+    expect(wrapper.get(".st-item.active").text()).toContain("Connect");
+  });
+
+  it("groups the experiment sections and hides Members from a business profile", async () => {
     const memberExp = { ...exp, myRole: "business", permissions: permissionsOf("business") };
     const identity = new AdminFakeIdentityApi([{ ...org, myRole: null, permissions: [] }], [memberExp]);
-    const { wrapper } = await setup(AdminExperimentPage, "/admin/experiments/exp-1", identity);
-    // "API keys" lleva el contador pegado (0): se compara sin él
-    const labels = wrapper.findAll('[role="tab"]').map((t) => t.text().replace(/\d+$/, "").trim());
-    expect(labels).toEqual(["Connect", "API keys", "Score configs"]);
+    const { wrapper } = await setup(SettingsModal, `${OPEN}exp:exp-1`, identity);
+    expect(labels(wrapper)).toEqual(["Connect", "API keys", "Score configs"]);
+    expect(wrapper.findAll(".st-group").map((g) => g.text())).toEqual(["Get started", "Access and security", "Configuration"]);
+  });
+
+  it("clicking an experiment card in the organization opens that experiment", async () => {
+    const { wrapper, router } = await setup(SettingsModal, `${OPEN}org:org-1`, new AdminFakeIdentityApi([org], [exp]));
+    await wrapper.get('[data-testid="open-experiment-exp-1"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.settings).toBe("exp:exp-1");
+  });
+
+  it("the sidebar-less modal keeps the page below: close removes only the settings parameter", async () => {
+    const { wrapper, router } = await setup(SettingsModal, `${OPEN}org:org-1&range=7d`, new AdminFakeIdentityApi([org], [exp]));
+    await wrapper.get('[aria-label="Close"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ range: "7d" });
   });
 
   it("creating an experiment creates the agent: the card fields travel with it (ADR-054)", async () => {
     const identity = new AdminFakeIdentityApi([org], [exp]);
-    const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1", identity);
+    const { wrapper } = await setup(SettingsModal, `${OPEN}org:org-1`, identity);
     const newButton = wrapper.findAll("button").find((b) => b.text() === "+ New experiment")!;
     await newButton.trigger("click");
     await flushPromises();
-    const dialog = document.body.querySelector("[role='dialog']")!;
+    const dialog = [...document.body.querySelectorAll("[role='dialog']")].pop()!;
     expect(dialog.textContent).toContain("An experiment is one agent");
     const type = (el: Element | null, value: string) => {
       (el as HTMLInputElement).value = value;
@@ -109,34 +143,28 @@ describe("admin pages", () => {
     ]);
   });
 
-  it("organization page keeps members and appearance for org_admin only", async () => {
+  it("the organization keeps members and appearance for org_admin only", async () => {
     const memberOrg = { ...org, myRole: null, permissions: [] };
-    const identity = new AdminFakeIdentityApi([memberOrg], [exp]);
-    const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1", identity);
-    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0); // las secciones van en el menú lateral
-    expect(useSettingsNav().settingsNav.value?.sections.map((s) => s.label)).toEqual(["Experiments"]);
+    const { wrapper } = await setup(SettingsModal, `${OPEN}org:org-1`, new AdminFakeIdentityApi([memberOrg], [exp]));
+    expect(labels(wrapper)).toEqual(["Experiments"]);
   });
 
-  it("organization page offers every section in the sidebar to an org_admin and clears it on leave", async () => {
-    const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1", new AdminFakeIdentityApi([org], [exp]));
-    const nav = useSettingsNav().settingsNav.value!;
-    expect(nav.title).toBe(org.name);
-    expect(nav.sections.map((s) => s.label)).toEqual(["Experiments", "Members", "Approvals", "Risk & retention", "Data protection", "Partners", "Identity", "Appearance"]);
-    expect(nav.sections.find((s) => s.id === "experiments")?.count).toBe(1);
-    wrapper.unmount();
-    expect(useSettingsNav().settingsNav.value).toBeNull();
+  it("the organization offers every section to an org_admin, with the experiment count", async () => {
+    const { wrapper } = await setup(SettingsModal, `${OPEN}org:org-1`, new AdminFakeIdentityApi([org], [exp]));
+    expect(labels(wrapper)).toEqual(["Experiments", "Members", "Approvals", "Risk & retention", "Data protection", "Partners", "Identity", "Appearance"]);
+    expect(wrapper.get('[data-testid="settings-experiments"] .st-count').text()).toBe("1");
   });
 
   describe("Identity tab (ADR-052)", () => {
     const open = async () => {
       const identity = new AdminFakeIdentityApi([org], [exp]);
-      const { wrapper, router } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=identity", identity);
+      const { wrapper, router } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:identity", identity);
       return { identity, wrapper, router };
     };
 
     it("is offered to org_admin only", async () => {
       const identity = new AdminFakeIdentityApi([{ ...org, myRole: null, permissions: [] }], [exp]);
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=identity", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:identity", identity);
       expect(wrapper.text()).not.toContain("Identity");
     });
 
@@ -176,7 +204,7 @@ describe("admin pages", () => {
     it("warns that SCIM is unreachable on a local or non-HTTPS address", async () => {
       const identity = new AdminFakeIdentityApi([org], [exp]);
       identity.identity.scimBaseUrl = "http://0.0.0.0:3001/api/scim/v2";
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=identity", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:identity", identity);
       expect(wrapper.find("[data-testid=scim-warning]").exists()).toBe(true);
       const ok = await open();
       expect(ok.wrapper.find("[data-testid=scim-warning]").exists()).toBe(false);
@@ -185,7 +213,7 @@ describe("admin pages", () => {
     it("removes a mapping", async () => {
       const identity = new AdminFakeIdentityApi([org], [exp]);
       await identity.createExternalMapping("org-1", { externalGroup: "sales", experimentId: "exp-1", role: "business" });
-      const { wrapper } = await setup(AdminOrganizationPage, "/admin/organizations/org-1?tab=identity", identity);
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:identity", identity);
       expect(wrapper.get("[data-testid=mappings]").text()).toContain("sales");
       await wrapper.get("[data-testid=remove-mapping]").trigger("click");
       await flushPromises();
@@ -212,5 +240,16 @@ describe("withGroupHeaders", () => {
   it("puts the group header on the first section of each group only", () => {
     const rows = withGroupHeaders([s("a", "Workspace"), s("b", "Workspace"), s("c", "Governance")]);
     expect(rows.map((r) => r.header)).toEqual(["Workspace", null, "Governance"]);
+  });
+});
+
+describe("settings target in the URL", () => {
+  it("round-trips every scope", () => {
+    for (const target of [{ scope: "org", id: "o1" }, { scope: "org", id: "o1", section: "risk" }, { scope: "exp", id: "e1", section: "keys" }, { scope: "clients" }, { scope: "members" }] as const) {
+      expect(parseSettingsTarget(formatSettingsTarget(target))).toEqual(target);
+    }
+  });
+  it("ignores anything it does not know", () => {
+    for (const raw of [undefined, "", "org", "org:", "team:1", 3]) expect(parseSettingsTarget(raw)).toBeNull();
   });
 });
