@@ -161,6 +161,7 @@ function warnCacheFailure(operation: string): void {
   console.warn(`[read-cache] Redis no responde (${operation}): se consulta ClickHouse sin caché`);
 }
 
+/** `READ_CACHE=off` desactiva la caché y el single-flight: solo para medir «antes» en las pruebas de carga. */
 /** Caché de consultas compartida (ADR-109): Redis si hay `REDIS_URL`; si no, memoria de esta copia (desarrollo y tests). */
 export function getQueryCache(): QueryCache {
   if (!globalForContainer.__memtraceQueryCache) {
@@ -173,7 +174,7 @@ export function getQueryCache(): QueryCache {
 /** Compartido por `getHandlers` y por los sitios que necesitan llamar al servicio directamente (p.ej. el envío por email de un informe, ADR-035). */
 export function getTraceQueryService(): TraceQueryService {
   if (!globalForContainer.__memtraceTraceQueryService) {
-    globalForContainer.__memtraceTraceQueryService = new TraceQueryService(getTraceRepository(), Date.now, (service) => getRetentionLookup().daysFor(service), new ReadCache(getQueryCache()));
+    globalForContainer.__memtraceTraceQueryService = new TraceQueryService(getTraceRepository(), Date.now, (service) => getRetentionLookup().daysFor(service), process.env.READ_CACHE === "off" ? undefined : new ReadCache(getQueryCache()));
   }
   return globalForContainer.__memtraceTraceQueryService;
 }

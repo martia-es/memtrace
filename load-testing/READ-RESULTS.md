@@ -81,3 +81,18 @@ Lo medido llega hasta 50 usuarios con el tope de 4 consultas por copia de la API
 25, 636 ms). No se estima la cifra para 20.000: las pasadas varían mucho entre sí, con 100 usuarios el clúster kind
 (6 GB) deja de responder y extrapolar desde ahí mediría el portátil, no MemTrace. Para saberlo hace falta un entorno con
 más memoria y el generador fuera de él.
+
+## 2026-12-18 · caché compartida y single-flight (ADR-109), en un stack aislado
+
+No se midió en el clúster de desarrollo (en uso) sino en contenedores propios, con `isolated_read_bench.py`: ClickHouse con
+tope de 2,1 GiB, Redis y Postgres, y la API de esta rama en el Mac. **100.000 trazas (400.000 spans)**: con más, el ClickHouse
+de 2,1 GiB se quedó sin memoria al cargar (falló sobre las 137.000). Mismos datos, mismo escenario (`read_load.js`, refresco
+cada 5 s) y 150 s con 100 usuarios, sin caché (`READ_CACHE=off`) y con ella (Redis):
+
+| | Usuarios | req/s | p50 | p95 | Errores |
+|---|---|---|---|---|---|
+| Sin caché | 100 | 58,3 | 27 ms | 908 ms | 0 % |
+| Con caché | 100 | 63,9 | 13 ms | 122 ms | 0 % |
+
+El p95 baja 7,4 veces. No es comparable con la prueba de 1.000.000 de trazas (p95 4718 ms con 100 usuarios): con un décimo de los datos y sin el feed SSE (fase B). Una primera pasada dio 65 % de errores (la API no
+podía autenticarse en el ClickHouse de prueba) y se descartó; el script ahora aborta si alguna llamada no devuelve 200.

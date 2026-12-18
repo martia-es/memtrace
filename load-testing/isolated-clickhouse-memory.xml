@@ -1,0 +1,7 @@
+<!--
+  Solo para `isolated_read_bench.py`: tope de memoria más bajo que el de k8s (3 GiB) para que el contenedor de prueba
+  quepa junto al clúster de desarrollo en la misma máquina virtual de contenedores.
+-->
+<clickhouse>
+    <max_server_memory_usage>2254857830</max_server_memory_usage>
+</clickhouse>
