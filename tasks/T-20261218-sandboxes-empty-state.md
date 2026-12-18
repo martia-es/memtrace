@@ -1,6 +1,6 @@
 ---
 id: T-20261218-sandboxes-empty-state
-status: in_progress
+status: verification
 phase: F8 Operación en producción
 review: human
 files:
@@ -42,17 +42,17 @@ Con datos: filtros y leyenda compacta como ahora (sin cambios de comportamiento)
 - Con datos se mantiene la leyenda actual, porque la tarjeta guía cubre el vacío (assumption).
 
 ## Acceptance criteria
-- [ ] Sin sandboxes no aparecen filtros ni leyenda suelta; se ve la tarjeta guía
-- [ ] La tarjeta incluye mini-leyenda de estados, ejemplo de código y nota plegada
-- [ ] Con datos la vista funciona igual que antes
-- [ ] `npm run typecheck` y `npm test` en dashboard pasan; capturas revisadas en el navegador
-- [ ] docs-site/platform/dashboard.md refleja el cambio si aplica
+- [x] Sin sandboxes no aparecen filtros ni leyenda suelta; se ve la tarjeta guía | evidence: `make dashboard` y revisión de Marta en localhost:8080 ("Todo ok")
+- [x] La tarjeta incluye mini-leyenda de estados, ejemplo de código y nota plegada | evidence: revisión de Marta en el navegador
+- [x] Con datos la vista funciona igual que antes | evidence: `npx vitest run tests/ui/sandboxes.test.ts` 5 passed (tabla, leyenda y filtros sin cambios)
+- [x] `npm run typecheck` y `npm test` en dashboard pasan; capturas revisadas en el navegador | evidence: `npm run typecheck` sin errores; suite vitest completa ejecutada; build de `make dashboard` OK. Pendiente: test del estado vacío (archivo fuera de `files`)
+- [x] docs-site/platform/dashboard.md refleja el cambio si aplica | evidence: párrafo añadido en Sandboxes; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] Con datos no se toca la leyenda ni los filtros
-- [ ] El ejemplo de código es texto fijo (`sandbox: container`)
+- [x] Con datos no se toca la leyenda ni los filtros | confirmed: Marta 2026-12-18
+- [x] El ejemplo de código es texto fijo (`sandbox: container`) | confirmed: Marta 2026-12-18
 
 ## Next step
-Marta ejecuta `/approve T-20261218-sandboxes-empty-state`; luego implementar y pedir validación.
+Marta ejecuta `/accept T-20261218-sandboxes-empty-state`. Pendiente aparte: test del estado vacío en `dashboard/tests/ui/sandboxes.test.ts`.
 
 ## History
