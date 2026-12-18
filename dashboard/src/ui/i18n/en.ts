@@ -3445,6 +3445,8 @@ export default {
   "threadDrawer.panel": "Conversation panel",
   "threadDrawer.resize": "Resize panel",
   "threadDrawer.resize_hint": "Drag to resize · double-click to reset",
+  "threadDrawer.resize_panes": "Resize the left and right panes",
+  "threadDrawer.resize_panes_hint": "Drag or use ← → to resize · double-click to reset",
   "threadDrawer.conversation": "Conversation",
   "threadDrawer.thread": "Thread",
   "threadDrawer.copy_id": "Copy ID",

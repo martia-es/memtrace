@@ -76,7 +76,7 @@ describe("ThreadDrawer", () => {
     const { router } = await mountDrawer(api, "/e/exp-1/conversations?open=conv-1", { kind: "conversation", id: "conv-1" });
     expect(api.conversationTreeCalls[0]).toMatchObject({ id: "conv-1" });
     expect(q("thread-technical")).not.toBeNull();
-    expect(body().textContent).toContain("Do I need an umbrella?");
+    expect(body().textContent).not.toContain("Do I need an umbrella?"); // the header no longer repeats the user message
     expect(body().textContent).toContain("get_forecast");
     expect(body().textContent).toContain("child-span");
     await click("detail-summary");

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import { promptsUsedBy } from "@/domain/prompt-playground";
-import { drawerMode, rootSpan, type DrawerDetail, type DrawerView } from "@/domain/thread-drawer";
+import { drawerMode, type DrawerDetail, type DrawerView } from "@/domain/thread-drawer";
 import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { usePermissions } from "../composables/usePermissions";
@@ -91,7 +91,6 @@ const detailOptions = computed(() => [
 ]);
 
 // ---- cabecera ----
-const title = computed(() => (conversation.value ? conversation.value.title ?? props.id : rootSpan(turns.value[0]!)?.name ?? props.id));
 // resumen compacto (una línea): icono + valor; fallos, sandboxes y permisos denegados solo si son > 0
 /** Iconos de las métricas de la cabecera (Phosphor); `Stat.icon` es la clave. */
 const STAT_ICONS: Record<string, unknown> = { forum: PhChatsCircle, timer: PhTimer, toll: PhCoins, payments: PhCurrencyCircleDollar, error_outline: PhWarningCircle, inventory_2: PhPackage, block: PhProhibit, account_tree: PhTreeStructure };
@@ -264,18 +263,15 @@ onBeforeUnmount(() => {
             <span class="k">{{ t("threadDrawer.detail") }}</span>
             <SegmentedControl size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
           </div>
+          <div v-if="mode.view === 'technical' && (promptsUsed.length || lastTurn?.revision)" class="used">
+            <PromptChips :prompts="promptsUsed" />
+            <span v-if="lastTurn?.revision" class="commit" data-testid="trace-revision"><span class="k">{{ t("threadDrawer.commit") }}</span><CommitLink :revision="lastTurn.revision" :repo="repo" /></span>
+          </div>
+          <TraceSummaryPanel v-if="actionTraceId" :trace-id="actionTraceId" :refresh-key="refreshKey" @annotate="emit('annotate', actionTraceId)" @add-to-queue="emit('addToQueue', actionTraceId)" />
           <span class="grow" />
           <span class="sub">{{ subtitle }}</span>
           <div class="stats">
             <span v-for="s in stats" :key="s.label" class="stat" :class="{ bad: s.bad }" :title="s.label" :aria-label="`${s.label}: ${s.value}`"><component :is="STAT_ICONS[s.icon]" :size="16" aria-hidden="true" /><span class="v mono">{{ s.value }}</span></span>
-          </div>
-        </div>
-
-        <div class="head">
-          <h2 class="title" :title="title">{{ title }}</h2>
-          <div v-if="mode.view === 'technical' && (promptsUsed.length || lastTurn?.revision)" class="used">
-            <PromptChips :prompts="promptsUsed" />
-            <span v-if="lastTurn?.revision" class="commit" data-testid="trace-revision"><span class="k">{{ t("threadDrawer.commit") }}</span><CommitLink :revision="lastTurn.revision" :repo="repo" /></span>
           </div>
         </div>
 
@@ -284,7 +280,6 @@ onBeforeUnmount(() => {
         <p v-if="hasOrphans" class="notice warn">{{ inProgress ? t("threadDrawer.in_progress") : t("threadDrawer.orphans") }}</p>
         <div v-if="actionTraceId" class="extras">
           <TraceFeedbackStrip :trace-id="actionTraceId" :refresh-key="refreshKey" />
-          <TraceSummaryPanel :trace-id="actionTraceId" :refresh-key="refreshKey" @annotate="emit('annotate', actionTraceId)" @add-to-queue="emit('addToQueue', actionTraceId)" />
         </div>
 
         <ThreadTechnicalPane v-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
@@ -377,7 +372,7 @@ onBeforeUnmount(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 16px;
-  padding: 6px 16px;
+  padding: 4px 16px;
   border-bottom: 1px solid var(--mt-line);
 }
 .control {
@@ -391,22 +386,6 @@ onBeforeUnmount(() => {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--mt-muted);
-}
-.head {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 18px;
-  border-bottom: 1px solid var(--mt-line);
-}
-.title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
 }
 .sub {
   font-size: 12px;
@@ -435,7 +414,7 @@ onBeforeUnmount(() => {
 .stat.bad .v {
   color: inherit;
 }
-.used { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.used { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .commit { display: inline-flex; align-items: center; gap: 6px; }
 .notice { margin: 0; padding: 8px 18px; font-size: 13px; }
 .notice.warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); font-weight: 600; }
