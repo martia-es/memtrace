@@ -90,6 +90,16 @@ export interface ApiKeyDto {
   lastUsedAt: string | null;
 }
 
+/** Token de acceso personal (ADR-110): lo usa la herramienta de la persona (p. ej. su Claude Code) para leer MemTrace vía MCP. */
+export interface AccessTokenDto {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+}
+
 export interface MemberDto {
   userId: string;
   email: string;
@@ -240,6 +250,12 @@ export interface IdentityApi {
   /** El campo `plaintext` solo viene relleno aquí — no se puede volver a consultar después. */
   createApiKey(experimentId: string, signal?: AbortSignal): Promise<ApiKeyDto & { plaintext: string }>;
   revokeApiKey(experimentId: string, keyId: string, signal?: AbortSignal): Promise<void>;
+
+  /** Tokens de acceso personales (ADR-110) de quien está conectado: cada persona gestiona solo los suyos. */
+  listAccessTokens(signal?: AbortSignal): Promise<AccessTokenDto[]>;
+  /** El campo `plaintext` solo viene relleno aquí — no se puede volver a consultar después. */
+  createAccessToken(name: string, expiresInDays: number, signal?: AbortSignal): Promise<AccessTokenDto & { plaintext: string }>;
+  revokeAccessToken(tokenId: string, signal?: AbortSignal): Promise<void>;
 
   /** Alertas del agente con su estado, historial reciente y presupuesto (ADR-086). Basta `experiment:read`. */
   getAlerts(experimentId: string, signal?: AbortSignal): Promise<AlertsOverviewDto>;

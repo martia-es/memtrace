@@ -245,7 +245,7 @@ describe("withGroupHeaders", () => {
 
 describe("settings target in the URL", () => {
   it("round-trips every scope", () => {
-    for (const target of [{ scope: "org", id: "o1" }, { scope: "org", id: "o1", section: "risk" }, { scope: "exp", id: "e1", section: "keys" }, { scope: "clients" }, { scope: "members" }] as const) {
+    for (const target of [{ scope: "org", id: "o1" }, { scope: "org", id: "o1", section: "risk" }, { scope: "exp", id: "e1", section: "keys" }, { scope: "clients" }, { scope: "members" }, { scope: "tokens" }] as const) {
       expect(parseSettingsTarget(formatSettingsTarget(target))).toEqual(target);
     }
   });

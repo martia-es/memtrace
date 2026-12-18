@@ -16,6 +16,7 @@ import LoadingState from "./LoadingState.vue";
 import OrganizationSettings from "./admin/OrganizationSettings.vue";
 import ExperimentSettings from "./admin/ExperimentSettings.vue";
 import AllMembers from "./admin/AllMembers.vue";
+import AccessTokens from "./admin/AccessTokens.vue";
 import PartnerClients from "./admin/PartnerClients.vue";
 import { t } from "../i18n";
 
@@ -85,6 +86,7 @@ const activeLabel = computed(() => {
   const tg = target.value;
   if (tg?.scope === "clients") return t("adminHomePage.clients");
   if (tg?.scope === "members") return t("adminHomePage.all_members");
+  if (tg?.scope === "tokens") return t("accessTokens.title");
   return sections.value.find((s) => s.id === activeSection.value)?.label ?? t("common.settings");
 });
 
@@ -112,6 +114,7 @@ const scopeName = computed(() => {
   const tg = target.value;
   if (tg?.scope === "clients") return t("adminHomePage.clients");
   if (tg?.scope === "members") return t("adminHomePage.all_members");
+  if (tg?.scope === "tokens") return t("accessTokens.title");
   if (experiment.value) return experiment.value.name;
   return organization.value?.name ?? t("common.settings");
 });
@@ -183,6 +186,7 @@ async function createOrganization() {
             <MenuItem data-testid="scope-new-organization" @click="menu?.hide(); showCreate = true">{{ t("adminHomePage.new_organization") }}</MenuItem>
             <MenuItem :active="target?.scope === 'clients'" data-testid="scope-clients" @click="pick({ scope: 'clients' })">{{ t("adminHomePage.clients") }}</MenuItem>
             <MenuItem :active="target?.scope === 'members'" data-testid="scope-members" @click="pick({ scope: 'members' })">{{ t("adminHomePage.all_members") }}</MenuItem>
+            <MenuItem :active="target?.scope === 'tokens'" data-testid="scope-tokens" @click="pick({ scope: 'tokens' })">{{ t("accessTokens.title") }}</MenuItem>
           </Menu>
         </button>
 
@@ -219,6 +223,7 @@ async function createOrganization() {
           <ExperimentSettings v-else-if="target?.scope === 'exp'" :experiment-id="target.id" :section="activeSection" :key-count="keyCount" :dir="dir" @navigate="goSection" />
           <PartnerClients v-else-if="target?.scope === 'clients'" />
           <AllMembers v-else-if="target?.scope === 'members'" :dir="dir" />
+          <AccessTokens v-else-if="target?.scope === 'tokens'" />
         </template>
       </section>
     </div>

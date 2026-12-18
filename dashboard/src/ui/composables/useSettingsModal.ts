@@ -4,25 +4,26 @@ import { useRoute, useRouter } from "vue-router";
 /**
  * Estado del modal de Settings. Vive en la URL (`?settings=<ámbito>[:<id>[:<sección>]]`): un enlace directo lo abre,
  * cerrar quita el parámetro y la página de debajo no se toca. Ámbitos: `org` y `exp` (con id y sección),
- * `clients` (consultora, ADR-091) y `members` (todas las personas).
+ * `clients` (consultora, ADR-091), `members` (todas las personas) y `tokens` (tokens de acceso de quien está conectado, ADR-110).
  */
 export type SettingsTarget =
   | { scope: "org"; id: string; section?: string }
   | { scope: "exp"; id: string; section?: string }
   | { scope: "clients" }
-  | { scope: "members" };
+  | { scope: "members" }
+  | { scope: "tokens" };
 
 export const SETTINGS_PARAM = "settings";
 
 export function formatSettingsTarget(target: SettingsTarget): string {
-  if (target.scope === "clients" || target.scope === "members") return target.scope;
+  if (target.scope === "clients" || target.scope === "members" || target.scope === "tokens") return target.scope;
   return target.section ? `${target.scope}:${target.id}:${target.section}` : `${target.scope}:${target.id}`;
 }
 
 export function parseSettingsTarget(value: unknown): SettingsTarget | null {
   const raw = Array.isArray(value) ? value[0] : value;
   if (typeof raw !== "string" || !raw) return null;
-  if (raw === "clients" || raw === "members") return { scope: raw };
+  if (raw === "clients" || raw === "members" || raw === "tokens") return { scope: raw };
   const [scope, id, section] = raw.split(":");
   if ((scope !== "org" && scope !== "exp") || !id) return null;
   return section ? { scope, id, section } : { scope, id };
