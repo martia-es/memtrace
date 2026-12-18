@@ -27,7 +27,6 @@ Each config has:
 - a `name`,
 - a type that matches the scores you already produce: `numeric` (with a min and max range), `boolean`, or `categorical` (at least two labels, each optionally carrying a number for ordinal scales such as `bad=0, ok=1, good=2`),
 - an optional guideline for whoever annotates,
-- for `boolean` configs, an optional **target pass rate** (in %). Evaluators with the same name are judged against it in **Evaluations → Trends**; without one the target is 80%.
 
 Technical profiles manage them in **Admin → experiment → Score configs**, or with **New score config** in a trace's Annotate panel. Everyone with access to the experiment can read them.
 

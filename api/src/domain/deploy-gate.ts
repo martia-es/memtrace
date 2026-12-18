@@ -5,7 +5,7 @@ import { ValidationError } from "./errors";
  * commit. Reglas puras: sin base de datos, sin HTTP. El servicio reúne los datos y esta función decide.
  */
 
-/** Objetivo de pass rate de un evaluador sin score config propia (ADR-060). */
+/** Objetivo de pass rate de un evaluador sin objetivo propio (ADR-108). */
 export const DEFAULT_TARGET_PASS_RATE = 0.8;
 
 /** Cuántos runs seguidos del commit deben pasar. Por entorno, más adelante (p. ej. PRO exigiendo más de uno). */

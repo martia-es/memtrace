@@ -131,7 +131,7 @@ describe("offlineAttention", () => {
   });
 });
 
-describe("per-evaluator target (ADR-060)", () => {
+describe("per-evaluator target (ADR-108)", () => {
   const runs = [run("a", "2026-03-01T00:00:00Z", { aggregates: [{ name: "exact", dataType: "boolean", passRate: 0.9, average: null, count: 10, judges: [] }] })];
 
   it("judges each evaluator against its own target, defaulting to 80%", () => {

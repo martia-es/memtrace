@@ -40,13 +40,19 @@ Every run also has a **type**, shown as a badge in the list: **Quality** (the de
 
 **Evaluations → Trends** has three views over completed runs. To open **Compare runs** with two runs already chosen, tick them in **Evaluations → Runs** and choose **Compare runs**.
 
-- **Overview**: a health verdict at the top (Healthy when every pass/fail evaluator meets its target, Needs attention below target or when one regresses, Failing below 50%), then a **Needs attention** list with what is worth a look in the latest run (evaluators below 50% or under their target, evaluators that dropped since the previous run, and judges that changed), each with a direct action to inspect the run or compare it with the previous one, then one card per evaluator with its latest value, a bar against its target (80% by default; set a different one in the evaluator's boolean score config, see [Annotations](/platform/annotations#score-configs)), items passed out of items scored, change against the previous run, a sparkline, and a status (Improving, Regressing, Stable, Judge changed or Baseline). Below are a passed-vs-failed chart for the latest run, the pass-rate and average charts across runs (they appear from the second run on), and the run list. Filter by dataset and time range. Click a chart point or a run to open it.
+- **Overview**: a health verdict at the top (Healthy when every pass/fail evaluator meets its target, Needs attention below target or when one regresses, Failing below 50%), then a **Needs attention** list with what is worth a look in the latest run (evaluators below 50% or under their target, evaluators that dropped since the previous run, and judges that changed), each with a direct action to inspect the run or compare it with the previous one, then one card per evaluator with its latest value, a bar against its target (80% by default; see [Evaluator targets](#evaluator-targets)), items passed out of items scored, change against the previous run, a sparkline, and a status (Improving, Regressing, Stable, Judge changed or Baseline). Below are a passed-vs-failed chart for the latest run, the pass-rate and average charts across runs (they appear from the second run on), and the run list. Filter by dataset and time range. Click a chart point or a run to open it.
 - **Run detail**: one run, with its metrics, latency (p50 / p95 / max), and the items that errored or failed a boolean evaluator.
 - **Compare runs**: pick a baseline (A) and a candidate (B). You get per-evaluator deltas, and which items regressed or improved. Items are matched by identical input. It also shows **what changed in the dataset** between their versions: added, modified and removed items, and which regressions touch a changed item. If both runs used the same dataset version, it says so, because the difference does not come from the data.
 
 Click any item in a run's table to open a panel on the right with its input, expected and generated output, error, and every score with the evaluator's explanation (failed scores first), plus latency and tokens when it has a trace. Use the arrows to move between items and **Open trace** to jump to its trace. Evaluators explain a failure through the `comment` of their `Score`, so write a meaningful one (for example which rule failed).
 
 Latency, tokens and cost come from the trace of each item, not from the run itself. A figure is absent when the item has no trace, or when the trace has expired.
+
+### Evaluator targets
+
+Each pass/fail evaluator is judged against a **target pass rate**, 80% by default. It is a property of the evaluator, not of a [score config](/platform/annotations#score-configs) (those are rubrics for human labels).
+
+To change it, open **Evaluations → Quality trends** and click **Target … · Edit** on the evaluator's card (technical profiles only). Enter a percentage, or choose **Use default** to go back to 80%. The bar, the charts, the **Needs attention** list, the [deploy gate](/platform/assistants) and the [prompt gate](/platform/prompts) all use that target. Evaluators are matched by name, per experiment.
 
 ### Is the difference real? Noise and repeated runs
 

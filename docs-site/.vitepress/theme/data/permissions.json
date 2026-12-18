@@ -62,6 +62,14 @@
       ]
     },
     {
+      "id": "evaluator:manage",
+      "group": "Configuration",
+      "description": "Set the quality target of each evaluator.",
+      "unlocks": [
+        "Changing the pass rate target of an evaluator in Quality trends (it also feeds the deploy and prompt gates)"
+      ]
+    },
+    {
       "id": "dataset:write",
       "group": "Configuration",
       "description": "Write to datasets and evaluations.",
@@ -332,6 +340,7 @@
         "queue:manage",
         "queue:curate",
         "scoreconfig:manage",
+        "evaluator:manage",
         "dataset:write",
         "apikey:manage_own",
         "assistant:manage",
@@ -416,6 +425,10 @@
     {
       "label": "Create rubrics (score configs)",
       "permission": "scoreconfig:manage"
+    },
+    {
+      "label": "Set the quality target of an evaluator",
+      "permission": "evaluator:manage"
     },
     {
       "label": "Create datasets and upload runs",

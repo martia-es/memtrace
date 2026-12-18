@@ -1,7 +1,7 @@
 import type { IdentityRepository } from "@/application/ports/identity-repository";
 import type { PromptEvidenceRepository } from "@/application/ports/prompt-evidence-repository";
 import type { PromptRepository } from "@/application/ports/prompt-repository";
-import type { ScoreConfigRepository } from "@/application/ports/score-config-repository";
+import type { EvaluatorTargetRepository } from "@/application/ports/evaluator-target-repository";
 import type { ScoreRepository } from "@/application/ports/score-repository";
 import type { Prompt } from "@/domain/prompt";
 import { evaluatePromptGate, gatedEnvironments, validateRequiredRuns, type PromptGateResult, type PromptPolicy } from "@/domain/prompt-gate";
@@ -22,7 +22,7 @@ export class PromptGateService implements PromptGatePort {
     private readonly prompts: PromptRepository,
     private readonly identity: IdentityRepository,
     private readonly scores: ScoreRepository,
-    private readonly scoreConfigs: ScoreConfigRepository,
+    private readonly evaluatorTargets: EvaluatorTargetRepository,
     private readonly evidence: PromptEvidenceRepository,
   ) {}
 
@@ -44,11 +44,11 @@ export class PromptGateService implements PromptGatePort {
     const onVersion = new Set(await this.evidence.runsUsingVersion({ scope: { experimentId: experiment.id, serviceName: experiment.serviceName }, promptName: prompt.name, version, runIds: datasetRuns.map((r) => r.id) }));
     const runs = datasetRuns.filter((r) => onVersion.has(r.id));
 
-    const [aggregates, configs] = await Promise.all([
+    const [aggregates, targetRows] = await Promise.all([
       runs.length ? this.scores.aggregateForRuns({ experimentId: experiment.id, serviceName: experiment.serviceName }, runs.map((r) => r.id)) : Promise.resolve([]),
-      this.scoreConfigs.list(experiment.id, false),
+      this.evaluatorTargets.list(experiment.id),
     ]);
-    const targets = new Map(configs.filter((c) => c.targetPassRate !== null).map((c) => [c.name, c.targetPassRate as number]));
+    const targets = new Map(targetRows.map((t) => [t.evaluatorName, t.targetPassRate]));
 
     return evaluatePromptGate({
       ...base,

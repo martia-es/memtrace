@@ -1,5 +1,5 @@
 import type { ReportLayout } from "@/domain/report-layout";
-import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto } from "@contract";
+import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto, EvaluatorTargetDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
 import type {
   AlertRuleBody,
@@ -311,6 +311,19 @@ export class HttpIdentityApi implements IdentityApi {
 
   unarchiveScoreConfig(experimentId: string, configId: string, signal?: AbortSignal): Promise<ScoreConfigDto> {
     return this.post(`/experiments/${encodeURIComponent(experimentId)}/score-configs/${encodeURIComponent(configId)}/unarchive`, {}, signal);
+  }
+
+  async listEvaluatorTargets(experimentId: string, signal?: AbortSignal): Promise<EvaluatorTargetDto[]> {
+    const { items } = await this.get<{ items: EvaluatorTargetDto[] }>(`/experiments/${encodeURIComponent(experimentId)}/evaluator-targets`, signal);
+    return items;
+  }
+
+  setEvaluatorTarget(experimentId: string, evaluatorName: string, targetPassRate: number, signal?: AbortSignal): Promise<EvaluatorTargetDto> {
+    return this.put(`/experiments/${encodeURIComponent(experimentId)}/evaluator-targets/${encodeURIComponent(evaluatorName)}`, { targetPassRate }, signal);
+  }
+
+  async removeEvaluatorTarget(experimentId: string, evaluatorName: string, signal?: AbortSignal): Promise<void> {
+    await this.remove(`/experiments/${encodeURIComponent(experimentId)}/evaluator-targets/${encodeURIComponent(evaluatorName)}`, signal);
   }
 
   async listMetricReports(experimentId: string, signal?: AbortSignal): Promise<MetricReportSummaryDto[]> {

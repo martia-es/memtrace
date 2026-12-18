@@ -4,7 +4,7 @@ import { computed, reactive, ref } from "vue";
 import { useQuasar } from "quasar";
 import type { ScoreConfigDto } from "@contract";
 import { useIdentityApi } from "../composables/useIdentityApi";
-import { parseCategories, parseTargetPercent } from "../score-config-form";
+import { parseCategories } from "../score-config-form";
 import Modal from "./Modal.vue";
 import Select from "./Select.vue";
 import Button from "./Button.vue";
@@ -24,13 +24,12 @@ const TYPE_OPTIONS = [
 ];
 
 const saving = ref(false);
-const form = reactive({ name: "", dataType: "numeric" as ScoreConfigDto["dataType"], min: "1", max: "5", categories: "", target: "", description: "" });
+const form = reactive({ name: "", dataType: "numeric" as ScoreConfigDto["dataType"], min: "1", max: "5", categories: "", description: "" });
 
 const canCreate = computed(() => {
   if (!form.name.trim()) return false;
   if (form.dataType === "numeric") return form.min.trim() !== "" && form.max.trim() !== "" && Number(form.min) < Number(form.max);
   if (form.dataType === "categorical") return parseCategories(form.categories).length >= 2;
-  if (form.dataType === "boolean") return !Number.isNaN(parseTargetPercent(form.target));
   return true;
 });
 
@@ -43,7 +42,6 @@ async function create() {
       minValue: form.dataType === "numeric" ? Number(form.min) : null,
       maxValue: form.dataType === "numeric" ? Number(form.max) : null,
       categories: form.dataType === "categorical" ? parseCategories(form.categories) : null,
-      targetPassRate: form.dataType === "boolean" ? parseTargetPercent(form.target) : null,
       description: form.description.trim() || null,
     });
     emit("created", config);
@@ -66,10 +64,6 @@ async function create() {
         <TextInput v-model="form.min" type="number" step="any" :placeholder="t('newScoreConfigModal.min')" />
         <TextInput v-model="form.max" type="number" step="any" :placeholder="t('newScoreConfigModal.max')" />
       </div>
-      <template v-if="form.dataType === 'boolean'">
-        <TextInput v-model="form.target" type="number" step="any" min="1" max="100" :placeholder="t('newScoreConfigModal.target_pass_rate_in_optional_default')" />
-        <p class="hint">{{ t("newScoreConfigModal.evaluators_with_this_name_are_judged") }}</p>
-      </template>
       <template v-if="form.dataType === 'categorical'">
         <TextInput multiline v-model="form.categories" :rows="4" :placeholder="t('newScoreConfigModal.one_category_per_line_at_least')" />
         <p class="hint">{{ t("newScoreConfigModal.optional") + " " }}<code>{{ t("newScoreConfigModal.number") }}</code>{{ " " + t("newScoreConfigModal.after_a_label_gives_it_a") }}</p>

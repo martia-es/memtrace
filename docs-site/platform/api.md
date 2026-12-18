@@ -141,9 +141,12 @@ Rubrics for human annotation, under `/api/v1/experiments/{experimentId}`. Anyone
 | Endpoint | Description |
 |---|---|
 | `GET /score-configs` | List the experiment's configs; `?includeArchived=true` includes archived ones |
-| `POST /score-configs` | Create one: `{ name, dataType: "numeric" \| "boolean" \| "categorical", minValue, maxValue, categories: [{label, value?}], targetPassRate?, description? }`. `minValue`/`maxValue` are required for `numeric` only, `categories` (at least 2, unique labels) for `categorical` only. `targetPassRate` (greater than 0, at most 1; default none = 80% in the dashboard) is allowed for `boolean` only |
-| `PATCH /score-configs/{configId}` | Change `description`, **widen** the range (`minValue` can only go down, `maxValue` only up) **add** categories (send the full list; existing labels and values must be unchanged) or set/clear `targetPassRate` (`null` clears it; boolean only) |
+| `POST /score-configs` | Create one: `{ name, dataType: "numeric" \| "boolean" \| "categorical", minValue, maxValue, categories: [{label, value?}], description? }`. `minValue`/`maxValue` are required for `numeric` only, `categories` (at least 2, unique labels) for `categorical` only. |
+| `PATCH /score-configs/{configId}` | Change `description`, **widen** the range (`minValue` can only go down, `maxValue` only up) or **add** categories (send the full list; existing labels and values must be unchanged) |
 | `POST /score-configs/{configId}/archive`, `.../unarchive` | Hide / restore a config. Archived configs stay readable but can't receive new annotations |
+| `GET /evaluator-targets` | The pass rate targets you set on evaluators: `{ items: [{ evaluatorName, targetPassRate, updatedAt }] }`. An evaluator that is not listed uses the default, 80%. Any member |
+| `PUT /evaluator-targets/{evaluatorName}` | Set the target of an evaluator: `{ targetPassRate }`, a fraction greater than 0 and at most 1 (`0.9` = 90%). It also feeds the deploy and prompt gates. Needs the `evaluator:manage` permission (the technical profile) |
+| `DELETE /evaluator-targets/{evaluatorName}` | Remove the target: the evaluator goes back to 80%. Same permission |
 
 `name` and `dataType` never change: to "change" them, archive and create a new config (an archived name can be reused). Errors: `409` when a rule is violated (name already used by an active config, narrowing a range, removing a category, editing an archived config), `422` when the config's shape is invalid for its type, `403` for non-admins.
 

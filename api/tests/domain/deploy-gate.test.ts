@@ -44,7 +44,7 @@ describe("deploy gate (ADR-064)", () => {
     expect(result.runs[0]!.failures).toEqual([{ evaluator: "exact_match", passRate: 0.6, target: 0.8 }]);
   });
 
-  it("uses the evaluator's own target from its score config", () => {
+  it("uses the evaluator's own target", () => {
     const aggregates = [{ name: "safety", dataType: "boolean", passRate: 0.95, count: 10 }];
     expect(evaluateDeployGate({ sha: SHA, runs: [run({ aggregates })], targets: new Map([["safety", 0.99]]) }).verdict).toBe("failed");
     expect(evaluateDeployGate({ sha: SHA, runs: [run({ aggregates })], targets: new Map([["safety", 0.9]]) }).verdict).toBe("allowed");

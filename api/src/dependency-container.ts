@@ -17,6 +17,7 @@ import { AnnotationQueueService } from "@/application/annotation-queue-service";
 import { PostgresAnnotationQueueRepository } from "@/adapters/outbound/postgres/postgres-annotation-queue-repository";
 import { AgreementService } from "@/application/agreement-service";
 import { AnnotationService } from "@/application/annotation-service";
+import { EvaluatorTargetService } from "@/application/evaluator-target-service";
 import { UserFeedbackService } from "@/application/user-feedback-service";
 import { ClickHouseUserFeedbackRepository } from "@/adapters/outbound/clickhouse/clickhouse-user-feedback-repository";
 import { DatasetPromotionService } from "@/application/dataset-promotion-service";
@@ -67,6 +68,7 @@ import { PromptPlaygroundService } from "@/application/prompt-playground-service
 import { ClickHouseSecurityEventRepository } from "@/adapters/outbound/clickhouse/clickhouse-security-event-repository";
 import { ClickHouseCostSplitRepository } from "@/adapters/outbound/clickhouse/clickhouse-cost-split-repository";
 import { ClickHousePromptEvidenceRepository } from "@/adapters/outbound/clickhouse/clickhouse-prompt-evidence-repository";
+import { PostgresEvaluatorTargetRepository } from "@/adapters/outbound/postgres/postgres-evaluator-target-repository";
 import { PostgresScoreConfigRepository } from "@/adapters/outbound/postgres/postgres-score-config-repository";
 import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
 import { configFromEnv as postgresConfigFromEnv, createPool } from "@/adapters/outbound/postgres/client";
@@ -89,6 +91,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceScoreRepository?: ClickHouseScoreRepository;
   __memtracePostgresPool?: Pool;
   __memtraceAnnotation?: AnnotationService;
+  __memtraceEvaluatorTargets?: EvaluatorTargetService;
   __memtraceUserFeedback?: UserFeedbackService;
   __memtraceAnnotationQueue?: AnnotationQueueService;
   __memtraceAgreement?: AgreementService;
@@ -220,6 +223,14 @@ export function getScores(): ClickHouseScoreRepository {
   return getScoreRepository();
 }
 
+/** Objetivos de pass rate por evaluador (ADR-108). La autorización (`evaluator:manage`) se comprueba en la ruta. */
+export function getEvaluatorTargets(): EvaluatorTargetService {
+  if (!globalForContainer.__memtraceEvaluatorTargets) {
+    globalForContainer.__memtraceEvaluatorTargets = new EvaluatorTargetService(new PostgresEvaluatorTargetRepository(getPostgresPool()));
+  }
+  return globalForContainer.__memtraceEvaluatorTargets;
+}
+
 /** Anotación humana (ADR-036/037). La autorización de rol se comprueba en la ruta con `getIdentity().authorizationService`. */
 export function getAnnotation(): AnnotationService {
   if (!globalForContainer.__memtraceAnnotation) {
@@ -305,13 +316,13 @@ export function getAssistantRegistry(): AssistantRegistryService {
   return globalForContainer.__memtraceAssistantRegistry;
 }
 
-/** Gate de despliegue (ADR-064): solo lee runs, scores y score configs. */
+/** Gate de despliegue (ADR-064): solo lee runs, scores y objetivos de evaluador (ADR-108). */
 export function getDeployGate(): DeployGateService {
   if (!globalForContainer.__memtraceDeployGate) {
     globalForContainer.__memtraceDeployGate = new DeployGateService(
       getIdentity().identityRepository,
       getScoreRepository(),
-      new PostgresScoreConfigRepository(getPostgresPool()),
+      new PostgresEvaluatorTargetRepository(getPostgresPool()),
       (experimentId) => getDeployRuns().succeededShas(experimentId),
     );
   }
@@ -370,7 +381,7 @@ export function getPromptGate(): PromptGateService {
       getPromptRepository(),
       getIdentity().identityRepository,
       getScoreRepository(),
-      new PostgresScoreConfigRepository(getPostgresPool()),
+      new PostgresEvaluatorTargetRepository(getPostgresPool()),
       getPromptEvidenceRepository(),
     );
   }

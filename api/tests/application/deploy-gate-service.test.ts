@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { DeployGateService } from "@/application/deploy-gate-service";
 import type { IdentityRepository } from "@/application/ports/identity-repository";
-import type { ScoreConfigRepository } from "@/application/ports/score-config-repository";
+import type { EvaluatorTargetRepository } from "@/application/ports/evaluator-target-repository";
 import type { ScoreRepository } from "@/application/ports/score-repository";
 import { AssistantNotFoundError, ValidationError } from "@/domain/errors";
 import type { DatasetRunWithDataset } from "@/domain/identity";
 import type { ScoreAggregate } from "@/domain/evaluation";
-import type { ScoreConfig } from "@/domain/score-config";
 
 const SHA = "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901";
 const run = (over: Partial<DatasetRunWithDataset> = {}): DatasetRunWithDataset => ({
@@ -15,12 +14,12 @@ const run = (over: Partial<DatasetRunWithDataset> = {}): DatasetRunWithDataset =
 });
 const aggregate = (over: Partial<ScoreAggregate> = {}): ScoreAggregate => ({ datasetRunId: "r1", name: "exact_match", dataType: "boolean", passRate: 0.9, average: null, count: 5, judges: [], ...over });
 
-function build(opts: { runs?: DatasetRunWithDataset[]; aggregates?: ScoreAggregate[]; configs?: Array<Partial<ScoreConfig>>; experiment?: boolean; deployed?: string[] } = {}) {
+function build(opts: { runs?: DatasetRunWithDataset[]; aggregates?: ScoreAggregate[]; targets?: Array<{ evaluatorName: string; targetPassRate: number }>; experiment?: boolean; deployed?: string[] } = {}) {
   const identity = { getExperiment: async () => (opts.experiment === false ? null : { id: "e1", serviceName: "weather" }), listRunsForExperiment: async () => opts.runs ?? [run()] } as unknown as IdentityRepository;
   const asked: string[][] = [];
   const scores = { aggregateForRuns: async (_s: string, ids: string[]) => (asked.push(ids), opts.aggregates ?? [aggregate()]) } as unknown as ScoreRepository;
-  const configs = { list: async () => opts.configs ?? [] } as unknown as ScoreConfigRepository;
-  return { service: new DeployGateService(identity, scores, configs, async () => opts.deployed ?? []), asked };
+  const targets = { list: async () => opts.targets ?? [] } as unknown as EvaluatorTargetRepository;
+  return { service: new DeployGateService(identity, scores, targets, async () => opts.deployed ?? []), asked };
 }
 
 describe("DeployGateService (ADR-064)", () => {
@@ -40,8 +39,8 @@ describe("DeployGateService (ADR-064)", () => {
     expect(asked).toEqual([]);
   });
 
-  it("judges each evaluator against the target of its score config", async () => {
-    const result = await build({ aggregates: [aggregate({ passRate: 0.9 })], configs: [{ name: "exact_match", targetPassRate: 0.95 }] }).service.check("e1", SHA);
+  it("judges each evaluator against its own target", async () => {
+    const result = await build({ aggregates: [aggregate({ passRate: 0.9 })], targets: [{ evaluatorName: "exact_match", targetPassRate: 0.95 }] }).service.check("e1", SHA);
     expect(result).toMatchObject({ allowed: false, verdict: "failed" });
   });
 

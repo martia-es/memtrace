@@ -9,6 +9,8 @@ import { groupRuns } from "../run-groups";
 import { useAsync } from "../composables/useAsync";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTraceApi } from "../composables/useTraceApi";
+import { usePermissions } from "../composables/usePermissions";
+import EvaluatorTargetModal from "./EvaluatorTargetModal.vue";
 import EmptyState from "./EmptyState.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import Select from "./Select.vue";
@@ -26,14 +28,17 @@ const api = useTraceApi();
 const identityApi = useIdentityApi();
 const router = useRouter();
 
-/** Objetivo de pass rate por evaluador, de las score configs del experimento (ADR-060). Si no se pueden leer, se usa el valor por defecto. */
+/** Objetivo de pass rate propio de cada evaluador (ADR-108). Si no se pueden leer, se usa el valor por defecto. */
 const targets = useAsync(async (signal) => {
-  const configs = await identityApi.listScoreConfigs(props.experimentId, false, signal).catch(() => []);
+  const rows = await identityApi.listEvaluatorTargets(props.experimentId, signal).catch(() => []);
   const byName: Record<string, number> = {};
-  for (const c of configs) if (c.targetPassRate !== null) byName[c.name] = c.targetPassRate;
+  for (const r of rows) byName[r.evaluatorName] = r.targetPassRate;
   return byName as EvaluatorTargets;
 });
 void targets.run();
+
+const { can } = usePermissions();
+const editingTarget = ref<string | null>(null);
 
 const runs = useAsync((signal) => api.listRuns(signal));
 void runs.run();
@@ -109,7 +114,8 @@ function openCompare(ids: [string, string]) {
     <ErrorBanner v-if="runs.error.value" :error="runs.error.value" @retry="runs.run()" />
     <LoadingState v-else-if="runs.loading.value && !runs.data.value" size="lg" />
     <EmptyState v-else-if="!allCompleted.length" icon="science" :title="t('offlineEvalPanel.no_offline_evaluation_runs')">{{ t("offlineEvalPanel.no_completed_runs_yet_run") + " " }}<code>run_experiment</code>{{ " " + t("offlineEvalPanel.against_a_memtrace_dataset_to_see") }}</EmptyState>
-    <OfflineTrendView v-else :runs="inRange" :targets="targets.data.value ?? undefined" :reference="reference" :reference-label="referenceLabel" @open-run="openRun" @compare="openCompare" />
+    <OfflineTrendView v-else :runs="inRange" :targets="targets.data.value ?? undefined" :reference="reference" :reference-label="referenceLabel" :can-edit-target="can('evaluator:manage')" @open-run="openRun" @compare="openCompare" @edit-target="editingTarget = $event" />
+    <EvaluatorTargetModal v-if="editingTarget" :experiment-id="experimentId" :evaluator-name="editingTarget" :current="targets.data.value?.[editingTarget] ?? null" @close="editingTarget = null" @saved="targets.run()" />
   </div>
 </template>
 

@@ -1,5 +1,5 @@
 import type { IdentityRepository } from "@/application/ports/identity-repository";
-import type { ScoreConfigRepository } from "@/application/ports/score-config-repository";
+import type { EvaluatorTargetRepository } from "@/application/ports/evaluator-target-repository";
 import type { ScoreRepository } from "@/application/ports/score-repository";
 import { evaluateDeployGate, sameRevision, validateSha, type GateResult } from "@/domain/deploy-gate";
 import { AssistantNotFoundError } from "@/domain/errors";
@@ -12,7 +12,7 @@ export class DeployGateService {
   constructor(
     private readonly identity: IdentityRepository,
     private readonly scores: ScoreRepository,
-    private readonly scoreConfigs: ScoreConfigRepository,
+    private readonly evaluatorTargets: EvaluatorTargetRepository,
     /** commits ya desplegados con éxito (rollback). El historial de despliegues llega con el botón Deploy; hasta entonces ninguno. */
     private readonly deployedShas: (experimentId: string) => Promise<string[]> = async () => [],
   ) {}
@@ -22,14 +22,14 @@ export class DeployGateService {
     const experiment = await this.identity.getExperiment(experimentId);
     if (!experiment) throw new AssistantNotFoundError("Agent");
 
-    const [allRuns, configs, deployed] = await Promise.all([
+    const [allRuns, targetRows, deployed] = await Promise.all([
       this.identity.listRunsForExperiment(experimentId),
-      this.scoreConfigs.list(experimentId, false),
+      this.evaluatorTargets.list(experimentId),
       this.deployedShas(experimentId),
     ]);
     const runs = allRuns.filter((r) => sameRevision(r.revision, sha));
     const aggregates = runs.length ? await this.scores.aggregateForRuns({ experimentId: experiment.id, serviceName: experiment.serviceName }, runs.map((r) => r.id)) : [];
-    const targets = new Map(configs.filter((c) => c.targetPassRate !== null).map((c) => [c.name, c.targetPassRate as number]));
+    const targets = new Map(targetRows.map((t) => [t.evaluatorName, t.targetPassRate]));
 
     return evaluateDeployGate({
       sha,

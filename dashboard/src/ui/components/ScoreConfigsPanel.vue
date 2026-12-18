@@ -4,7 +4,7 @@ import { computed, reactive, ref } from "vue";
 import { useQuasar } from "quasar";
 import type { ScoreConfigDto } from "@contract";
 import { useIdentityApi } from "../composables/useIdentityApi";
-import { formatCategories, formatTargetPercent, describeScale, parseCategories, parseTargetPercent } from "../score-config-form";
+import { formatCategories, describeScale, parseCategories } from "../score-config-form";
 import Modal from "./Modal.vue";
 import NewScoreConfigModal from "./NewScoreConfigModal.vue";
 import Button from "./Button.vue";
@@ -52,7 +52,7 @@ const saving = ref(false);
 
 // ---- edit: only what the invariants allow (description, widen range, add categories) ----
 const editing = ref<ScoreConfigDto | null>(null);
-const edit = reactive({ description: "", min: "", max: "", categories: "", target: "" });
+const edit = reactive({ description: "", min: "", max: "", categories: "" });
 
 function openEdit(config: ScoreConfigDto) {
   editing.value = config;
@@ -61,7 +61,6 @@ function openEdit(config: ScoreConfigDto) {
     min: config.minValue === null ? "" : String(config.minValue),
     max: config.maxValue === null ? "" : String(config.maxValue),
     categories: formatCategories(config.categories),
-    target: formatTargetPercent(config.targetPassRate),
   });
 }
 
@@ -74,7 +73,6 @@ async function saveEdit() {
       description: edit.description.trim() || null,
       ...(config.dataType === "numeric" ? { minValue: Number(edit.min), maxValue: Number(edit.max) } : {}),
       ...(config.dataType === "categorical" ? { categories: parseCategories(edit.categories) } : {}),
-      ...(config.dataType === "boolean" ? { targetPassRate: parseTargetPercent(edit.target) } : {}),
     });
     editing.value = null;
     await load();
@@ -106,7 +104,7 @@ async function setArchived(config: ScoreConfigDto, archived: boolean) {
       <li v-for="c in configs" :key="c.id" class="config-row" :class="{ archived: c.archivedAt }" data-testid="score-config-row">
         <div class="config-info">
           <span class="config-name">{{ c.name }}</span>
-          <span class="config-scale">{{ describeScale(c) }}<template v-if="c.targetPassRate !== null"> · {{ t('scoreConfigsPanel.target_percent', { percent: formatTargetPercent(c.targetPassRate) }) }}</template></span>
+          <span class="config-scale">{{ describeScale(c) }}</span>
           <span v-if="c.description" class="config-desc">{{ c.description }}</span>
         </div>
         <span class="type-pill">{{ TYPE_LABEL[c.dataType] }}</span>
@@ -135,15 +133,12 @@ async function setArchived(config: ScoreConfigDto, archived: boolean) {
           <TextInput v-model="edit.min" type="number" step="any" :max="editing.minValue ?? undefined" :aria-label="t('scoreConfigsPanel.min_can_only_be_lowered')" />
           <TextInput v-model="edit.max" type="number" step="any" :min="editing.maxValue ?? undefined" :aria-label="t('scoreConfigsPanel.max_can_only_be_raised')" />
         </div>
-        <template v-if="editing.dataType === 'boolean'">
-          <TextInput v-model="edit.target" type="number" step="any" min="1" max="100" :placeholder="t('scoreConfigsPanel.target_pass_rate_in_empty_default')" :aria-label="t('scoreConfigsPanel.target_pass_rate')" />
-        </template>
         <template v-if="editing.dataType === 'categorical'">
           <TextInput multiline v-model="edit.categories" :rows="5" />
           <p class="hint">{{ t("scoreConfigsPanel.add_lines_to_add_categories_existing") }}</p>
         </template>
         <TextInput multiline v-model="edit.description" :rows="2" :placeholder="t('scoreConfigsPanel.guideline_shown_to_the_annotator_optiona')" />
-        <Button class="self-start" variant="primary" type="submit" :disabled="saving || (editing.dataType === 'boolean' && Number.isNaN(parseTargetPercent(edit.target)))">{{ t("scoreConfigsPanel.save") }}</Button>
+        <Button class="self-start" variant="primary" type="submit" :disabled="saving">{{ t("scoreConfigsPanel.save") }}</Button>
       </form>
     </Modal>
   </div>

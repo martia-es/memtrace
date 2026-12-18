@@ -334,7 +334,6 @@ export const createScoreConfigBody = z.object({
   minValue: z.number().nullable().optional().default(null),
   maxValue: z.number().nullable().optional().default(null),
   categories: z.array(scoreConfigCategoryBody).max(100).nullable().optional().default(null),
-  targetPassRate: z.number().nullable().optional().default(null),
   description: z.string().max(2000).nullable().optional().default(null),
 });
 
@@ -343,8 +342,10 @@ export const updateScoreConfigBody = z.object({
   minValue: z.number().optional(),
   maxValue: z.number().optional(),
   categories: z.array(scoreConfigCategoryBody).max(100).optional(),
-  targetPassRate: z.number().nullable().optional(),
 });
+
+/** Objetivo de pass rate de un evaluador (ADR-108): fracción 0-1; el dominio valida el rango. */
+export const setEvaluatorTargetBody = z.object({ targetPassRate: z.number() });
 
 /** Anotaciones (ADR-037). `value` acepta número/booleano además de string; el dominio lo valida contra la config. */
 export const saveAnnotationBody = z.object({
