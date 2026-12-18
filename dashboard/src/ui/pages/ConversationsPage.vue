@@ -29,6 +29,7 @@ import Pill from "../components/Pill.vue";
 import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { useLiveRefresh } from "../composables/useLiveRefresh";
+import { LIVE_MIN_INTERVAL_MS } from "@/domain/refresh";
 import { usePagedList } from "../composables/usePagedList";
 import { useTraceApi } from "../composables/useTraceApi";
 import { useExperimentRepo } from "../composables/useExperimentRepo";
@@ -85,11 +86,15 @@ function reload() {
   void active.value.reload();
   void overview.run();
 }
+// la lista se actualiza casi al instante; las cifras de arriba, como mucho cada 5 s (ADR-109)
+let overviewAtMs = 0;
 const liveRefresh = useLiveRefresh(
   async () => {
-    await Promise.all([active.value.refresh(), overview.run()]);
+    const refreshOverview = Date.now() - overviewAtMs >= LIVE_MIN_INTERVAL_MS;
+    if (refreshOverview) overviewAtMs = Date.now();
+    await Promise.all([active.value.refresh(), refreshOverview ? overview.run() : undefined]);
   },
-  { isBusy: () => active.value.loading.value || active.value.moreLoading.value },
+  { isBusy: () => active.value.loading.value || active.value.moreLoading.value, minIntervalMs: 2000 },
 );
 watch([f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion, grouped], reload, { immediate: true });
 

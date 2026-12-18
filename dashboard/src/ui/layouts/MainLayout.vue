@@ -16,7 +16,7 @@ import AlertBell from "../components/AlertBell.vue";
 import AssistantChatDock from "../components/AssistantChatDock.vue";
 import FilterBar from "../components/FilterBar.vue";
 import LiveControl from "../components/LiveControl.vue";
-import { liveSeconds, liveUpdatedAt, requestRefresh, setRefreshSeconds } from "../composables/useLiveRefresh";
+import { liveConnection, liveMode, liveUpdatedAt, requestRefresh, setLiveExperiment, setLiveMode } from "../composables/useLiveRefresh";
 import { useTopbar } from "../composables/useTopbar";
 import { useIsCompact } from "../composables/useIsCompact";
 import Button from "../components/Button.vue";
@@ -125,6 +125,8 @@ const booting = computed(() => !route.name || route.name === "home");
 const currentExperimentId = computed(() => (route.params.experimentId as string | undefined) ?? null);
 const currentExperiment = computed(() => experimentOptions.value.find((e) => e.id === currentExperimentId.value) ?? null);
 provide(CURRENT_EXPERIMENT, currentExperiment);
+// una sola conexión SSE por pestaña con el experimento abierto (ADR-109)
+watch(currentExperimentId, (id) => setLiveExperiment(id), { immediate: true });
 
 // tema de la organización dueña del experimento actual (ADR-019): sobrescribe accent/radius en :root
 watch(currentExperiment, (experiment) => applyOrganizationTheme(experiment?.organizationTheme ?? null), { immediate: true });
@@ -286,7 +288,7 @@ function switchExperiment(experimentId: string | null) {
         <div ref="topbarRight" class="topbar-right" />
         <div v-if="currentExperimentId && navCanRead && route.meta.timeRange !== false" class="topbar-filters">
           <FilterBar :range="f.range.value" :custom="f.customRange.value" @update:range="f.setRange" @update:custom="f.setCustomRange" />
-          <LiveControl :seconds="liveSeconds" :updated-at="liveUpdatedAt" @update:seconds="setRefreshSeconds" @refresh="requestRefresh" />
+          <LiveControl :mode="liveMode" :connection="liveConnection" :updated-at="liveUpdatedAt" @update:mode="setLiveMode" @refresh="requestRefresh" />
         </div>
         <AlertBell />
       </header>
