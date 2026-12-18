@@ -45,6 +45,10 @@ Abre http://localhost:8000 para la UI.
 
 Variables opcionales: `WEATHER_ASSISTANT_MODEL`, `WEATHER_ASSISTANT_HTTP_TIMEOUT`, `OPEN_METEO_FORECAST_URL`, `OPEN_METEO_GEOCODING_URL`, `OPEN_METEO_AIR_QUALITY_URL`.
 
+## Generar tráfico de prueba
+
+`scripts/generate_traffic.py` envía conversaciones variadas al asistente (plantillas, sin LLM, sin fallos sembrados) para acumular trazas reales, por ejemplo con modelos de capa gratuita. Pausa fija entre mensajes y reintento con espera si el modelo responde 429/5xx. Con varias `--url` (un asistente por modelo) rota cuando uno agota su cuota diaria; `--hard-ratio 0.7` mezcla un 70 % de conversaciones difíciles (herramientas encadenadas, lugares y fechas raros, varios turnos, casos de guardarraíl). Detalle de uso al principio del script.
+
 ## Prompt desde el registro de MemTrace
 
 Con `MEMTRACE_API_URL` (con el id del experimento) y `MEMTRACE_API_KEY`, el asistente lee sus instrucciones del prompt `weather-system` (o `WEATHER_ASSISTANT_PROMPT`) del [registro](../docs-site/platform/prompts.md): mover un tag en MemTrace cambia lo que dice, sin reiniciar, y cada traza lleva la versión que la produjo. Sin esas variables, o si el prompt aún no existe, usa su texto por defecto. `GET /api/prompt` dice cuál está usando.
