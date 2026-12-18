@@ -1,6 +1,6 @@
 ---
 id: T-20261218-turns-strip
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: a8a6d0ec136c
 sessions: e1e1b6c5-3310-40c0-b26b-6ee8e414f0b5
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Turnos de una conversación como tira de barras (vista Technical)
 
@@ -67,9 +69,9 @@ Derecha: `SpanInspector` como hoy. Sin API ni almacén nuevos.
 - [x] `npm run typecheck` y `npm test` en `dashboard/` pasan; `docs/ui-conventions.md` y `docs-site` actualizados | evidence: typecheck sin errores, npm test 125 archivos / 1128 tests OK, build OK, check-md-links OK
 
 ## Assumptions
-- [ ] El texto de la pregunta sale de los mensajes de usuario que ya parsea `domain/review-thread.ts` (sin endpoint nuevo)
-- [ ] «Summary» (solo raíces) sigue funcionando con la tira: se enseña la raíz del turno elegido
-- [ ] Teclado: ← → cambian de turno cuando la tira tiene el foco
+- [x] El texto de la pregunta sale de los mensajes de usuario que ya parsea `domain/review-thread.ts` (sin endpoint nuevo) | confirmed: Marta 2026-12-18
+- [x] «Summary» (solo raíces) sigue funcionando con la tira: se enseña la raíz del turno elegido | confirmed: Marta 2026-12-18
+- [x] Teclado: ← → cambian de turno cuando la tira tiene el foco | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta ejecuta `/approve T-20261218-turns-strip`; luego implementar en este worktree (`feat/turns-strip`).
