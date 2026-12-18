@@ -21,7 +21,8 @@ import { useTopbar } from "../composables/useTopbar";
 import { useIsCompact } from "../composables/useIsCompact";
 import Button from "../components/Button.vue";
 import LoadingState from "../components/LoadingState.vue";
-import { useSettingsNav, withGroupHeaders } from "../composables/useSettingsNav";
+import { settingsLocation, useSettingsModal } from "../composables/useSettingsModal";
+import SettingsModal from "../components/SettingsModal.vue";
 import { routeTitle, t, type MessageKey } from "../i18n";
 
 const route = useRoute();
@@ -151,15 +152,12 @@ const approvalInbox = provideApprovalInbox(
 );
 const pendingApprovals = computed(() => approvalInbox.items.value.length);
 
-// Settings: mientras una página registra sus secciones, el menú lateral las muestra en lugar del principal
-const { settingsNav } = useSettingsNav();
-const settingsItems = computed(() => withGroupHeaders(settingsNav.value?.sections ?? []));
-const settingsActive = computed(() => (typeof route.query.tab === "string" ? route.query.tab : "experiments"));
-const backToApp = computed(() =>
-  navExperimentId.value && navCanRead.value
-    ? { label: t("nav.backToApp"), to: { name: "overview", params: { experimentId: navExperimentId.value }, query: shared.value } }
-    : { label: t("nav.allOrganizations"), to: { name: "admin" } },
-);
+// Settings: un modal sobre la página actual; el sidebar solo lo abre (qué está abierto vive en la URL)
+const { target: settingsTarget } = useSettingsModal();
+const settingsLink = computed(() => {
+  const experiment = experimentOptions.value.find((e) => e.id === navExperimentId.value);
+  return settingsLocation(route.query, experiment ? { scope: "exp", id: experiment.id } : { scope: "members" });
+});
 
 // topbar global (ADR-058): las páginas teletransportan aquí su breadcrumb y sus filtros
 const { leftEl, rightEl, leftCount } = useTopbar();
@@ -181,7 +179,7 @@ function switchExperiment(experimentId: string | null) {
     <div v-if="compact && menuOpen" class="backdrop" data-testid="menu-backdrop" @click="closeMenu" />
     <aside id="main-menu" class="sidebar" :class="{ collapsed: isCollapsed, compact, open: menuOpen }" :inert="compact && !menuOpen ? true : undefined" data-testid="sidebar">
       <div class="sidebar-header">
-        <router-link :to="navExperimentId ? { name: 'overview', params: { experimentId: navExperimentId }, query: shared } : { name: 'admin' }" class="brand" aria-label="MemTrace">
+        <router-link :to="navExperimentId ? { name: 'overview', params: { experimentId: navExperimentId }, query: shared } : { name: 'start' }" class="brand" aria-label="MemTrace">
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
             <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" /><rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" /><rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
           </svg>
@@ -197,38 +195,13 @@ function switchExperiment(experimentId: string | null) {
         </Button>
       </div>
       <ExperimentSelect
-        v-if="!isCollapsed && !settingsNav"
+        v-if="!isCollapsed"
         :model-value="navExperimentId"
         :options="experimentOptions"
         :loading="experiments.loading.value"
         @update:model-value="switchExperiment"
       />
-      <nav v-if="settingsNav" :aria-label="t('common.settings')" class="nav nav-settings" data-testid="settings-nav">
-        <router-link :to="backToApp.to" class="nav-item nav-back" :title="isCollapsed ? backToApp.label : undefined" data-testid="settings-back">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-          <span v-if="!isCollapsed" class="nav-label">{{ backToApp.label }}</span>
-        </router-link>
-        <div v-if="!isCollapsed" class="nav-mode" data-testid="settings-mode">
-          <span class="nav-mode-pill">{{ t("nav.settingsMode") }}</span>
-          <p class="nav-title">{{ settingsNav.title }}</p>
-        </div>
-        <template v-for="{ section: s, header } in settingsItems" :key="s.id">
-          <p v-if="header && !isCollapsed" class="nav-group">{{ header }}</p>
-          <router-link
-            :to="{ query: { tab: s.id } }"
-            class="nav-item"
-            :class="{ active: settingsActive === s.id }"
-            :aria-current="settingsActive === s.id ? 'page' : undefined"
-            :title="isCollapsed ? s.label : undefined"
-            :data-testid="`settings-${s.id}`"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="s.icon" /></svg>
-            <span v-if="!isCollapsed" class="nav-label">{{ s.label }}</span>
-            <span v-if="!isCollapsed && s.count !== undefined" class="nav-count">{{ s.count }}</span>
-          </router-link>
-        </template>
-      </nav>
-      <nav v-else :aria-label="t('nav.main')" class="nav">
+      <nav :aria-label="t('nav.main')" class="nav">
         <template v-if="navExperimentId && navCanRead">
           <template v-for="g in visibleNav" :key="g.id">
             <div v-if="g.heading" class="nav-heading" :class="{ collapsed: isCollapsed }" data-testid="nav-heading">
@@ -288,11 +261,13 @@ function switchExperiment(experimentId: string | null) {
       </nav>
       <div class="sidebar-foot">
         <router-link
-          :to="{ name: 'admin' }"
+          :to="settingsLink"
           class="nav-item"
-          :class="{ active: route.meta.section === 'admin' }"
-          :aria-current="route.meta.section === 'admin' ? 'page' : undefined"
+          :class="{ active: !!settingsTarget }"
+          :aria-current="settingsTarget ? 'page' : undefined"
+          :aria-haspopup="'dialog'"
           :title="isCollapsed ? t('common.settings') : undefined"
+          data-testid="open-settings"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ADMIN_ICON" /></svg>
           <span v-if="!isCollapsed" class="nav-label">{{ t("common.settings") }}</span>
@@ -325,6 +300,7 @@ function switchExperiment(experimentId: string | null) {
       </main>
     </div>
     <AssistantChatDock />
+    <SettingsModal v-if="settingsTarget" />
   </div>
 </template>
 
@@ -459,61 +435,6 @@ function switchExperiment(experimentId: string | null) {
 }
 .nav-chevron.expanded {
   transform: none;
-}
-.nav-back {
-  margin-bottom: 4px;
-}
-.nav-settings {
-  animation: nav-settings-in 0.25s ease-out;
-}
-@keyframes nav-settings-in {
-  from { opacity: 0; transform: translateX(-8px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-settings { animation: none; }
-}
-.nav-mode {
-  margin: 8px 0 0;
-  padding: 8px 10px;
-  border-left: 3px solid var(--mt-brand);
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-soft);
-}
-.nav-mode-pill {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mt-brand);
-}
-.nav-title {
-  margin: 2px 0 0;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--mt-ink);
-  overflow-wrap: anywhere;
-}
-.nav-group {
-  margin: 14px 10px 4px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mt-muted);
-}
-.nav-count {
-  min-width: 20px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-soft);
-  color: var(--mt-muted);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 18px;
-  text-align: center;
 }
 .nav-sub {
   display: flex;

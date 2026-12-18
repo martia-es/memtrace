@@ -4,13 +4,12 @@ import { useQuasar } from "quasar";
 import "@/styles/admin.css";
 import type { OrganizationDto } from "@/application/identity-api";
 import type { PartnerClientDto } from "@contract";
-import { useIdentityApi } from "../composables/useIdentityApi";
-import { notifyErrorWith } from "../composables/useAdminDirectory";
-import PageHeader from "../components/PageHeader.vue";
-import EmptyState from "../components/EmptyState.vue";
-import Button from "../components/Button.vue";
-import Pill from "../components/Pill.vue";
-import { t } from "../i18n";
+import { useIdentityApi } from "../../composables/useIdentityApi";
+import { notifyErrorWith } from "../../composables/useAdminDirectory";
+import EmptyState from "../EmptyState.vue";
+import Button from "../Button.vue";
+import Pill from "../Pill.vue";
+import { t } from "../../i18n";
 
 /**
  * Home de la consultora (ADR-091): los clientes que le han dado acceso, con los experimentos y el rol concedidos. Solo
@@ -40,10 +39,7 @@ function copy(text: string) {
 </script>
 
 <template>
-  <q-page>
-    <div class="adm-page">
-      <PageHeader :crumbs="[{ label: 'MemTrace' }, { label: 'Clients' }]" icon="M4 5h16v11H9l-5 4z" :title="t('partnerClientsPage.clients')" />
-
+  <div class="partner-clients">
       <div class="adm-head">
         <div>
           <h2 class="adm-title">{{ t("partnerClientsPage.clients_that_gave_you_access") }}</h2>
@@ -78,11 +74,16 @@ function copy(text: string) {
           </li>
         </ul>
       </div>
-    </div>
-  </q-page>
+  </div>
 </template>
 
 <style scoped>
+.partner-clients {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--mt-sans);
+}
 .clients,
 .experiments,
 .ids {

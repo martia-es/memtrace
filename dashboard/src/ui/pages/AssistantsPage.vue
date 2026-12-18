@@ -2,6 +2,8 @@
 import TextInput from "@/ui/components/TextInput.vue";
 import Select from "../components/Select.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { settingsLocation } from "../composables/useSettingsModal";
 import { useAsync } from "../composables/useAsync";
 import { useAssistantApi } from "../composables/useAssistantApi";
 import { useIdentityApi } from "../composables/useIdentityApi";
@@ -115,6 +117,7 @@ const summary = computed(() => {
 // los permisos de la organización decidirán si se ofrece crear agentes (experimentos) en Settings
 const canCreateAgents = computed(() => hasPermission(organization.value, "experiment:create"));
 const organizationOptions = computed(() => readable.value.map((o) => ({ label: o.name, value: o.id })));
+const route = useRoute();
 </script>
 
 <template>
@@ -122,7 +125,7 @@ const organizationOptions = computed(() => readable.value.map((o) => ({ label: o
     <PageHeader :crumbs="[{ label: 'Assistants' }]" icon="M12 8V4M8 4h8M5 8h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM9 14h.01M15 14h.01" :title="t('assistantsPage.assistants2')">
       <div class="actions">
         <div v-if="readable.length > 1" class="org-select"><Select v-model="organizationId" :options="organizationOptions" :aria-label="t('assistantsPage.organization')" /></div>
-        <router-link v-if="canCreateAgents && organizationId" :to="{ name: 'admin-organization', params: { organizationId } }" class="primary mt-new" data-testid="create-agent">{{ t("assistantsPage.new_agent") }}</router-link>
+        <router-link v-if="canCreateAgents && organizationId" :to="settingsLocation(route.query, { scope: 'org', id: organizationId })" class="primary mt-new" data-testid="create-agent">{{ t("assistantsPage.new_agent") }}</router-link>
       </div>
     </PageHeader>
 

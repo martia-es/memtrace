@@ -2,14 +2,13 @@
 import TextInput from "@/ui/components/TextInput.vue";
 import { computed, ref } from "vue";
 import "@/styles/admin.css";
-import { ROLE_LABEL, formatDate, initials, useAdminDirectory, roleTone } from "../../composables/useAdminDirectory";
-import PageHeader from "../../components/PageHeader.vue";
-import Pill from "../../components/Pill.vue";
+import { ROLE_LABEL, formatDate, initials, type useAdminDirectory, roleTone } from "../../composables/useAdminDirectory";
+import Pill from "../Pill.vue";
 import { t } from "../../i18n";
 
 /** Vista transversal: todas las personas con acceso y sus invitaciones pendientes, en un único listado. */
-const dir = useAdminDirectory();
-void dir.load();
+const props = defineProps<{ dir: ReturnType<typeof useAdminDirectory> }>();
+const dir = props.dir;
 
 interface Row {
   id: string;
@@ -49,10 +48,7 @@ const filtered = computed(() => {
 </script>
 
 <template>
-  <q-page>
-    <div class="adm-page">
-      <PageHeader :crumbs="[{ label: 'MemTrace' }, { label: 'Admin', to: { name: 'admin' } }, { label: 'Members' }]" icon="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" :title="t('adminMembersPage.members')" />
-
+  <div class="all-members">
       <div class="adm-toolbar">
         <p class="adm-sub">{{ t("adminMembersPage.everyone_with_access_to_an_organization") }}</p>
         <TextInput v-model="filter" type="search" :placeholder="t('adminMembersPage.search_by_name_email_or_organization')" />
@@ -74,11 +70,16 @@ const filtered = computed(() => {
           </li>
         </ul>
       </div>
-    </div>
-  </q-page>
+  </div>
 </template>
 
 <style scoped>
+.all-members {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--mt-sans);
+}
 .adm-toolbar {
   display: flex;
   align-items: center;

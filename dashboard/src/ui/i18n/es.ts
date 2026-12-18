@@ -14,8 +14,6 @@ const es: Record<keyof typeof en, string> = {
   "nav.collapseMenu": "Contraer menú",
   "nav.openMenu": "Abrir menú",
   "nav.closeMenu": "Cerrar menú",
-  "nav.backToApp": "Volver a la aplicación",
-  "nav.allOrganizations": "Todas las organizaciones",
   "nav.overview": "Resumen general",
   "nav.summary": "Resumen",
   "nav.customCharts": "Gráficas personalizadas",
@@ -3285,7 +3283,6 @@ const es: Record<keyof typeof en, string> = {
   "nav.watch": "Vigilar",
   "nav.improve": "Mejorar",
   "nav.workspace": "Espacio de trabajo",
-  "nav.settingsMode": "Ajustes de la organización",
   "nav.modelPricing": "Precios de modelos",
   "routeTitle.Charts": "Gráficas",
   "routeTitle.Quality trends": "Tendencias de calidad",
@@ -3510,6 +3507,16 @@ const es: Record<keyof typeof en, string> = {
   "threadDrawer.permissions_denied": "Permisos denegados",
   "threadDrawer.threadCount.one": "{count} thread",
   "threadDrawer.threadCount.other": "{count} threads",
+  "settingsModal.group_get_started": "Empezar",
+  "settingsModal.group_access": "Acceso y seguridad",
+  "settingsModal.group_configuration": "Configuración",
+  "settingsModal.group_data": "Datos",
+  "settingsModal.organization": "Organización",
+  "settingsModal.organization_settings": "Ajustes de la organización",
+  "settingsModal.search": "Buscar ajustes",
+  "startPage.title": "Todavía no hay nada que mostrar",
+  "startPage.body": "Puedes gestionar tu organización desde Ajustes. Para ver trazas aquí necesitas además un rol técnico o de negocio en un experimento.",
+  "startPage.open_settings": "Abrir Ajustes",
 };
 
 export default es;

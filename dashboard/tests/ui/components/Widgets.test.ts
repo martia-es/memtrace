@@ -123,7 +123,7 @@ describe("raw <button> elements", () => {
     // internos de los componentes de interacción
     "Button.vue", "ToggleChip.vue", "MenuItem.vue", "Disclosure.vue", "TabBar.vue", "SegmentedControl.vue", "Select.vue", "TextInput.vue", "Switch.vue",
     // disparadores de menú o de popover con aspecto propio
-    "ExperimentSelect.vue", "FilterBar.vue", "FilterPill.vue", "LiveControl.vue", "UserMenu.vue",
+    "ExperimentSelect.vue", "SettingsModal.vue", "FilterBar.vue", "FilterPill.vue", "LiveControl.vue", "UserMenu.vue",
     // filas y tarjetas pulsables (la fila entera es el botón)
     "ConversationTree.vue", "ConversationSteps.vue", "ErrorOverviewCard.vue", "SpanTree.vue", "TraceTimeline.vue", "OfflineTrendView.vue", "MetricsPage.vue",
     "CustomChartsPanel.vue", "DatasetsPage.vue", "PromptFixFromFailure.vue", "PromptFragmentPicker.vue", "PromptDetailPage.vue", "PromptVersionList.vue",

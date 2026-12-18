@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteLocationNormalized } from "vu
 import { watch } from "vue";
 import { getContainer } from "@/dependency-container";
 import { locale, routeTitle } from "./i18n";
+import { formatSettingsTarget } from "./composables/useSettingsModal";
 
 const metricsPage = () => import("./pages/MetricsPage.vue");
 const queuesPage = () => import("./pages/AnnotationQueuesPage.vue");
@@ -21,16 +22,11 @@ export const router = createRouter({
     { path: "/login", name: "login", component: () => import("./pages/LoginPage.vue"), meta: { title: "Login", bare: true, public: true } },
     // chat del asistente a pantalla completa, en su propia pestaña (ADR-063): requiere sesión pero no lleva sidebar
     { path: "/assistant", name: "assistant-fullscreen", component: () => import("./pages/AssistantFullscreenPage.vue"), meta: { title: "Assistant", bare: true } },
-    // nunca se renderiza: beforeEach siempre la resuelve a /e/:id/conversations o /admin
+    // nunca se renderiza: beforeEach siempre la resuelve a /e/:id/overview o a /start
     { path: "/", name: "home", component: { render: () => null } },
-    // área de administración (ADR-037): organización → experimento, con una pestaña por paso de configuración
-    { path: "/admin", name: "admin", component: () => import("./pages/admin/AdminHomePage.vue"), meta: { title: "Admin", section: "admin" } },
-    { path: "/clients", name: "partner-clients", component: () => import("./pages/PartnerClientsPage.vue"), meta: { title: "Clients", section: "admin" } },
-    { path: "/admin/members", name: "admin-members", component: () => import("./pages/admin/AdminMembersPage.vue"), meta: { title: "Members", section: "admin" } },
-    { path: "/admin/organizations/:organizationId", name: "admin-organization", component: () => import("./pages/admin/AdminOrganizationPage.vue"), props: true, meta: { title: "Organization", section: "admin" } },
-    // el parámetro no se llama :experimentId a propósito: el guard de abajo fija el experimento "activo" para :experimentId
-    { path: "/admin/experiments/:expId", name: "admin-experiment", component: () => import("./pages/admin/AdminExperimentPage.vue"), props: (route) => ({ experimentId: route.params.expId }), meta: { title: "Experiment", section: "admin" } },
-    // catálogo de asistentes para gobernanza (ADR-053): de organización, no cuelga de :experimentId; el parámetro se llama :expId por la misma razón que en /admin
+    // pantalla de aterrizaje de quien aún no puede leer ningún experimento (p. ej. un org_admin recién creado): Settings se abre encima como modal (ADR-037)
+    { path: "/start", name: "start", component: () => import("./pages/StartPage.vue"), meta: { title: "MemTrace" } },
+    // catálogo de asistentes para gobernanza (ADR-053): de organización, no cuelga de :experimentId; el parámetro se llama :expId para que el guard de abajo no lo tome por el experimento activo
     { path: "/assistants", name: "assistants", component: () => import("./pages/AssistantsPage.vue"), meta: { title: "Assistants", section: "assistants" } },
     { path: "/assistants/:expId", name: "assistant", component: () => import("./pages/AssistantDetailPage.vue"), props: (route) => ({ experimentId: route.params.expId }), meta: { title: "Assistant", section: "assistants" } },
     { path: "/model-pricing", name: "model-pricing", component: () => import("./pages/ModelPricingPage.vue"), meta: { title: "Model pricing", section: "model-pricing" } },
@@ -115,11 +111,16 @@ router.beforeEach(async (to) => {
   if (to.name === "home") {
     const experiments = await identityApi.listExperiments();
     const lastId = localStorage.getItem(LAST_EXPERIMENT_KEY);
-    // solo experimentos que puede leer: un org_admin sin rol de trabajo aterriza en Admin (ADR-052)
+    // solo experimentos que puede leer: un org_admin sin rol de trabajo aterriza en /start con Settings abierto en su organización (ADR-052)
     const readable = experiments.filter((e) => e.permissions.includes("experiment:read"));
     const target = readable.find((e) => e.id === lastId) ?? readable[0];
-    if (!target) return { name: "admin" };
-    return { name: "overview", params: { experimentId: target.id } };
+    if (!target) {
+      const [organization] = await identityApi.listOrganizations();
+      const settings = to.query.settings ?? (organization ? formatSettingsTarget({ scope: "org", id: organization.id }) : formatSettingsTarget({ scope: "members" }));
+      return { name: "start", query: { ...to.query, settings } };
+    }
+    // un enlace directo `/?settings=…` conserva el modal que pedía
+    return { name: "overview", params: { experimentId: target.id }, query: to.query };
   }
 
   const experimentId = to.params.experimentId;
