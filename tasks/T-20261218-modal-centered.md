@@ -1,6 +1,6 @@
 ---
 id: T-20261218-modal-centered
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/Modal.vue
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: d58362ecf074
 sessions: 0b729ca3-af94-4a2a-8b7f-72aeb3ee3552
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Settings modal is not centered horizontally
 
@@ -36,7 +38,7 @@ Todos los modales (estrechos, `medium`, `wide`, `full`) siguen igual de anchos; 
 - [x] `npm run typecheck` y `npm test` en `dashboard/` pasan | evidence: typecheck limpio; 128 ficheros, 1151 tests
 
 ## Assumptions
-- [ ] La causa es la columna implícita del fondo; si tras el cambio sigue descentrado, se investiga con el navegador
+- [x] La causa es la columna implícita del fondo; si tras el cambio sigue descentrado, se investiga con el navegador | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta redespliega (`make dashboard`), comprueba que Settings sale centrado, y da `/confirm` y `/accept`.
