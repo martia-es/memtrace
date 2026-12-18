@@ -59,6 +59,7 @@ export default defineConfig({
             { text: "Assistants catalog", link: "/platform/assistants" },
             { text: "Set up deploys", link: "/platform/deploy-setup" },
             { text: "Operations", link: "/platform/operations" },
+            { text: "Claude Code (MCP)", link: "/platform/mcp" },
             { text: "Query API", link: "/platform/api" },
             { text: "Architecture", link: "/platform/architecture" },
             { text: "Contributing", link: "/platform/contributing" },
