@@ -28,6 +28,8 @@ const emit = defineEmits<{ close: [] }>();
 
 <style scoped>
 /* Estructura y colores: librería (martia-modal). Aquí, los anchos propios del dashboard y la variante a pantalla casi completa. */
+/* La librería pone el fondo en `grid; place-items: center` con columna implícita: una columna que se dimensiona por el contenido deja el recuadro pegado a la izquierda cuando este es ancho (Settings). Se fija a todo el ancho. */
+.modal-backdrop { grid-template-columns: minmax(0, 1fr); }
 .modal-card { --w: 440px; max-width: calc(100vw - 16px); overflow: auto; box-shadow: var(--mt-shadow-float); }
 .modal-card.medium { --w: 680px; }
 .modal-card.wide { --w: 1100px; }
