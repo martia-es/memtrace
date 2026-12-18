@@ -1,6 +1,6 @@
 ---
 id: T-20261218-mem-real-traffic
-status: verification
+status: done
 phase: Mem (2.1 Descubrir, validación con tráfico real)
 review: human
 files:
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 9a22f1527284
 sessions: 2c8468fc-feea-4e48-bcf4-d9f603588e47
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Generador de tráfico para validar Mem con un modelo gratuito de Groq
 
