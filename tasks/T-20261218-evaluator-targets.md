@@ -1,6 +1,6 @@
 ---
 id: T-20261218-evaluator-targets
-status: verification
+status: done
 phase: Evaluación (objetivo de calidad por evaluador)
 review: human
 files:
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: bfca93a803c9
 sessions: 3f36ef96-5162-4342-9cc3-b7be2a944d4e
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Objetivo de pass rate propio del evaluador (fuera de las score configs)
 
@@ -70,13 +72,13 @@ Docs: ADR nuevo en `docs/adrs/evaluation/` (reemplaza al 060, tabla de `docs/adr
 - [x] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: api 1429 passed / 267 skipped; dashboard 1139 passed; typecheck limpio en ambos; `npm run build` del dashboard OK
 
 ## Assumptions
-- [ ] Rango válido del objetivo 1–100 % (el mismo que hoy); fuera de rango, 400 (el handler traduce `ValidationError` a 400)
-- [ ] Borrar un objetivo = volver al 80 % (se elimina la fila); hay `DELETE` para ello
-- [ ] Los SDK no cambian (no conocen el almacén ni el objetivo)
-- [ ] El permiso nuevo se llama `evaluator:manage` y lo tiene solo `technical` (no `org_admin`), como se pidió; la migración lo siembra y el catálogo de `docs-site` lo lista
-- [ ] El ADR nuevo es el 108 (el 106 y el 107 ya existían); los comentarios del código citan ADR-108
-- [ ] La marca vertical de la barra ya seguía el objetivo (estilo en línea que pisa el 80 % del CSS): no hizo falta cambiarla
-- [ ] El botón de editar es un enlace «Target N % · Edit» (sin icono de lápiz) en el pie de la tarjeta, solo en evaluadores de pass rate
+- [x] Rango válido del objetivo 1–100 % (el mismo que hoy); fuera de rango, 400 (el handler traduce `ValidationError` a 400) | confirmed: Marta 2026-12-18
+- [x] Borrar un objetivo = volver al 80 % (se elimina la fila); hay `DELETE` para ello | confirmed: Marta 2026-12-18
+- [x] Los SDK no cambian (no conocen el almacén ni el objetivo) | confirmed: Marta 2026-12-18
+- [x] El permiso nuevo se llama `evaluator:manage` y lo tiene solo `technical` (no `org_admin`), como se pidió; la migración lo siembra y el catálogo de `docs-site` lo lista | confirmed: Marta 2026-12-18
+- [x] El ADR nuevo es el 108 (el 106 y el 107 ya existían); los comentarios del código citan ADR-108 | confirmed: Marta 2026-12-18
+- [x] La marca vertical de la barra ya seguía el objetivo (estilo en línea que pisa el 80 % del CSS): no hizo falta cambiarla | confirmed: Marta 2026-12-18
+- [x] El botón de editar es un enlace «Target N % · Edit» (sin icono de lápiz) en el pie de la tarjeta, solo en evaluadores de pass rate | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida con el plan de pruebas (levantar con `make up`/`make api`/`make dashboard`, migración 059 incluida) y ejecuta `/confirm T-20261218-evaluator-targets` y `/accept T-20261218-evaluator-targets`; después se fusiona a main.
