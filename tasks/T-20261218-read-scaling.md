@@ -1,0 +1,116 @@
+---
+id: T-20261218-read-scaling
+status: in_progress
+phase: Scalability (phase 1)
+depends_on: T-20261213-overview-totals, T-20261213-api-query-limit
+review: human
+files:
+  - api/src/application/
+  - api/src/adapters/outbound/redis/
+  - api/src/adapters/inbound/http/
+  - api/src/app/api/v1/
+  - api/src/dependency-container.ts
+  - api/package.json
+  - api/package-lock.json
+  - api/tests/
+  - dashboard/src/
+  - dashboard/tests/
+  - k8s/
+  - deploy/helm/
+  - load-testing/
+  - docs/adrs/storage/
+  - docs/adrs/README.md
+  - docs/ui-conventions.md
+  - docs/backlog.md
+  - docs-site/
+  - tasks/T-20261218-read-scaling.md
+approved_by: Marta
+approved_on: 2026-12-18
+fingerprint: 9eaf11cf0222
+sessions: 50d3a7f9-6147-4bf4-9550-1431b4c45e3d
+---
+# Read scaling: shared KPI cache, single-flight and SSE live feed
+
+## Request
+"Esto no escala, imagina que tenemos a 100 usuarios de una empresa mediana entrando a la vez para consultar KPIs, para
+trabajar con el agente y ver cómo está funcionando con las trazas." Marta pidió una tarea para: (1) caché compartida de
+KPIs, (2) unir peticiones idénticas en vuelo, (3) SSE para el feed de trazas y conversaciones, con el selector de
+intervalo 5/10/30 s sustituido por un interruptor Live/Pausado.
+
+## Clarifications
+- Q: ¿De dónde sale el aviso de «hay datos nuevos» para el SSE? | A: La API consulta ClickHouse (una consulta ligera cada 2 s por proyecto con alguien conectado), sin que el ingest avise | by: Marta
+- Q: ¿Una tarea o varias? | A: Una tarea, dos fases (A: caché + single-flight; B: SSE + selector Live/Pausado tras aprobar la propuesta de UI) | by: Marta
+- Q: ¿Dónde vive la caché compartida? | A: Redis desde el principio (no en memoria de cada copia) | by: Marta
+- Q: ¿TTL de la caché? | A: Según el rango: 1 h 5 s; 24 h 15 s; 7 d y 30 d 60 s; invalidación al llegar datos nuevos al proyecto | by: Marta
+- Q: ¿Cómo se despliega Redis? | A: Pod simple sin persistencia en k8s/ (kind) y en Helm `redis.enabled` o `externalRedis.url` | by: Marta
+- Q: Si Redis se cae, ¿qué hace la API? | A: Sigue funcionando sin caché, calcula contra ClickHouse y lo avisa en las métricas | by: Marta
+- Q: ¿Objetivo de carga? | A: p95 < 500 ms con 100 usuarios y 0 % de errores, mismos datos (1M trazas) y escenario k6 que la prueba de referencia (p95 4718 ms con tope 3) | by: Marta
+- Q: ¿Frescura en Live? | A: Hasta 5 s: feed casi inmediato (aviso cada 1-2 s); KPIs y gráficas como mucho una recarga cada 5 s | by: Marta
+- Q: Conventions, public contract, dependencies, risks | A: not asked: decided as recorded assumptions (see Assumptions); the UI change is gated by the proposal in the artifact and the person's `/approve` | by: Claude
+
+## Target shape
+Lectura, antes y después (100 usuarios):
+
+```
+ANTES   Dashboard ──(polling 5 s ×100)──> API ──(consulta idéntica ×100)──> ClickHouse   p95 4718 ms
+
+DESPUÉS Dashboard ──SSE (aviso)──> API ──┬─ single-flight (por copia)
+                                         ├─ Redis: caché por proyecto+consulta+rango+versión
+                                         └─ ClickHouse (una vez por TTL)
+        API (poller, cada 2 s por proyecto con clientes) ──> ClickHouse (¿hay spans más nuevos?)
+        si hay: sube `ver:{proyecto}` en Redis -> las cachés de todas las copias dejan de valer
+```
+
+Ficheros (nombres orientativos):
+```
+api/src/application/ports/query-cache.ts        interfaz QueryCache (get/set/versión)
+api/src/application/cached-trace-query.ts       caché + single-flight delante de TraceQueryService
+api/src/application/live-feed-service.ts        poller por proyecto + difusión a clientes SSE
+api/src/adapters/outbound/redis/redis-query-cache.ts   implementación (fail-open)
+api/src/app/api/v1/experiments/[experimentId]/live/route.ts   GET text/event-stream
+k8s/46-redis.yaml, deploy/helm/memtrace/templates/46-redis.yaml (+ values: redis.enabled / externalRedis.url)
+dashboard/src/ui/composables/useLiveRefresh.ts  EventSource + respaldo de polling 30 s
+dashboard/src/ui/components/LiveControl.vue     interruptor Live/Pausado + «Refresh now» + «Updated hace X s»
+docs/adrs/storage/adr-1xx-redis-shared-read-cache.md
+```
+
+UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; queda `● Live` / `Paused`, «Refresh now» y
+«Updated 17 s ago». Mock completo en el artifact de propuestas antes de tocar el dashboard.
+
+## Decisions
+- Fuente del aviso: la API consulta ClickHouse; sin Redis pub/sub ni aviso desde el ingest (aviso solo cuando el dato ya está guardado). Cada copia de la API hace su propio sondeo; la versión compartida en Redis invalida las cachés de todas. → clarification 1.
+- Una tarea, dos fases; la fase A se valida y mide sin depender de la UI. → clarification 2.
+- Caché en Redis detrás de una interfaz en `src/application/ports/` (la API no conoce Redis fuera del adaptador). → clarification 3 y reglas de arquitectura del proyecto.
+- La clave de caché incluye siempre el `TenantScope` (proyecto/experimento) construido desde el experimento, nunca desde la petición, para no mezclar organizaciones (ADR-088). → assumption.
+- Redis falla en abierto: errores o caídas = se calcula sin caché y se cuenta en métricas. → clarification 6.
+- TTL por rango (5/15/60 s) más invalidación por versión del proyecto. → clarification 4.
+- Single-flight por copia de la API (en memoria), no distribuido. → assumption.
+- Se escribe un ADR nuevo en `docs/adrs/storage/` (almacén nuevo, afecta a API, k8s y Helm, hay alternativas) y se actualiza `docs/adrs/README.md`. El roadmap descarta Redis Stack para Mem; aquí es Redis simple solo como caché desechable, nunca fuente de verdad. → CLAUDE.md del proyecto.
+- El SSE manda solo un aviso (`{projectId, at}`), no datos; el dashboard recarga lo que ya pide. → conversación previa.
+
+## Acceptance criteria
+- [ ] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: 
+- [ ] Caché: dos peticiones idénticas dentro del TTL lanzan una sola consulta a ClickHouse; con Redis caído la respuesta es la misma y se cuenta el fallo | evidence: 
+- [ ] Single-flight: 20 peticiones simultáneas idénticas lanzan una sola consulta | evidence: 
+- [ ] Aislamiento: la caché de un experimento no se sirve a otro (test) | evidence: 
+- [ ] SSE: una traza nueva produce un aviso al cliente en ≤ 2 s y el feed la muestra; con un tope de 1 aviso cada 1-2 s por proyecto | evidence: 
+- [ ] Sin SSE (bloqueado o caído) el dashboard vuelve al polling de 30 s | evidence: 
+- [ ] UI: interruptor Live/Pausado, «Refresh now» y «Updated …» sustituyen al selector 5/10/30 s, conforme a la propuesta aprobada | evidence: 
+- [ ] Carga: 100 usuarios, 1M trazas, escenario de `load-testing/read_load.js`: p95 < 500 ms y 0 % de errores; antes y después anotados en `load-testing/READ-RESULTS.md` | evidence: 
+- [ ] `k8s/` y `deploy/helm/` coinciden | evidence: `python3 scripts/check-helm-parity.py`
+- [ ] ADR de Redis escrito, tabla de `docs/adrs/README.md` y `docs-site/` actualizados; enlaces válidos | evidence: `python3 scripts/check-md-links.py`
+
+## Assumptions
+- [ ] La sesión del dashboard viaja en cookie (`requireUser`), así que `EventSource` (que no envía cabeceras) autentica igual que el resto de endpoints; si no fuera así, se para y se pregunta.
+- [ ] Single-flight solo por copia de la API (no un bloqueo distribuido en Redis): con N copias, ClickHouse calcula como mucho N veces por TTL.
+- [ ] Cliente Redis: `ioredis` en `api/package.json`; nombre y número del ADR se eligen al escribirlo.
+- [ ] Redis sin persistencia ni contraseña en `kind` (solo desarrollo); en Helm la URL (con contraseña) sale de un secret, como las bases de datos.
+- [ ] El sondeo de novedad usa `max(Timestamp)` por proyecto sobre la tabla de spans, acotado a la última hora para no leer más de la cuenta.
+- [ ] Tope de conexiones SSE por copia de la API y latido cada 15 s para mantener viva la conexión; valores concretos al implementar.
+- [ ] El Overview no recarga en Live más de una vez cada 5 s aunque lleguen avisos más seguidos.
+
+## Next step
+Esperar `/approve T-20261218-read-scaling` (tarea sensible: `review: human`). Antes de la fase B: propuesta de UI en el artifact.
+
+## History
+- 2026-12-18 · definición creada en la rama `feat/read-scaling` (worktree `.worktrees/read-scaling`).
