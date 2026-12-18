@@ -224,7 +224,7 @@ When a harness sends the attributes MemTrace knows (refused commands, the contai
 
 **Sandboxes** (under *Observe*) lists the isolated containers where harnesses ran their work: which ones were created, which still exist and what was done in each. Pick one to see, in order, what the harness did in it: commands, and the ones the person refused.
 
-MemTrace does not see the container; it only knows what the harness reports. The state is therefore the **last signal received**: *In use* (created, started or kept), *Stopped* (the harness stopped it) or *No signal* (the harness left it in use and has said nothing for more than 30 minutes, so it may still be alive, may have been deleted, or the harness may have closed). A sandbox removed outside a session is not reported as deleted: it goes quiet and ends up as *No signal*. Filter by harness or by state. Opening a sandbox shows the arguments of its commands, so it needs the same permission as reading spans.
+MemTrace does not see the container; it only knows what the harness reports. The state is therefore the **last signal received**: *In use* (created, started or kept), *Stopped* (the harness stopped it) or *No signal* (the harness left it in use and has said nothing for more than 30 minutes, so it may still be alive, may have been deleted, or the harness may have closed). A sandbox removed outside a session is not reported as deleted: it goes quiet and ends up as *No signal*. Filter by harness or by state. While there are no sandboxes yet, the page shows a short guide instead (the three states and how to connect a harness) and hides the filters. Opening a sandbox shows the arguments of its commands, so it needs the same permission as reading spans.
 
 ## Code version
 
