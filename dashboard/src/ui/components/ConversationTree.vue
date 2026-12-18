@@ -1,31 +1,49 @@
 <script setup lang="ts">
 import type { TraceDetailResponse } from "@contract";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import StatusBadge from "./StatusBadge.vue";
 import SpanTree from "./SpanTree.vue";
 import Pill from "./Pill.vue";
 import { t, tp } from "../i18n";
 import { tr } from "../../domain/translate";
+import { barHeight, slowThresholdMs, turnQuestion, turnState } from "@/domain/turn-strip";
+import { rootSpan } from "@/domain/thread-drawer";
 
 const props = defineProps<{ turns: TraceDetailResponse[]; selectedTraceId: string | null; selectedSpanId: string | null }>();
 const emit = defineEmits<{ select: [traceId: string, spanId: string] }>();
 
 const rootName = (t: TraceDetailResponse) => t.roots.find((r) => !r.orphan)?.name ?? t.roots[0]?.name ?? tr("conversationTree.trace");
 
-// solo está abierto el turno elegido (el de entrada o el del span seleccionado); el resto, comprimidos, y cada uno se abre desde su cabecera
-const opened = ref<Set<string>>(new Set(props.selectedTraceId ? [props.selectedTraceId] : []));
-watch(
-  () => props.selectedTraceId,
-  (id) => {
-    if (id && !opened.value.has(id)) opened.value = new Set([...opened.value, id]);
-  },
-);
-const toggle = (traceId: string) => {
-  const next = new Set(opened.value);
-  if (!next.delete(traceId)) next.add(traceId);
-  opened.value = next;
+// un solo turno a la vez: el del span elegido; sin elección, el último
+const currentIndex = computed(() => {
+  const i = props.turns.findIndex((turn) => turn.traceId === props.selectedTraceId);
+  return i >= 0 ? i : props.turns.length - 1;
+});
+const current = computed(() => props.turns[currentIndex.value] ?? null);
+const threshold = computed(() => slowThresholdMs(props.turns));
+const maxMs = computed(() => Math.max(0, ...props.turns.map((turn) => turn.durationMs)));
+const states = computed(() => props.turns.map((turn) => turnState(turn, threshold.value)));
+const title = computed(() => (current.value ? turnQuestion(current.value) ?? current.value.framework ?? rootName(current.value) : ""));
+
+const go = (i: number) => {
+  const turn = props.turns[Math.min(Math.max(i, 0), props.turns.length - 1)];
+  const root = turn ? rootSpan(turn) : null;
+  if (turn && root) emit("select", turn.traceId, root.spanId);
 };
+const onKey = (e: KeyboardEvent) => {
+  if (e.key === "ArrowLeft") go(currentIndex.value - 1);
+  else if (e.key === "ArrowRight") go(currentIndex.value + 1);
+  else return;
+  e.preventDefault();
+};
+
+// con muchos turnos la tira hace scroll: la barra elegida se mantiene a la vista
+const strip = ref<HTMLElement | null>(null);
+watch(currentIndex, async () => {
+  await nextTick();
+  strip.value?.querySelectorAll<HTMLElement>("[aria-pressed=true]")[0]?.scrollIntoView?.({ block: "nearest", inline: "center" });
+});
 
 const summary = computed(() => {
   const durations = [...props.turns.map((t) => t.durationMs)].sort((a, b) => a - b);
@@ -51,33 +69,52 @@ const summary = computed(() => {
       <span v-if="summary.errorRuns" class="s-item err"><q-icon name="error" size="14px" /> {{ tp("conversationTree.runsWithError", summary.errorRuns) }}</span>
     </div>
 
-    <ol class="runs">
-      <li v-for="(t, i) in turns" :key="t.traceId" class="run">
-        <button type="button" class="run-head" @click="toggle(t.traceId)">
-          <span class="badge">{{ i + 1 }}</span>
-          <span class="caret" :class="{ collapsed: !opened.has(t.traceId) }">
-            <q-icon name="expand_more" size="16px" />
-          </span>
-          <span class="run-name mono" :title="rootName(t)">{{ t.framework ?? rootName(t) }}</span>
-          <span class="muted run-time">{{ formatDateTime(t.startTime) }}</span>
-          <span class="run-pills">
-            <StatusBadge :status="t.status" />
-            <Pill>{{ formatDuration(t.durationMs) }}</Pill>
-            <Pill v-if="t.totalTokens">{{ tr("conversationTree.count_tok", { count: formatCount(t.totalTokens) }) }}</Pill>
-            <Pill v-if="t.totalCostUsd">{{ formatCostUsd(t.totalCostUsd) }}</Pill>
-            <Pill tone="error" v-if="t.errorCount">{{ tr("conversationTree.count_err", { count: t.errorCount }) }}</Pill>
-          </span>
+    <section v-if="turns.length > 1" class="strip-card" :aria-label="t('conversationTree.turns')">
+      <div class="strip-head">
+        <span class="strip-title">{{ tr("conversationTree.turn_of", { n: currentIndex + 1, total: turns.length }) }}</span>
+        <span class="grow" />
+        <button type="button" class="step" :aria-label="t('conversationTree.previous_turn')" :disabled="currentIndex === 0" @click="go(currentIndex - 1)">‹</button>
+        <button type="button" class="step" :aria-label="t('conversationTree.next_turn')" :disabled="currentIndex === turns.length - 1" @click="go(currentIndex + 1)">›</button>
+      </div>
+      <div ref="strip" class="strip" role="group" tabindex="0" @keydown="onKey">
+        <button
+          v-for="(turn, i) in turns"
+          :key="turn.traceId"
+          type="button"
+          class="bar-cell"
+          :aria-pressed="i === currentIndex"
+          :aria-label="tr('conversationTree.turn_n', { n: i + 1 })"
+          :data-state="states[i]"
+          @click="go(i)"
+        >
+          <span class="bar" :style="{ height: `${Math.round(barHeight(turn.durationMs, maxMs) * 56)}px` }" />
+          <span class="bar-n mono">{{ i + 1 }}</span>
         </button>
-        <div v-if="opened.has(t.traceId)" class="run-body">
-          <SpanTree
-            :roots="t.roots"
-            :total-ms="t.durationMs"
-            :selected-id="t.traceId === selectedTraceId ? selectedSpanId : null"
-            @select="(spanId) => emit('select', t.traceId, spanId)"
-          />
-        </div>
-      </li>
-    </ol>
+      </div>
+      <p class="strip-hint">{{ t("conversationTree.strip_hint") }}</p>
+    </section>
+
+    <section v-if="current" class="turn" data-testid="turn-open">
+      <header class="turn-head">
+        <span class="turn-title" :title="title">{{ title }}</span>
+        <span class="run-pills">
+          <StatusBadge :status="current.status" />
+          <Pill>{{ formatDuration(current.durationMs) }}</Pill>
+          <Pill v-if="current.totalTokens">{{ tr("conversationTree.count_tok", { count: formatCount(current.totalTokens) }) }}</Pill>
+          <Pill v-if="current.totalCostUsd">{{ formatCostUsd(current.totalCostUsd) }}</Pill>
+          <Pill tone="error" v-if="current.errorCount">{{ tr("conversationTree.count_err", { count: current.errorCount }) }}</Pill>
+        </span>
+        <span class="muted run-time">{{ formatDateTime(current.startTime) }}</span>
+      </header>
+      <div class="run-body">
+        <SpanTree
+          :roots="current.roots"
+          :total-ms="current.durationMs"
+          :selected-id="current.traceId === selectedTraceId ? selectedSpanId : null"
+          @select="(spanId) => emit('select', current!.traceId, spanId)"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
@@ -112,83 +149,121 @@ const summary = computed(() => {
 .s-item.err {
   color: var(--mt-err-ink);
 }
-.runs {
-  list-style: none;
-  margin: 0;
-  padding: 0 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  overflow-y: auto;
-  min-height: 0;
-  flex: 1;
-}
-.run {
+.strip-card {
+  flex-shrink: 0;
   border: 1px solid var(--mt-line-2);
   border-radius: var(--mt-radius-lg);
+  padding: 10px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.run-head {
+.strip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.strip-title {
+  font-weight: 700;
+}
+.grow {
+  flex: 1;
+}
+.step {
+  width: 26px;
+  height: 24px;
+  border: 1px solid var(--mt-line-2);
+  border-radius: var(--mt-radius-sm);
+  background: none;
+  color: var(--mt-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px 2px 2px;
+}
+.bar-cell {
+  flex: 1 0 14px;
+  max-width: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 78px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--mt-muted);
+  cursor: pointer;
+}
+.bar {
   width: 100%;
-  box-sizing: border-box;
+  border-radius: 3px 3px 0 0;
+  background: var(--mt-accent);
+  opacity: 0.5;
+}
+.bar-cell[data-state="slow"] .bar {
+  background: var(--mt-warn);
+}
+.bar-cell[data-state="error"] .bar {
+  background: var(--mt-err);
+}
+.bar-cell[aria-pressed="true"] {
+  color: var(--mt-ink);
+  font-weight: 700;
+}
+.bar-cell[aria-pressed="true"] .bar {
+  opacity: 1;
+  outline: 2px solid var(--mt-ink);
+  outline-offset: 2px;
+}
+.bar-n {
+  font-size: 10.5px;
+}
+.strip-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mt-muted);
+}
+.turn {
+  border: 1px solid var(--mt-line-2);
+  border-radius: var(--mt-radius-lg);
+  overflow-y: auto;
+  min-height: 0;
+}
+.turn-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  padding: 8px 12px;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  color: var(--mt-ink);
+  padding: 10px 12px;
 }
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--mt-accent);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-}
-.caret {
-  flex-shrink: 0;
-  display: flex;
-  transition: transform 0.15s;
-}
-.caret.collapsed {
-  transform: rotate(-90deg);
-}
-.run-name {
-  font-weight: 600;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.turn-title {
+  font-weight: 800;
+  font-size: 14px;
+  min-width: 0;
+  flex: 1 1 100%;
 }
 .run-time {
   font-size: 11.5px;
-  flex-shrink: 0;
+  margin-left: auto;
 }
 .run-pills {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  margin-left: auto;
-}
-.mt-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--mt-radius-sm);
-  font-size: 11px;
-  font-weight: 600;
 }
 .run-body {
   padding: 8px 8px 10px;
