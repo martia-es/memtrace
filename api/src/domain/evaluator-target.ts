@@ -1,4 +1,4 @@
-/** Objetivo de pass rate de un evaluador (ADR-106): una decisión sobre el evaluador, no sobre la rúbrica de anotación. Lógica pura. */
+/** Objetivo de pass rate de un evaluador (ADR-108): una decisión sobre el evaluador, no sobre la rúbrica de anotación. Lógica pura. */
 import { ValidationError } from "@/domain/errors";
 
 export interface EvaluatorTarget {

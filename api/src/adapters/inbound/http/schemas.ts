@@ -344,7 +344,7 @@ export const updateScoreConfigBody = z.object({
   categories: z.array(scoreConfigCategoryBody).max(100).optional(),
 });
 
-/** Objetivo de pass rate de un evaluador (ADR-106): fracción 0-1; el dominio valida el rango. */
+/** Objetivo de pass rate de un evaluador (ADR-108): fracción 0-1; el dominio valida el rango. */
 export const setEvaluatorTargetBody = z.object({ targetPassRate: z.number() });
 
 /** Anotaciones (ADR-037). `value` acepta número/booleano además de string; el dominio lo valida contra la config. */

@@ -107,7 +107,7 @@ With a policy:
 - **Protected environments** are all of them except the first (`dev` by default, where you iterate). They show a *protected* label. Free tags and removing a tag are never checked.
 - When you pick a version for a protected environment and press **Move**, MemTrace first shows the verdict: *Evaluation passed*, *Not evaluated*, *Evaluation running*, *Evaluation failed* (with the evaluators below their target) or *More evaluations needed*. Only *passed* lets you promote.
 - **A run counts for a version** when every item of the run that has a trace used that version. Runs that mix versions, or that used another dataset, are ignored. So run the evaluation with the agent reading the prompt through [`memtrace.prompts`](/library/prompts).
-- A run passes when each yes/no evaluator reaches its target pass rate (80 % unless its [rubric](./annotations#score-configs) says otherwise) and scored all the items. The newest runs count: a later failure blocks, a later pass unblocks.
+- A run passes when each yes/no evaluator reaches its target pass rate (80 % unless you set another [target for that evaluator](./evaluation#evaluator-targets)) and scored all the items. The newest runs count: a later failure blocks, a later pass unblocks.
 - **Going back is instant.** Pointing a tag back to a version it already had is a rollback and needs no new evaluation, unless that version only got there by skipping the evaluation.
 - **Emergencies.** Someone with the governance permission can tick **Promote anyway**, write why (5 to 500 characters) and move the tag. The history keeps *skipped the evaluation: "reason"*.
 - If the policy's dataset is deleted, promotions are **blocked** until you choose another one: the gate never opens by itself.

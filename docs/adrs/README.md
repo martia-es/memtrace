@@ -80,6 +80,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 105 | Mem Cause Taxonomy and Discovery by LLM Classification (deferred) | [evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md](evaluation/adr-105-mem-cause-taxonomy-and-llm-classification.md) |
 | 106 | Hourly Totals for Overview and Errors | [storage/adr-106-hourly-totals-for-overview-and-errors.md](storage/adr-106-hourly-totals-for-overview-and-errors.md) |
 | 107 | Report Layout Stored as One Document | [ui/adr-107-report-layout-document.md](ui/adr-107-report-layout-document.md) |
+| 108 | Pass Rate Target Stored per Evaluator, Not on the Score Config | [evaluation/adr-108-evaluator-pass-rate-target-table.md](evaluation/adr-108-evaluator-pass-rate-target-table.md) |
 
 ## Retired ADRs
 
@@ -121,7 +122,7 @@ These were removed in the documentation cleanup because they described features,
 | 057 | Business vocabulary and question templates for Custom charts | [docs/ui-conventions.md](../ui-conventions.md) |
 | 058 | Global topbar fed by the pages | [docs/ui-conventions.md](../ui-conventions.md) |
 | 059 | Sidebar submenus instead of tabs inside pages | [docs/ui-conventions.md](../ui-conventions.md) |
-| 060 | Per-Evaluator Pass Rate Target on Score Configs | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |
+| 060 | Per-Evaluator Pass Rate Target on Score Configs | Superseded by [ADR-108](evaluation/adr-108-evaluator-pass-rate-target-table.md) |
 | 061 | Reviewed Reply as Expected Output and a Full-Size Resolve View | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |
 | 063 | Assistant Display Modes and Extended Organization Theme | [docs/ui-conventions.md](../ui-conventions.md) |
 | 066 | Business-Language Error Overview Without AI | Code and `docs-site/library/tracing.md` |

@@ -28,7 +28,7 @@ afterEach(() => {
 
 const button = (label: string) => Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
 
-describe("EvaluatorTargetModal (ADR-106)", () => {
+describe("EvaluatorTargetModal (ADR-108)", () => {
   it("saves the percentage as a 0-1 fraction on the evaluator, not on a score config", async () => {
     const { wrapper, api } = mountModal(null);
     await type("95");

@@ -66,7 +66,7 @@ describe("evaluatePromptGate", () => {
     expect(allowed.runs).toHaveLength(1);
   });
 
-  it("blocks and explains which evaluator is below its target (80 % unless its score config says otherwise)", () => {
+  it("blocks and explains which evaluator is below its target (80 % unless the evaluator has its own target)", () => {
     const blocked = gate({ runs: [run("1", 0.7)] });
     expect(blocked).toMatchObject({ allowed: false, verdict: "failed" });
     expect(blocked.reason).toContain("accurate 70% (target 80%)");

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ experimentId: string; evaluatorName: string }> };
 
-/** Fija el objetivo de pass rate de un evaluador (ADR-106). Afecta a los gates de deploy y de prompts: `evaluator:manage`. */
+/** Fija el objetivo de pass rate de un evaluador (ADR-108). Afecta a los gates de deploy y de prompts: `evaluator:manage`. */
 export async function PUT(request: Request, context: Context) {
   return identityGuard(async () => {
     const { experimentId, evaluatorName } = await context.params;

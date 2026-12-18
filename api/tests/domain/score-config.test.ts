@@ -81,7 +81,7 @@ describe("applyScoreConfigPatch", () => {
   });
 });
 
-describe("score configs no longer carry a pass rate target (ADR-106)", () => {
+describe("score configs no longer carry a pass rate target (ADR-108)", () => {
   it("drops the target from the created config and from patches", () => {
     const bool: NewScoreConfig = { name: "ok", dataType: "boolean", minValue: null, maxValue: null, categories: null, description: null };
     expect(validateNewScoreConfig(bool)).not.toHaveProperty("targetPassRate");

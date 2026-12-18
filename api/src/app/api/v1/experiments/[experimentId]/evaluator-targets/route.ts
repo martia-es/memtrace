@@ -6,7 +6,7 @@ import { getEvaluatorTargets, getIdentity } from "@/dependency-container";
 
 export const dynamic = "force-dynamic";
 
-/** Lista los objetivos de pass rate propios de los evaluadores del experimento (ADR-106). Cualquier miembro. Sin fila = 80 % por defecto. */
+/** Lista los objetivos de pass rate propios de los evaluadores del experimento (ADR-108). Cualquier miembro. Sin fila = 80 % por defecto. */
 export async function GET(_request: Request, context: { params: Promise<{ experimentId: string }> }) {
   return identityGuard(async () => {
     const { experimentId } = await context.params;

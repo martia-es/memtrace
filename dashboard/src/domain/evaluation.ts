@@ -1,7 +1,7 @@
 import type { ScoreAggregateDto } from "@contract";
 import { formatPercent } from "./format";
 
-/** Objetivo de pass rate cuando el evaluador no tiene score config con `targetPassRate` propio (ADR-060). */
+/** Objetivo de pass rate cuando el evaluador no tiene un objetivo propio (ADR-108). */
 export const DEFAULT_TARGET_PASS_RATE = 0.8;
 
 /** Umbral compartido por las tarjetas KPI y las pills: ≥objetivo ok, <50% (o el objetivo, si es menor) mal, si no aviso. */

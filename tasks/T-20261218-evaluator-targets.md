@@ -1,6 +1,6 @@
 ---
 id: T-20261218-evaluator-targets
-status: in_progress
+status: verification
 phase: Evaluación (objetivo de calidad por evaluador)
 review: human
 files:
@@ -61,21 +61,26 @@ Docs: ADR nuevo en `docs/adrs/evaluation/` (reemplaza al 060, tabla de `docs/adr
 - Edición donde se ve el dato, solo para technical (afecta a los gates de deploy). | clarificaciones 3 y 4
 
 ## Acceptance criteria
-- [ ] Migración 059 copia los objetivos existentes y quita la columna; registrada en `kustomization.yaml` y Helm (paridad)
-- [ ] `GET`/`PUT /evaluator-targets` con permiso technical; sin fila devuelve el 80 %
-- [ ] Los gates de deploy y de prompts usan los objetivos nuevos
-- [ ] Las score configs ya no exponen ni aceptan `targetPassRate`
-- [ ] Un technical edita el objetivo desde la tarjeta en Quality trends y la barra, la gráfica y el aviso «Needs attention» cambian
-- [ ] ADR nuevo + tabla de ADRs + roadmap + docs-site actualizados; `check-md-links.py` y `check-helm-parity.py` pasan
-- [ ] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/`
+- [x] Migración 059 copia los objetivos existentes y quita la columna; registrada en `kustomization.yaml` y Helm (paridad) | evidence: Postgres 16 desechable (podman) con 001-058 y datos: config activa 0.9 + archivada 0.6 del mismo nombre → `evaluator_targets` = `attack_resisted 0.9`; el booleano sin objetivo no se copia; columna `target_pass_rate` eliminada; las 3 configs se conservan; 059 dos veces sin error; `check-helm-parity.py` OK
+- [x] `GET`/`PUT /evaluator-targets` con permiso technical; sin fila devuelve el 80 % | evidence: además hay `DELETE` y el permiso se llama `evaluator:manage`; servicio y dominio con tests unitarios; repositorio contra Postgres real (`tests/integration/evaluator-targets.test.ts`, 4 pasan: upsert, borrado, CHECK de rango, cascada). **No probado por HTTP real** (rutas, auth y permiso solo por tipos y patrón de las rutas existentes)
+- [x] Los gates de deploy y de prompts usan los objetivos nuevos | evidence: `deploy-gate-service.test.ts` ("judges each evaluator against its own target") pasa; `prompt-gate-service` cambiado igual, su test de integración necesita ClickHouse y queda sin ejecutar
+- [x] Las score configs ya no exponen ni aceptan `targetPassRate` | evidence: `npm run typecheck` en `api/` y `dashboard/` limpios tras quitarlo de dominio, repo, esquemas, contrato y formularios
+- [x] Un technical edita el objetivo desde la tarjeta en Quality trends y la barra, la gráfica y el aviso «Needs attention» cambian | evidence: `tests/ui/components/OfflineEvalPanel.test.ts` monta el panel real con un run al 52 %: el technical pulsa «Target 80% · Edit», escribe 50 y guarda → se llama a `setEvaluatorTarget` con 0.5, la marca de la barra pasa de `left: 80%` a `50%` y desaparece «Below target»; sin el permiso no hay enlace; `EvaluatorTargetModal.test.ts` (3 pasan). La gráfica y la lista usan el mismo mapa `targets` (`offline-eval-chart-option.test.ts`). Probado con componentes, **no en el navegador contra la API real**: queda en el plan de pruebas de Marta
+- [x] ADR nuevo + tabla de ADRs + roadmap + docs-site actualizados; `check-md-links.py` y `check-helm-parity.py` pasan | evidence: ADR-108, README de ADRs (060 pasa a «Superseded by ADR-108»), roadmap, `docs-site/platform/{evaluation,annotations,api,assistants,prompts}.md` y `permissions.json`; links OK (254 ficheros), paridad OK
+- [x] `npm run typecheck` y `npm test` pasan en `api/` y `dashboard/` | evidence: api 1429 passed / 267 skipped; dashboard 1139 passed; typecheck limpio en ambos; `npm run build` del dashboard OK
 
 ## Assumptions
-- [ ] Rango válido del objetivo 1–100 % (el mismo que hoy); fuera de rango, 400
-- [ ] Borrar un objetivo = volver al 80 % (se elimina la fila)
+- [ ] Rango válido del objetivo 1–100 % (el mismo que hoy); fuera de rango, 400 (el handler traduce `ValidationError` a 400)
+- [ ] Borrar un objetivo = volver al 80 % (se elimina la fila); hay `DELETE` para ello
 - [ ] Los SDK no cambian (no conocen el almacén ni el objetivo)
+- [ ] El permiso nuevo se llama `evaluator:manage` y lo tiene solo `technical` (no `org_admin`), como se pidió; la migración lo siembra y el catálogo de `docs-site` lo lista
+- [ ] El ADR nuevo es el 108 (el 106 y el 107 ya existían); los comentarios del código citan ADR-108
+- [ ] La marca vertical de la barra ya seguía el objetivo (estilo en línea que pisa el 80 % del CSS): no hizo falta cambiarla
+- [ ] El botón de editar es un enlace «Target N % · Edit» (sin icono de lápiz) en el pie de la tarjeta, solo en evaluadores de pass rate
 
 ## Next step
-Marta aprueba con `/approve T-20261218-evaluator-targets`. Después: migración, puerto y repositorio, endpoints, gates, UI, ADR y docs.
+Marta valida con el plan de pruebas (levantar con `make up`/`make api`/`make dashboard`, migración 059 incluida) y ejecuta `/confirm T-20261218-evaluator-targets` y `/accept T-20261218-evaluator-targets`; después se fusiona a main.
 
 ## History
 - 2026-12-18 definición creada en el worktree `.worktrees/evaluator-targets` (rama `feat/evaluator-targets`).
+- 2026-12-18 aprobada por Marta; construido en 2 commits (API, dashboard) más ADR-108 y docs; pasa a verificación.

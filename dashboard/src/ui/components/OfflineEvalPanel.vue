@@ -28,7 +28,7 @@ const api = useTraceApi();
 const identityApi = useIdentityApi();
 const router = useRouter();
 
-/** Objetivo de pass rate propio de cada evaluador (ADR-106). Si no se pueden leer, se usa el valor por defecto. */
+/** Objetivo de pass rate propio de cada evaluador (ADR-108). Si no se pueden leer, se usa el valor por defecto. */
 const targets = useAsync(async (signal) => {
   const rows = await identityApi.listEvaluatorTargets(props.experimentId, signal).catch(() => []);
   const byName: Record<string, number> = {};

@@ -2,7 +2,7 @@ import type { EvaluatorTargetRepository } from "@/application/ports/evaluator-ta
 import type { EvaluatorTarget } from "@/domain/evaluator-target";
 import { validateEvaluatorName, validateTargetPassRate } from "@/domain/evaluator-target";
 
-/** Casos de uso de los objetivos de evaluador (ADR-106). La autorización (`evaluator:manage`) se comprueba en la ruta. */
+/** Casos de uso de los objetivos de evaluador (ADR-108). La autorización (`evaluator:manage`) se comprueba en la ruta. */
 export class EvaluatorTargetService {
   constructor(private readonly targets: EvaluatorTargetRepository) {}
 

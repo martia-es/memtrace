@@ -22,7 +22,7 @@ class InMemoryTargets implements EvaluatorTargetRepository {
   }
 }
 
-describe("EvaluatorTargetService (ADR-106)", () => {
+describe("EvaluatorTargetService (ADR-108)", () => {
   it("sets, replaces and lists the target of an evaluator per experiment", async () => {
     const service = new EvaluatorTargetService(new InMemoryTargets());
     await service.set("e1", " attack_resisted ", 0.9, "u1");

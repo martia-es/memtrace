@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ValidationError } from "@/domain/errors";
 import { validateEvaluatorName, validateTargetPassRate } from "@/domain/evaluator-target";
 
-describe("evaluator target (ADR-106)", () => {
+describe("evaluator target (ADR-108)", () => {
   it("accepts a fraction in (0, 1]", () => {
     expect(validateTargetPassRate(0.9)).toBe(0.9);
     expect(validateTargetPassRate(1)).toBe(1);

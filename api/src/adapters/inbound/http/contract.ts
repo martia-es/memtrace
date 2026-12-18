@@ -838,7 +838,7 @@ export interface ScoreConfigDto {
   archivedAt: string | null;
 }
 
-/** Objetivo de pass rate de un evaluador (ADR-106). Sin objetivo propio se aplica el 80 % por defecto. */
+/** Objetivo de pass rate de un evaluador (ADR-108). Sin objetivo propio se aplica el 80 % por defecto. */
 export interface EvaluatorTargetDto {
   evaluatorName: string;
   /** Fracción 0-1. */

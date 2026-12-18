@@ -223,7 +223,7 @@ export function getScores(): ClickHouseScoreRepository {
   return getScoreRepository();
 }
 
-/** Objetivos de pass rate por evaluador (ADR-106). La autorización (`evaluator:manage`) se comprueba en la ruta. */
+/** Objetivos de pass rate por evaluador (ADR-108). La autorización (`evaluator:manage`) se comprueba en la ruta. */
 export function getEvaluatorTargets(): EvaluatorTargetService {
   if (!globalForContainer.__memtraceEvaluatorTargets) {
     globalForContainer.__memtraceEvaluatorTargets = new EvaluatorTargetService(new PostgresEvaluatorTargetRepository(getPostgresPool()));
@@ -316,7 +316,7 @@ export function getAssistantRegistry(): AssistantRegistryService {
   return globalForContainer.__memtraceAssistantRegistry;
 }
 
-/** Gate de despliegue (ADR-064): solo lee runs, scores y objetivos de evaluador (ADR-106). */
+/** Gate de despliegue (ADR-064): solo lee runs, scores y objetivos de evaluador (ADR-108). */
 export function getDeployGate(): DeployGateService {
   if (!globalForContainer.__memtraceDeployGate) {
     globalForContainer.__memtraceDeployGate = new DeployGateService(

@@ -290,7 +290,7 @@ export interface IdentityApi {
   createScoreConfig(experimentId: string, input: NewScoreConfigInput, signal?: AbortSignal): Promise<ScoreConfigDto>;
   updateScoreConfig(experimentId: string, configId: string, patch: ScoreConfigPatchInput, signal?: AbortSignal): Promise<ScoreConfigDto>;
   archiveScoreConfig(experimentId: string, configId: string, signal?: AbortSignal): Promise<ScoreConfigDto>;
-  /** Objetivos de pass rate propios de los evaluadores (ADR-106). Sin objetivo, el evaluador usa el 80 % por defecto. */
+  /** Objetivos de pass rate propios de los evaluadores (ADR-108). Sin objetivo, el evaluador usa el 80 % por defecto. */
   listEvaluatorTargets(experimentId: string, signal?: AbortSignal): Promise<EvaluatorTargetDto[]>;
   setEvaluatorTarget(experimentId: string, evaluatorName: string, targetPassRate: number, signal?: AbortSignal): Promise<EvaluatorTargetDto>;
   removeEvaluatorTarget(experimentId: string, evaluatorName: string, signal?: AbortSignal): Promise<void>;

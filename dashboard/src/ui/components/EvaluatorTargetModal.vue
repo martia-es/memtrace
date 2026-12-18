@@ -9,7 +9,7 @@ import Button from "./Button.vue";
 import { t } from "../i18n";
 
 /**
- * Objetivo de pass rate de un evaluador (ADR-106), editable desde su tarjeta en Quality trends.
+ * Objetivo de pass rate de un evaluador (ADR-108), editable desde su tarjeta en Quality trends.
  * Vacío o «Use default» = sin objetivo propio, el evaluador vuelve al 80 %.
  */
 const props = defineProps<{ experimentId: string; evaluatorName: string; /** objetivo propio actual (0-1); null si usa el valor por defecto */ current: number | null }>();

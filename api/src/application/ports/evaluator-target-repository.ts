@@ -1,6 +1,6 @@
 import type { EvaluatorTarget } from "@/domain/evaluator-target";
 
-/** Almacén de objetivos por evaluador (ADR-106). PostgreSQL: bajo volumen y transaccional, igual que las score configs. */
+/** Almacén de objetivos por evaluador (ADR-108). PostgreSQL: bajo volumen y transaccional, igual que las score configs. */
 export interface EvaluatorTargetRepository {
   list(experimentId: string): Promise<EvaluatorTarget[]>;
   /** Crea o reemplaza el objetivo del evaluador en ese experimento. */

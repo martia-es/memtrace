@@ -1,4 +1,4 @@
--- Objetivo de pass rate del evaluador (reemplaza ADR-060): el objetivo es una decisión sobre el evaluador, no sobre la
+-- Objetivo de pass rate del evaluador (ADR-108, reemplaza ADR-060): el objetivo es una decisión sobre el evaluador, no sobre la
 -- rúbrica de anotación humana (score config). Se identifica por (experimento, nombre del evaluador): el evaluador no es una
 -- entidad en Postgres, sus scores viven en ClickHouse. Sin fila = objetivo por defecto (80 %). Idempotente.
 

@@ -7,7 +7,7 @@ import { t } from "./i18n";
 
 export type OfflineMetricKind = "passRate" | "average";
 
-/** Objetivo de pass rate por nombre de evaluador (de sus score configs, ADR-060); los ausentes usan el valor por defecto. */
+/** Objetivo de pass rate por nombre de evaluador (de `evaluator_targets`, ADR-108); los ausentes usan el valor por defecto. */
 export type EvaluatorTargets = Readonly<Record<string, number>>;
 
 export function targetFor(targets: EvaluatorTargets | undefined, name: string): number {
