@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { environmentCoverage, filterVersions, groupByMonth, releaseStatus, releaseSummary, servingStatus, sortEnvironments, splitVariables, timelineCells } from "@/domain/prompt-release";
+import { environmentCoverage, filterVersions, groupByMonth, releaseStatus, releaseSummary, servingStatus, shortHash, sortEnvironments, splitVariables, timelineCells } from "@/domain/prompt-release";
 
 const p = (latestVersion: number, tags: Record<string, number>) => ({ latestVersion, tags });
 
@@ -85,5 +85,20 @@ describe("servingStatus", () => {
   });
   it("treats a fixed version as what it is", () => {
     expect(servingStatus({ environment: "pro", tag: "", version: 12 }, tags, 12).state).toBe("ok");
+  });
+});
+
+describe("version hash", () => {
+  const v = [
+    { version: 1, message: "first", contentHash: "7f3a9c2e1b" },
+    { version: 2, message: "second", contentHash: "4be1d09aa0" },
+  ];
+  it("shortens the content hash to 7 characters", () => {
+    expect(shortHash(v[0]!)).toBe("7f3a9c2");
+  });
+  it("filters by hash prefix, by number and by message", () => {
+    expect(filterVersions(v, "7f3a").map((x) => x.version)).toEqual([1]);
+    expect(filterVersions(v, "v2").map((x) => x.version)).toEqual([2]);
+    expect(filterVersions(v, "second").map((x) => x.version)).toEqual([2]);
   });
 });

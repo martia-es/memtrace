@@ -7,7 +7,7 @@ import { computed, ref } from "vue";
 import type { PromptVersionDto } from "@contract";
 import { formatDateTime } from "@/domain/format";
 import { formatRelativeTime } from "../i18n/format";
-import { filterVersions, groupByMonth } from "@/domain/prompt-release";
+import { filterVersions, groupByMonth, shortHash } from "@/domain/prompt-release";
 import EnvFlag from "./EnvFlag.vue";
 import Pill from "./Pill.vue";
 import TextInput from "./TextInput.vue";
@@ -18,7 +18,7 @@ const props = defineProps<{
   selected: number | null;
   /** tags por versión, ya ordenados por entorno */
   tagsByVersion: Map<number, string[]>;
-  pinned: { tag: string; version: number; message: string }[];
+  pinned: { tag: string; version: number; message: string; contentHash: string }[];
   /** entornos donde corre una versión */
   running: (version: number) => string[];
   authorName: (userId: string | null) => string | null;
@@ -52,7 +52,7 @@ const groups = computed(() => groupByMonth(visible.value));
         @click="$emit('pick', p.version)"
       >
         <EnvFlag :env="p.tag" />
-        <strong class="mono">v{{ p.version }}</strong>
+        <strong class="mono" :title="`v${p.version}`">{{ shortHash(p) }}</strong>
         <span v-if="p.message" class="version-msg">{{ p.message }}</span>
       </button>
     </div>
@@ -71,7 +71,7 @@ const groups = computed(() => groupByMonth(visible.value));
           @click="$emit('pick', v.version)"
         >
           <span class="version-head">
-            <strong class="mono">v{{ v.version }}</strong>
+            <strong class="mono" :title="`v${v.version}`">{{ shortHash(v) }}</strong>
             <Pill v-if="v.status === 'draft'" :data-testid="`draft-${v.version}`" class="draft-pill">{{ t("promptVersionList.draft") }}</Pill>
             <EnvFlag v-for="tag in tagsByVersion.get(v.version) ?? []" :key="tag" :env="tag" />
             <span class="grow" />
