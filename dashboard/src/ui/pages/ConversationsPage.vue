@@ -40,6 +40,8 @@ import SegmentedControl from "../components/SegmentedControl.vue";
 import Button from "../components/Button.vue";
 import Disclosure from "../components/Disclosure.vue";
 import ConversationFilterBuilder from "../components/ConversationFilterBuilder.vue";
+import LineIcon from "../components/LineIcon.vue";
+import { TAB_ICONS } from "../tab-icons";
 import Menu from "../components/Menu.vue";
 import MenuItem from "../components/MenuItem.vue";
 import { SEARCH_SCOPES, OPTIONAL_COLUMNS, OPERATOR_SYMBOL, formatMetricFilters, fromApiValue, parseHiddenColumns, type MetricFilter, type OptionalColumn, type SortKey } from "@/domain/conversation-filter";
@@ -305,7 +307,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 
     <div class="toolbar">
       <Button size="sm" class="filters-btn" :aria-expanded="filtersOpen" data-testid="filters-toggle" @click="filtersOpen = !filtersOpen">
-        {{ t("conversationsPage.filters") }}<Pill v-if="activeFilters" tone="accent" mono>{{ activeFilters }}</Pill>
+        <LineIcon :path="TAB_ICONS.filter" />{{ t("conversationsPage.filters") }}<Pill v-if="activeFilters" tone="accent" mono>{{ activeFilters }}</Pill>
       </Button>
       <SegmentedControl size="sm" :aria-label="t('conversationsPage.list_mode')" :options="LIST_MODES" :model-value="grouped ? 'conversation' : 'flat'" @update:model-value="f.setGroup($event as 'conversation' | 'flat')" />
       <SegmentedControl tabs class="quick-tabs" size="sm" :aria-label="t('conversationsPage.quick_views')" :options="quickViews.map((v) => ({ value: v.key, label: v.label, count: v.count ?? undefined, class: 'quick' }))" :model-value="quick" @update:model-value="f.setQuickView($event as typeof quick)" />
@@ -315,7 +317,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
       <Select :model-value="f.searchIn.value" :options="searchScopeOptions" class="scope martia-sm--sm" :aria-label="t('conversationsFilter.search_in')" data-testid="search-scope" @update:model-value="(v: (typeof SEARCH_SCOPES)[number]) => f.setSearchIn(v)" />
       <TextInput type="search" size="sm" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
       <Button v-if="grouped" size="sm" data-testid="columns-btn">
-        {{ t("conversationsFilter.columns") }}
+        <LineIcon :path="TAB_ICONS.columns" />{{ t("conversationsFilter.columns") }}
         <Menu anchor="bottom left" :offset="[0, 6]" data-testid="columns-menu">
           <MenuItem v-for="c in OPTIONAL_COLUMNS" :key="c" :active="show(c)" :data-testid="`col-${c}`" @click="toggleColumn(c)">{{ show(c) ? "✓" : "  " }} {{ t(`conversationsFilter.col_${c}`) }}</MenuItem>
         </Menu>

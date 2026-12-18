@@ -2,7 +2,9 @@
 import { computed, ref } from "vue";
 import { FILTER_OPERATORS, METRIC_FIELDS, OPERATOR_SYMBOL, toApiValue, type FilterOperator, type MetricField, type MetricFilter } from "@/domain/conversation-filter";
 import { t } from "../i18n";
+import { TAB_ICONS } from "../tab-icons";
 import Button from "./Button.vue";
+import LineIcon from "./LineIcon.vue";
 import Select from "./Select.vue";
 import TextInput from "./TextInput.vue";
 
@@ -31,7 +33,7 @@ function add() {
     <Select v-model="field" :options="fieldOptions" class="b-field" :aria-label="t('conversationsFilter.field')" data-testid="filter-field" />
     <Select v-model="op" :options="opOptions" class="b-op" :aria-label="t('conversationsFilter.operator')" data-testid="filter-op" />
     <TextInput v-model="typed" size="sm" mono :clearable="false" class="b-value" :placeholder="t(`conversationsFilter.hint_${field}`)" :aria-label="t('conversationsFilter.value')" data-testid="filter-value" />
-    <Button size="sm" :disabled="value === undefined || full" data-testid="filter-add" @click="add">{{ t("conversationsFilter.add") }}</Button>
+    <Button size="sm" :disabled="value === undefined || full" data-testid="filter-add" @click="add"><LineIcon :path="TAB_ICONS.plus" />{{ t("conversationsFilter.add") }}</Button>
   </div>
 </template>
 
