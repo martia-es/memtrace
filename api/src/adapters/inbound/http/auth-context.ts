@@ -6,9 +6,13 @@ import type { Permission } from "@/domain/permissions";
 import type { Prompt } from "@/domain/prompt";
 import type { TenantScope } from "@/domain/tenant";
 import { problem } from "./problem";
+import { mcpCaller } from "./mcp-caller";
 
 /** Resuelve el usuario de dominio (tabla `users`) a partir de la sesión de Auth.js, o un 401. */
 export async function requireUser(): Promise<User | Response> {
+  // Una llamada del MCP ya viene autenticada por su token personal (ADR-110): ejecuta como esa persona, con sus permisos.
+  const mcpUser = mcpCaller.getStore();
+  if (mcpUser) return mcpUser;
   const session = await auth();
   const email = session?.user?.email;
   if (!email) return problem(401, "Unauthorized", "Login required");

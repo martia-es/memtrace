@@ -31,6 +31,8 @@ import { EvaluationNoiseService } from "@/application/evaluation-noise-service";
 import { ExternalAccessService } from "@/application/external-access-service";
 import { AuditService } from "@/application/audit-service";
 import { PartnershipService } from "@/application/partnership-service";
+import { AccessTokenService } from "@/application/access-token-service";
+import { PostgresAccessTokenRepository } from "@/adapters/outbound/postgres/postgres-access-token-repository";
 import type { ExternalIdentityRepository } from "@/application/ports/external-identity-repository";
 import { PostgresExternalIdentityRepository } from "@/adapters/outbound/postgres/postgres-external-identity-repository";
 import { PostgresAuditRepository } from "@/adapters/outbound/postgres/postgres-audit-repository";
@@ -92,6 +94,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceTraceRepository?: ClickHouseTraceRepository;
   __memtraceIdentity?: { identityRepository: IdentityRepository; authorizationService: AuthorizationService; emailSender: EmailSender };
   __memtracePartnerships?: PartnershipService;
+  __memtraceAccessTokens?: AccessTokenService;
   __memtraceExternalAccess?: { externalRepository: ExternalIdentityRepository; externalAccessService: ExternalAccessService };
   __memtraceEvaluation?: EvaluationService;
   __memtraceEvaluationNoise?: EvaluationNoiseService;
@@ -203,6 +206,14 @@ export function getPartnerships(): PartnershipService {
     globalForContainer.__memtracePartnerships = new PartnershipService(new PostgresPartnershipRepository(getPostgresPool()), getAudit());
   }
   return globalForContainer.__memtracePartnerships;
+}
+
+/** Tokens de acceso personales (ADR-110): los usa el MCP. Cada persona gestiona solo los suyos. */
+export function getAccessTokens(): AccessTokenService {
+  if (!globalForContainer.__memtraceAccessTokens) {
+    globalForContainer.__memtraceAccessTokens = new AccessTokenService(new PostgresAccessTokenRepository(getPostgresPool()));
+  }
+  return globalForContainer.__memtraceAccessTokens;
 }
 
 /** Demo login (Docker Compose demo): null unless MEMTRACE_DEMO_LOGIN=1, which only deploy/compose sets. */

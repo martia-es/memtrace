@@ -16,6 +16,7 @@
   "dependencies": {
     "@auth/pg-adapter": "^1.11.3",
     "@clickhouse/client": "^1.23.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@resvg/resvg-js": "^2.6.2",
     "echarts": "^6.1.0",
     "ioredis": "^6.2.0",
