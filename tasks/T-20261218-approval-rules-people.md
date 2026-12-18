@@ -1,6 +1,6 @@
 ---
 id: T-20261218-approval-rules-people
-status: verification
+status: done
 phase: Prompts (aprobaciones por entorno)
 depends_on: T-20261218-approval-rules-clarity
 review: human
@@ -20,6 +20,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 321cd6dda371
 sessions: 795457a5-974f-4f63-8f20-04b43a3119fa
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Foto de cada persona y «qué falta» en las reglas de aprobación
 
@@ -57,8 +59,8 @@ Sin solicitud pendiente, las tarjetas muestran solo la regla; cada persona oblig
 - [x] typecheck, tests y build de api/ y dashboard/ pasan | evidence: api typecheck+37 tests; dashboard typecheck, 1144 tests, build
 
 ## Assumptions
-- [ ] Si hay varias solicitudes pendientes en el mismo paso, se muestra la más reciente
-- [ ] Una persona obligatoria que aún no aprobó aparece como «falta»; la que aprobó, con ✓
+- [x] Si hay varias solicitudes pendientes en el mismo paso, se muestra la más reciente | confirmed: Marta 2026-12-18
+- [x] Una persona obligatoria que aún no aprobó aparece como «falta»; la que aprobó, con ✓ | confirmed: Marta 2026-12-18
 
 ## Next step
 Aprobar con `/approve T-20261218-approval-rules-people`.

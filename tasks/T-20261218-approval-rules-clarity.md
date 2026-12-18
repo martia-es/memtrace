@@ -1,6 +1,6 @@
 ---
 id: T-20261218-approval-rules-clarity
-status: verification
+status: done
 phase: Prompts (aprobaciones por entorno)
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: d9dd62365d2e
 sessions: 795457a5-974f-4f63-8f20-04b43a3119fa
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Reglas de aprobación más claras en «Release rules»
 
@@ -45,9 +47,9 @@ Sin nombres cortados (la fila puede ocupar dos líneas), etiquetas «cualquiera 
 - [x] `npm run typecheck`, `npm test` y `npm run build` en dashboard/ pasan | evidence: typecheck ok, 1143/1143 tests, build ok
 
 ## Assumptions
-- [ ] El total suma `min` de cada perfil + personas obligatorias (la regla real puede ser «N de estos», no se cambia)
-- [ ] Se actualizó el test existente prompt-approvals.test.ts (esperaba las etiquetas antiguas) y se añadió a `files`
-- [ ] Se mantiene el aspecto de tarjetas y el flujo con flechas, sin colores nuevos
+- [x] El total suma `min` de cada perfil + personas obligatorias (la regla real puede ser «N de estos», no se cambia) | confirmed: Marta 2026-12-18
+- [x] Se actualizó el test existente prompt-approvals.test.ts (esperaba las etiquetas antiguas) y se añadió a `files` | confirmed: Marta 2026-12-18
+- [x] Se mantiene el aspecto de tarjetas y el flujo con flechas, sin colores nuevos | confirmed: Marta 2026-12-18
 
 ## Next step
 Aprobar con `/approve T-20261218-approval-rules-clarity`.
