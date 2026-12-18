@@ -71,8 +71,8 @@ describe("approval rules panel (ADR-076)", () => {
     const api = new FakePromptApi();
     api.rules = { ...api.rules, rules: [rule("pro", [["technical", 1], ["business", 1]], ["u-ana"])] };
     const { wrapper } = await setup(ApprovalRulesPanel, "technical", api, { scope: { type: "organization", id: "org-1" } });
-    const people = wrapper.findAll("[data-testid='rule-promote-pro'] .need").map((n) => n.find(".label").text());
-    expect(people).toEqual(["1 Technical", "1 Business", "Ana"]);
+    const people = wrapper.findAll("[data-testid='rule-promote-pro'] .need").map((n) => n.find(".label").text().replace(/\s+/g, " "));
+    expect(people).toEqual(["1 × anyone with the Technical profile", "1 × anyone with the Business profile", "Ana Required: always has to approve"]);
     expect(wrapper.find("[data-testid='rule-promote-pro'] .count").text()).toBe("3 approvals");
     expect(wrapper.find("[data-testid='rule-promote-dev']").text()).toContain("No approval");
   });
