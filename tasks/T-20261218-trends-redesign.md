@@ -1,6 +1,6 @@
 ---
 id: T-20261218-trends-redesign
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -20,6 +20,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: afebc38194f7
 sessions: a6ede865-a559-4f7b-a3d4-16579c25eed6
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Rediseño de Evaluations › Quality trends
 
@@ -63,12 +65,12 @@ Run y Comparar pasan a vistas de detalle con su propia ruta; Trends deja de tene
 - [x] `npm run typecheck`, `npm test` y `npm run build` en `dashboard/` pasan; `docs/ui-conventions.md` y `docs-site/platform/dashboard.md` actualizados | evidence: typecheck OK, npm test 1132 tests OK, build OK, check-md-links OK
 
 ## Assumptions
-- [ ] Al leer el código: el detalle de una run ya tiene página propia (`dataset-run`), así que el clic en una run va ahí y no se crea ruta nueva; solo la comparación gana ruta (`evaluations/trends/compare`, página `TrendsComparePage.vue`). Los archivos `OfflineTrendView.vue`, `offline-eval-chart-option.ts`, `RunsPage.vue` (enlace de «Compare runs») y `TrendsComparePage.vue` se añaden a `files`
-- [ ] `OfflineRunView.vue` queda sin uso en Trends; no se borra en esta tarea
-- [ ] Se mantiene la lista «Needs attention» (ya existe y no estaba en el mock) bajo el veredicto
-- [ ] La gráfica «pasados vs fallados de la última run» se retira de Trends (el mock no la tiene); la de media de score se mantiene solo si hay evaluadores numéricos
-- [ ] El `node_modules` del worktree es un enlace simbólico al del checkout principal (solo para probar; no se versiona)
-- [ ] «Media del rango» se calcula sobre las runs completadas dentro del rango de tiempo de la página
+- [x] Al leer el código: el detalle de una run ya tiene página propia (`dataset-run`), así que el clic en una run va ahí y no se crea ruta nueva; solo la comparación gana ruta (`evaluations/trends/compare`, página `TrendsComparePage.vue`). Los archivos `OfflineTrendView.vue`, `offline-eval-chart-option.ts`, `RunsPage.vue` (enlace de «Compare runs») y `TrendsComparePage.vue` se añaden a `files` | confirmed: Marta 2026-12-18
+- [x] `OfflineRunView.vue` queda sin uso en Trends; no se borra en esta tarea | confirmed: Marta 2026-12-18
+- [x] Se mantiene la lista «Needs attention» (ya existe y no estaba en el mock) bajo el veredicto | confirmed: Marta 2026-12-18
+- [x] La gráfica «pasados vs fallados de la última run» se retira de Trends (el mock no la tiene); la de media de score se mantiene solo si hay evaluadores numéricos | confirmed: Marta 2026-12-18
+- [x] El `node_modules` del worktree es un enlace simbólico al del checkout principal (solo para probar; no se versiona) | confirmed: Marta 2026-12-18
+- [x] «Media del rango» se calcula sobre las runs completadas dentro del rango de tiempo de la página | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida en el dashboard (plan de pruebas en el mensaje), ejecuta `/confirm` y `/accept`; luego se fusiona `worktree-trends-redesign` a main.
