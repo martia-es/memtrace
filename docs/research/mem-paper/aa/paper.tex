@@ -1,0 +1,579 @@
+\documentclass{aa}
+
+\usepackage{graphicx}
+\usepackage{txfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{calc}
+\usepackage{fancyvrb}
+\usepackage{url}
+
+% pandoc: listas compactas, tablas y código
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\setlength{\emergencystretch}{3em}
+
+
+
+\begin{document}
+
+\title{From OpenTelemetry Traces to Failure Rules: Deterministic Episode Construction and Statistically Filtered Rule Discovery for LLM Agents}
+\titlerunning{MemTrace: failure rules from OTel traces}
+\author{Marta Fernández García}
+\authorrunning{M. Fernández García}
+\institute{}
+
+\abstract
+  {}
+  {Teams that operate LLM agents already emit OpenTelemetry (OTel) traces, but turning those traces into actionable knowledge --- \emph{what fails repeatedly, under which conditions, and has it been fixed?} --- is still mostly manual. We describe the first two stages of the learning pipeline of MemTrace, an open observability platform: (1) \textbf{episode construction}, which collapses the spans of an OTel GenAI trace into one row with ordered steps, a \emph{decisive span} and a multi-signal outcome estimate, and (2) \textbf{rule discovery}, which proposes human-readable conditions \emph{associated with} recurring failures, using sequential coverage; each rule can then be confirmed with an exact test on episodes the search never saw.}
+  {Neither stage calls an LLM, both run as idempotent batch jobs over the trace store, and every derived row is reproducible from the traces.}
+  {On synthetic traces with seeded failure modes, evaluated on \textbf{five held-out seeds} never used during development, the pipeline recovers the seeded failures with mean recall 0.86--1.00 and 0.2 spurious findings per run on average, whereas an error-summary baseline (what dashboards do) reaches recall 0.64--0.67 on silent failures at purity 0.30--0.51, and a single decision tree misses the confounded failure (recall 0.07). Ablations show that sequential coverage, a request-level entity feature and rule generalisation each recover a distinct failure; goal clustering has a mixed effect (it improves one failure's purity but lowered silent-failure recall in 2 of 5 held-out seeds); and we find no measurable benefit of the exact test on held-out data. Development exposed a defect that single-seed validation had hidden (a near-universal rule in 2 of 5 development seeds), which we analyse and fix; we then test three mitigations of residual noise on held-out seeds and adopt only the one that does not reduce recall. The evaluation uses one synthetic, author-designed generator for a single domain, which limits what it supports; the rules describe associations with an estimated outcome, not causes.}
+  {}
+
+\maketitle
+
+\section{Introduction}\label{introduction}
+
+An agent run is a tree of operations: model calls, tool calls, retries. OpenTelemetry's GenAI semantic conventions (\texttt{gen\_ai.*}) standardise how those operations are recorded, so the same trace can be produced by different frameworks. Observability tools use traces to \emph{display} runs and aggregate metrics. What is missing is the step before any improvement loop (prompt change, guardrail, memory): finding \textbf{which failures recur and why}, from the traces alone.
+
+Three properties make this harder than classical log mining:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Failure is not a field.} A trace without an error span can still be wrong (a \emph{silent} failure). Evidence is spread across weak signals: error spans, retry loops, evaluator scores, end-user thumbs.
+\item
+  \textbf{Causes live in behaviour, not only in context.} ``The agent called the forecast tool before geocoding'' or ``it compared two cities but queried one'' are properties of the \emph{sequence} of steps and of the request.
+\item
+  \textbf{Recurrence needs significance.} With thousands of candidate conditions, some will separate failures from successes by chance; a system that proposes fixes from them will persist noise.
+\end{enumerate}
+
+\textbf{Contributions.} (i) An episode abstraction over OTel GenAI spans with a decisive-span definition and a versioned, additive outcome estimate (Sections 3 and 4). (ii) A rule-discovery procedure that generates features automatically, searches with sequential coverage, and filters with Fisher's exact test, with Bonferroni correction, on episodes reserved from the search (Sections 5 and 5.9); the empirical benefit of the test itself is not established (Sections 6.4 and 6.6). (iii) An evaluation with baselines and ablations on development and held-out seeds (Section 6), including the analysis and fix of a robustness defect that single-seed validation had hidden, and a held-out test of three mitigations (Section 7). We deliberately scope this paper to \emph{knowledge extraction from traces}; what is done with the knowledge (lessons, approvals, applying them to a prompt) is out of scope.
+
+\section{Related work}\label{related-work}
+
+\textbf{Trace observability and analysis.} OTel standardises collection but, as AgentGraph argues, not the semantic structure of reasoning. AgentGraph (Wu et al., AAAI 2026 demo) converts traces into typed knowledge graphs linked to their source spans and performs trace-grounded failure detection and perturbation-based robustness testing. TraceBrain (Le et al., 2026) proposes a delta-based OTLP schema to reduce storage, uncertainty-driven prioritisation of trajectories for human review, and hybrid retrieval over trace history. Commercial tools (LangSmith Insights, Braintrust Topics, Arize) cluster traces; clustering describes \emph{what kind} of runs exist but does not by itself give a testable condition separating failures from successes.
+
+\textbf{Learning from trajectories.} Reflexion and ExpeL generate reflections or rules from trajectories with an LLM; ExpeL contrasts successful and failed trajectories. Fang et al.~(IBM Research, 2026) extract structured learnings with provenance from agent trajectories --- including a decision-attribution step that separates decisions that caused failures, enabled recovery or were merely inefficient --- and report gains on AppWorld from injecting them in prompts. MAST proposes a taxonomy of multi-agent failure modes. These systems rely on an LLM for extraction; our setting is complementary: a deterministic, auditable first stage whose output (rules with support, lift and p-value) can later be handed to an LLM or a person.
+
+\textbf{Rule and subgroup discovery.} Explaining a binary outcome with conjunctive conditions is subgroup discovery; sequential covering is the classic strategy of rule learners. Our contribution is not the algorithm but its adaptation to trace-derived features, a multi-signal outcome, and a production setting (idempotent batch, versioning, tenancy).
+
+\emph{Note: related-work statements about other systems are taken from their abstracts and from our design notes; they should be checked against the full papers before submission.}
+
+\section{From OTel spans to episodes}\label{from-otel-spans-to-episodes}
+
+\subsection{Input}\label{input}
+
+The input is the span table of an OTel store (here ClickHouse, \texttt{otel\_traces}) plus two side tables: end-user feedback (thumbs) and evaluator scores. A \emph{step} is a span whose \texttt{gen\_ai.operation.name} is \texttt{chat} or \texttt{execute\_tool}; other spans (invocation wrappers, custom spans) provide structure but are not steps. Tool steps are named by \texttt{gen\_ai.tool.name}.
+
+\subsection{The episode}\label{the-episode}
+
+One trace becomes one \textbf{episode} row:
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Field & Definition \\
+\midrule
+\texttt{Steps} & ordered step names (\texttt{chat} or the tool name) \\
+\texttt{Goal}, \texttt{Answer} & user request and final model reply (truncated to 500 characters; already PII-masked at the SDK) \\
+\emph{decisive span} & the failing span that is not the parent of another failing span (parents inherit errors from children); with several independent leaves, the earliest in time, since it triggers the rest \\
+\texttt{HasError}, \texttt{Loop} & an error span exists; a \emph{loop} exists \\
+\texttt{Thumbs}, \texttt{EvalScore} & user feedback and the minimum evaluator score (only boolean or {[}0, 1{]} scores, read as fail/pass) \\
+\texttt{Attributes} & trace attributes with short values, filtered by an exclusion list (no \texttt{gen\_ai.*}, \texttt{enduser.*}, keys containing id/email/name/token\ldots, long values or values with \texttt{@}) \\
+\texttt{EmptyArgTools} & tools called with at least one empty argument (generic: no tool names are hard-coded) \\
+\texttt{Outcome}, \texttt{Value}, \texttt{Reasons} & see Section 4 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+A \textbf{loop} is the same tool call (same name and same argument string) or the same normalised model error occurring at least three times in the trace (not necessarily consecutively). Error messages are normalised by replacing every digit sequence with the placeholder \texttt{N} and truncating to 120 characters, so quota codes, ids or timings do not split one error into many.
+
+\subsection{Construction, step by step}\label{construction-step-by-step}
+
+For each trace (\texttt{trace\_id}), the builder runs the following steps; all of them are pure functions of the span rows and the two side tables.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Order and filter.} Sort the spans by timestamp. Keep as \emph{steps} those with \texttt{gen\_ai.operation.name\ \ensuremath{\in}\ \{chat,\ execute\_tool\}}. If there are no steps, the trace produces no episode. The step name is \texttt{chat} for model calls and \texttt{gen\_ai.tool.name} for tool calls (the span name if the tool name is missing).
+\item
+  \textbf{Goal and answer.} \texttt{Goal} is the text of the last \texttt{user} message inside the input messages of the first chat span that has one; \texttt{Answer} is the text of the last \texttt{assistant} message of the last chat span that has one. Messages follow the GenAI format (plain \texttt{content} or a list of \texttt{parts}); both are truncated to 500 characters.
+\item
+  \textbf{Decisive span.} Let \emph{F} be the spans with status error. Let \emph{P} be the set of parent ids of the spans in \emph{F}. The leaves are the spans in \emph{F} that are not in \emph{P}; the decisive span is the leaf with the smallest timestamp (if there were no leaves, the earliest span of \emph{F}). \texttt{decisive\_step} is its step name and \texttt{decisive\_error} is its normalised status message. If \emph{F} is empty, the trace has no error (\texttt{HasError\ =\ false}).
+\item
+  \textbf{Loop.} Count occurrences of the key \texttt{(tool\ name,\ argument\ string)} for every tool step, and of the normalised message for every failing chat step; \texttt{Loop} is true if any count reaches 3.
+\item
+  \textbf{Feedback.} \texttt{Thumbs\ =\ +1} if there is at least one thumb up and no thumb down, \texttt{\ensuremath{-}1} if the reverse, and \texttt{0} if there are none or both (a contradictory vote is recorded in \texttt{Reasons} as \texttt{thumbs\_mixed} and carries no weight).
+\item
+  \textbf{Evaluator score.} \texttt{EvalScore} is the minimum of the scores of all evaluators that ran on the trace. It counts as \emph{fail} if it equals 0 and as \emph{pass} if it equals 1; an intermediate value (for example 0.5) is neither and adds nothing to the outcome.
+\item
+  \textbf{Empty arguments.} For each tool step, the argument string is parsed as JSON; if it is an object with at least one value equal to \texttt{""} or \texttt{null}, the tool name is added to \texttt{EmptyArgTools}. No tool names are hard-coded.
+\item
+  \textbf{Attributes.} The attributes of the root span are kept if the key does not start with \texttt{gen\_ai.}, \texttt{memtrace.input\textbar{}output\textbar{}metadata}, \texttt{enduser.}, \texttt{http.} or \texttt{url.}; none of the tokens of the key (split on \texttt{.}, \texttt{\_}, \texttt{-}) is in \texttt{\{id,\ email,\ phone,\ name,\ token,\ key,\ secret,\ password,\ address,\ ip,\ message\}}; and the value is non-empty, at most 64 characters, and has no \texttt{@}. This is an exclusion list, so it must be reviewed when new keys appear.
+\item
+  \textbf{Outcome.} Computed as in Section 4.
+\end{enumerate}
+
+\subsection{Engineering properties}\label{engineering-properties}
+
+The episode table is \emph{derived}: it can be dropped and rebuilt from the traces. A batch job runs every ten minutes, takes traces that have had no new spans for a settle window, and also recomputes those that received a late signal (a thumb or a score). Rows are written to a \texttt{ReplacingMergeTree} keyed by trace (last write wins), so a pass without news writes nothing. Every row carries an \texttt{EpisodeVersion}; changing weights, thresholds or the loop definition bumps it and the job recomputes the old rows. Every row carries the tenant (experiment) identifier and follows the traces' retention.
+
+\section{Outcome estimation}\label{outcome-estimation}
+
+The outcome is an \textbf{estimate from weak signals, not a label}. Each signal adds a fixed weight to a value; thresholds map the value to \texttt{ok}, \texttt{suspect} or \texttt{failed}:
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Signal & Weight \\
+\midrule
+error span & +1.0 \\
+loop & +0.8 \\
+evaluator = 0 & +0.7 \\
+thumbs down & +0.6 \\
+thumbs up & \ensuremath{-}0.3 \\
+evaluator = 1 & \ensuremath{-}0.2 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Formally, with indicator variables \emph{e} (error span), \emph{l} (loop), \emph{d} (thumbs down), \emph{u} (thumbs up), \emph{v\ensuremath{^{-}}} (minimum evaluator score = 0) and \emph{v\ensuremath{^{+}}} (minimum evaluator score = 1):
+
+\begin{quote}
+value = 1.0\ensuremath{\cdot}e + 0.8\ensuremath{\cdot}l + 0.7\ensuremath{\cdot}v\ensuremath{^{-}} + 0.6\ensuremath{\cdot}d \ensuremath{-} 0.3\ensuremath{\cdot}u \ensuremath{-} 0.2\ensuremath{\cdot}v\ensuremath{^{+}}
+\end{quote}
+
+and \texttt{Outcome\ =\ failed} if value \ensuremath{\geq} 0.6, \texttt{suspect} if 0.3 \ensuremath{\leq} value \textless{} 0.6, \texttt{ok} otherwise. The comparison is inclusive, so a single thumb down (0.6), a loop (0.8), an evaluator failure (0.7) or an error span (1.0) is enough on its own to mark \texttt{failed}; a lone thumb up or evaluator pass gives a negative value and \texttt{ok}. Some worked cases: error + thumb up = 0.7 \ensuremath{\rightarrow} \texttt{failed}; loop + evaluator pass = 0.6 \ensuremath{\rightarrow} \texttt{failed}; thumb down + evaluator pass = 0.4 \ensuremath{\rightarrow} \texttt{suspect}; evaluator failure + thumb up = 0.4 \ensuremath{\rightarrow} \texttt{suspect}. The value is rounded to two decimals before thresholding. The \texttt{Reasons} list records which positive signals contributed (\texttt{error\_span}, \texttt{retry\_loop}, \texttt{eval\_failed}, \texttt{thumbs\_down}, \texttt{thumbs\_mixed}), so a human can see why an episode is \texttt{failed}.
+
+\emph{Evaluator scores} are scores written by an automatic evaluator (a heuristic check, an LLM judge or a classifier, run outside this pipeline) into a side table keyed by trace; this pipeline only reads them. Only boolean or {[}0, 1{]} values are accepted, with the convention 0 = fails and 1 = passes. Weights were set by hand and checked on synthetic data (Section 6); they are not learned, and Section 8 discusses what this implies.
+
+\section{Rule discovery}\label{rule-discovery}
+
+Discovery runs per agent (tenant) over the episodes of an analysis window, once there are at least 200 episodes and at least 30 \texttt{failed} ones (below that no statistical test is meaningful). Its parameters are: minimum support \emph{s} = 30, minimum lift \emph{L} = 1.5, significance \ensuremath{\alpha} = 0.01, at most 12 rules per cause, tree depth 3, and at most 20 distinct values for a context attribute.
+
+\subsection{Features, generated without domain knowledge}\label{features-generated-without-domain-knowledge}
+
+Every episode becomes a row of numeric or 0/1 features. No tool, city or failure name is written by hand.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Context.} Each trace attribute with at most 20 distinct values in the window becomes one indicator per value (\texttt{user.lang=es}, \texttt{model=model\_b}, \texttt{prompt.version=2}). Attributes with more values are treated as identifiers and ignored.
+\item
+  \textbf{Behaviour.} For every step name \emph{n}: \texttt{count:n}, how many times it occurs. For every ordered pair of distinct tools (\emph{A}, \emph{B}): \texttt{A\_before\_B}, equal to 1 if both occur and the first occurrence of \emph{A} precedes the first occurrence of \emph{B}. For every tool: \texttt{empty\_arg:A}, 1 if it was called with an empty argument. Plus \texttt{max\_repeat\_of\_a\_step} (length of the longest run of the same step, for example 3 in \texttt{chat,\ f,\ f,\ f,\ chat}) and \texttt{n\_steps}.
+\item
+  \textbf{Request.} \texttt{goal\_entities} is the number of tokens of the goal that look like entities: after masking (below), the count of \texttt{\textless{}name\textgreater{}} plus \texttt{\textless{}n\textgreater{}} placeholders. It captures requests such as ``compare A and B'' (two entities) without any named-entity model. \texttt{goal\_cluster=c} are indicators of the goal cluster (5.2).
+\end{itemize}
+
+\textbf{Masking.} Numbers (\texttt{\textbackslash{}b\textbackslash{}d+({[}.,{]}\textbackslash{}d+)?\textbackslash{}b}) are replaced by \texttt{\textless{}n\textgreater{}}. A word with an initial capital that is preceded by a word character or a comma/semicolon and a space (so it does not open the sentence) is replaced by \texttt{\textless{}name\textgreater{}}. This is a lexical heuristic that suits English and Spanish; it is not language-aware, and a capitalised common noun mid-sentence is also masked.
+
+\subsection{Goal clusters}\label{goal-clusters}
+
+Goals are masked (entities change the text but not the intent), de-duplicated, and embedded with a local multilingual sentence encoder (\texttt{paraphrase-multilingual-MiniLM-L12-v2}, shipped in the job image: no network calls; vectors are L2-normalised). For each \emph{k} from 3 to min(14, number of distinct masked goals \ensuremath{-} 1) we run k-means (10 initialisations, fixed random seed 0) and compute the mean silhouette coefficient; we keep the \emph{k} with the highest silhouette. The silhouette of a point is (\emph{b} \ensuremath{-} \emph{a}) / max(\emph{a}, \emph{b}), where \emph{a} is its mean distance to the points of its own cluster and \emph{b} its mean distance to the nearest other cluster, so values near 1 mean compact, well-separated clusters. If there are 3 or fewer distinct masked goals, no clustering is done. Each cluster becomes an indicator feature.
+
+\subsection{Cause split}\label{cause-split}
+
+Failed episodes are partitioned into disjoint groups called \emph{causes} (a \emph{failure signature}: the failing step and error it shows; the name does not imply that the step causes the failure). An episode with an error span goes to the group \emph{(decisive step \textbar{} normalised error)}; every \texttt{failed} episode without an error span goes to a single group \texttt{(no\ error)} (silent failures). Groups with fewer than 30 episodes are skipped. Each group \emph{g} is explained separately, as a binary problem: \emph{y} = 1 for the episodes of \emph{g}; the \textbf{training set} contains all non-failed episodes plus the episodes of \emph{g}. Failures of other causes are removed from it, so they never count as negatives of \emph{g}.
+
+\subsection{Sequential coverage}\label{sequential-coverage}
+
+For each cause the following loop runs, at most 12 times:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Propose.} Fit a CART decision tree (scikit-learn \texttt{DecisionTreeClassifier}, \texttt{max\_depth\ =\ 3}, \texttt{min\_samples\_leaf\ =\ 30}, \texttt{random\_state\ =\ 0}) on the current training set. Each root-to-leaf path is a \textbf{conjunctive rule}: a list of at most three conditions \texttt{feature\ \ensuremath{\leq}\ t} or \texttt{feature\ \textgreater{}\ t}. For a 0/1 feature the threshold is 0.5, so a condition reads ``feature is 0'' or ``feature is 1''.
+\item
+  \textbf{Score each candidate.} For a candidate with mask \emph{m} (the episodes that satisfy all conditions) build the 2 \ensuremath{\times} 2 table: rows = inside / outside the rule, columns = in cause \emph{g} / not, counted on the current training set. Then
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{precision} = failures of \emph{g} inside the rule \ensuremath{\div} episodes inside the rule;
+  \item
+    \textbf{base rate} = share of \emph{g} in the training set;
+  \item
+    \textbf{lift} = precision \ensuremath{\div} base rate (how many times more likely a failure of \emph{g} is inside the rule than overall);
+  \item
+    \textbf{p-value} = one-sided Fisher exact test (\texttt{alternative\ =\ greater}) on the 2 \ensuremath{\times} 2 table, i.e.~the probability of seeing at least this many failures of \emph{g} inside the rule if the rule were unrelated to the failure, with the margins fixed. Candidates with fewer than 30 episodes in the leaf or lift below 1.5 are discarded. The number of surviving candidates is added to a counter \emph{T} that is \textbf{never reset within a pass} (all rounds and causes).
+  \end{itemize}
+\item
+  \textbf{Select and test.} The candidate with the smallest p-value is chosen. It is accepted only if \textbf{p \ensuremath{\times} T \ensuremath{\leq} \ensuremath{\alpha}} (Bonferroni over all candidates tested so far in the pass; the earlier, weaker variant multiplied by the number of candidates of the current round only, see Section 7.2). If it fails, the search for this cause stops.
+\item
+  \textbf{Generalise} the rule (5.5) and recompute its mask on all episodes.
+\item
+  \textbf{Check support.} If the generalised rule contains fewer than 30 failures of cause \emph{g}, the search for this cause stops. (Two optional guards, a cap on the share of all episodes covered and a minimum precision, exist in the code but are off; Section 7.2.)
+\item
+  \textbf{Record and remove.} Store the rule with its support (episodes covered), failures, failure rate, lift and p-value, and remove from the training set the failures of \emph{g} that it covers (the negatives stay). Go to step 1: the new tree must explain what remains.
+\end{enumerate}
+
+Removing explained failures is what allows smaller or confounded failures to become the best split in later rounds; a single tree never reaches them (Section 6).
+
+\subsection{Generalisation}\label{generalisation}
+
+A depth-3 path can contain conditions that add nothing. Starting from the rule \emph{R} with precision \emph{p\ensuremath{_{0}}} measured on the training set, repeat: for each condition, form the rule without it; accept the first removal whose rule \emph{R\ensuremath{'}} satisfies all of (i) precision(\emph{R\ensuremath{'}}) \ensuremath{\geq} 0.95 \ensuremath{\cdot} \emph{p\ensuremath{_{0}}}, (ii) it covers at least 30 episodes, (iii) lift(\emph{R\ensuremath{'}}) \ensuremath{\geq} 1.5. Precision and lift are measured on \textbf{the same training set as the search} (Section 7.1 explains why). Stop when no condition can be removed or one remains. From discovery version 4 the reported lift and p-value are recomputed for the \textbf{final, generalised rule} (before, they were those of the tree's rule, so the stored rule did not have the reported statistics); \texttt{p\_value\_before\_generalisation} keeps the tree rule's value for comparison.
+
+\subsection{Merging and recurrence}\label{merging-and-recurrence}
+
+Two merge steps run after all causes are done.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Overlap merge (same cause).} Findings are sorted by number of failures, descending. A finding is merged into an earlier one of the same cause if the Jaccard overlap of their sets of failed trace ids, \textbar{}\emph{A} \ensuremath{\cap} \emph{B}\textbar{} \ensuremath{\div} \textbar{}\emph{A} \ensuremath{\cup} \emph{B}\textbar, is at least 0.5; the larger finding is kept and the other rule is listed under it as a merged rule.
+\item
+  \textbf{Signature merge (across causes).} Two findings have the same signature if they share the decisive step, decisive error, most common tool sequence and the same set of behavioural features in their rules (features other than \texttt{goal\_cluster} and \texttt{user.lang}). They are merged into one: its rule is the disjunction of the rules, its members the union of their traces, and support, failures and failure rate are recomputed on that union.
+\end{enumerate}
+
+For each finding we also report \textbf{occurrences per 100 traces by prompt version} (episodes covered with that version \ensuremath{\div} episodes of that version \ensuremath{\times} 100), as observational monitoring after a change. A drop is not evidence that the change fixed the failure: traffic mix, language, model or concurrent changes can explain it, and a causal claim needs a controlled or matched comparison. The \emph{finding id} is a hash of cause and rule text, so it is stable across passes. Failed episodes covered by no finding are reported as \emph{unexplained} with their three most common errors.
+
+\subsection{Pseudocode}\label{pseudocode}
+
+\begin{verbatim}
+discover(episodes):
+  if too few episodes or failures: return []
+  X <- features(episodes)            (5.1, 5.2)
+  causes <- split failures           (5.3)
+  T <- 0 ; found <- []
+  for each cause g with >= 30 episodes:
+    y <- 1 if episode is in g
+    train <- everything except the
+             failures of other causes
+    repeat at most 12 times:
+      cands <- leaves of depth-3 CART
+               on train                (5.4)
+      keep cands with lift >= 1.5
+      if none: stop
+      T <- T + number of cands
+      r <- cand with smallest p
+           (one-sided Fisher)
+      if p(r) * T > 0.01: stop
+      r <- generalise(r)             (5.5)
+      if failures of g in r < 30: stop
+      found <- found + r
+      train <- train minus the failures
+               of g that r covers
+  merge by overlap, then signature (5.6)
+  return found, plus occurrences per
+    100 traces by prompt version
+\end{verbatim}
+
+\subsection{Complexity and determinism}\label{complexity-and-determinism}
+
+The tree has at most 8 leaves per round, so at most 8 Fisher tests per round; the cost is dominated by building the feature matrix (the number of ordered tool pairs grows with the square of the number of tools) and by the embedding. Every random component has a fixed seed (tree, k-means), and the ordering of ties is fixed by sorting, so the same episodes always produce the same findings.
+
+\subsection{Confirmation on reserved episodes}\label{confirmation-on-reserved-episodes}
+
+The search selects rules with the same outcome labels that the test then uses, so the p-values of 5.4 are \emph{exploratory scores} (they rank and filter candidates; they are not a valid confirmatory test). With \texttt{validation\_split\ =\ f\ \textgreater{}\ 0}, a fraction \emph{f} of the episodes, chosen by a hash of \texttt{trace\_id} (stable across passes), is hidden from the search: features, trees, generalisation and sequential coverage use only the remaining episodes. Each final (generalised) rule is then measured on the reserved episodes, with the same negatives convention as the search (failures of other causes removed). It is \emph{confirmed} if its lift there is at least 1.5 and its one-sided Fisher p-value multiplied by \emph{R} is at most \ensuremath{\alpha}, where \emph{R} is the number of rules proposed for confirmation; \emph{R} is known before the reserved episodes are looked at, so this Bonferroni correction controls the family-wise error over a fixed family. The reported lift and p-value of a confirmed finding are the reserved-set values; the search-set values are kept as \texttt{discovery\_lift} and \texttt{discovery\_p\_value}. The default is \texttt{f\ =\ 0} (exploratory mode).
+
+\section{Evaluation}\label{evaluation}
+
+\subsection{Data}\label{data}
+
+We use a generator of synthetic traces for a weather agent (two tools, \texttt{geocode} and \texttt{get\_forecast}), emitted in the shape of \texttt{otel\_traces}, with end-user feedback and evaluator scores. Failure modes are \textbf{seeded} with known frequency; the pipeline never reads the ground truth, which is used only for scoring.
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{llX}
+\toprule
+Id & Seeded failure & What it tests \\
+\midrule
+F1 & request without a city \ensuremath{\rightarrow} tool called with empty \texttt{city} and fails & easy, error span \\
+F2 & retry loop after a 429 & sequence pattern \\
+F3 & compares two cities but queries one (no error; only thumbs/evaluator) & silent failure \\
+F4 & calls \texttt{get\_forecast} before \texttt{geocode} & step order \\
+F5 & fails only for Spanish \textbf{and} \texttt{model\_b} (wrong units), no error & confounders \\
+F6 & random transient failures & noise: must not become a finding \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Signals are noisy by construction: for silent failures the user gives a thumb down with probability 0.55 and the evaluator returns 0 with probability 0.7; for failures with an error, 0.3 and 0.9; for successes, a thumb in 15 \% of traces (7 \% of them wrong) and an evaluator score in 60 \% (3 \% wrong). We generate 5,000 traces per seed (\ensuremath{\approx} 1,450 truly failed). \textbf{Development seeds} (7, 11, 13, 17, 19) were used throughout development: the defect of Section 7.1 was found on them and the thresholds of the mitigations in Section 7.2 were chosen after seeing their residual errors, so they are contaminated for those purposes. \textbf{Held-out seeds} (23, 29, 31, 37, 41) were generated and scored only after the method and the mitigation candidates were fixed. Headline results use the held-out seeds; mean \ensuremath{\pm} standard deviation is across seeds.
+
+\subsection{Metrics}\label{metrics}
+
+\emph{Finding quality.} For each seeded mode, take the finding maximising recall \ensuremath{\times} purity, where recall is the share of the mode's traces covered by the finding and purity is the share of the finding's traces belonging to the mode. F6 is noise: \textbf{its recall should be low.} A finding is \emph{spurious} if no mode among F1--F5 makes up at least half of its traces. \emph{Outcome quality.} Precision/recall of \texttt{Outcome\ =\ failed} against the generator's \texttt{failed} flag.
+
+\subsection{Baselines and ablations}\label{baselines-and-ablations}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Error summary}: group failed episodes by \emph{(failing step, error)}, with one group for silent failures --- what error dashboards offer.
+\item
+  \textbf{Single decision tree}: one depth-3 tree on the same features, no statistical test, no sequential coverage, no merging.
+\item
+  Ablations of the final pipeline: no goal clusters; no entity feature; no Fisher/Bonferroni (\ensuremath{\alpha} = 10\ensuremath{^{9}}, so any candidate with lift \ensuremath{\geq} 1.5 passes); no generalisation; one rule per cause (no sequential coverage); no cause split.
+\end{itemize}
+
+\subsection{Results: finding quality}\label{results-finding-quality}
+
+Final pipeline, \textbf{held-out seeds} (23, 29, 31, 37, 41). Recall of the best finding per seeded mode:
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{llllllllX}
+\toprule
+Variant & F1 & F2 & F3 & F4 & F5 & F6 (noise) & findings & spurious \\
+\midrule
+\textbf{Full pipeline} & 1.00 \ensuremath{\pm} 0.00 & 0.96 \ensuremath{\pm} 0.02 & 0.86 \ensuremath{\pm} 0.17 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.15 \ensuremath{\pm} 0.07 & 6.2 \ensuremath{\pm} 0.4 & 0.2 \ensuremath{\pm} 0.4 \\
+\ensuremath{-} goal clusters & 1.00 \ensuremath{\pm} 0.00 & 0.94 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.13 \ensuremath{\pm} 0.01 & 7.2 \ensuremath{\pm} 0.8 & 0.8 \ensuremath{\pm} 0.4 \\
+\ensuremath{-} entity feature & 1.00 \ensuremath{\pm} 0.00 & 0.96 \ensuremath{\pm} 0.02 & 0.66 \ensuremath{\pm} 0.01 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.14 \ensuremath{\pm} 0.07 & 7.0 \ensuremath{\pm} 0.6 & 0.2 \ensuremath{\pm} 0.4 \\
+\ensuremath{-} Fisher/Bonferroni & 1.00 \ensuremath{\pm} 0.00 & 0.96 \ensuremath{\pm} 0.02 & 0.86 \ensuremath{\pm} 0.17 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.15 \ensuremath{\pm} 0.07 & 6.2 \ensuremath{\pm} 0.4 & 0.2 \ensuremath{\pm} 0.4 \\
+\ensuremath{-} generalisation & 1.00 \ensuremath{\pm} 0.00 & 0.96 \ensuremath{\pm} 0.02 & 0.62 \ensuremath{\pm} 0.08 & 1.00 \ensuremath{\pm} 0.00 & 0.91 \ensuremath{\pm} 0.01 & 0.13 \ensuremath{\pm} 0.05 & 7.0 \ensuremath{\pm} 0.0 & 0.6 \ensuremath{\pm} 0.5 \\
+\ensuremath{-} sequential coverage & 1.00 \ensuremath{\pm} 0.00 & 0.94 \ensuremath{\pm} 0.02 & 0.86 \ensuremath{\pm} 0.17 & 0.80 \ensuremath{\pm} 0.02 & 0.07 \ensuremath{\pm} 0.01 & 0.09 \ensuremath{\pm} 0.03 & 4.0 \ensuremath{\pm} 0.0 & 0.0 \ensuremath{\pm} 0.0 \\
+\ensuremath{-} cause split & 0.95 \ensuremath{\pm} 0.09 & 0.94 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 0.93 \ensuremath{\pm} 0.09 & 1.00 \ensuremath{\pm} 0.00 & 0.13 \ensuremath{\pm} 0.01 & 4.8 \ensuremath{\pm} 0.4 & 0.0 \ensuremath{\pm} 0.0 \\
+\emph{Baseline: error summary} & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.67 \ensuremath{\pm} 0.02 & 0.80 \ensuremath{\pm} 0.02 & 0.64 \ensuremath{\pm} 0.04 & 0.48 \ensuremath{\pm} 0.02 & 6.0 \ensuremath{\pm} 0.0 & 2.2 \ensuremath{\pm} 0.4 \\
+\emph{Baseline: single tree} & 1.00 \ensuremath{\pm} 0.00 & 0.83 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 0.80 \ensuremath{\pm} 0.02 & 0.07 \ensuremath{\pm} 0.01 & 0.10 \ensuremath{\pm} 0.03 & 3.0 \ensuremath{\pm} 0.0 & 0.0 \ensuremath{\pm} 0.0 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Purity of the best finding (held-out):
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{lllllX}
+\toprule
+Variant & F1 & F2 & F3 & F4 & F5 \\
+\midrule
+\textbf{Full pipeline} & 1.00 \ensuremath{\pm} 0.00 & 0.80 \ensuremath{\pm} 0.17 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.46 \ensuremath{\pm} 0.12 \\
+\ensuremath{-} goal clusters & 0.44 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.52 \ensuremath{\pm} 0.01 \\
+\ensuremath{-} entity feature & 1.00 \ensuremath{\pm} 0.00 & 0.80 \ensuremath{\pm} 0.17 & 0.99 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 0.46 \ensuremath{\pm} 0.12 \\
+\ensuremath{-} Fisher/Bonferroni & 1.00 \ensuremath{\pm} 0.00 & 0.80 \ensuremath{\pm} 0.17 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.46 \ensuremath{\pm} 0.12 \\
+\ensuremath{-} generalisation & 1.00 \ensuremath{\pm} 0.00 & 0.80 \ensuremath{\pm} 0.17 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.45 \ensuremath{\pm} 0.11 \\
+\ensuremath{-} sequential coverage & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.56 \ensuremath{\pm} 0.02 & 0.04 \ensuremath{\pm} 0.01 \\
+\ensuremath{-} cause split & 0.48 \ensuremath{\pm} 0.07 & 1.00 \ensuremath{\pm} 0.00 & 0.98 \ensuremath{\pm} 0.02 & 0.83 \ensuremath{\pm} 0.21 & 0.52 \ensuremath{\pm} 0.01 \\
+\emph{Baseline: error summary} & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.51 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 0.30 \ensuremath{\pm} 0.02 \\
+\emph{Baseline: single tree} & 0.44 \ensuremath{\pm} 0.02 & 1.00 \ensuremath{\pm} 0.00 & 0.97 \ensuremath{\pm} 0.00 & 0.56 \ensuremath{\pm} 0.02 & 0.04 \ensuremath{\pm} 0.01 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Development seeds, full pipeline vs.~the two baselines (\texttt{results\_final\_dev/}), for comparison:
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{lllllX}
+\toprule
+Seeds & Variant & F3 recall & F5 recall & F6 recall & spurious \\
+\midrule
+development & Full pipeline & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.14 \ensuremath{\pm} 0.02 & 0.0 \ensuremath{\pm} 0.0 \\
+development & Error summary & 0.68 \ensuremath{\pm} 0.01 & 0.62 \ensuremath{\pm} 0.02 & 0.50 \ensuremath{\pm} 0.02 & 2.2 \ensuremath{\pm} 0.4 \\
+development & Single tree & 1.00 \ensuremath{\pm} 0.00 & 0.07 \ensuremath{\pm} 0.01 & 0.12 \ensuremath{\pm} 0.03 & 0.0 \ensuremath{\pm} 0.0 \\
+held-out & Full pipeline & 0.86 \ensuremath{\pm} 0.17 & 1.00 \ensuremath{\pm} 0.00 & 0.15 \ensuremath{\pm} 0.07 & 0.2 \ensuremath{\pm} 0.4 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\textbf{Reading the results.}
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Against the baselines.} The error summary handles errors (F1, F2) but cannot separate silent failures: F3 and F5 end up in one group, giving recall 0.67/0.64 at purity 0.51/0.30, and it includes about half of the noise (F6 recall 0.48). The single tree matches the full pipeline on easy modes but misses F5 almost completely (recall 0.07): the confounded failure is not the largest split, and without removing explained failures it is never reached.
+\item
+  \emph{Sequential coverage} recovers F5 (0.07 \ensuremath{\rightarrow} 1.00 recall) and F4 (0.80 \ensuremath{\rightarrow} 1.00).
+\item
+  \emph{Generalisation} matters for the silent failures: without it F3 recall is 0.62 and F5 0.91.
+\item
+  \emph{The entity feature} matters for F3 (recall 0.66 without it): ``compares two cities'' is visible in the request, not in the steps.
+\item
+  \emph{Goal clusters have a mixed effect, and the held-out seeds change the picture.} They are what makes F1 pure (0.44 \ensuremath{\rightarrow} 1.00) and they cut spurious findings (0.8 \ensuremath{\rightarrow} 0.2). But with clusters F3 recall falls to 0.86 \ensuremath{\pm} 0.17 (seeds 29 and 41: 0.65 and 0.67; without clusters 1.00 in all five), F2 purity is lower (0.80 vs 1.00), and F5 purity is lower (0.46 vs 0.52; 0.23 in seed 41). On the development seeds the F3 recall cost did not appear, which is a reminder of how little five seeds from one generator establish.
+\item
+  \emph{The exact test with correction shows no effect on held-out seeds} (identical to the full pipeline). On development seeds it removes spurious findings (1.0 \ensuremath{\rightarrow} 0.0 and F6 recall 0.24 \ensuremath{\rightarrow} 0.14), but those seeds are where the correction was tuned (Section 7.2), so we do not count that as evidence.
+\item
+  \emph{The cause split has a cost:} removing it gives fewer findings and no spurious ones, but F1 purity falls to 0.48 and F1 recall to 0.95. We keep the split for interpretability (a finding names a failing step and error).
+\item
+  \emph{F5 purity is capped at about 0.5} in every variant: only about half of the Spanish/\texttt{model\_b} traces fail and nothing in steps or context says which. This is a property of the data, not of the search.
+\end{itemize}
+
+\subsection{Results: outcome estimation}\label{results-outcome-estimation}
+
+Held-out seeds (the development seeds give the same numbers within \ensuremath{\pm}0.01):
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{llllX}
+\toprule
+Signals used & Precision & Recall & F1 & Recall on silent failures (F3, F5) \\
+\midrule
+error only & 0.84 \ensuremath{\pm} 0.00 & 0.46 \ensuremath{\pm} 0.01 & 0.59 \ensuremath{\pm} 0.01 & 0.06 \ensuremath{\pm} 0.01 \\
+error + loop & 0.84 \ensuremath{\pm} 0.00 & 0.46 \ensuremath{\pm} 0.01 & 0.59 \ensuremath{\pm} 0.01 & 0.06 \ensuremath{\pm} 0.01 \\
+error + loop + evaluator & 0.87 \ensuremath{\pm} 0.00 & 0.85 \ensuremath{\pm} 0.01 & 0.86 \ensuremath{\pm} 0.00 & 0.72 \ensuremath{\pm} 0.01 \\
+error + loop + feedback & 0.87 \ensuremath{\pm} 0.01 & 0.74 \ensuremath{\pm} 0.02 & 0.80 \ensuremath{\pm} 0.01 & 0.57 \ensuremath{\pm} 0.02 \\
+all signals (as shipped) & 0.87 \ensuremath{\pm} 0.01 & 0.85 \ensuremath{\pm} 0.01 & 0.86 \ensuremath{\pm} 0.01 & 0.72 \ensuremath{\pm} 0.01 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Error spans alone find under half of the failures and 6 \% of the silent ones; adding evaluator scores nearly doubles recall. In this data, \textbf{user feedback adds nothing once an evaluator is present} (rows 3 and 5 are identical), while without an evaluator it still recovers 57 \% of silent failures. The loop signal adds nothing here because the only looping mode (F2) already carries an error span. The first claim depends on how we generated the signals (Section 8) and should not be generalised.
+
+\subsection{Results: confirmation on reserved episodes}\label{results-confirmation-on-reserved-episodes}
+
+Full pipeline, three modes: exploratory (\texttt{f\ =\ 0}), \texttt{f\ =\ 0.3} and \texttt{f\ =\ 0.5}. The development seeds are those of 6.1; the \textbf{fresh seeds} (43, 47, 53, 59, 61) were fixed before running this experiment and were not used for any earlier decision. Mean \ensuremath{\pm} std over seeds.
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{llllllllX}
+\toprule
+Seeds & Variant & F3 recall & F4 recall & F5 recall & F6 recall & findings & spurious & rules rejected \\
+\midrule
+development & exploratory & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.14 \ensuremath{\pm} 0.02 & 6.2 \ensuremath{\pm} 0.4 & 0.0 & 0 \\
+development & f = 0.3 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.14 \ensuremath{\pm} 0.02 & 6.0 \ensuremath{\pm} 0.0 & 0.0 & 0 \\
+development & f = 0.5 & 0.92 \ensuremath{\pm} 0.15 & 0.93 \ensuremath{\pm} 0.09 & 1.00 \ensuremath{\pm} 0.00 & 0.13 \ensuremath{\pm} 0.03 & 6.2 \ensuremath{\pm} 0.8 & 0.2 \ensuremath{\pm} 0.4 & 0 \\
+fresh & exploratory & 0.93 \ensuremath{\pm} 0.13 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.12 \ensuremath{\pm} 0.03 & 6.4 \ensuremath{\pm} 0.5 & 0.0 & 0 \\
+fresh & f = 0.3 & 0.90 \ensuremath{\pm} 0.21 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.12 \ensuremath{\pm} 0.03 & 6.4 \ensuremath{\pm} 0.5 & 0.0 & 0 \\
+fresh & f = 0.5 & 0.90 \ensuremath{\pm} 0.20 & 1.00 \ensuremath{\pm} 0.00 & 1.00 \ensuremath{\pm} 0.00 & 0.14 \ensuremath{\pm} 0.01 & 6.4 \ensuremath{\pm} 0.8 & 0.0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Every rule proposed by the search was confirmed on the reserved episodes in all ten seeds (62 confirmed findings at \texttt{f\ =\ 0.3}; the rule the tree proposed, before generalisation, was also confirmed in every case). So in this data the findings replicate outside the search set, with no recall cost at \texttt{f\ =\ 0.3}; at \texttt{f\ =\ 0.5} the smaller search set costs recall for F3 and F4 on some development seeds. The confirmation step \textbf{rejected nothing}: the seeded effects are strong, so this result shows absence of overfitting to the search set, not that the step removes noise. Raw numbers: \texttt{results\_validation\_dev/}, \texttt{results\_validation\_test/}.
+
+\section{Failure analysis and mitigations}\label{failure-analysis-and-mitigations}
+
+\subsection{A robustness defect found by adding seeds (v1 \ensuremath{\rightarrow} v2)}\label{a-robustness-defect-found-by-adding-seeds-v1-v2}
+
+\textbf{v1 (as first shipped).} In seeds 17 and 19 the best finding for F3 had recall 1.00 but purity \ensuremath{\approx} 0.10, and F6 recall jumped to 0.95--1.00 (seeds 7, 11, 13: 0.12--0.17). In seed 17 the first finding for the silent-failure cause had the rule \texttt{goal\_cluster=4\ \textless{}=\ 0.5\ AND\ user.lang=es\ \textless{}=\ 0.5}, with support 4,932 of 5,000 traces: a near-universal rule built from \emph{negated} indicators.
+
+\textbf{Cause.} The generalisation step dropped conditions while precision stayed at least 95 \% of the original rule's precision, but measured on \emph{all} episodes. There, failures of \emph{other} causes count as negatives, which dilutes the original rule's precision (here to \ensuremath{\approx} 0.3) until an almost universal rule looks equally precise. The search itself had used a training set that excludes those failures, so the criterion was inconsistent with how the rule had been found; and the lift and p-value reported for the finding were those of the pre-generalisation rule.
+
+\textbf{Fix (v2).} Precision is measured on the same training set used by the search, and a condition is dropped only if the generalised rule still reaches the minimum lift (1.5). A unit test builds a case where the old criterion drops the discriminative condition. The discovery version stored in each row was bumped (1 \ensuremath{\rightarrow} 2), so existing findings are recomputed.
+
+\textbf{Effect of the fix (development seeds, full pipeline; findings / spurious):}
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{llllX}
+\toprule
+Seed & F3 purity v1 \ensuremath{\rightarrow} v2 & F6 recall v1 \ensuremath{\rightarrow} v2 & findings / spurious v1 & findings / spurious v2 \\
+\midrule
+7 & 0.99 \ensuremath{\rightarrow} 0.99 & 0.14 \ensuremath{\rightarrow} 0.14 & 6 / 0 & 6 / 0 \\
+11 & 0.99 \ensuremath{\rightarrow} 0.99 & 0.17 \ensuremath{\rightarrow} 0.17 & 6 / 0 & 6 / 0 \\
+13 & 1.00 \ensuremath{\rightarrow} 1.00 & 0.12 \ensuremath{\rightarrow} 0.12 & 6 / 0 & 6 / 0 \\
+17 & 0.10 \ensuremath{\rightarrow} 0.99 & 1.00 \ensuremath{\rightarrow} 0.32 & 7 / 2 & 7 / 1 \\
+19 & 0.11 \ensuremath{\rightarrow} 0.99 & 0.95 \ensuremath{\rightarrow} 0.46 & 7 / 1 & 10 / 3 \\
+mean & 0.64 \ensuremath{\rightarrow} 1.00 & 0.47 \ensuremath{\rightarrow} 0.24 & 6.4 / 0.6 & 7.0 / 0.8 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+The fix removes the near-universal rule and restores F3 purity in every development seed. It does not remove spurious findings: in seed 19 v2 reports 10 findings, three of them broad rules with lift 1.5--1.7 on the failures left after the real causes were explained (for example \texttt{prompt.version=2\ \textless{}=\ 0.5}, support 2,500, failure rate 0.11, p \ensuremath{\approx} 10\ensuremath{^{-}}\ensuremath{^{4}}), which still pass a Bonferroni threshold applied per round.
+
+\subsection{Mitigating residual noise: three candidates, tested on held-out seeds}\label{mitigating-residual-noise-three-candidates-tested-on-held-out-seeds}
+
+We fixed three candidate mitigations and an adoption rule before looking at the held-out seeds: \emph{adopt a mitigation only if it helps on held-out seeds without reducing the recall of the seeded failures.} (The two thresholds below were set after seeing the development-seed residual rules, so those seeds cannot validate them.)
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Support cap}: reject a rule that covers more than 25 \% of all episodes (such a rule describes context, not a recurring failure).
+\item
+  \textbf{Minimum precision}: reject a rule whose cause-failure rate inside the rule, on the search's training set, is below 0.15.
+\item
+  \textbf{Family-wise Bonferroni}: multiply p by the number of candidates tested in the whole pass (all rounds and causes), not only in the round.
+\end{itemize}
+
+\begin{table*}[t]
+\footnotesize
+\begin{tabularx}{\textwidth}{lllllllX}
+\toprule
+Seeds & Variant & F2 purity & F4 recall & F5 recall & F6 recall & findings & spurious \\
+\midrule
+dev & v2 (per-round Bonferroni) & 0.77 & 1.00 & 1.00 & 0.24 \ensuremath{\pm} 0.13 & 7.0 & 0.8 \ensuremath{\pm} 1.2 \\
+dev & + support cap & 0.77 & 1.00 & 1.00 & 0.17 \ensuremath{\pm} 0.07 & 6.4 & 0.2 \ensuremath{\pm} 0.4 \\
+dev & + minimum precision & 1.00 & 1.00 & 1.00 & 0.14 \ensuremath{\pm} 0.02 & 6.2 & 0.0 \\
+dev & + family-wise Bonferroni & 0.77 & 1.00 & 1.00 & 0.14 \ensuremath{\pm} 0.02 & 6.2 & 0.0 \\
+held-out & v2 (per-round Bonferroni) & 0.80 & 1.00 & 1.00 & 0.15 \ensuremath{\pm} 0.07 & 6.2 & 0.2 \ensuremath{\pm} 0.4 \\
+held-out & + support cap & 0.80 & 0.96 \ensuremath{\pm} 0.09 & \textbf{0.81 \ensuremath{\pm} 0.38} & 0.10 \ensuremath{\pm} 0.04 & 5.8 & 0.0 \\
+held-out & + minimum precision & 1.00 & 1.00 & 1.00 & 0.15 \ensuremath{\pm} 0.07 & 6.4 & 0.2 \ensuremath{\pm} 0.4 \\
+held-out & + family-wise Bonferroni & 0.80 & 1.00 & 1.00 & 0.15 \ensuremath{\pm} 0.07 & 6.2 & 0.2 \ensuremath{\pm} 0.4 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Support cap: rejected.} It lowers the recall of F5 (1.00 \ensuremath{\rightarrow} 0.81) and F4 on held-out seeds: in some seeds a real failure covers more than a quarter of the traffic, and the cap removes its rule.
+\item
+  \textbf{Minimum precision: not adopted.} On held-out seeds it improves only F2 purity (0.80 \ensuremath{\rightarrow} 1.00), at a 0.02 recall cost on F2, and does not reduce noise. It is also a constant tuned to these data: silent failures seen through weak signals can have precision around 0.2 (F4 does here), so on real traces it risks discarding legitimate patterns.
+\item
+  \textbf{Family-wise Bonferroni: adopted} (discovery version 3). It is the only one without a tuned constant. It removes the residual noise on development seeds (spurious 0.8 \ensuremath{\rightarrow} 0.0) and is neutral on held-out seeds (same recall, purity and spurious findings). That is weak evidence of benefit, but no evidence of harm across ten seeds, and it is the statistically sound choice when many candidates are tested in one pass.
+\end{itemize}
+
+Held-out noise is already low without any mitigation (spurious 0.2, F6 recall 0.15), with one exception: seed 41 (F6 recall 0.27, F5 purity 0.23, one spurious finding), which none of the three mitigations fixes.
+
+\textbf{Lessons.} The defect was invisible to a single-seed validation; the first ablation of the exact test was confounded by it; and the development seeds hid a cost of goal clustering that the held-out seeds showed. We now evaluate on several seeds, keep a held-out set, and re-run ablations after each change.
+
+\section{Limitations and threats to validity}\label{limitations-and-threats-to-validity}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Few seeds, one generator.} Five development and five held-out seeds, all from the same generator, so the variance between seeds understates the variance between real agents. Held-out seeds are `unseen' for the method, not for the data-generating process.
+\item
+  \textbf{Synthetic, single-domain data.} One simulated weather agent with two tools. The failure modes were designed by the authors, together with the generator that creates the signals. The pipeline's features (e.g.~entity count, tool-order pairs) are general, but the evaluation cannot show they find \emph{real} production failures, nor how often real failures resemble F1--F6.
+\item
+  \textbf{Circularity.} The outcome weights and the signal noise model were chosen by the same team. The result that evaluators dominate feedback, for instance, follows partly from the probabilities in Section 6.1. No human validated the findings.
+\item
+  \textbf{Hand-set weights and thresholds.} They are not learned and were not tuned against real labels.
+\item
+  \textbf{Estimate, not truth.} Outcome precision is \ensuremath{\approx} 0.87: about 13 \% of \texttt{failed} episodes are not failures in this data. Rules explain the \emph{estimate}, not necessarily the real failure.
+\item
+  \textbf{Multiple testing and adaptivity.} In exploratory mode the tree selects candidates with the same labels the Fisher test uses, and the correction counts only the candidates that survive the lift filter, so p-values are scores, not valid confirmatory tests. The reserved-episode confirmation (5.9) addresses this over a fixed family of rules, but across agents and passes no further correction is applied, and the confirmation rejected no rule in our data, so its filtering power is untested. The exact test showed no measurable benefit (Sections 6.4, 6.6).
+\item
+  \textbf{Causal reading.} Rules and findings are associations with an estimated outcome; nothing here identifies that a tool order, language or model setting causes a failure.
+\item
+  \textbf{Held-out reuse.} The held-out seeds of Section 6.1 informed the decisions of Section 7.2 and the decision to keep goal clusters, so they are not a pristine test set; the seeds of Section 6.6 are.
+\item
+  \textbf{Statistical power.} At least 200 episodes and 30 supporting failures are required; smaller agents get no findings.
+\item
+  \textbf{Robustness.} Section 7 shows one defect found and fixed. Residual noise is low on held-out seeds except one (seed 41), which no mitigation fixed. Goal clustering lowered silent-failure recall in 2 of 5 held-out seeds. Other noise levels and base rates were not explored.
+\item
+  \textbf{Baselines.} Both baselines are ours, built from the same features. We did not compare with clustering tools or LLM-based extraction on the same data.
+\item
+  \textbf{Cost.} No latency or scale measurement is reported here; we only note that the job is batch and the embedding model is local.
+\end{itemize}
+
+\section{Reproducibility}\label{reproducibility}
+
+Code: \texttt{analytics/mem/mem/\{episode,discovery\}.py} (the code under test), \texttt{spikes/mem/gen\_traces.py} (generator), \texttt{docs/research/mem-paper/experiments.py} (this evaluation). Everything is deterministic given the seeds. From the repository root, using the spike's virtual environment:
+
+\begin{verbatim}
+PYTHONPATH=analytics/mem:spikes/mem spikes/mem/.venv/bin/python docs/research/mem-paper/experiments.py \
+    --work-dir /tmp/mem-paper-work --out-dir docs/research/mem-paper/results_final_test --seeds 23 29 31 37 41
+\end{verbatim}
+
+Outputs, one directory per run, each with \texttt{results.json} and \texttt{results.md}: \texttt{results\_final\_test/} (held-out seeds, headline tables), \texttt{results\_final\_dev/} (development seeds), \texttt{results\_mitigation\_\{dev,test\}/} (Section 7.2, run with \texttt{-\/-suite\ mitigation}), \texttt{results\_v2/} (development seeds after the Section 7.1 fix, before family-wise correction) and \texttt{results/} (v1; reproduce with \texttt{git\ checkout\ 93f0849\ -\/-\ analytics/mem}). Held-out seeds: \texttt{-\/-seeds\ 23\ 29\ 31\ 37\ 41}. The multilingual encoder is \texttt{paraphrase-multilingual-MiniLM-L12-v2}.
+
+\section{Conclusion and next steps}\label{conclusion-and-next-steps}
+
+A deterministic pipeline can turn OTel GenAI traces into episodes and into statistically filtered, human-readable failure rules, and on seeded data it beats an error-summary baseline and a single decision tree, mainly through sequential coverage, rule generalisation and a request-level behavioural feature; the exact test is a theoretically motivated safeguard whose empirical benefit we could not show. Our evidence is synthetic; development exposed a robustness defect in the generalisation step, which we fixed, and held-out seeds exposed a cost of goal clustering for silent-failure recall that we did not resolve. The next steps, in order: understand and fix the clustering cost (for example by clustering only when it improves a finding, or by using clusters only as a refinement); test whether the exact test matters on other data; evaluate on real traces with human-validated failures; learn the outcome weights instead of setting them; and add a decision-level attribution (which decision caused, recovered from or wasted a run), as proposed by trajectory-learning work.
+
+\section{References}\label{references}
+
+\begin{itemize}
+\tightlist
+\item
+  Wu, Z., Cho, S., Munoz Villalobos, C. E., King, T., Mohammed, U., Kazim, E., Perez-Ortiz, M., Bulathwela, S., Koshiyama, A. \emph{AgentGraph: Trace-to-Graph Platform for Interactive Analysis and Robustness Testing in Agentic AI Systems.} AAAI 2026 (demo).
+\item
+  Le, Q. M., Cao, O., Pham, H. Q. V., Lam, H. T., Nguyen, H. D. \emph{TraceBrain: An Open-Source Framework for Agentic Trace Management.} 2026.
+\item
+  Fang, G., Isahagian, V., Jayaram, K. R., Kumar, R., Muthusamy, V., Oum, P., Thomas, G. \emph{Trajectory-Informed Memory Generation for Self-Improving Agent Systems.} IBM Research technical report, 2026 (arXiv 2603.10600).
+\item
+  OpenTelemetry. \emph{Semantic Conventions for Generative AI.} https://opentelemetry.io/docs/specs/semconv/gen-ai/
+\item
+  Reflexion, ExpeL, MAST, LangSmith Insights, Braintrust Topics, Arize: cited from MemTrace's design notes (\texttt{docs/archive/phase\_2\_design.md}); \textbf{full citations to be completed before submission.}
+\end{itemize}
+
+\end{document}
