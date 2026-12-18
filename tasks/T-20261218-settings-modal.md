@@ -1,6 +1,6 @@
 ---
 id: T-20261218-settings-modal
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -24,6 +24,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 000018de18ce
 sessions: 0b729ca3-af94-4a2a-8b7f-72aeb3ee3552
+accepted_by: Marta
+accepted_on: 2026-12-18
 ---
 # Settings as a modal (LangSmith-style)
 
@@ -76,14 +78,14 @@ Un modal de 1180x800 sobre la app atenuada (mock 150 del artifact):
 - [x] `docs/ui-conventions.md` y `docs-site/platform/access-control.md` describen el nuevo Settings | evidence: sección «Where to manage it» y rutas actualizadas; `check-md-links.py` solo falla en `adr-108` (ya fallaba, no es de esta tarea)
 
 ## Assumptions
-- [ ] Parámetro de URL `?settings=org:<id>[:<sección>]`, `exp:<id>[:<sección>]`, `clients` o `members`
-- [ ] Quien no puede leer ningún experimento aterriza en `/start` con el modal abierto en su primera organización (o en All members con «New organization» si no tiene ninguna)
-- [ ] El botón Settings del sidebar abre los ajustes del experimento actual (o All members si no hay ninguno)
-- [ ] Se usa el `Modal` existente con su cabecera «Settings» y su X, en vez de la X dentro del contenido del mock
-- [ ] Las entradas del menú y las tarjetas de experimento son enlaces (`router-link replace`), no botones, para cumplir la guardia de `<button>` crudos; solo el disparador del selector es un botón (añadido a la lista de permitidos)
-- [ ] El buscador del menú filtra las secciones; sin atajo ⌘K
-- [ ] Los nombres `memtrace-demo` y `Acme Labs` del mock no se implementan
-- [ ] `useSettingsNav.ts` borrado: quedó sin uso
+- [x] Parámetro de URL `?settings=org:<id>[:<sección>]`, `exp:<id>[:<sección>]`, `clients` o `members` | confirmed: Marta 2026-12-18
+- [x] Quien no puede leer ningún experimento aterriza en `/start` con el modal abierto en su primera organización (o en All members con «New organization» si no tiene ninguna) | confirmed: Marta 2026-12-18
+- [x] El botón Settings del sidebar abre los ajustes del experimento actual (o All members si no hay ninguno) | confirmed: Marta 2026-12-18
+- [x] Se usa el `Modal` existente con su cabecera «Settings» y su X, en vez de la X dentro del contenido del mock | confirmed: Marta 2026-12-18
+- [x] Las entradas del menú y las tarjetas de experimento son enlaces (`router-link replace`), no botones, para cumplir la guardia de `<button>` crudos; solo el disparador del selector es un botón (añadido a la lista de permitidos) | confirmed: Marta 2026-12-18
+- [x] El buscador del menú filtra las secciones; sin atajo ⌘K | confirmed: Marta 2026-12-18
+- [x] Los nombres `memtrace-demo` y `Acme Labs` del mock no se implementan | confirmed: Marta 2026-12-18
+- [x] `useSettingsNav.ts` borrado: quedó sin uso | confirmed: Marta 2026-12-18
 
 ## Next step
 Marta valida en el navegador (plan de pruebas en el mensaje), `/confirm`, `/accept` y fusión a main. Pendiente fuera de esta tarea: otras páginas de `docs-site/platform/` (data-protection, dashboard, annotations, prompts, roles-and-permissions, getting-started, assistants) aún dicen «Admin →» en vez de «Settings →».
