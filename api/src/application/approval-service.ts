@@ -131,11 +131,16 @@ export class ApprovalService {
   }
 
   /** Las personas que pueden aprobar sobre un prompt, con nombre y perfiles: a quién se puede añadir a una solicitud. */
-  async directory(prompt: Prompt): Promise<Array<{ userId: string; name: string; roles: string[] }>> {
+  async directory(prompt: Prompt): Promise<Array<{ userId: string; name: string; roles: string[]; email: string; image: string | null }>> {
     const people = await this.approvals.approvers(prompt.experimentIds);
     const users = people.length > 0 ? await this.identity.getUsersByIds(people.map((p) => p.userId)) : [];
-    const names = new Map(users.map((u) => [u.id, u.name?.trim() || u.email]));
-    return people.map((p) => ({ userId: p.userId, name: names.get(p.userId) ?? "Someone", roles: p.roles })).sort((a, b) => a.name.localeCompare(b.name));
+    const byId = new Map(users.map((u) => [u.id, u]));
+    return people
+      .map((p) => {
+        const u = byId.get(p.userId);
+        return { userId: p.userId, name: u?.name?.trim() || u?.email || "Someone", roles: p.roles, email: u?.email ?? "", image: u?.image ?? null };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Lo que exige hoy cada acción sobre un prompt (organización + agentes apilados). */

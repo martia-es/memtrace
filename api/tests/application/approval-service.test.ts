@@ -147,13 +147,22 @@ const allowGate: PromptGatePort = { check: async (_p, tag, version): Promise<Pro
 function setup(gate: PromptGatePort = allowGate, now: () => Date = () => new Date("2026-10-10T00:00:00Z")) {
   const approvals = fakeApprovals();
   const prompts = fakePrompts();
-  const identity = { getUsersByIds: async (ids: string[]) => ids.map((id) => ({ id, email: `${id}@x.io`, name: id })) } as never;
+  const identity = { getUsersByIds: async (ids: string[]) => ids.map((id) => ({ id, email: `${id}@x.io`, name: id, image: id === ANA ? "https://x.io/ana.png" : null })) } as never;
   const promptService = new PromptService(prompts.repo, gate, identity, new ApprovalRuleResolver(approvals.repo));
   const service = new ApprovalService(approvals.repo, promptService, prompts.repo, gate, identity, now);
   return { ...approvals, ...prompts, approvalRepo: approvals.repo, promptService, service };
 }
 
 const rule = (over: Partial<ApprovalRule> = {}): ApprovalRule => ({ action: "promote", stage: "pro", requirements: [{ role: "technical", min: 1 }], approvers: [], ...over });
+
+describe("approver directory", () => {
+  it("returns each approver with email and photo (null when there is none)", async () => {
+    const t = setup();
+    const people = await t.service.directory(t.prompt);
+    expect(people.find((p) => p.userId === ANA)).toMatchObject({ email: "ana@x.io", image: "https://x.io/ana.png" });
+    expect(people.find((p) => p.userId === BEN)).toMatchObject({ email: "ben@x.io", image: null });
+  });
+});
 
 describe("publishing needs approval", () => {
   it("a new version of a prompt with a publish rule is born as a draft and cannot be published directly", async () => {

@@ -76,7 +76,7 @@ export class FakePromptApi implements PromptApi {
   }
 
   // ---- aprobaciones (ADR-076) ----
-  approvals: PromptApprovalsResponse = { requests: [], rules: [], approvers: [{ userId: "u-ana", name: "Ana", roles: ["technical"] }, { userId: "u-cris", name: "Cris", roles: ["business"] }] };
+  approvals: PromptApprovalsResponse = { requests: [], rules: [], approvers: [{ userId: "u-ana", name: "Ana", roles: ["technical"], email: "ana@x.io", image: "https://x.io/ana.png" }, { userId: "u-cris", name: "Cris", roles: ["business"], email: "cris@x.io", image: null }] };
   inbox: ApprovalRequestDto[] = [];
   rules: ApprovalRulesResponse = { rules: [], options: { roles: ["business", "technical"], environments: ["dev", "pre", "pro"], candidates: [{ userId: "u-ana", email: "ana@x.io", name: "Ana", roles: ["technical"] }], publishRoles: ["technical"] } };
   /** si no es null, lo que contesta `openApproval` cuando falla */
