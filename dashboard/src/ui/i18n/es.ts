@@ -3446,6 +3446,8 @@ const es: Record<keyof typeof en, string> = {
   "threadDrawer.panel": "Panel de conversación",
   "threadDrawer.resize": "Cambiar el tamaño del panel",
   "threadDrawer.resize_hint": "Arrastra para cambiar el tamaño · doble clic para restablecer",
+  "threadDrawer.resize_panes": "Cambiar el ancho de los paneles izquierdo y derecho",
+  "threadDrawer.resize_panes_hint": "Arrastra o usa ← → para cambiar el ancho · doble clic para restablecer",
   "threadDrawer.conversation": "Conversación",
   "threadDrawer.thread": "Thread",
   "threadDrawer.copy_id": "Copiar ID",

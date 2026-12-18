@@ -5,7 +5,6 @@ import { shortId } from "@/domain/format";
 import { useTraceApi } from "../composables/useTraceApi";
 import { PhTag } from "@phosphor-icons/vue";
 import Button from "./Button.vue";
-import Disclosure from "./Disclosure.vue";
 import Pill from "./Pill.vue";
 import { t } from "../i18n";
 
@@ -15,7 +14,7 @@ import { t } from "../i18n";
  */
 const props = defineProps<{ traceId: string; refreshKey?: number }>();
 const emit = defineEmits<{ annotate: []; addToQueue: [] }>();
-/** Cerrada es una franja de una línea con chips resumen; abierta, tres columnas planas. */
+/** Los chips resumen van siempre en la fila de controles del panel; abierta, el detalle son tres columnas planas debajo. */
 const open = ref(false);
 
 const api = useTraceApi();
@@ -40,20 +39,14 @@ const queueStatus = (q: TraceQueueDto) => (q.itemStatus === "skipped" ? "unrevie
 </script>
 
 <template>
-  <aside class="summary" :aria-label="t('traceSummaryPanel.trace_summary')" data-testid="trace-summary">
-    <Disclosure class="strip" :open="open" toggle-testid="drawer-summary-toggle" @toggle="open = !open">
-      <template #head>
-        <span class="head">
-          <span class="title"><PhTag :size="15" aria-hidden="true" />{{ t("threadDrawer.labels_and_queues") }}</span>
-          <template v-if="!open">
-            <Pill v-if="judgments">{{ labelsChip }}</Pill>
-            <Pill v-if="queues">{{ queuesChip }}</Pill>
-            <Pill v-if="scores.length" tone="accent" outline>{{ t("traceSummaryPanel.n_evaluations", { n: scores.length }) }}</Pill>
-          </template>
-          <span class="grow" />
-          <span class="toggle">{{ open ? t("threadDrawer.hide") : t("threadDrawer.show") }}</span>
-        </span>
-      </template>
+  <div class="summary" role="group" :aria-label="t('traceSummaryPanel.trace_summary')" data-testid="trace-summary">
+    <span class="head">
+      <PhTag :size="15" aria-hidden="true" />
+      <Pill v-if="judgments">{{ labelsChip }}</Pill>
+      <Pill v-if="queues">{{ queuesChip }}</Pill>
+      <Pill v-if="scores.length" tone="accent" outline>{{ t("traceSummaryPanel.n_evaluations", { n: scores.length }) }}</Pill>
+      <Button variant="link" size="sm" :aria-expanded="open" :title="t('threadDrawer.labels_and_queues')" data-testid="drawer-summary-toggle" @click="open = !open">{{ open ? t("threadDrawer.hide") : t("threadDrawer.show") }}</Button>
+    </span>
     <div v-if="open" class="cols">
       <section v-if="judgments" class="col" :aria-label="t('traceSummaryPanel.human_labels')">
         <h2>{{ t("traceSummaryPanel.human_labels") }}</h2>
@@ -100,29 +93,21 @@ const queueStatus = (q: TraceQueueDto) => (q.itemStatus === "skipped" ? "unrevie
         </ul>
       </section>
     </div>
-    </Disclosure>
-  </aside>
+  </div>
 </template>
 
 <style scoped>
-.summary {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-.strip { border-bottom: 0; background: var(--mt-bg); }
-.strip :deep(.martia-fold__head) { align-items: center; height: 44px; padding: 0 18px; }
-.strip :deep(.martia-fold__head > :last-child) { flex: 1; min-width: 0; }
-.head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.title { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; }
-.grow { flex: 1; }
-.toggle { font-size: 12px; font-weight: 700; color: var(--mt-accent-text); }
+/* Sin caja propia: los chips quedan en la fila de controles del panel y el detalle ocupa su propia línea debajo. */
+.summary { display: contents; }
+.head { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--mt-muted); }
 .cols {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px 0;
-  padding: 14px 18px 16px 44px;
+  order: 99;
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  padding: 10px 0 12px;
   max-height: 40vh;
   overflow: auto;
 }

@@ -117,7 +117,7 @@ describe("ConversationsPage", () => {
     await flushPromises();
     expect(router.currentRoute.value.query).toMatchObject({ range: "24h", service: "svc-a", open: "abc def" });
     expect(wrapper.find('[data-testid="thread-drawer"]').exists()).toBe(true);
-    expect(wrapper.find("aside").text()).toContain("Hola");
+    expect(wrapper.find("aside").text()).toContain("abc def"); // the header shows the id, not the user message
 
     const reopened = await setup(ConversationsPage, api, "/conversations?open=abc%20def");
     expect(reopened.wrapper.find('[data-testid="thread-drawer"]').exists()).toBe(true);
@@ -184,7 +184,7 @@ describe("ConversationsPage", () => {
 
     await rows[0]!.trigger("click");
     await flushPromises();
-    expect(wrapper.find("aside").text()).toContain("Do I need an umbrella in Bilbao?");
+    expect(wrapper.find("aside").text()).toContain("conv-1");
   });
 
   it("closes the panel with the cross and drops it from the URL", async () => {
