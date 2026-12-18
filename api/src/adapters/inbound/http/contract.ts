@@ -1654,7 +1654,7 @@ export interface PromptApprovalsResponse {
   /** lo que exige hoy cada acción sobre este prompt, con la organización y los agentes apilados */
   rules: ApprovalRuleDto[];
   /** las personas que pueden aprobar sobre este prompt: a quién se puede añadir a una solicitud */
-  approvers: { userId: string; name: string; roles: string[] }[];
+  approvers: { userId: string; name: string; roles: string[]; email: string; /** foto de perfil; null si no tiene */ image: string | null }[];
 }
 
 /** Una edición del catálogo de datos de las Custom charts (ADR-078): el nombre de negocio y la visibilidad de un paso o atributo. */

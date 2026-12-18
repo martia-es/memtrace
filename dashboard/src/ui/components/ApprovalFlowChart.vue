@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { ApprovalRuleDto } from "@contract";
-import { describeRule, profileLabel, STEP_MODE_LABEL, type StepMode } from "@/domain/approvals";
+import type { ApprovalRequestDto, ApprovalRuleDto } from "@contract";
+import { describeRule, profileLabel, requestTitle, STEP_MODE_LABEL, type StepMode } from "@/domain/approvals";
+import PersonAvatar from "./assistants/PersonAvatar.vue";
 import { t } from "../i18n";
 import { lazyMessages } from "../../domain/translate";
 
@@ -24,9 +25,15 @@ export interface FlowStep {
   open?: boolean;
 }
 
-const props = defineProps<{ steps: FlowStep[]; names: Record<string, string>; testPrefix: string }>();
+export interface FlowPerson { name: string; email: string; image: string | null }
 
-interface Need { key: string; kind: "role" | "person"; mark: string; label: string; tag: string; count: number }
+/**
+ * `people` pone la foto a cada persona obligatoria; `requests` son las solicitudes del prompt: la pendiente de un paso
+ * marca en su tarjeta qué requisitos están cumplidos y cuáles faltan.
+ */
+const props = defineProps<{ steps: FlowStep[]; names: Record<string, string>; testPrefix: string; people?: Record<string, FlowPerson>; requests?: ApprovalRequestDto[] }>();
+
+interface Need { key: string; kind: "role" | "person"; mark: string; label: string; tag: string; count: number; role?: string; userId?: string; done?: boolean }
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 const SUBTITLE: Record<string, string> = lazyMessages({ publish: "approvalFlowChart.a_new_version_becomes_available_only", dev: "approvalFlowChart.first_environment_for_trying_changes", pre: "approvalFlowChart.close_to_production", pro: "approvalFlowChart.what_your_users_get" });
@@ -40,25 +47,49 @@ function needsOf(step: FlowStep): Need[] {
       const key = `role:${r.role}`;
       if (!inherited && seen.has(key)) continue;
       seen.add(key);
-      out.push({ key: key + inherited, kind: "role", mark: profileLabel(r.role)[0]!, label: t("approvalFlowChart.n_anyone_with_profile", { n: r.min, profile: profileLabel(r.role) }), tag: inherited ? t("approvalFlowChart.from_the_organization") : "", count: r.min });
+      out.push({ key: key + inherited, kind: "role", mark: profileLabel(r.role)[0]!, label: t("approvalFlowChart.n_anyone_with_profile", { n: r.min, profile: profileLabel(r.role) }), tag: inherited ? t("approvalFlowChart.from_the_organization") : "", count: r.min, role: r.role });
     }
     for (const id of rule?.approvers ?? []) {
       const key = `approver:${id}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const name = props.names[id] ?? t("approvalFlowChart.someone");
-      out.push({ key, kind: "person", mark: initials(name), label: name, tag: inherited ? t("approvalFlowChart.required_by_the_organization") : t("approvalFlowChart.required"), count: 1 });
+      out.push({ key, kind: "person", mark: initials(name), label: name, tag: inherited ? t("approvalFlowChart.required_by_the_organization") : t("approvalFlowChart.required"), count: 1, userId: id });
     }
   }
   return out;
 }
 
+/** La solicitud pendiente más reciente de este paso, si hay. */
+function pendingOf(step: FlowStep): ApprovalRequestDto | null {
+  const mine = (props.requests ?? []).filter((r) => r.status === "pending" && r.action === step.action && (step.action === "publish" || r.tag === step.stage));
+  return mine.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+}
+
+/** Marca cada requisito con lo que dice el servidor de la solicitud y devuelve cuántas aprobaciones faltan. */
+function markProgress(needs: Need[], request: ApprovalRequestDto): number {
+  const ev = request.evaluation;
+  for (const n of needs) {
+    if (n.role) {
+      const r = ev.roles.find((x) => x.role === n.role);
+      n.done = !r || r.have >= r.need;
+    } else if (n.userId) n.done = !ev.missingApprovers.includes(n.userId);
+  }
+  for (const id of ev.missingApprovers) {
+    if (needs.some((n) => n.userId === id)) continue;
+    needs.push({ key: `approver:${id}`, kind: "person", mark: "?", label: props.names[id] ?? request.people[id] ?? t("approvalFlowChart.someone"), tag: t("approvalFlowChart.added_to_this_request"), count: 1, userId: id, done: false });
+  }
+  return ev.roles.reduce((sum, r) => sum + Math.max(0, r.need - r.have), 0) + ev.missingApprovers.length;
+}
+
 const cards = computed(() =>
   props.steps.map((step) => {
     const needs = needsOf(step);
+    const pending = pendingOf(step);
+    const missing = pending ? markProgress(needs, pending) : null;
     const env = step.action === "publish" ? "publish" : step.stage;
     const total = needs.reduce((sum, n) => sum + n.count, 0);
-    return { step, needs, total, env, id: `${step.action}-${step.stage || "publish"}`, title: step.action === "publish" ? step.label : step.label, sub: SUBTITLE[env] ?? t("approvalFlowChart.an_environment_of_your_assistant") };
+    return { step, needs, total, pending, missing, env, id: `${step.action}-${step.stage || "publish"}`, title: step.action === "publish" ? step.label : step.label, sub: SUBTITLE[env] ?? t("approvalFlowChart.an_environment_of_your_assistant") };
   }),
 );
 </script>
@@ -76,6 +107,10 @@ const cards = computed(() =>
         <div class="big">
           <span class="count" :class="{ off: c.needs.length === 0 }"><span v-if="c.total" class="num">{{ c.total }}</span> {{ c.total === 0 ? t("approvalFlowChart.no_approval") : t(c.total > 1 ? "approvalFlowChart.approvals" : "approvalFlowChart.approval") }}</span>
         </div>
+        <p v-if="c.pending" class="pending" :class="{ clear: c.missing === 0 }" data-testid="step-missing">
+          {{ t("approvalFlowChart.pending_request", { title: requestTitle(c.pending) }) }} ·
+          {{ c.missing === 0 ? t("approvalFlowChart.nothing_missing") : t("approvalFlowChart.n_missing", { n: c.missing! }) }}
+        </p>
         <div class="head">
           <span class="title">{{ c.title }}</span>
           <span class="sub">{{ c.sub }}</span>
@@ -83,11 +118,13 @@ const cards = computed(() =>
         <ul class="needs">
           <li v-if="c.needs.length === 0" class="empty">{{ t("approvalFlowChart.nobody_has_to_approve_whoever_can") }}</li>
           <li v-for="n in c.needs" :key="n.key" class="need">
-            <span class="mark" :class="n.kind">{{ n.mark }}</span>
+            <PersonAvatar v-if="n.userId && people?.[n.userId]" :name="people[n.userId]!.name" :email="people[n.userId]!.email" :image="people[n.userId]!.image" :size="24" />
+            <span v-else class="mark" :class="n.kind">{{ n.mark }}</span>
             <span class="label">
               {{ n.label }}
               <span v-if="n.tag" class="tag">{{ n.tag }}</span>
             </span>
+            <span v-if="n.done !== undefined" class="state" :class="n.done ? 'ok' : 'miss'" :data-testid="n.done ? 'need-done' : 'need-missing'">{{ n.done ? t("approvalFlowChart.approved") : t("approvalFlowChart.missing") }}</span>
           </li>
         </ul>
         <!-- los datos de siempre, para quien los lea como texto -->
@@ -123,6 +160,11 @@ const cards = computed(() =>
 .mark.person { border-radius: 50%; font-size: 8.5px; background: var(--mt-warn-bg, var(--mt-line)); }
 .label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.35; font-weight: 700; color: var(--mt-ink); overflow-wrap: anywhere; }
 .tag { font-size: 11px; font-weight: 600; color: var(--mt-muted); }
+.pending { margin: 0; font-size: 12px; font-weight: 700; color: var(--mt-warn-ink, var(--mt-ink)); }
+.pending.clear { color: var(--mt-ok-ink, var(--mt-ink)); }
+.state { flex: none; font-size: 11px; font-weight: 800; }
+.state.ok { color: var(--mt-ok-ink, var(--mt-ink)); }
+.state.miss { color: var(--mt-warn-ink, var(--mt-ink)); }
 .floor { font-size: 11.5px; color: var(--mt-muted); }
 .mode { width: fit-content; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 10px; font-size: 11px; font-weight: 800; background: var(--mt-card); color: var(--mt-ink); }
 .mode.none { background: var(--mt-ok-bg, var(--mt-line)); color: var(--mt-ok-ink, var(--mt-ink)); }

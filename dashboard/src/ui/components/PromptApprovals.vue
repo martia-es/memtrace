@@ -37,6 +37,7 @@ const userId = computed(() => me.data.value?.id ?? null);
 const requests = computed(() => info.data.value?.requests ?? []);
 const rules = computed(() => info.data.value?.rules ?? []);
 const directory = computed(() => info.data.value?.approvers ?? []);
+const people = computed(() => Object.fromEntries(directory.value.map((p) => [p.userId, { name: p.name, email: p.email, image: p.image }])));
 const names = computed(() => Object.fromEntries(directory.value.map((p) => [p.userId, p.name])));
 const ruleSteps = computed(() => steps(props.environments).map((s) => ({ ...s, rule: rules.value.find((r) => r.action === s.action && r.stage === s.stage) ?? null })));
 const anyRule = computed(() => rules.value.length > 0);
@@ -78,7 +79,7 @@ const who = (r: ApprovalRequestDto, id: string | null) => (id ? (r.people[id] ??
     <section class="rules" data-testid="approval-summary">
       <h3>{{ t("promptApprovals.who_has_to_approve") }}</h3>
       <p v-if="!anyRule" class="muted" data-testid="no-rules">{{ t("promptApprovals.nothing_changes_to_this_prompt_happen") }}</p>
-      <ApprovalFlowChart v-else :steps="ruleSteps" :names="names" test-prefix="summary" />
+      <ApprovalFlowChart v-else :steps="ruleSteps" :names="names" :people="people" :requests="requests" test-prefix="summary" />
     </section>
 
     <section>

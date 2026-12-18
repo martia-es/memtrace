@@ -376,6 +376,22 @@ describe("approvals tab", () => {
     return ctx;
   }
 
+  it("marks on the pending step what is done and what is missing, with each person's photo", async () => {
+    const api = new FakePromptApi();
+    const rule = { action: "promote" as const, stage: "pro", requirements: [{ role: "business", min: 1 }], approvers: ["u-ana"] };
+    api.approvals = {
+      ...api.approvals,
+      rules: [rule],
+      requests: [live({ rule, evaluation: { outcome: "pending", roles: [{ role: "business", need: 1, have: 0 }], missingApprovers: [], rejectedBy: null, reason: "" }, decisions: [{ userId: "u-ana", decision: "approve", comment: "", decidedAt: "2026-10-09T11:00:00.000Z" }] })],
+    };
+    const { wrapper } = await openTab(api, "u-me");
+    const card = wrapper.find("[data-testid='summary-promote-pro']");
+    expect(card.find("[data-testid='step-missing']").text()).toContain("1 missing");
+    expect(card.findAll("[data-testid='need-done']")).toHaveLength(1);
+    expect(card.findAll("[data-testid='need-missing']")).toHaveLength(1);
+    expect(card.find("img").attributes("src")).toBe("https://x.io/ana.png");
+  });
+
   it("says nothing needs approval when there is no rule", async () => {
     const { wrapper } = await openTab(new FakePromptApi(), "u-me");
     expect(wrapper.find("[data-testid='no-rules']").exists()).toBe(true);
