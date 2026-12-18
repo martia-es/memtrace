@@ -1,6 +1,6 @@
 ---
 id: T-20261218-read-scaling
-status: in_progress
+status: definition
 phase: Scalability (phase 1)
 depends_on: T-20261213-overview-totals, T-20261213-api-query-limit
 review: human
@@ -46,6 +46,7 @@ intervalo 5/10/30 s sustituido por un interruptor Live/Pausado.
 - Q: Si Redis se cae, ¿qué hace la API? | A: Sigue funcionando sin caché, calcula contra ClickHouse y lo avisa en las métricas | by: Marta
 - Q: ¿Objetivo de carga? | A: p95 < 500 ms con 100 usuarios y 0 % de errores, mismos datos (1M trazas) y escenario k6 que la prueba de referencia (p95 4718 ms con tope 3) | by: Marta
 - Q: ¿Frescura en Live? | A: Hasta 5 s: feed casi inmediato (aviso cada 1-2 s); KPIs y gráficas como mucho una recarga cada 5 s | by: Marta
+- Q: Marta usa su clúster kind a diario: ¿dónde medimos con k6? | A: Stack aparte en contenedores con ~250k trazas (ClickHouse con tope de 1,5 GB, Redis y Postgres propios; la API de esta rama en el Mac en otro puerto), sin tocar su clúster; vale para la mejora relativa, no para comparar la cifra absoluta con la de 1M trazas | by: Marta
 - Q: Conventions, public contract, dependencies, risks | A: not asked: decided as recorded assumptions (see Assumptions); the UI change is gated by the proposal in the artifact and the person's `/approve` | by: Claude
 
 ## Target shape
@@ -96,7 +97,7 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - [ ] SSE: una traza nueva produce un aviso al cliente en ≤ 2 s y el feed la muestra; con un tope de 1 aviso cada 1-2 s por proyecto | evidence: 
 - [ ] Sin SSE (bloqueado o caído) el dashboard vuelve al polling de 30 s | evidence: 
 - [ ] UI: interruptor Live/Pausado, «Refresh now» y «Updated …» sustituyen al selector 5/10/30 s, conforme a la propuesta aprobada | evidence: 
-- [ ] Carga: 100 usuarios, 1M trazas, escenario de `load-testing/read_load.js`: p95 < 500 ms y 0 % de errores; antes y después anotados en `load-testing/READ-RESULTS.md` | evidence: 
+- [ ] Carga: en un stack aislado (contenedores, ~250k trazas, API de esta rama), 100 usuarios con el escenario de `load-testing/read_load.js`, antes (sin caché) y después (con caché) con los mismos datos: p95 < 500 ms y 0 % de errores con caché, y la mejora relativa anotada en `load-testing/READ-RESULTS.md` (no es comparable con los 4718 ms de 1M trazas) | evidence: 
 - [x] `k8s/` y `deploy/helm/` coinciden | evidence: `python3 scripts/check-helm-parity.py` -> OK (96 objetos de Kustomize, 94 del chart)
 - [ ] ADR de Redis escrito, tabla de `docs/adrs/README.md` y `docs-site/` actualizados; enlaces válidos | evidence: `python3 scripts/check-md-links.py`
 
@@ -114,9 +115,12 @@ UI (fase B, solo tras aprobar la propuesta): el menú 0/5/10/30 s desaparece; qu
 - [ ] El Overview no recarga en Live más de una vez cada 5 s aunque lleguen avisos más seguidos.
 
 ## Next step
+Esperar `/approve T-20261218-read-scaling` otra vez: cambió el criterio de carga (stack aislado con ~250k trazas, no el clúster ni 1M trazas). Después: script del stack aislado en `load-testing/`, medir, y fase B.
+Anterior:
 Fase A construida (rama `feat/read-scaling`, 3 commits): falta medirla con k6 en el clúster (necesita desplegar Redis y esta API en el clúster local y cargar 1M trazas: se pregunta a Marta antes). Fase B (SSE + Live/Pausado): primero la propuesta de UI en el artifact y su visto bueno. Antes (decisión anterior):
 Esperar `/approve T-20261218-read-scaling` (tarea sensible: `review: human`). Antes de la fase B: propuesta de UI en el artifact.
 
 ## History
+- 2026-12-18 · definición reabierta: la medición se hace en un stack aislado con ~250k trazas para no tocar el clúster de Marta.
 - 2026-12-18 · fase A construida: puerto `QueryCache`, `ReadCache` (single-flight), Redis/in-memory, Redis en k8s y Helm, ADR-109, docs-site. Sin medir aún.
 - 2026-12-18 · definición creada en la rama `feat/read-scaling` (worktree `.worktrees/read-scaling`).
