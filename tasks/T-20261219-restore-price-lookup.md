@@ -1,6 +1,6 @@
 ---
 id: T-20261219-restore-price-lookup
-status: verification
+status: done
 phase: Fase 1 (F8, operación en producción)
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 91b24b580735
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Restaurar ClickHouse deja vacía la tabla de precios (`model_price_lookup`)
 
@@ -54,8 +56,8 @@ con la advertencia de que sin él los spans nuevos se insertan con coste 0 hasta
 - [x] `python3 scripts/check-helm-parity.py` y `python3 scripts/check-md-links.py` pasan | evidence: «OK: el chart coincide con Kustomize (96 objetos de Kustomize, 94 del chart)»; «OK: 284 Markdown files, no broken relative links»
 
 ## Assumptions
-- [ ] El aviso se detecta por el motor (`engine = 'Join'` en `system.tables`), no por el nombre de la tabla, para cubrir otras tablas Join futuras
-- [ ] No se prueba una restauración completa sobre el clúster real (no se toca `memtrace`); basta `restore-test`, que usa una base temporal
+- [x] El aviso se detecta por el motor (`engine = 'Join'` en `system.tables`), no por el nombre de la tabla, para cubrir otras tablas Join futuras | confirmed: Marta 2026-12-19
+- [x] No se prueba una restauración completa sobre el clúster real (no se toca `memtrace`); basta `restore-test`, que usa una base temporal | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida con el plan de pruebas, `/confirm` y `/accept`; después se fusiona a main sin subirla.
