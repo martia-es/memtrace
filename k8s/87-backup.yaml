@@ -290,7 +290,10 @@ spec:
                   for t in $tables; do
                     c="$(ch "SELECT count() FROM restore_check.\`$t\`")"
                     r="$(ch "SELECT count() FROM memtrace.\`$t\`")"
-                    printf '%-40s %10s %10s\n' "$t" "$c" "$r"
+                    # las tablas de motor Join no entran en la copia (solo la estructura): se rellenan desde su vista, ver la guía de restauración
+                    note=""
+                    [ "$(ch "SELECT engine FROM system.tables WHERE database = 'restore_check' AND name = '$t'")" = "Join" ] && note="   (motor Join: no se copia, se reconstruye)"
+                    printf '%-40s %10s %10s%s\n' "$t" "$c" "$r" "$note"
                     total=$((total + c))
                   done
                   [ "$total" -gt 0 ] || { echo "FALLO: la copia restaurada está vacía"; exit 1; }
