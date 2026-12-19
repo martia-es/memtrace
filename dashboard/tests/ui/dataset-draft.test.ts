@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankRow, buildCommit, detectCsvDelimiter, itemsFromCsv, nextVersionLabel, parseClipboardGrid, pasteGrid, rowProblem, rowState, rowsFromItems, summarize } from "@/ui/dataset-draft";
+import { blankRow, buildCommit, detectCsvDelimiter, findDuplicates, guessColumns, itemsFromCsv, itemsFromGrid, itemsFromJsonl, normalizeInput, textSimilarity, xlsxCellText, nextVersionLabel, parseClipboardGrid, pasteGrid, rowProblem, rowState, rowsFromItems, summarize } from "@/ui/dataset-draft";
 import { datasetItemDto } from "../fakes";
 
 const base = () => rowsFromItems([datasetItemDto({ id: "a", input: "2+2?", expectedOutput: "4" }), datasetItemDto({ id: "b", input: { q: 1 }, expectedOutput: null })]);
@@ -85,3 +85,73 @@ describe("csv import", () => {
   });
 });
 
+
+describe("importing items (M3)", () => {
+  it("reads a .jsonl with input, expected output and metadata and skips broken lines", () => {
+    const text = [
+      '{"input":"2+2?","expected_output":"4","metadata":{"topic":"math"}}',
+      '{"input":{"q":1},"expected":"one"}',
+      '"just a question"',
+      "not json",
+      '{"expected_output":"no input"}',
+      "",
+      '{"input":"  "}',
+    ].join("\n");
+    const { add, skipped } = itemsFromJsonl(text);
+    expect(add).toEqual([
+      { input: "2+2?", expectedOutput: "4", metadata: { topic: "math" } },
+      { input: { q: 1 }, expectedOutput: "one", metadata: null },
+      { input: "just a question", expectedOutput: null, metadata: null },
+    ]);
+    expect(skipped).toBe(3);
+  });
+
+  it("uses the header of a grid (also an Excel sheet) to find input, expected and metadata", () => {
+    const grid = [["id", "Input", "Expected Output", "metadata"], ["1", "hola", "adiós", '{"a":1}'], ["2", "", "x", ""], ["3", "q", "", "not json"]];
+    expect(guessColumns(grid)).toMatchObject({ hasHeader: true, input: 1, expected: 2, metadata: 3 });
+    const { add, skipped } = itemsFromGrid(grid);
+    expect(add).toEqual([
+      { input: "hola", expectedOutput: "adiós", metadata: { a: 1 } },
+      { input: "q", expectedOutput: null, metadata: null },
+    ]);
+    expect(skipped).toBe(1);
+  });
+
+  it("without a header the first column is the input and the second the expected output", () => {
+    expect(itemsFromGrid([["a", "b"], ["c", "d"]]).add).toHaveLength(2);
+    expect(itemsFromCsv("a,b\nc,d").add[0]).toMatchObject({ input: "a", expectedOutput: "b" });
+  });
+
+  it("turns Excel cells into text", () => {
+    expect(xlsxCellText(42)).toBe("42");
+    expect(xlsxCellText(null)).toBe("");
+    expect(xlsxCellText(new Date("2026-12-19T10:00:00Z"))).toBe("2026-12-19T10:00:00.000Z");
+  });
+
+  it("normalizes case and spaces", () => {
+    expect(normalizeInput("  What IS   this? ")).toBe("what is this?");
+    expect(textSimilarity("abc", "abc")).toBe(1);
+    expect(textSimilarity("a", "b")).toBe(0);
+  });
+
+  it("flags exact and near-identical inputs against the dataset and against earlier rows of the file", () => {
+    const existing = ["What is the weather in Madrid tomorrow?", "Will it rain in Bilbao this weekend?"];
+    const incoming = [
+      "WEATHER in madrid tomorrow",
+      "what is the weather in  madrid tomorrow?",
+      "What is the weather in Madrid tomorrow??",
+      "Do I need an umbrella in Valencia today?",
+      "Do I need an umbrella in Valencia today?",
+    ];
+    const result = findDuplicates(incoming, existing);
+    expect(result[0]).toBeNull();
+    expect(result[1]).toMatchObject({ kind: "exact", source: "dataset", index: 0 });
+    expect(result[2]).toMatchObject({ kind: "near", source: "dataset", index: 0 });
+    expect(result[3]).toBeNull();
+    expect(result[4]).toMatchObject({ kind: "exact", source: "file", index: 3 });
+  });
+
+  it("compares non-text inputs as JSON", () => {
+    expect(findDuplicates([{ q: 1 }], [{ q: 1 }])[0]).toMatchObject({ kind: "exact" });
+  });
+});

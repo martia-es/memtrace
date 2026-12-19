@@ -208,27 +208,181 @@ export function detectCsvDelimiter(text: string): string {
 
 const EXPECTED_HEADERS = new Set(["expected_output", "expected output", "expectedoutput", "expected", "output"]);
 
-/**
- * Un .csv/.tsv → items para crear un dataset: con cabecera (`input`, `expected_output`) se usan esas
- * columnas; sin cabecera, la primera columna es el input y la segunda el esperado. Las filas sin input se saltan.
- */
-export function itemsFromCsv(text: string): { add: NonNullable<CommitDatasetChangesBody["add"]>; skipped: number } {
-  const grid = parseClipboardGrid(text.replace(/^\uFEFF/, "").replace(/\r?\n$/, ""), detectCsvDelimiter(text));
-  const head = (grid[0] ?? []).map((c) => c.trim().toLowerCase());
+type NewItem = NonNullable<CommitDatasetChangesBody["add"]>[number];
+
+/** Qué columna es el input y cuál el esperado en una rejilla (csv u hoja de Excel). */
+export interface GridColumns {
+  hasHeader: boolean;
+  headers: string[];
+  input: number;
+  /** -1 = sin columna de esperado. */
+  expected: number;
+  /** -1 = sin columna `metadata`. */
+  metadata: number;
+}
+
+/** Con cabecera (`input`, `expected_output`, `metadata`) se usan esas columnas; sin ella, la primera es el input y la segunda el esperado. */
+export function guessColumns(grid: string[][]): GridColumns {
+  const headers = (grid[0] ?? []).map((c) => c.trim());
+  const head = headers.map((c) => c.toLowerCase());
   const inputAt = head.indexOf("input");
   const hasHeader = inputAt >= 0;
-  const input = hasHeader ? inputAt : 0;
-  const expectedAt = hasHeader ? head.findIndex((c) => EXPECTED_HEADERS.has(c)) : 1;
-  const add: NonNullable<CommitDatasetChangesBody["add"]> = [];
+  return {
+    hasHeader,
+    headers,
+    input: hasHeader ? inputAt : 0,
+    expected: hasHeader ? head.findIndex((c) => EXPECTED_HEADERS.has(c)) : 1,
+    metadata: hasHeader ? head.indexOf("metadata") : -1,
+  };
+}
+
+/** Una rejilla → items para añadir. Las filas sin input se saltan (y se cuentan). */
+export function itemsFromGrid(grid: string[][], columns: GridColumns = guessColumns(grid)): { add: NewItem[]; skipped: number } {
+  const add: NewItem[] = [];
   let skipped = 0;
-  for (const cells of grid.slice(hasHeader ? 1 : 0)) {
-    const inputText = cells[input] ?? "";
+  for (const cells of grid.slice(columns.hasHeader ? 1 : 0)) {
+    const inputText = cells[columns.input] ?? "";
     if (!inputText.trim()) {
       if (cells.some((c) => c.trim())) skipped++;
       continue;
     }
-    const expected = expectedAt >= 0 ? (cells[expectedAt] ?? "") : "";
-    add.push({ input: parseCell(inputText), expectedOutput: expected.trim() ? parseCell(expected) : null, metadata: null });
+    const expected = columns.expected >= 0 ? (cells[columns.expected] ?? "") : "";
+    const metadata = columns.metadata >= 0 ? parseMetadata(cells[columns.metadata] ?? "") : null;
+    add.push({ input: parseCell(inputText), expectedOutput: expected.trim() ? parseCell(expected) : null, metadata: metadata === "invalid" ? null : metadata });
   }
   return { add, skipped };
+}
+
+/** Un .csv/.tsv → items para crear un dataset. */
+export function itemsFromCsv(text: string): { add: NewItem[]; skipped: number } {
+  return itemsFromGrid(parseClipboardGrid(text.replace(/^\uFEFF/, "").replace(/\r?\n$/, ""), detectCsvDelimiter(text)));
+}
+
+/** Un valor suelto de una línea JSON → item: texto tal cual, objeto/array/número como JSON. */
+const JSONL_EXPECTED_KEYS = ["expected_output", "expectedOutput", "expected", "output"];
+
+/**
+ * Un .jsonl (un objeto JSON por línea) → items. Cada objeto usa `input`, `expected_output` (o `expected`, `output`) y,
+ * si existe, `metadata` (objeto). Una línea que es un texto JSON ("¿...?") es un input sin esperado. Las líneas con JSON roto o sin input se saltan.
+ */
+export function itemsFromJsonl(text: string): { add: NewItem[]; skipped: number } {
+  const add: NewItem[] = [];
+  let skipped = 0;
+  for (const line of text.replace(/^\uFEFF/, "").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let value: unknown;
+    try {
+      value = JSON.parse(line);
+    } catch {
+      skipped++;
+      continue;
+    }
+    if (typeof value === "string") {
+      if (value.trim()) add.push({ input: value, expectedOutput: null, metadata: null });
+      else skipped++;
+      continue;
+    }
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      skipped++;
+      continue;
+    }
+    const record = value as Record<string, unknown>;
+    const input = record.input;
+    if (input == null || (typeof input === "string" && !input.trim())) {
+      skipped++;
+      continue;
+    }
+    const key = JSONL_EXPECTED_KEYS.find((k) => record[k] != null);
+    const metadata = record.metadata && typeof record.metadata === "object" && !Array.isArray(record.metadata) ? (record.metadata as Record<string, unknown>) : null;
+    add.push({ input, expectedOutput: key ? record[key] : null, metadata });
+  }
+  return { add, skipped };
+}
+
+/** Celda de Excel → texto (fechas en ISO, vacíos en blanco). */
+export function xlsxCellText(cell: unknown): string {
+  if (cell == null) return "";
+  if (cell instanceof Date) return cell.toISOString();
+  return typeof cell === "string" ? cell : String(cell);
+}
+
+// ---- duplicados ----
+
+/** Mismo input tras pasar a minúsculas y colapsar espacios. Los valores no textuales se comparan como JSON. */
+export function normalizeInput(value: unknown): string {
+  return toCellText(value).toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function bigrams(text: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (let i = 0; i < text.length - 1; i++) {
+    const g = text.slice(i, i + 2);
+    out.set(g, (out.get(g) ?? 0) + 1);
+  }
+  return out;
+}
+
+/** Similitud de texto (Dice sobre pares de letras, 0 a 1). Sin IA: solo cuenta pares de letras comunes. */
+export function textSimilarity(a: string, b: string): number {
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  return diceOf(bigrams(a), a.length - 1, bigrams(b), b.length - 1);
+}
+
+function diceOf(ga: Map<string, number>, na: number, gb: Map<string, number>, nb: number): number {
+  let shared = 0;
+  for (const [g, n] of ga) shared += Math.min(n, gb.get(g) ?? 0);
+  return (2 * shared) / (na + nb);
+}
+
+/** Por encima de este valor dos inputs se consideran «casi iguales». */
+export const NEAR_DUPLICATE_THRESHOLD = 0.9;
+
+export interface DuplicateMatch {
+  kind: "exact" | "near";
+  /** 1 para exacto; la similitud para casi igual. */
+  score: number;
+  /** De dónde viene el parecido: un item del dataset o una fila anterior del mismo fichero. */
+  source: "dataset" | "file";
+  /** Posición (0 = primera) del item o de la fila con la que choca. */
+  index: number;
+}
+
+/**
+ * Para cada item nuevo, si repite (exacto) o se parece (casi igual) a un item ya guardado o a una fila anterior del mismo
+ * fichero. `null` = es nuevo. Con muchos items solo se compara el parecido con los primeros `MAX_NEAR_CANDIDATES` guardados.
+ */
+const MAX_NEAR_CANDIDATES = 5000;
+export function findDuplicates(incoming: unknown[], existing: unknown[]): (DuplicateMatch | null)[] {
+  const pool: { text: string; grams: Map<string, number>; n: number; source: "dataset" | "file"; index: number }[] = [];
+  const exact = new Map<string, { source: "dataset" | "file"; index: number }>();
+  const add = (value: unknown, source: "dataset" | "file", index: number) => {
+    const text = normalizeInput(value);
+    if (!text) return;
+    if (!exact.has(text)) exact.set(text, { source, index });
+    if (pool.length < MAX_NEAR_CANDIDATES) pool.push({ text, grams: bigrams(text), n: Math.max(text.length - 1, 0), source, index });
+  };
+  existing.forEach((v, i) => add(v, "dataset", i));
+  return incoming.map((value, i) => {
+    const text = normalizeInput(value);
+    let result: DuplicateMatch | null = null;
+    if (text) {
+      const hit = exact.get(text);
+      if (hit) result = { kind: "exact", score: 1, ...hit };
+      else if (text.length >= 2) {
+        const grams = bigrams(text);
+        const n = text.length - 1;
+        let best: DuplicateMatch | null = null;
+        for (const c of pool) {
+          // con tamaños muy distintos el parecido no puede llegar al umbral: se salta sin comparar
+          if (Math.min(n, c.n) / Math.max(n, c.n) < NEAR_DUPLICATE_THRESHOLD) continue;
+          const score = diceOf(grams, n, c.grams, c.n);
+          if (score >= NEAR_DUPLICATE_THRESHOLD && (!best || score > best.score)) best = { kind: "near", score, source: c.source, index: c.index };
+        }
+        result = best;
+      }
+    }
+    add(value, "file", i);
+    return result;
+  });
 }

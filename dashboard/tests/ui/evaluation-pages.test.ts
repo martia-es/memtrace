@@ -154,18 +154,29 @@ describe("DatasetsPage", () => {
     wrapper.unmount();
   });
 
-  it("creates a dataset from a .csv and opens it", async () => {
+  const pickFile = async (wrapper: { get: (s: string) => { element: Element; trigger: (e: string) => Promise<void> } }, file: File) => {
+    const input = wrapper.get('input[type="file"]');
+    Object.defineProperty(input.element, "files", { value: [file], configurable: true });
+    await input.trigger("change");
+    await flushPromises();
+  };
+  const textFile = (name: string, content: string) => {
+    const file = new File([content], name);
+    file.text = async () => content;
+    return file;
+  };
+
+  it("previews a .csv, then creates the dataset and opens it", async () => {
     useFiles();
     const api = new FakeTraceApi();
     api.datasets = { items: [datasetDto()] };
     api.createdDataset = datasetDto({ id: "ds-new", name: "weather" });
     const { wrapper, router } = await setup(DatasetsPage, api, "/datasets");
 
-    const file = new File(["input,expected_output\n¿Tiempo en Almería?,Soleado\n,sin input\n"], "weather.csv", { type: "text/csv" });
-    file.text = async () => "input,expected_output\n¿Tiempo en Almería?,Soleado\n,sin input\n";
-    const input = wrapper.get('input[type="file"]');
-    Object.defineProperty(input.element, "files", { value: [file], configurable: true });
-    await input.trigger("change");
+    await pickFile(wrapper, textFile("weather.csv", "input,expected_output\n¿Tiempo en Almería?,Soleado\n,sin input\n"));
+    expect(api.createDatasetCalls).toEqual([]); // nada se guarda hasta pulsar Importar
+    expect(document.body.textContent).toContain("¿Tiempo en Almería?");
+    (document.body.querySelector('[data-testid="import-save"]') as HTMLButtonElement).click();
     await flushPromises();
 
     expect(api.createDatasetCalls).toEqual(["weather"]);
@@ -173,15 +184,69 @@ describe("DatasetsPage", () => {
     expect(router.currentRoute.value.params.datasetId).toBe("ds-new");
   });
 
-  it("rejects a file that is not a .csv without creating anything", async () => {
+  it("reads a .jsonl and warns about rows repeated inside the file, skipping them by default", async () => {
+    useFiles();
+    const api = new FakeTraceApi();
+    api.datasets = { items: [datasetDto()] };
+    api.createdDataset = datasetDto({ id: "ds-new", name: "q" });
+    const { wrapper } = await setup(DatasetsPage, api, "/datasets");
+
+    await pickFile(wrapper, textFile("q.jsonl", ['{"input":"What is the weather in Madrid?","expected_output":"Sunny"}', '{"input":"what is the weather  in madrid?"}', '{"input":"Is it raining in Bilbao?"}'].join("\n")));
+    expect(document.body.querySelector('[data-testid="duplicates-alert"]')).not.toBeNull();
+    (document.body.querySelector('[data-testid="import-save"]') as HTMLButtonElement).click();
+    await flushPromises();
+
+    expect(api.commitDatasetChangesCalls[0]!.changes.add!.map((i) => i.input)).toEqual(["What is the weather in Madrid?", "Is it raining in Bilbao?"]);
+  });
+
+  it("keeps the duplicates when asked to", async () => {
+    useFiles();
+    const api = new FakeTraceApi();
+    api.datasets = { items: [datasetDto()] };
+    api.createdDataset = datasetDto({ id: "ds-new", name: "q" });
+    const { wrapper } = await setup(DatasetsPage, api, "/datasets");
+
+    await pickFile(wrapper, textFile("q.jsonl", ['{"input":"same"}', '{"input":"Same"}'].join("\n")));
+    (document.body.querySelector('[data-testid="toggle-duplicates"]') as HTMLButtonElement).click();
+    await flushPromises();
+    (document.body.querySelector('[data-testid="import-save"]') as HTMLButtonElement).click();
+    await flushPromises();
+
+    expect(api.commitDatasetChangesCalls[0]!.changes.add).toHaveLength(2);
+  });
+
+  it("adds to an existing dataset, skipping what it already has, and creates no dataset", async () => {
+    useFiles();
+    const api = new FakeTraceApi();
+    api.datasets = { items: [datasetDto({ id: "ds-1", name: "weather" })] };
+    api.datasetItems["ds-1"] = { items: [datasetItemDto({ id: "a", input: "What is the weather in Madrid?" })] };
+    const { wrapper } = await setup(DatasetsPage, api, "/datasets");
+
+    await pickFile(wrapper, textFile("more.jsonl", ['{"input":"what is the weather in madrid?"}', '{"input":"Will it snow in Granada?"}'].join("\n")));
+    const existing = document.body.querySelector('[data-testid="mode-existing"]') as HTMLInputElement;
+    existing.click();
+    await flushPromises();
+    // elegir el dataset en el selector
+    const options = [...document.body.querySelectorAll('[data-testid="target-select"]')];
+    expect(options.length).toBeGreaterThan(0);
+    wrapper.findComponent({ name: "ImportItemsModal" }).vm.$.setupState.targetId = "ds-1";
+    await flushPromises();
+
+    expect(document.body.querySelector('[data-testid="duplicates-alert"]')).not.toBeNull();
+    (document.body.querySelector('[data-testid="import-save"]') as HTMLButtonElement).click();
+    await flushPromises();
+
+    expect(api.createDatasetCalls).toEqual([]);
+    expect(api.commitDatasetChangesCalls).toEqual([{ datasetId: "ds-1", changes: { add: [{ input: "Will it snow in Granada?", expectedOutput: null, metadata: null }] } }]);
+  });
+
+  it("rejects an unsupported file without creating anything", async () => {
     useFiles();
     const api = new FakeTraceApi();
     api.datasets = { items: [datasetDto()] };
     const { wrapper } = await setup(DatasetsPage, api, "/datasets");
-    const input = wrapper.get('input[type="file"]');
-    Object.defineProperty(input.element, "files", { value: [new File(["x"], "sheet.xlsx")], configurable: true });
-    await input.trigger("change");
-    await flushPromises();
+    await pickFile(wrapper, textFile("notes.pdf", "x"));
+    expect(document.body.textContent).toContain("is not a .csv, .jsonl or .xlsx file");
     expect(api.createDatasetCalls).toEqual([]);
   });
 

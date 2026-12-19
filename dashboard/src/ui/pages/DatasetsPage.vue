@@ -5,7 +5,7 @@ import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useQuasar } from "quasar";
 import { formatDateTime } from "@/domain/format";
-import { itemsFromCsv } from "../dataset-draft";
+import ImportItemsModal from "../components/ImportItemsModal.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import Modal from "../components/Modal.vue";
@@ -121,34 +121,19 @@ async function createDataset() {
   }
 }
 
-// ---- crear un dataset soltando un .csv ----
+// ---- importar un .csv, .jsonl o .xlsx (vista previa y duplicados en ImportItemsModal) ----
 const dragging = ref(false);
-const importing = ref(false);
+const importing = ref<File | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 
-async function importFile(file: File) {
-  if (!/\.(csv|tsv|txt)$/i.test(file.name)) {
-    notifyError(t("datasetsPage.could_not_import"), new Error(t("datasetsPage.name_is_not_a_csv_file", { name: file.name })));
-    return;
-  }
-  importing.value = true;
-  try {
-    const { add, skipped } = itemsFromCsv(await file.text());
-    if (add.length === 0) {
-      notifyError(t("datasetsPage.could_not_import"), new Error(t("datasetsPage.the_file_has_no_rows_with")));
-      return;
-    }
-    const dataset = await api.createDataset(file.name.replace(/\.[^.]+$/, ""));
-    await api.commitDatasetChanges(dataset.id, { add });
-    const note = skipped > 0 ? ` (${t("datasetsPage.rows_without_input_skipped", { rows: plural(skipped, "rows") })})` : "";
-    $q.notify({ message: `${t("datasetsPage.created_name_with_items", { name: dataset.name, items: plural(add.length, "items") })}${note}`, color: "positive", timeout: 3500 });
-    await datasets.run();
-    openDataset(dataset.id);
-  } catch (error) {
-    notifyError(t("datasetsPage.could_not_import"), error);
-  } finally {
-    importing.value = false;
-  }
+function importFile(file: File) {
+  importing.value = file;
+}
+
+async function onImported(datasetId: string) {
+  importing.value = null;
+  await datasets.run();
+  openDataset(datasetId);
 }
 
 function onDrop(event: DragEvent) {
@@ -223,7 +208,7 @@ async function confirmDelete() {
       <SegmentedControl v-if="categoryFilterOptions.length > 2" class="cat-filter" :options="categoryFilterOptions" v-model="categoryFilter" size="sm" :aria-label="t('datasetsPage.category')" />
     </div>
 
-    <input ref="fileInput" type="file" accept=".csv,.tsv,.txt,text/csv" class="file-input" :aria-label="t('datasetsPage.choose_a_csv_file')" @change="onPick" />
+    <input ref="fileInput" type="file" accept=".csv,.tsv,.txt,.jsonl,.ndjson,.xlsx,text/csv" class="file-input" :aria-label="t('datasetsPage.choose_a_file')" @change="onPick" />
 
     <ErrorBanner v-if="datasets.error.value" :error="datasets.error.value" @retry="datasets.run()" />
     <LoadingState v-else-if="datasets.loading.value && !datasets.data.value" size="lg" />
@@ -261,9 +246,9 @@ async function confirmDelete() {
         </Button>
       </div>
 
-      <button type="button" class="file drop" :disabled="importing" @click="fileInput?.click()">
+      <button type="button" class="file drop" @click="fileInput?.click()">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
-        <strong>{{ importing ? t("datasetsPage.importing") : t("datasetsPage.drop_a_csv_here") }}</strong>
+        <strong>{{ t("datasetsPage.drop_a_file_here") }}</strong>
         <span>{{ t("datasetsPage.or_click_to_choose_one_it") }}</span>
       </button>
     </div>
@@ -309,7 +294,9 @@ async function confirmDelete() {
       {{ t("datasetsPage.a_dataset_is_a_set_of") + " " }}<strong>{{ t("datasetsPage.version2") }}</strong>{{ " " + t("datasetsPage.see_the_versions_tab_inside_each") }}
     </p>
 
-    <div v-if="dragging" class="drop-overlay" aria-hidden="true">{{ t("datasetsPage.drop_a_csv_to_create_a") }}</div>
+    <div v-if="dragging" class="drop-overlay" aria-hidden="true">{{ t("datasetsPage.drop_a_file_to_create_a") }}</div>
+
+    <ImportItemsModal v-if="importing" :file="importing" @close="importing = null" @done="onImported" />
 
     <Modal v-if="showCreateModal" :title="t('datasetsPage.new_dataset2')" @close="showCreateModal = false">
       <form class="modal-form" @submit.prevent="createDataset">
