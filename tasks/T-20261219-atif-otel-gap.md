@@ -1,6 +1,6 @@
 ---
 id: T-20261219-atif-otel-gap
-status: verification
+status: done
 phase: Research (trajectory observability), documentation
 review: human
 files:
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 1de1f8638e3f
 sessions: 50d178ad-e206-420c-951d-379323ab3c29
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # ATIF v2.0 → OpenTelemetry gap analysis (Phase 1 of the research proposal)
 
@@ -52,10 +54,10 @@ One file, `docs/research/atif-otel-gap-analysis.md`, in Spanish (OTel and ATIF t
 - [x] `python3 scripts/check-md-links.py` passes | evidence: "OK: 274 Markdown files, no broken relative links"
 
 ## Assumptions
-- [ ] The matrix covers ATIF v2.0 only, not earlier versions
-- [ ] I read MemTrace's current state from the SDK (`sdk/python`) and the ClickHouse migrations; I did not read the Collector config, Helm or the TypeScript SDK
-- [ ] The ATIF fields come from the spec and JSON Schema read through a subagent; the canonical-actions JSON Schema, `atif.proto` and some consolidation rules (R9 header, action invariants 4+) were not read
-- [ ] The state "C" (existing convention) rests on the `gen_ai.*` names MemTrace already uses, not on the OTel spec
+- [x] The matrix covers ATIF v2.0 only, not earlier versions | confirmed: Marta 2026-12-19
+- [x] I read MemTrace's current state from the SDK (`sdk/python`) and the ClickHouse migrations; I did not read the Collector config, Helm or the TypeScript SDK | confirmed: Marta 2026-12-19
+- [x] The ATIF fields come from the spec and JSON Schema read through a subagent; the canonical-actions JSON Schema, `atif.proto` and some consolidation rules (R9 header, action invariants 4+) were not read | confirmed: Marta 2026-12-19
+- [x] The state "C" (existing convention) rests on the `gen_ai.*` names MemTrace already uses, not on the OTel spec | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta reads `docs/research/atif-otel-gap-analysis.md` on branch `docs/atif-otel-gap`, then `/confirm` and `/accept`, then merge to main.
