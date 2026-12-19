@@ -41,6 +41,8 @@ El CronJob (`k8s/90-mem-episodes.yaml`, cada 10 minutos) hace en cada pasada:
 
 Solo cuentan las puntuaciones booleanas o numéricas en [0, 1]: son las que se leen sin ambigüedad como «falla / pasa».
 
+**Lecturas sin `FINAL`.** `otel_traces` es un `ReplacingMergeTree` y puede tener copias sin fusionar de un mismo span (ADR-099). Con trazas de mensajes muy grandes, leer con `final = 1` supera el límite de memoria de ClickHouse (1 GB por consulta) incluso con una sola traza, y el worker dejaba de producir episodios. Ahora `fetch_traces` lee sin `FINAL` y se queda con una fila por span (`ServiceName, ExperimentId, TraceId, SpanId`), y `fetch_pending_traces` solo devuelve claves, así que un duplicado no cambia nada. Si una tanda falla al leer, el worker la reintenta traza a traza, salta y registra las que no puede leer y sale con código 1; el resto de episodios se escriben igualmente.
+
 ## Descubrimiento (Fase 2.1)
 
 Por cada agente (organización/experimento) con al menos 200 episodios en 7 días, `mem.discovery_main`:
