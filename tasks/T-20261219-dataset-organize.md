@@ -1,6 +1,6 @@
 ---
 id: T-20261219-dataset-organize
-status: verification
+status: done
 phase: Fase 1 (M3, datasets)
 depends_on: T-20261219-dataset-import
 review: human
@@ -27,6 +27,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 57dc24920f3d
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Datasets: carpetas de un nivel, renombrar y duplicar
 
@@ -73,10 +75,10 @@ Dashboard: tarjetas de carpeta (filtran la cuadrícula), mover un dataset a una 
 - [x] `docs/ui-conventions.md`, `docs/backlog.md` (M3), la guía de datasets de `docs-site/` y el modelo de datos reflejan lo nuevo | evidence: actualizados `ui-conventions` (sección 8), `backlog` (M3 hecho), `roadmap`, `docs-site/platform/evaluation.md` y `api.md`; `check-md-links` «OK: 283 Markdown files, no broken relative links»
 
 ## Assumptions
-- [ ] Duplicar crea un dataset nuevo «<nombre> (copy)» con los items de la última versión (queda en v2.0, como cualquier alta); no copia runs ni versiones anteriores
-- [ ] Nombre único por experimento para las carpetas (índice único en BD, 409) y al renombrar un dataset (409, sin distinguir mayúsculas). Crear un dataset con un nombre repetido sigue permitido, como hasta ahora, para no romper a los SDK; «duplicar» numera la copia («(copy 2)»)
-- [ ] Borrar una carpeta no borra sus datasets: pasan a «sin carpeta»
-- [ ] La carpeta de un dataset es visible para todos los que ven el experimento (no hay carpetas privadas)
+- [x] Duplicar crea un dataset nuevo «<nombre> (copy)» con los items de la última versión (queda en v2.0, como cualquier alta); no copia runs ni versiones anteriores | confirmed: Marta 2026-12-19
+- [x] Nombre único por experimento para las carpetas (índice único en BD, 409) y al renombrar un dataset (409, sin distinguir mayúsculas). Crear un dataset con un nombre repetido sigue permitido, como hasta ahora, para no romper a los SDK; «duplicar» numera la copia («(copy 2)») | confirmed: Marta 2026-12-19
+- [x] Borrar una carpeta no borra sus datasets: pasan a «sin carpeta» | confirmed: Marta 2026-12-19
+- [x] La carpeta de un dataset es visible para todos los que ven el experimento (no hay carpetas privadas) | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida con el plan de pruebas, `/confirm` y `/accept`; después se fusiona a main sin subirla.
