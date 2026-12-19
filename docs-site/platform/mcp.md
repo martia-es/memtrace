@@ -52,4 +52,5 @@ Each tool takes the same filters as the [Query API](/platform/api) (`from`, `to`
 |---|---|
 | `401 Unauthorized` | The token is wrong, revoked or expired. Create a new one |
 | `403`/`404` on an experiment | You do not have access to that experiment; the MCP answers like the dashboard |
+| `429 Too Many Requests` | Each token allows 120 requests per minute. Wait the seconds in `Retry-After`; an administrator can raise the limit with `MCP_RATE_LIMIT_PER_MINUTE` |
 | Claude says a result was truncated | Ask for a shorter time range or a smaller `limit` |

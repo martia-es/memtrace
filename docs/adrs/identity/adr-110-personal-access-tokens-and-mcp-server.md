@@ -59,5 +59,10 @@ Results over 60,000 characters are truncated with a note that asks the model to 
 
 - A leaked token exposes everything its owner can read until it expires or is revoked. Mitigations: hash-only storage, mandatory expiry, per-person limit, instant revocation, and a one-line warning on the screen.
 - The tool catalog is explicit: a new read capability is a new row, and the test suite checks that every tool maps to a `GET` handler.
-- There is no rate limit on `/api/mcp` yet (pending in the backlog, with the rest of the API).
+- `/api/mcp` is rate limited per access token (see the update below). The rest of the API has no limit yet.
 - The token format is stable (`mt_pat_` prefix), so secret scanners can be pointed at it.
+
+## Update (2026-12-19): rate limit and read-only scope
+
+- **Rate limit.** `/api/mcp` counts requests per access token in a one-minute window, reusing the `RateLimiter` of ADR-092, and answers `429` with `Retry-After` past the limit. Default 120 per minute (an assistant chaining tools makes tens; a runaway loop, hundreds), changed with `MCP_RATE_LIMIT_PER_MINUTE`. The count lives in memory of each replica, so with N replicas the effective limit is N times higher, like the ingest gateway. A token is the key, not the IP or the person, so a leaked or looping token does not affect the other tokens of the same person. An invalid token answers `401` before counting.
+- **Scope stays read only.** Write tools with human confirmation and OAuth for MCP clients are dropped for now: the MCP only reads, with a personal token. Reopening either needs a new decision.
