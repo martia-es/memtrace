@@ -2,9 +2,13 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { mcpCaller } from "@/adapters/inbound/http/mcp-caller";
 import { problem } from "@/adapters/inbound/http/problem";
 import { createMcpServer } from "@/adapters/inbound/mcp/server";
+import { createMcpRateLimit, mcpLimitFromEnv } from "@/application/mcp-rate-limit";
 import { getAccessTokens } from "@/dependency-container";
 
 export const dynamic = "force-dynamic";
+
+/** Una ventana por token; el límite se cambia con `MCP_RATE_LIMIT_PER_MINUTE`. */
+const checkRate = createMcpRateLimit(mcpLimitFromEnv(process.env.MCP_RATE_LIMIT_PER_MINUTE));
 
 /**
  * Servidor MCP de MemTrace (ADR-110), de solo lectura. Se autentica con un token de acceso personal
@@ -16,6 +20,12 @@ export async function POST(request: Request) {
   if (!found) {
     const response = problem(401, "Unauthorized", "A valid MemTrace access token is required (Authorization: Bearer mt_pat_…)");
     response.headers.set("WWW-Authenticate", 'Bearer realm="memtrace"');
+    return response;
+  }
+  const decision = checkRate(found.tokenId);
+  if (!decision.allowed) {
+    const response = problem(429, "Too Many Requests", "MCP rate limit exceeded for this access token; retry later");
+    response.headers.set("Retry-After", String(decision.retryAfterSeconds));
     return response;
   }
   const server = createMcpServer(new URL(request.url).origin);

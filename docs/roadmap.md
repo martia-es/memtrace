@@ -312,9 +312,9 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 **Objetivo**: que lo que hace una persona en el dashboard lo pueda hacer también su propio Claude Code (entender trazas, prompts, datasets, evaluaciones). Anthropic no permite que un producto de terceros ofrezca el login de claude.ai ni enrute tráfico por las suscripciones de los usuarios, así que MemTrace no aloja Claude Code: la persona lo ejecuta en su máquina y MemTrace es el servidor de herramientas al que se conecta.
 
 - [x] **Fase 1, solo lectura**: tokens de acceso personales (Settings > Access tokens; caducan, se revocan, solo se guarda su hash) y un servidor MCP en la API (`/api/mcp`) cuyas herramientas son las lecturas de la API de consulta, con los permisos de quien lo usa — [ADR-110](adrs/identity/adr-110-personal-access-tokens-and-mcp-server.md), guía en `docs-site/platform/mcp.md`
-- [ ] **Fase 2, escritura con confirmación humana** (editar y promover prompts, anotar, crear datasets): permisos de escritura por token y confirmación explícita de la persona
-- [ ] **Fase 3, asistente dentro del dashboard**: panel de chat con Claude Code ejecutado por el servidor con clave de API o facturación vinculada (cada organización paga lo suyo); el login de suscripción no es una opción salvo aprobación escrita de Anthropic
-- [ ] OAuth para clientes MCP (entrar con Google/Microsoft desde Claude Code) y límite de uso en `/api/mcp`
+- [x] **Límite de uso en `/api/mcp`**: 120 peticiones por minuto y por token (`MCP_RATE_LIMIT_PER_MINUTE`), con `429` y `Retry-After` — ADR-110 (actualización)
+- ~~Fase 2, escritura con confirmación humana~~ y ~~OAuth para clientes MCP~~: **descartados por ahora** (decisión de Marta, 2026-12-19): el MCP se queda de solo lectura y con token personal
+- [ ] **Fase 3, asistente dentro del dashboard** (sin fecha): panel de chat con Claude Code ejecutado por el servidor con clave de API o facturación vinculada (cada organización paga lo suyo); el login de suscripción no es una opción salvo aprobación escrita de Anthropic
 
 ---
 
