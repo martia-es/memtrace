@@ -19,6 +19,9 @@ replicas:
 # URL pública desde la que se abre el dashboard (la usa el login federado: AUTH_URL). Con ingress: https://<host>
 publicUrl: http://localhost:8080
 
+# Peticiones por minuto y por token que admite /api/mcp (ADR-110); pasado el límite responde 429
+mcpRateLimitPerMinute: 120
+
 imagePullPolicy: IfNotPresent   # con tag fijo no se vuelven a descargar; si usas `latest`, pon Always (ver `images`)
 
 # Imágenes. Las de MemTrace (`ghcr.io/martia-es/memtrace/*`) las publica el workflow `publish-images.yml` al crear un tag de versión.
