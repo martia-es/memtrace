@@ -61,6 +61,12 @@ Antes de llamar al agente, `POST /api/chat` pasa el mensaje por tres comprobacio
 
 Con trazas activas, el turno es un solo span (`conversation_turn`) y cada comprobación cuelga de él como `guardrail.length`, `guardrail.pii` y `guardrail.prompt_injection`, dentro de `input_guardrail` (sin guardar el mensaje, que puede traer datos personales). Cuando una bloquea se abre además un span `guardrail.blocked` con el atributo `guardrail.check`: en Métricas, un gráfico de barras de ese tipo de span agrupado por `guardrail.check` muestra qué comprobación bloquea más. Las evaluaciones llaman al agente directamente, sin pasar por el guardarraíl.
 
+## Autoevaluación del resultado (Mem)
+
+Antes de dar su respuesta final, el modelo llama a la herramienta `report_outcome(solved)` (`app/outcome.py`) con su propia valoración de si resolvió lo que se le pidió con datos de las herramientas. Las instrucciones para hacerlo (`OUTCOME_INSTRUCTIONS`) se añaden al prompt, venga del registro de MemTrace o del texto por defecto. `POST /api/chat` escribe esa valoración como `memtrace.outcome` (`success` o `failure`) en el span `conversation_turn`, que es el raíz de la traza, y [Mem](../docs-site/library/mem.md) la usa como resultado del episodio.
+
+Es una herramienta y no una salida estructurada porque, con Groq, pedir `{reply, solved}` como salida rompía el chat en 1 o 2 de cada 8 preguntas. Con la herramienta, si el modelo no la llama el usuario recibe igual su respuesta y el turno queda sin nota (`unknown` en Mem); en las pruebas con Groq la llamó en la mayoría de los turnos. Un turno que bloquea el guardarraíl no llega al agente y tampoco lleva nota. Un modelo tiende a puntuarse bien a sí mismo: si la traza además tiene un error, un bucle o un 👎, Mem marca el episodio como `suspect` para que lo decida una persona. Cada traza lleva un paso `report_outcome` (span `execute_tool`).
+
 ## Servidor MCP
 
 La calidad del aire (`get_air_quality`) la sirve un servidor MCP, no una función local: así el asistente tiene una conexión MCP real que MemTrace detecta (ADR-056). Por defecto el asistente arranca el servidor del repo por stdio; con `AIR_QUALITY_MCP_URL` usa uno ya en marcha:

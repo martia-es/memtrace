@@ -16,6 +16,7 @@ from app.api.schemas import (
     Source,
 )
 from app.guardrails.input import run_input_guardrail
+from app.outcome import write_outcome
 
 router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
         result = await state.agent.run(
             payload.message, message_history=history, deps=deps
         )
+        write_outcome(deps.solved)  # la nota va en el span del turno, que es el raíz de la traza
         await state.sessions.save_history(session_id, result.all_messages())
 
     return ChatResponse(

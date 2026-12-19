@@ -6,6 +6,7 @@ from pydantic_ai import Agent
 
 from app.agents.deps import AssistantDeps
 from app.capabilities.base import Capability
+from app.outcome import OUTCOME_INSTRUCTIONS, report_outcome
 
 BASE_INSTRUCTIONS = (
     "Eres un asistente virtual. Solo puedes usar las herramientas que tienes disponibles. "
@@ -27,7 +28,10 @@ def build_assistant(
 ) -> Agent[AssistantDeps, str]:
     """`instructions` puede ser una función (p. ej. `PromptHandle.as_callable()`): Pydantic AI la evalúa en cada ejecución,
     así que mover un tag en MemTrace cambia el prompt del agente sin reiniciarlo."""
-    tools = [tool for capability in capabilities for tool in capability.tools]
+    tools = [
+        *(tool for capability in capabilities for tool in capability.tools),
+        report_outcome,
+    ]
     toolsets = [
         toolset for capability in capabilities for toolset in capability.toolsets
     ]
@@ -36,9 +40,12 @@ def build_assistant(
         model,
         deps_type=AssistantDeps,
         output_type=str,
-        instructions=instructions
-        if instructions is not None
-        else compose_instructions(capabilities),
+        instructions=[
+            instructions
+            if instructions is not None
+            else compose_instructions(capabilities),
+            OUTCOME_INSTRUCTIONS,
+        ],
         tools=tools,
         toolsets=toolsets or None,
     )
