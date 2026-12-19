@@ -3,7 +3,9 @@
 Igual que los demás workers, es el único sitio que conoce el esquema de `otel_traces`, `user_feedback`, `eval_items`, `eval_scores` y
 `mem_episodes` para este caso de uso; la lógica del episodio (`episode.py`) no sabe nada de SQL.
 
-Las lecturas de `otel_traces` usan `final = 1` (ADR-099: la tabla es ReplacingMergeTree y puede tener duplicados sin fusionar).
+Las lecturas de `otel_traces` NO usan `final = 1` (ADR-099 lo recomienda, pero con trazas de mensajes enormes la consulta supera el límite de memoria de
+ClickHouse, incluso con una sola traza): la tabla es ReplacingMergeTree y puede tener duplicados sin fusionar, así que `fetch_traces` deduplica por la
+identidad del span (`ServiceName, ExperimentId, TraceId, SpanId`) y `fetch_pending_traces` solo devuelve claves, donde un duplicado no cambia nada.
 """
 
 from __future__ import annotations
@@ -18,7 +20,6 @@ from clickhouse_connect.driver.client import Client
 
 from mem.episode import EPISODE_VERSION, Episode, SpanRow, TraceSignals
 
-DEDUPED = {"final": 1}
 TraceKey = tuple[str, str, str]  # (ServiceName, ExperimentId, TraceId)
 # Una puntuación de evaluador cuelga de un item de run (ADR-044); el item enlaza con la traza por TraceId.
 EVAL_JOIN = (
@@ -97,9 +98,16 @@ class ClickHouseClient:
     # ---------- qué trazas hay que (re)calcular ----------
 
     def fetch_pending_traces(
-        self, limit: int, settle_minutes: int, lookback_days: int
+        self,
+        limit: int,
+        settle_minutes: int,
+        lookback_days: int,
+        exclude: frozenset[TraceKey] | set[TraceKey] = frozenset(),
     ) -> list[TraceKey]:
-        """Trazas con actividad de modelo o herramienta, ya cerradas, sin episodio de la versión actual."""
+        """Trazas con actividad de modelo o herramienta, ya cerradas, sin episodio de la versión actual.
+
+        `exclude` son claves que esta pasada ya intentó y no pudo leer: se piden de más para no quedarse sin trazas nuevas.
+        """
         query = f"""
             SELECT ServiceName, ExperimentId, TraceId
             FROM {self._db}.otel_traces
@@ -117,12 +125,11 @@ class ClickHouseClient:
             "lookback": lookback_days,
             "settle": settle_minutes,
             "version": EPISODE_VERSION,
-            "limit": limit,
+            "limit": limit + len(exclude),
         }
-        rows = self._client.query(
-            query, parameters=params, settings=DEDUPED
-        ).result_rows
-        return [(r[0], r[1], r[2]) for r in rows]
+        rows = self._client.query(query, parameters=params).result_rows
+        keys = [(r[0], r[1], r[2]) for r in rows]
+        return [k for k in keys if k not in exclude][:limit]
 
     def fetch_stale_traces(self, limit: int, lookback_days: int) -> list[TraceKey]:
         """Episodios ya calculados a los que después llegó feedback o una puntuación: el resultado puede haber cambiado."""
@@ -150,7 +157,7 @@ class ClickHouseClient:
     # ---------- datos de las trazas ----------
 
     def fetch_traces(self, keys: list[TraceKey]) -> list[TraceData]:
-        """Spans de las trazas pedidas, agrupados. Se filtra por TraceId y se comprueba el tenant después."""
+        """Spans de las trazas pedidas, agrupados y sin duplicados. Se filtra por TraceId y se comprueba el tenant después."""
         if not keys:
             return []
         # TraceId no es la identidad completa: puede colisionar entre tenants.
@@ -170,13 +177,23 @@ class ClickHouseClient:
             ORDER BY TraceId, Timestamp
         """
         rows = self._client.query(
-            query, parameters={"ids": [k[2] for k in keys]}, settings=DEDUPED
+            query, parameters={"ids": [k[2] for k in keys]}
         ).result_rows
         grouped: dict[TraceKey, list[tuple]] = defaultdict(list)
+        seen: set[tuple[str, str, str, str]] = set()
         for r in rows:
             key = (r[0], r[1], r[2])
-            if key in wanted:  # el tenant del span tiene que ser el de la clave pedida
-                grouped[key].append(r)
+            if (
+                key not in wanted
+            ):  # el tenant del span tiene que ser el de la clave pedida
+                continue
+            identity = (r[0], r[1], r[2], r[3])
+            if (
+                identity in seen
+            ):  # copia sin fusionar del mismo span (ADR-099): una fila por identidad
+                continue
+            seen.add(identity)
+            grouped[key].append(r)
 
         traces = []
         for key, group in grouped.items():
