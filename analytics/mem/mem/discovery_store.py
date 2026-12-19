@@ -19,11 +19,16 @@ class DiscoveryStore(ClickHouseClient):
     def fetch_tenants_with_episodes(
         self, window_days: int, min_episodes: int
     ) -> list[tuple[str, str, int]]:
-        """Agentes (organización/experimento) con episodios suficientes en la ventana para que un test estadístico signifique algo."""
+        """Agentes (organización/experimento) con episodios suficientes en la ventana para que un test estadístico signifique algo.
+
+        Solo cuentan los episodios con resultado claro: «unknown» (sin señales) y los conflictos de la nota del agente
+        (`outcome_conflict`, los decide una persona) no son ni éxito ni fallo.
+        """
         query = f"""
             SELECT ServiceName, ExperimentId, count() AS n
             FROM {self._db}.mem_episodes FINAL
             WHERE StartedAt >= now() - INTERVAL {{days:UInt32}} DAY AND EpisodeVersion = {{version:UInt16}}
+              AND Outcome IN ('ok', 'failed', 'suspect') AND NOT has(Reasons, 'outcome_conflict')
             GROUP BY ServiceName, ExperimentId
             HAVING n >= {{min:UInt32}}
             ORDER BY n DESC
@@ -44,6 +49,7 @@ class DiscoveryStore(ClickHouseClient):
             FROM {self._db}.mem_episodes FINAL
             WHERE ServiceName = {{service:String}} AND ExperimentId = {{experiment:String}}
               AND StartedAt >= now() - INTERVAL {{days:UInt32}} DAY AND EpisodeVersion = {{version:UInt16}}
+              AND Outcome IN ('ok', 'failed', 'suspect') AND NOT has(Reasons, 'outcome_conflict')
             ORDER BY StartedAt DESC
             LIMIT {{limit:UInt32}}
         """

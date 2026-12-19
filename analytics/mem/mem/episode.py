@@ -18,11 +18,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 # Versión de las reglas de abajo: cámbiala si tocas pesos, umbrales o la definición de bucle.
-EPISODE_VERSION = 2  # 2: añade Attributes y EmptyArgTools (migración 019)
+EPISODE_VERSION = 3  # 3: «unknown» sin señales y nota del agente `memtrace.outcome`; 2: Attributes y EmptyArgTools (019)
 
 # Peso de cada señal en el valor del episodio. Las positivas empujan hacia «fallo», las negativas hacia «bien».
 W_ERROR, W_LOOP, W_EVAL, W_DOWN = 1.0, 0.8, 0.7, 0.6
 W_UP, W_EVAL_OK = -0.3, -0.2
+W_AGENT_FAIL = 1.0  # el propio agente dice que falló (`memtrace.outcome=failure`)
+OUTCOME_ATTR = "memtrace.outcome"  # nota del agente en el span raíz: success | failure
+AGENT_OUTCOMES = ("success", "failure")
 FAILED, SUSPECT = (
     0.6,
     0.3,
@@ -35,6 +38,7 @@ LOOP_MIN_REPEATS = (
 # Solo valores cortos y sin pinta de identificar a nadie: es una lista de exclusión, así que se revisa si aparecen claves nuevas.
 ATTR_VALUE_MAX = 64
 ATTR_KEY_DENY_PREFIXES = (
+    OUTCOME_ATTR,  # el resultado no puede volver como atributo: Descubrir lo usaría para «explicar» el fallo
     "gen_ai.",
     "memtrace.input",
     "memtrace.output",
@@ -117,7 +121,7 @@ class Episode:
     thumbs: int = 0  # 1 = 👍, -1 = 👎, 0 = sin voto o contradictorio
     eval_score: float | None = None
     value: float = 0.0
-    outcome: str = "ok"
+    outcome: str = "unknown"
     reasons: list[str] = field(default_factory=list)
     attributes: dict[str, str] = field(default_factory=dict)
     empty_arg_tools: list[str] = field(default_factory=list)
@@ -227,9 +231,22 @@ def _eval_signal(scores: tuple[float, ...]) -> tuple[float | None, bool, bool]:
     return low, low == 0, low == 1
 
 
+def agent_outcome(attrs: dict[str, str]) -> str:
+    """Nota del propio agente (`memtrace.outcome`): «success», «failure» o «» si falta o no es un valor válido."""
+    value = (attrs.get(OUTCOME_ATTR) or "").strip().lower()
+    return value if value in AGENT_OUTCOMES else ""
+
+
 def score_outcome(
-    *, has_error: bool, loop: bool, thumbs: int, eval_failed: bool, eval_ok: bool
+    *,
+    has_error: bool,
+    loop: bool,
+    thumbs: int,
+    eval_failed: bool,
+    eval_ok: bool,
+    agent: str = "",
 ) -> tuple[float, str, list[str]]:
+    """Resultado del episodio: ok, failed, suspect («lo decide una persona») o unknown (ninguna señal)."""
     value, reasons = 0.0, []
     if has_error:
         value += W_ERROR
@@ -247,7 +264,29 @@ def score_outcome(
         value += W_UP
     if eval_ok:
         value += W_EVAL_OK
-    outcome = "failed" if value >= FAILED else "suspect" if value >= SUSPECT else "ok"
+    against = has_error or loop or eval_failed or thumbs < 0
+    in_favour = thumbs > 0 or eval_ok
+
+    if agent == "success" and against or agent == "failure" and in_favour:
+        # La nota del agente y las demás señales se contradicen: no se resuelve solo.
+        return (
+            round(value, 2),
+            "suspect",
+            [*reasons, "agent_outcome", "outcome_conflict"],
+        )
+    if agent == "failure":
+        return round(value + W_AGENT_FAIL, 2), "failed", [*reasons, "agent_outcome"]
+    if agent == "success":
+        return round(value, 2), "ok", [*reasons, "agent_outcome"]
+
+    if value >= FAILED:
+        outcome = "failed"
+    elif value >= SUSPECT:
+        outcome = "suspect"
+    elif in_favour:
+        outcome = "ok"
+    else:
+        outcome = "unknown"  # ni fallo ni éxito confirmado: no se sabe
     return round(value, 2), outcome, reasons
 
 
@@ -295,12 +334,14 @@ def build_episode(
     )
     eval_score, eval_failed, eval_ok = _eval_signal(signals.eval_scores)
     has_error, loop = decisive is not None, has_loop(steps)
+    root_attrs = next((s.attributes for s in spans if s.attributes), {})
     value, outcome, reasons = score_outcome(
         has_error=has_error,
         loop=loop,
         thumbs=thumbs,
         eval_failed=eval_failed,
         eval_ok=eval_ok,
+        agent=agent_outcome(root_attrs),
     )
     if signals.thumbs_down and signals.thumbs_up:
         reasons.append("thumbs_mixed")
@@ -335,9 +376,7 @@ def build_episode(
         value=value,
         outcome=outcome,
         reasons=reasons,
-        attributes=safe_attributes(
-            next((s.attributes for s in spans if s.attributes), {})
-        ),
+        attributes=safe_attributes(root_attrs),
         empty_arg_tools=sorted(
             {
                 _step_name(s)
