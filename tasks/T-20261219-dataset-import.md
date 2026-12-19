@@ -1,6 +1,6 @@
 ---
 id: T-20261219-dataset-import
-status: verification
+status: done
 phase: Fase 1 (M3, datasets)
 review: human
 files:
@@ -20,6 +20,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: a8ce3316ff0e
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Datasets: importar JSONL y .xlsx, añadir a un dataset existente y detectar duplicados
 
@@ -63,10 +65,10 @@ Código (todo en el dashboard, sin API nueva: «añadir» ya existe en `POST ...
 - [x] `docs/ui-conventions.md`, `docs/backlog.md` (M3) y la guía de datasets de `docs-site/` reflejan lo nuevo; `python3 scripts/check-md-links.py` pasa | evidence: «OK: 282 Markdown files, no broken relative links»
 
 ## Assumptions
-- [ ] Umbral de «casi igual»: similitud ≥ 0,9 sobre el input normalizado (se puede ajustar sin cambiar el contrato)
-- [ ] Librería `read-excel-file` (solo lectura, ligera); si pesa demasiado o tiene avisos de seguridad se cambia por otra equivalente y se avisa
-- [ ] Tamaño máximo de fichero 5 MB y 5.000 filas por importación, para no bloquear el navegador
-- [ ] Una columna llamada `metadata` (JSON) se guarda como metadata del item; el resto de columnas extra se ignoran
+- [x] Umbral de «casi igual»: similitud ≥ 0,9 sobre el input normalizado (se puede ajustar sin cambiar el contrato) | confirmed: Marta 2026-12-19
+- [x] Librería `read-excel-file` (solo lectura, ligera); si pesa demasiado o tiene avisos de seguridad se cambia por otra equivalente y se avisa | confirmed: Marta 2026-12-19
+- [x] Tamaño máximo de fichero 5 MB y 5.000 filas por importación, para no bloquear el navegador | confirmed: Marta 2026-12-19
+- [x] Una columna llamada `metadata` (JSON) se guarda como metadata del item; el resto de columnas extra se ignoran | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta aprueba con `/approve T-20261219-dataset-import`.
