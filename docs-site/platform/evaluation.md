@@ -4,7 +4,11 @@ The platform stores the datasets you evaluate against, the runs your experiments
 
 ## Datasets
 
-**Datasets** shows each dataset as a file card: name, version, number of items and runs, and when it was last edited, newest first. Switch to **List** for a table; the dashboard remembers your choice. Hover a card to set its category or delete it.
+**Datasets** shows each dataset as a file card: name, version, number of items and runs, and when it was last edited, newest first. Switch to **List** for a table; the dashboard remembers your choice. Hover a card to rename it, duplicate it, move it to a folder, set its category or delete it.
+
+Group datasets in **folders**: the strip under the toolbar lists them with how many datasets each has, and choosing one narrows the page to it (**No folder** shows the loose ones). Create a folder with **New folder**; with one chosen you can rename or delete it. Deleting a folder never deletes its datasets: they go back to **No folder**. Move a dataset with the folder button on its card. Folders are one level deep and visible to everyone who can see the experiment.
+
+**Duplicate** makes a copy named `<name> (copy)` (or `(copy 2)`…) in the same folder and category, with the items of the latest version; runs and older versions are not copied. A dataset name can't repeat inside an experiment when you rename it (the API answers `409`).
 
 Give each dataset a **category** (Functional, Security, Regression or Other) to tell them apart at a glance: it shows as a label on the card and in the list, you choose it when creating the dataset or later with the tag button, and the filter next to the view switch narrows the page to one category. A dataset without category shows no label.
 

@@ -3,6 +3,7 @@ import type {
   ApiKey,
   CustomMetric,
   Dataset,
+  DatasetFolder,
   DatasetCategory,
   DatasetItem,
   DatasetRun,
@@ -106,6 +107,16 @@ export interface IdentityRepository {
   listDatasets(experimentId: string): Promise<Dataset[]>;
   createDataset(experimentId: string, createdByUserId: string, name: string, category?: DatasetCategory | null): Promise<Dataset>;
   setDatasetCategory(datasetId: string, category: DatasetCategory | null): Promise<void>;
+  setDatasetName(datasetId: string, name: string): Promise<void>;
+  /** Mueve un dataset a una carpeta (`null` = sin carpeta). */
+  setDatasetFolder(datasetId: string, folderId: string | null): Promise<void>;
+  /** Carpetas de un nivel (propuesta 65): por nombre; el nombre es único en el experimento (`createDatasetFolder` lanza `NameTakenError`). */
+  listDatasetFolders(experimentId: string): Promise<DatasetFolder[]>;
+  getDatasetFolder(folderId: string): Promise<DatasetFolder | null>;
+  createDatasetFolder(experimentId: string, name: string): Promise<DatasetFolder>;
+  renameDatasetFolder(folderId: string, name: string): Promise<void>;
+  /** Borra la carpeta; sus datasets quedan sin carpeta. */
+  deleteDatasetFolder(folderId: string): Promise<void>;
   getDataset(datasetId: string): Promise<Dataset | null>;
   deleteDataset(datasetId: string): Promise<void>;
 

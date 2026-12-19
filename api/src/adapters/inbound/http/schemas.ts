@@ -183,8 +183,17 @@ export const createDatasetBody = z.object({
   category: datasetCategory.nullable().optional(),
 });
 
-/** PATCH de un dataset: hoy solo la categoría (`null` la quita). */
-export const updateDatasetBody = z.strictObject({ category: datasetCategory.nullable() });
+/** PATCH de un dataset: categoría (`null` la quita), nombre y/o carpeta (`null` = sin carpeta). Al menos un campo. */
+export const updateDatasetBody = z
+  .strictObject({
+    category: datasetCategory.nullable().optional(),
+    name: z.string().trim().min(1).max(200).optional(),
+    folderId: z.string().uuid().nullable().optional(),
+  })
+  .refine((body) => body.category !== undefined || body.name !== undefined || body.folderId !== undefined, { message: "Send at least one of category, name or folderId" });
+
+/** Carpeta de datasets: solo tiene nombre. */
+export const datasetFolderBody = z.strictObject({ name: z.string().trim().min(1).max(100) });
 
 const datasetItemBody = z.object({
   input: z.unknown(),

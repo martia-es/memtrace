@@ -154,6 +154,88 @@ describe("DatasetsPage", () => {
     wrapper.unmount();
   });
 
+  const clickTestId = async (id: string) => {
+    (document.body.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
+    await flushPromises();
+  };
+  const setInput = async (id: string, value: string) => {
+    const input = document.body.querySelector(`[data-testid="${id}"]`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+  };
+
+  it("lists folders with their counts and filters the datasets by folder", async () => {
+    const api = new FakeTraceApi();
+    api.datasets = { items: [datasetDto({ id: "a", name: "in-weather", folderId: "fo-1" }), datasetDto({ id: "b", name: "loose" })] };
+    api.datasetFolders = { items: [{ id: "fo-1", name: "Weather", createdAt: "t", datasetCount: 1 }] };
+    const { wrapper } = await setup(DatasetsPage, api, "/datasets");
+
+    expect(wrapper.get('[data-testid="folder-Weather"]').text()).toContain("Weather · 1");
+    expect(wrapper.get('[data-testid="folder-none"]').text()).toContain("No folder · 1");
+    await wrapper.get('[data-testid="folder-Weather"]').trigger("click");
+    expect(wrapper.find('[data-testid="dataset-file-in-weather"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="dataset-file-loose"]').exists()).toBe(false);
+    await wrapper.get('[data-testid="folder-none"]').trigger("click");
+    expect(wrapper.find('[data-testid="dataset-file-loose"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="dataset-file-in-weather"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("creates, renames and deletes a folder", async () => {
+    const api = new FakeTraceApi();
+    api.datasets = { items: [datasetDto()] };
+    api.datasetFolders = { items: [{ id: "fo-1", name: "Weather", createdAt: "t", datasetCount: 0 }] };
+    const { wrapper } = await setup(DatasetsPage, api, "/datasets");
+
+    await wrapper.get('[data-testid="folder-new"]').trigger("click");
+    await flushPromises();
+    await setInput("folder-input", "Security");
+    await clickTestId("folder-save");
+    expect(api.createDatasetFolderCalls).toEqual(["Security"]);
+
+    await wrapper.get('[data-testid="folder-Weather"]').trigger("click");
+    await wrapper.get('[data-testid="folder-rename"]').trigger("click");
+    await flushPromises();
+    await setInput("folder-input", "Forecasts");
+    await clickTestId("folder-save");
+    expect(api.renameDatasetFolderCalls).toEqual([{ folderId: "fo-1", name: "Forecasts" }]);
+
+    await wrapper.get('[data-testid="folder-delete"]').trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("are not deleted");
+    await clickTestId("folder-delete-confirm");
+    expect(api.deleteDatasetFolderCalls).toEqual(["fo-1"]);
+    wrapper.unmount();
+  });
+
+  it("renames, moves and duplicates a dataset from its card", async () => {
+    const api = new FakeTraceApi();
+    api.datasets = { items: [datasetDto({ id: "ds-1", name: "weather" })] };
+    api.datasetFolders = { items: [{ id: "fo-1", name: "Weather", createdAt: "t", datasetCount: 0 }] };
+    api.duplicatedDataset = datasetDto({ id: "ds-2", name: "weather (copy)" });
+    const { wrapper } = await setup(DatasetsPage, api, "/datasets");
+    const card = wrapper.get('[data-testid="dataset-file-weather"]');
+
+    await card.get(".file-rename").trigger("click");
+    await flushPromises();
+    await setInput("rename-input", "weather v2");
+    await clickTestId("rename-save");
+    expect(api.updateDatasetCalls).toEqual([{ datasetId: "ds-1", patch: { name: "weather v2" } }]);
+
+    await card.get(".file-move").trigger("click");
+    await flushPromises();
+    expect(document.body.querySelector('[data-testid="move-select"]')).not.toBeNull();
+    await chooseOption(document.body, '[data-testid="move-select"]', "Weather");
+    await clickTestId("move-save");
+    expect(api.updateDatasetCalls[1]).toEqual({ datasetId: "ds-1", patch: { folderId: "fo-1" } });
+
+    await card.get(".file-duplicate").trigger("click");
+    await flushPromises();
+    expect(api.duplicateDatasetCalls).toEqual(["ds-1"]);
+    wrapper.unmount();
+  });
+
   const pickFile = async (wrapper: { get: (s: string) => { element: Element; trigger: (e: string) => Promise<void> } }, file: File) => {
     const input = wrapper.get('input[type="file"]');
     Object.defineProperty(input.element, "files", { value: [file], configurable: true });

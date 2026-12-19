@@ -5,7 +5,7 @@ import type { MemPatterns } from "@/application/ports/trace-repository";
 import { classifyAttribute } from "@/domain/attribute-classification";
 import type { AttributeKeyCount, AttributeValueCount, CustomMetricResult, MetricsOverview, ServiceUsage, StepKindCount } from "@/domain/metrics";
 import type { DatasetVersionDiff } from "@/domain/dataset-diff";
-import type { CustomMetric, Dataset, DatasetItem, DatasetRun, DatasetRunWithDataset, DatasetVersion, MetricReport, MetricReportWithLayout } from "@/domain/identity";
+import type { CustomMetric, Dataset, DatasetFolder, DatasetItem, DatasetRun, DatasetRunWithDataset, DatasetVersion, MetricReport, MetricReportWithLayout } from "@/domain/identity";
 import type { DatasetRunItemResult, ScoreAggregate } from "@/domain/evaluation";
 import type { EvaluatorTarget } from "@/domain/evaluator-target";
 import type { ScoreConfig } from "@/domain/score-config";
@@ -36,6 +36,7 @@ import type {
   CustomMetricResultResponse,
   CustomMetricsListResponse,
   DatasetDto,
+  DatasetFolderDto,
   DatasetItemDto,
   DatasetItemsListResponse,
   PromoteTracesResponse,
@@ -432,6 +433,10 @@ export function toRunsListResponse(runs: DatasetRunWithDataset[], aggregatesByRu
   return { items: runs.map((r) => toRunListItemDto(r, aggregatesByRun.get(r.id) ?? [])) };
 }
 
+export function toDatasetFolderDto(folder: DatasetFolder, datasetCount: number): DatasetFolderDto {
+  return { id: folder.id, name: folder.name, createdAt: folder.createdAt, datasetCount };
+}
+
 export function toDatasetDto(
   dataset: Dataset,
   runCount: number,
@@ -446,6 +451,7 @@ export function toDatasetDto(
     id: dataset.id,
     name: dataset.name,
     category: dataset.category,
+    folderId: dataset.folderId,
     createdAt: dataset.createdAt,
     runCount,
     versionCount,

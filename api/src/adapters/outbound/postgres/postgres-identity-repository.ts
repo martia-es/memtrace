@@ -3,7 +3,7 @@ import { PARTNER_DENIED_PERMISSIONS } from "@/domain/partnership";
 import type { Pool } from "pg";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { bumpForChanges, describeChanges } from "@/domain/dataset-version";
-import { ValidationError } from "@/domain/errors";
+import { DatasetNameTakenError, ValidationError } from "@/domain/errors";
 import type { IdentityRepository, PromotedTraceLocation } from "@/application/ports/identity-repository";
 import { isPermission, type Permission } from "@/domain/permissions";
 import { DEFAULT_ENVIRONMENTS, type AgentProfile } from "@/domain/assistant-registry";
@@ -11,6 +11,7 @@ import type {
   ApiKey,
   CustomMetric,
   Dataset,
+  DatasetFolder,
   DatasetItem,
   DatasetRun,
   DatasetRunStatus,
@@ -544,7 +545,7 @@ export class PostgresIdentityRepository implements IdentityRepository {
 
   async listDatasets(experimentId: string): Promise<Dataset[]> {
     const { rows } = await this.pool.query<DatasetRow>(
-      `SELECT id, experiment_id, name, category, created_at FROM datasets WHERE experiment_id = $1 ORDER BY created_at DESC`,
+      `SELECT id, experiment_id, name, category, folder_id, created_at FROM datasets WHERE experiment_id = $1 ORDER BY created_at DESC`,
       [experimentId],
     );
     return rows.map(toDataset);
@@ -556,7 +557,7 @@ export class PostgresIdentityRepository implements IdentityRepository {
       await client.query("BEGIN");
       const { rows } = await client.query<DatasetRow>(
         `INSERT INTO datasets (experiment_id, name, category, created_by) VALUES ($1, $2, $3, $4)
-         RETURNING id, experiment_id, name, category, created_at`,
+         RETURNING id, experiment_id, name, category, folder_id, created_at`,
         [experimentId, name, category, createdByUserId],
       );
       const row = rows[0];
@@ -575,7 +576,7 @@ export class PostgresIdentityRepository implements IdentityRepository {
 
   async getDataset(datasetId: string): Promise<Dataset | null> {
     const { rows } = await this.pool.query<DatasetRow>(
-      `SELECT id, experiment_id, name, category, created_at FROM datasets WHERE id = $1`,
+      `SELECT id, experiment_id, name, category, folder_id, created_at FROM datasets WHERE id = $1`,
       [datasetId],
     );
     return rows[0] ? toDataset(rows[0]) : null;
@@ -583,6 +584,47 @@ export class PostgresIdentityRepository implements IdentityRepository {
 
   async setDatasetCategory(datasetId: string, category: DatasetCategory | null): Promise<void> {
     await this.pool.query(`UPDATE datasets SET category = $2 WHERE id = $1`, [datasetId, category]);
+  }
+
+  async setDatasetName(datasetId: string, name: string): Promise<void> {
+    await this.pool.query(`UPDATE datasets SET name = $2 WHERE id = $1`, [datasetId, name]);
+  }
+
+  async setDatasetFolder(datasetId: string, folderId: string | null): Promise<void> {
+    await this.pool.query(`UPDATE datasets SET folder_id = $2 WHERE id = $1`, [datasetId, folderId]);
+  }
+
+  async listDatasetFolders(experimentId: string): Promise<DatasetFolder[]> {
+    const { rows } = await this.pool.query<DatasetFolderRow>(`SELECT id, experiment_id, name, created_at FROM dataset_folders WHERE experiment_id = $1 ORDER BY name`, [experimentId]);
+    return rows.map(toDatasetFolder);
+  }
+
+  async getDatasetFolder(folderId: string): Promise<DatasetFolder | null> {
+    const { rows } = await this.pool.query<DatasetFolderRow>(`SELECT id, experiment_id, name, created_at FROM dataset_folders WHERE id = $1`, [folderId]);
+    return rows[0] ? toDatasetFolder(rows[0]) : null;
+  }
+
+  async createDatasetFolder(experimentId: string, name: string): Promise<DatasetFolder> {
+    try {
+      const { rows } = await this.pool.query<DatasetFolderRow>(`INSERT INTO dataset_folders (experiment_id, name) VALUES ($1, $2) RETURNING id, experiment_id, name, created_at`, [experimentId, name]);
+      return toDatasetFolder(rows[0]!);
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") throw new DatasetNameTakenError("folder", name);
+      throw error;
+    }
+  }
+
+  async renameDatasetFolder(folderId: string, name: string): Promise<void> {
+    try {
+      await this.pool.query(`UPDATE dataset_folders SET name = $2 WHERE id = $1`, [folderId, name]);
+    } catch (error) {
+      if ((error as { code?: string }).code === "23505") throw new DatasetNameTakenError("folder", name);
+      throw error;
+    }
+  }
+
+  async deleteDatasetFolder(folderId: string): Promise<void> {
+    await this.pool.query(`DELETE FROM dataset_folders WHERE id = $1`, [folderId]);
   }
 
   async deleteDataset(datasetId: string): Promise<void> {
@@ -1090,10 +1132,15 @@ function toMember(row: { user_id: string; email: string; name: string | null; im
   return { userId: row.user_id, email: row.email, name: row.name, image: row.image, role: row.role, source: row.source };
 }
 
-type DatasetRow = { id: string; experiment_id: string; name: string; category: string | null; created_at: string };
+type DatasetRow = { id: string; experiment_id: string; name: string; category: string | null; folder_id: string | null; created_at: string };
+type DatasetFolderRow = { id: string; experiment_id: string; name: string; created_at: string };
 
 function toDataset(row: DatasetRow): Dataset {
-  return { id: row.id, experimentId: row.experiment_id, name: row.name, category: (row.category as DatasetCategory | null) ?? null, createdAt: row.created_at };
+  return { id: row.id, experimentId: row.experiment_id, name: row.name, category: (row.category as DatasetCategory | null) ?? null, folderId: row.folder_id ?? null, createdAt: row.created_at };
+}
+
+function toDatasetFolder(row: DatasetFolderRow): DatasetFolder {
+  return { id: row.id, experimentId: row.experiment_id, name: row.name, createdAt: row.created_at };
 }
 
 function toDatasetVersion(row: {

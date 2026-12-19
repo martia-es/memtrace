@@ -29,6 +29,8 @@ import type {
   CustomMetricDefinitionDto,
   CustomMetricResultResponse,
   DatasetDto,
+  DatasetFolderDto,
+  DatasetFoldersListResponse,
   DatasetCategoryDto,
   CommitDatasetChangesBody,
   PromoteTracesBody,
@@ -260,6 +262,15 @@ export interface TraceApi {
   createDataset(name: string, category?: DatasetCategoryDto | null, signal?: AbortSignal): Promise<DatasetDto>;
   /** Cambia la categoría de un dataset (`null` la quita). */
   setDatasetCategory(datasetId: string, category: DatasetCategoryDto | null, signal?: AbortSignal): Promise<void>;
+  /** Renombra un dataset y/o lo mueve a una carpeta (`folderId: null` = sin carpeta). El nombre repetido falla con 409. */
+  updateDataset(datasetId: string, patch: { name?: string; folderId?: string | null }, signal?: AbortSignal): Promise<void>;
+  /** Copia un dataset («<nombre> (copy)») con los items de su última versión. */
+  duplicateDataset(datasetId: string, signal?: AbortSignal): Promise<DatasetDto>;
+  listDatasetFolders(signal?: AbortSignal): Promise<DatasetFoldersListResponse>;
+  createDatasetFolder(name: string, signal?: AbortSignal): Promise<DatasetFolderDto>;
+  renameDatasetFolder(folderId: string, name: string, signal?: AbortSignal): Promise<void>;
+  /** Borra la carpeta; sus datasets quedan sin carpeta. */
+  deleteDatasetFolder(folderId: string, signal?: AbortSignal): Promise<void>;
   deleteDataset(datasetId: string, signal?: AbortSignal): Promise<void>;
 
   /** historial de versiones de un dataset (ADR-032), más recientes primero. Puramente

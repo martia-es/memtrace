@@ -39,6 +39,8 @@ import type {
   TraceAnnotationsResponse,
   CustomMetricResultResponse,
   DatasetDto,
+  DatasetFolderDto,
+  DatasetFoldersListResponse,
   DatasetCategoryDto,
   CommitDatasetChangesBody,
   PromoteTracesBody,
@@ -545,6 +547,7 @@ export function datasetDto(overrides: Partial<DatasetDto> = {}): DatasetDto {
     id: "ds-1",
     name: "toy-agent-smoke-test",
     category: null,
+    folderId: null,
     createdAt: "2026-09-30T22:45:54Z",
     runCount: 1,
     versionCount: 1,
@@ -854,6 +857,33 @@ export class FakeTraceApi implements TraceApi {
   setDatasetCategoryCalls: { datasetId: string; category: DatasetCategoryDto | null }[] = [];
   async setDatasetCategory(datasetId: string, category: DatasetCategoryDto | null): Promise<void> {
     this.setDatasetCategoryCalls.push({ datasetId, category });
+  }
+  updateDatasetCalls: { datasetId: string; patch: { name?: string; folderId?: string | null } }[] = [];
+  async updateDataset(datasetId: string, patch: { name?: string; folderId?: string | null }): Promise<void> {
+    this.updateDatasetCalls.push({ datasetId, patch });
+  }
+  duplicateDatasetCalls: string[] = [];
+  duplicatedDataset: DatasetDto = datasetDto({ id: "ds-copy", name: "copy" });
+  async duplicateDataset(datasetId: string): Promise<DatasetDto> {
+    this.duplicateDatasetCalls.push(datasetId);
+    return this.duplicatedDataset;
+  }
+  datasetFolders: DatasetFoldersListResponse = { items: [] };
+  async listDatasetFolders(): Promise<DatasetFoldersListResponse> {
+    return this.datasetFolders;
+  }
+  createDatasetFolderCalls: string[] = [];
+  async createDatasetFolder(name: string): Promise<DatasetFolderDto> {
+    this.createDatasetFolderCalls.push(name);
+    return { id: "fo-new", name, createdAt: "2026-09-30T22:45:54Z", datasetCount: 0 };
+  }
+  renameDatasetFolderCalls: { folderId: string; name: string }[] = [];
+  async renameDatasetFolder(folderId: string, name: string): Promise<void> {
+    this.renameDatasetFolderCalls.push({ folderId, name });
+  }
+  deleteDatasetFolderCalls: string[] = [];
+  async deleteDatasetFolder(folderId: string): Promise<void> {
+    this.deleteDatasetFolderCalls.push(folderId);
   }
   deleteDatasetCalls: string[] = [];
   async deleteDataset(datasetId: string): Promise<void> {

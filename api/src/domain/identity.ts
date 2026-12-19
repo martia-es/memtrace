@@ -162,6 +162,16 @@ export interface Dataset {
   name: string;
   /** Clasificación opcional para filtrar en el dashboard; `null` = sin categoría. */
   category: DatasetCategory | null;
+  /** Carpeta del dataset (un nivel, ver `DatasetFolder`); `null` = sin carpeta. */
+  folderId: string | null;
+  createdAt: string;
+}
+
+/** Carpeta de un nivel para agrupar los datasets de un experimento. Borrarla deja sus datasets sin carpeta. */
+export interface DatasetFolder {
+  id: string;
+  experimentId: string;
+  name: string;
   createdAt: string;
 }
 

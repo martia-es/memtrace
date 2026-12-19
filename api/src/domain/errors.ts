@@ -307,3 +307,19 @@ export class LessonForbiddenError extends Error {
     this.name = "LessonForbiddenError";
   }
 }
+
+/** Ya hay un dataset o una carpeta con ese nombre en el experimento (se responde 409). */
+export class DatasetNameTakenError extends Error {
+  constructor(readonly kind: "dataset" | "folder", readonly name: string) {
+    super(`A ${kind} named “${name}” already exists in this experiment`);
+    this.name = "DatasetNameTakenError";
+  }
+}
+
+/** La carpeta o el dataset indicado no existe en este experimento (se responde 404). */
+export class DatasetFolderNotFoundError extends Error {
+  constructor() {
+    super("Folder not found");
+    this.name = "DatasetFolderNotFoundError";
+  }
+}

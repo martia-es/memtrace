@@ -125,6 +125,7 @@ configMapGenerator:
       - migrations/postgres/058_run_kind.sql
       - migrations/postgres/059_evaluator_targets.sql
       - migrations/postgres/060_access_tokens.sql
+      - migrations/postgres/061_dataset_folders.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: clickhouse-config

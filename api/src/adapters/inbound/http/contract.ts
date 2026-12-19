@@ -584,6 +584,8 @@ export interface DatasetDto {
   name: string;
   /** Clasificación opcional (filtro y etiqueta en el dashboard); `null` = sin categoría. */
   category: DatasetCategoryDto | null;
+  /** Carpeta del dataset (un nivel); `null` = sin carpeta. */
+  folderId: string | null;
   createdAt: string;
   runCount: number;
   versionCount: number;
@@ -597,6 +599,19 @@ export interface DatasetDto {
 
 export interface DatasetsListResponse {
   items: DatasetDto[];
+}
+
+/** Carpeta de un nivel para agrupar datasets. */
+export interface DatasetFolderDto {
+  id: string;
+  name: string;
+  createdAt: string;
+  /** Datasets que contiene. */
+  datasetCount: number;
+}
+
+export interface DatasetFoldersListResponse {
+  items: DatasetFolderDto[];
 }
 
 /** Una foto fija de items de un dataset (ADR-031/ADR-032): se crea sola en cada cambio de item,
