@@ -1,6 +1,6 @@
 ---
 id: T-20261219-mcp-rate-limit
-status: verification
+status: done
 phase: Fase 1 (F13, acceso programático)
 review: human
 files:
@@ -15,6 +15,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: ba2d766e1011
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Límite de uso en /api/mcp y recorte del alcance de F13
 
@@ -52,9 +54,9 @@ Documentación: en `docs/roadmap.md` y `docs/backlog.md` (F13) la fase 2 (escrit
 - [x] Roadmap, backlog, ADR-110 y `docs-site/platform/mcp.md` reflejan el límite y el alcance de solo lectura; `python3 scripts/check-md-links.py` pasa | evidence: «OK: 281 Markdown files, no broken relative links»
 
 ## Assumptions
-- [ ] 120 peticiones por minuto por token (un asistente que encadena herramientas hace decenas por minuto, un bucle descontrolado cientos)
-- [ ] El límite vive en memoria de cada réplica: con N réplicas el efectivo es N veces mayor (igual que en ingesta)
-- [ ] No hace falta un ADR nuevo: se amplía el ADR-110
+- [x] 120 peticiones por minuto por token (un asistente que encadena herramientas hace decenas por minuto, un bucle descontrolado cientos) | confirmed: Marta 2026-12-19
+- [x] El límite vive en memoria de cada réplica: con N réplicas el efectivo es N veces mayor (igual que en ingesta) | confirmed: Marta 2026-12-19
+- [x] No hace falta un ADR nuevo: se amplía el ADR-110 | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta aprueba con `/approve T-20261219-mcp-rate-limit` (revisión humana: toca seguridad de la API).
