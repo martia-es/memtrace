@@ -1,6 +1,6 @@
 ---
 id: T-20261219-agents-self-outcome
-status: in_progress
+status: verification
 phase: Mem (2.0 Observar, fuente del resultado en los agentes de ejemplo)
 depends_on: T-20261219-mem-outcome-signal
 review: human
