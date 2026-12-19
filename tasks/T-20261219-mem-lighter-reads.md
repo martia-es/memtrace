@@ -1,6 +1,6 @@
 ---
 id: T-20261219-mem-lighter-reads
-status: verification
+status: done
 phase: Mem (2.0 Observar, robustez con trazas grandes)
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 3ceae1d9029d
 sessions: 2c8468fc-feea-4e48-bcf4-d9f603588e47
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # El worker de episodios de Mem no puede leer trazas grandes (FINAL)
 
@@ -66,13 +68,13 @@ Comprobación: túnel de solo lectura al clúster; `fetch_pending_traces` y `fet
 - [x] `uv run --extra test python -m pytest` y `ruff` en verde en `analytics/mem` | evidence: 36 passed; `ruff check mem/main.py tests/test_clickhouse_client.py` limpio (quedan 2 avisos antiguos de `clickhouse_client.py`, B023 y UP017, que no son de este cambio)
 
 ## Assumptions
-- [ ] Los duplicados sin fusionar son copias idénticas del mismo span (ADR-099), así que da igual cuál se conserve; se conserva el primero
-- [ ] `fetch_pending_traces` puede devolver una traza «cerrada» con un duplicado aún sin fusionar sin que cambie nada, porque solo mira `max(Timestamp)` y las claves
-- [ ] No se cambia `EPISODE_VERSION`: los episodios ya escritos siguen siendo válidos
-- [ ] No hace falta ADR: no cambia el almacén ni un contrato público; es una corrección de lectura dentro de un worker que el ADR-099 ya permite
-- [ ] La consulta de pendientes (7,5 s con 500 trazas) es aceptable para un CronJob cada 10 minutos; si no, se abre otra tarea
-- [ ] Salir con código 1 cuando se salta alguna traza hace que Kubernetes reintente el Job (hasta su límite de reintentos) y lo marque como fallido en cada pasada mientras esa traza siga sin poder leerse; es lo que describía la definición, y el trabajo útil (los demás episodios) se escribe antes de salir
-- [ ] Al reintentar una tanda fallida traza a traza, una tanda de 500 trazas puede costar hasta 500 consultas; solo ocurre cuando la lectura ya ha fallado
+- [x] Los duplicados sin fusionar son copias idénticas del mismo span (ADR-099), así que da igual cuál se conserve; se conserva el primero | confirmed: Marta 2026-12-19
+- [x] `fetch_pending_traces` puede devolver una traza «cerrada» con un duplicado aún sin fusionar sin que cambie nada, porque solo mira `max(Timestamp)` y las claves | confirmed: Marta 2026-12-19
+- [x] No se cambia `EPISODE_VERSION`: los episodios ya escritos siguen siendo válidos | confirmed: Marta 2026-12-19
+- [x] No hace falta ADR: no cambia el almacén ni un contrato público; es una corrección de lectura dentro de un worker que el ADR-099 ya permite | confirmed: Marta 2026-12-19
+- [x] La consulta de pendientes (7,5 s con 500 trazas) es aceptable para un CronJob cada 10 minutos; si no, se abre otra tarea | confirmed: Marta 2026-12-19
+- [x] Salir con código 1 cuando se salta alguna traza hace que Kubernetes reintente el Job (hasta su límite de reintentos) y lo marque como fallido en cada pasada mientras esa traza siga sin poder leerse; es lo que describía la definición, y el trabajo útil (los demás episodios) se escribe antes de salir | confirmed: Marta 2026-12-19
+- [x] Al reintentar una tanda fallida traza a traza, una tanda de 500 trazas puede costar hasta 500 consultas; solo ocurre cuando la lectura ya ha fallado | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida la rama `fix/mem-lighter-reads`; después `/confirm`, `/accept` y fusión. Tras desplegar la imagen `mem` (`make images`), comprobar que el CronJob `mem-episodes` ya no falla y que aparecen episodios de `pub-*`. Pendiente aparte: el resultado de esos episodios saldrá casi todo `ok` porque Mem no lee `dataset.success`.
