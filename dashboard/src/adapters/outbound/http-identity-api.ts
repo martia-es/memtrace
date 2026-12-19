@@ -2,6 +2,7 @@ import type { ReportLayout } from "@/domain/report-layout";
 import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto, EvaluatorTargetDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
 import type {
+  AccessTokenDto,
   AlertRuleBody,
   ApiKeyDto,
   BudgetBody,
@@ -242,6 +243,24 @@ export class HttpIdentityApi implements IdentityApi {
 
   createApiKey(experimentId: string, signal?: AbortSignal): Promise<ApiKeyDto & { plaintext: string }> {
     return this.post(`/experiments/${encodeURIComponent(experimentId)}/api-keys`, {}, signal);
+  }
+
+  async listAccessTokens(signal?: AbortSignal): Promise<AccessTokenDto[]> {
+    const { items } = await this.get<{ items: AccessTokenDto[] }>("/me/tokens", signal);
+    return items;
+  }
+
+  createAccessToken(name: string, expiresInDays: number, signal?: AbortSignal): Promise<AccessTokenDto & { plaintext: string }> {
+    return this.post("/me/tokens", { name, expiresInDays }, signal);
+  }
+
+  async revokeAccessToken(tokenId: string, signal?: AbortSignal): Promise<void> {
+    const response = await this.fetchFn(`${this.baseUrl}/me/tokens/${encodeURIComponent(tokenId)}`, {
+      method: "DELETE",
+      signal,
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) throw await toApiError(response);
   }
 
   async revokeApiKey(experimentId: string, keyId: string, signal?: AbortSignal): Promise<void> {

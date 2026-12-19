@@ -78,6 +78,7 @@ import {
   type AlertRuleBody,
   type BudgetBody,
   EMPTY_THEME,
+  type AccessTokenDto,
   type ApiKeyDto,
   type CurrentUser,
   type ExperimentDto,
@@ -328,6 +329,13 @@ export class FakeIdentityApi implements IdentityApi {
     return { id: "key-1", experimentId, keyPrefix: "mtk_test", createdAt: new Date().toISOString(), lastUsedAt: null, plaintext: "mtk_test-plaintext" };
   }
   async revokeApiKey(): Promise<void> {}
+  async listAccessTokens(): Promise<AccessTokenDto[]> {
+    return [];
+  }
+  async createAccessToken(name: string, _expiresInDays: number): Promise<AccessTokenDto & { plaintext: string }> {
+    return { id: "t1", name, tokenPrefix: "mt_pat_abcd", createdAt: "2026-01-01T00:00:00.000Z", expiresAt: "2026-04-01T00:00:00.000Z", lastUsedAt: null, plaintext: "mt_pat_abcdsecret" };
+  }
+  async revokeAccessToken(_tokenId: string): Promise<void> {}
   async listCustomMetrics(): Promise<SavedCustomMetricDto[]> {
     return [];
   }
