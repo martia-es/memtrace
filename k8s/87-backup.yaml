@@ -188,6 +188,10 @@ spec:
           containers:
             - name: backup
               image: curlimages/curl:8.9.1
+              # las copias del volumen mezclan ficheros del usuario de ClickHouse (101) y de root (el sidecar de backup):
+              # hace falta root para caducar las antiguas
+              securityContext:
+                runAsUser: 0
               command:
                 - sh
                 - -ec
