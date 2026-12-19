@@ -169,7 +169,7 @@ A backup you never restored is a guess. This restores the latest copy of each da
 make restore-test
 ```
 
-It prints one line per table with the rows in the copy and in the live database, and ends with `OK` for each database. A few rows of difference are normal: they are changes made after the backup. It fails if a table is missing or the copy is empty.
+It prints one line per table with the rows in the copy and in the live database, and ends with `OK` for each database. A few rows of difference are normal: they are changes made after the backup. A table with the `Join` engine (`model_price_lookup`, the prices used to cost each span) shows 0 rows in the copy: the backup keeps only its structure, and you rebuild it after a real restore (see below). It fails if a table is missing or the copy is empty.
 
 Do this after setting up the bucket and after any upgrade of MemTrace.
 
@@ -195,6 +195,13 @@ curl -u backup:<clickhouse password> -X POST "localhost:7171/backup/restore/<bac
 ```
 
 Stop the Collector (`kubectl -n memtrace scale deployment/otel-collector --replicas=0`) while you restore and start it again afterwards.
+
+Then rebuild the price lookup. The backup does not keep the data of tables with the `Join` engine, so `model_price_lookup` comes back empty, and until you refill it new spans are stored with cost 0 (the next `make pricing-sync` would also refill it):
+
+```bash
+kubectl -n memtrace exec clickhouse-0 -c clickhouse -- clickhouse-client --password <clickhouse password> \
+  -q "INSERT INTO memtrace.model_price_lookup SELECT * FROM memtrace.model_price_lookup_source"
+```
 
 ## Good to know
 
