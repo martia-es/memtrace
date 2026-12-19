@@ -4,6 +4,7 @@ import pytest
 from app.agents.assistant import build_assistant
 from app.agents.deps import AssistantDeps
 from app.api.routes import router
+from app.outcome import AgentReply
 from app.capabilities.registry import build_capabilities
 from app.knowledge.retriever import Bm25Retriever, load_entries
 from app.sessions import SessionStore
@@ -31,7 +32,10 @@ async def test_search_returns_the_matching_faq():
     agent = build_assistant("test", "Iberia", build_capabilities())
     run = await agent.run(
         "equipaje de mano",
-        model=TestModel(call_tools=["search_faqs"], custom_output_text="ok"),
+        model=TestModel(
+            call_tools=["search_faqs"],
+            custom_output_args={"reply": "ok", "solved": True},
+        ),
         deps=AssistantDeps(RETRIEVER),
     )
     # TestModel rellena `query` con un texto de prueba: basta con comprobar la forma de la respuesta
@@ -74,7 +78,7 @@ class ToolUsingAgent:
         content = await search_faqs(ctx, message)
 
         class Result:
-            output = "respuesta"
+            output = AgentReply(reply="respuesta", solved=True)
 
             def all_messages(self):
                 return []

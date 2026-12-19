@@ -61,6 +61,10 @@ Antes de llamar al agente, `POST /api/chat` pasa el mensaje por tres comprobacio
 
 Con trazas activas, el turno es un solo span (`conversation_turn`) y cada comprobación cuelga de él como `guardrail.length`, `guardrail.pii` y `guardrail.prompt_injection`, dentro de `input_guardrail` (sin guardar el mensaje, que puede traer datos personales). Cuando una bloquea se abre además un span `guardrail.blocked` con el atributo `guardrail.check`: en Métricas, un gráfico de barras de ese tipo de span agrupado por `guardrail.check` muestra qué comprobación bloquea más. Las evaluaciones llaman al agente directamente, sin pasar por el guardarraíl.
 
+## Autoevaluación del resultado (Mem)
+
+El agente no devuelve solo texto: devuelve `AgentReply` (`app/outcome.py`) con la respuesta (`reply`) y `solved`, su propia valoración de si resolvió lo que se le pidió con los datos de las herramientas. Es la misma llamada al modelo, sin petición extra. `POST /api/chat` escribe esa valoración como `memtrace.outcome` (`success` o `failure`) en el span `conversation_turn`, que es el raíz de la traza, y [Mem](../docs-site/library/mem.md) la usa como resultado del episodio. Un turno que bloquea el guardarraíl no llega al agente y queda sin nota (`unknown`). Un modelo tiende a puntuarse bien a sí mismo: si la traza además tiene un error, un bucle o un 👎, Mem marca el episodio como `suspect` para que lo decida una persona. La respuesta que recibe el usuario (`reply` de `ChatResponse`) no cambia.
+
 ## Servidor MCP
 
 La calidad del aire (`get_air_quality`) la sirve un servidor MCP, no una función local: así el asistente tiene una conexión MCP real que MemTrace detecta (ADR-056). Por defecto el asistente arranca el servidor del repo por stdio; con `AIR_QUALITY_MCP_URL` usa uno ya en marcha:

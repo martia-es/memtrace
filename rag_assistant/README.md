@@ -80,6 +80,10 @@ uv run python evals/run_eval.py --mock --local         # sin LLM: todo pasa (pru
 
 `evals/dataset.jsonl` mezcla preguntas con FAQ esperada (`metadata.relevant_docs`, que miden `recall_at_3`, `mrr` y `hit_rate`) y preguntas fuera de alcance, donde no debe llegar contexto y el agente tiene que reconocerlo (`response_checks`). Para subir trazas, dataset y run a MemTrace, define `RAG_ASSISTANT_SERVICE_NAME`, `MEMTRACE_API_URL` y `MEMTRACE_API_KEY` como se explica en la cabecera de `run_eval.py`.
 
+## Autoevaluación del resultado (Mem)
+
+El agente no devuelve solo texto: devuelve `AgentReply` (`app/outcome.py`) con la respuesta (`reply`) y `solved`, su propia valoración de si resolvió lo que se le pidió con la información de las FAQs. Es la misma llamada al modelo, sin petición extra. `POST /api/chat` escribe esa valoración como `memtrace.outcome` (`success` o `failure`) en el span `conversation_turn`, que es el raíz de la traza, y [Mem](../docs-site/library/mem.md) la usa como resultado del episodio. Un turno que bloquea el guardarraíl no llega al agente y queda sin nota (`unknown`). Un modelo tiende a puntuarse bien a sí mismo: si la traza además tiene un error, un bucle o un 👎, Mem marca el episodio como `suspect` para que lo decida una persona. La respuesta que recibe el usuario (`reply` de `ChatResponse`) no cambia.
+
 ## Pendiente
 
 Embeddings como segundo retriever (híbrido), y los workflows de CI/despliegue (ADR-064) que ya tiene el asistente del tiempo.
