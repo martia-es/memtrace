@@ -1,6 +1,6 @@
 ---
 id: T-20261219-fix-load-gate-images
-status: verification
+status: done
 phase: F8 Operación en producción
 review: human
 files:
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 7b6d5fa046eb
 sessions: f8b4f6d7-6501-4c58-8ae0-a913f20ce454
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Arreglar el load gate nocturno
 
@@ -36,8 +38,8 @@ Así el gate prueba el código de `main`, no la última release publicada.
 - [x] Una ejecución manual (workflow_dispatch) del gate termina en verde | evidence: ejecución 50507542609 en `fix/load-gate-images`, conclusión `success`; Marta lo validó ("Todo ok")
 
 ## Assumptions
-- [ ] Las demás imágenes (dashboard, docs, analytics) pueden seguir viniendo de GHCR: el gate no las usa.
-- [ ] `imagePullPolicy` no fuerza descarga con tag `dev` (se comprobará en la ejecución).
+- [x] Las demás imágenes (dashboard, docs, analytics) pueden seguir viniendo de GHCR: el gate no las usa. | confirmed: Marta 2026-12-19
+- [x] `imagePullPolicy` no fuerza descarga con tag `dev` (se comprobará en la ejecución). | confirmed: Marta 2026-12-19
 
 ## Next step
 Esperar `/approve T-20261219-fix-load-gate-images`; luego editar el workflow, subir la rama y lanzar el gate a mano.
