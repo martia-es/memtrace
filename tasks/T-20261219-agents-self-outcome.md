@@ -1,6 +1,6 @@
 ---
 id: T-20261219-agents-self-outcome
-status: verification
+status: done
 phase: Mem (2.0 Observar, fuente del resultado en los agentes de ejemplo)
 depends_on: T-20261219-mem-outcome-signal
 review: human
@@ -23,6 +23,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: ce3571b954b0
 sessions: 2c8468fc-feea-4e48-bcf4-d9f603588e47
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Los agentes weather y rag (Vueling) envían su propia nota de resultado a Mem
 
@@ -86,10 +88,10 @@ Qué se ve en MemTrace: un turno en el que el modelo llama a la herramienta llev
 - [x] README de cada agente explica qué es `report_outcome` y cómo se ve en Mem | evidence: sección «Autoevaluación del resultado (Mem)» en `weather_assistant/README.md` y `rag_assistant/README.md`; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] Si el modelo llama varias veces a `report_outcome`, vale la última llamada
-- [ ] Un turno bloqueado por el guardarraíl queda sin nota (`unknown`), porque el agente no se ejecutó
-- [ ] La frase que define `solved` (`OUTCOME_INSTRUCTIONS`) está en español, como el resto de los textos de los agentes
-- [ ] `docs-site/` no cambia: la guía de Mem ya documenta `memtrace.outcome`
+- [x] Si el modelo llama varias veces a `report_outcome`, vale la última llamada | confirmed: Marta 2026-12-19
+- [x] Un turno bloqueado por el guardarraíl queda sin nota (`unknown`), porque el agente no se ejecutó | confirmed: Marta 2026-12-19
+- [x] La frase que define `solved` (`OUTCOME_INSTRUCTIONS`) está en español, como el resto de los textos de los agentes | confirmed: Marta 2026-12-19
+- [x] `docs-site/` no cambia: la guía de Mem ya documenta `memtrace.outcome` | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida con el plan de pruebas; después `/confirm` y `/accept`, y fusionar a main. Pendiente aparte: que Mem ignore el paso `report_outcome` de los episodios, y volver a medir `gpt-oss-20b` cuando se renueve la cuota de Groq.
