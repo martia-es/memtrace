@@ -8,3 +8,4 @@ from app.knowledge.retriever import Retriever
 @dataclass
 class AssistantDeps:
     retriever: Retriever
+    solved: bool | None = None  # la nota que deja `report_outcome` en este turno

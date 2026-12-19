@@ -4,7 +4,6 @@ import memtrace
 import pytest
 from app.api.routes import router
 from app.guardrails.input import MAX_MESSAGE_CHARS, run_input_guardrail
-from app.outcome import AgentReply
 from app.sessions import SessionStore
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -60,7 +59,7 @@ class StubAgent:
         self.calls.append(message)
 
         class Result:
-            output = AgentReply(reply="Soleado, 21 °C", solved=True)
+            output = "Soleado, 21 °C"
 
             def all_messages(self):
                 return ["m"]

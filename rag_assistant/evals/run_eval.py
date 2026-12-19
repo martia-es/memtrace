@@ -140,7 +140,7 @@ def main() -> int:
         ):  # el "agente perfecto": busca como lo haría la tool y responde lo esperado
             asyncio.run(search_faqs(_MockContext(deps), item.input))
             return str(item.expected_output)
-        return asyncio.run(agent.run(item.input, deps=deps)).output.reply
+        return asyncio.run(agent.run(item.input, deps=deps)).output
 
     # la recuperación se mide sobre los fragmentos que devolvió `search_faqs` (span `retriever`) frente a `metadata.relevant_docs`
     evaluators = [response_checks, evaluation.RecallAtK(3), evaluation.MRR(), evaluation.HitRate()]

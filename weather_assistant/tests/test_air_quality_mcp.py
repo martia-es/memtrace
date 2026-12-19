@@ -14,7 +14,6 @@ from fastmcp import Client
 from memtrace import enable_pydantic_ai_instrumentation
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai import models
-from pydantic_ai.messages import ToolReturnPart
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.models.test import TestModel
 
@@ -107,13 +106,7 @@ async def test_tool_span_names_the_mcp_server(mock_open_meteo, spans):
     with agent.override(model=TestModel(call_tools=["get_air_quality"])):
         result = await agent.run("¿Qué calidad del aire hay en Bilbao?")
 
-    returned = [
-        str(part.content)
-        for message in result.all_messages()
-        for part in message.parts
-        if isinstance(part, ToolReturnPart)
-    ]
-    assert any("aceptable" in text for text in returned)
+    assert "aceptable" in result.output
     tool_spans = [
         s
         for s in spans.get_finished_spans()

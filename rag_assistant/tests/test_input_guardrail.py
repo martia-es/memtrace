@@ -3,7 +3,6 @@
 import memtrace
 import pytest
 from app.api.routes import router
-from app.outcome import AgentReply
 from app.guardrails.input import MAX_MESSAGE_CHARS, run_input_guardrail
 from app.sessions import SessionStore
 from fastapi import FastAPI
@@ -60,7 +59,7 @@ class StubAgent:
         self.calls.append(message)
 
         class Result:
-            output = AgentReply(reply="10 kg y 56 x 40 x 25 cm", solved=True)
+            output = "10 kg y 56 x 40 x 25 cm"
 
             def all_messages(self):
                 return ["m"]

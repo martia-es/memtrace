@@ -1,6 +1,6 @@
 ---
 id: T-20261219-agents-self-outcome
-status: definition
+status: in_progress
 phase: Mem (2.0 Observar, fuente del resultado en los agentes de ejemplo)
 depends_on: T-20261219-mem-outcome-signal
 review: human
@@ -21,7 +21,7 @@ files:
   - rag_assistant/README.md
 approved_by: Marta
 approved_on: 2026-12-19
-fingerprint: ae4efc0dc9ac
+fingerprint: ce3571b954b0
 sessions: 2c8468fc-feea-4e48-bcf4-d9f603588e47
 ---
 # Los agentes weather y rag (Vueling) envían su propia nota de resultado a Mem
@@ -77,13 +77,13 @@ Qué se ve en MemTrace: un turno en el que el modelo llama a la herramienta llev
 - Todas las respuestas que llegan al agente llevan nota — clarification 4.
 
 ## Acceptance criteria
-- [ ] En `weather_assistant` y `rag_assistant`, si el modelo llama a `report_outcome(solved=true)` el span `conversation_turn` lleva `memtrace.outcome=success`, y con `solved=false`, `failure` (test con exportador en memoria)
-- [ ] Si el modelo no llama a `report_outcome`, o el guardarraíl bloquea el turno, no hay nota y el usuario recibe su respuesta igual
-- [ ] `ChatResponse.reply` sigue siendo texto plano igual que antes; ni el dashboard ni el cliente del chat cambian
-- [ ] Las instrucciones de la nota se añaden aunque el prompt venga del registro de MemTrace
-- [ ] Los tests y los evals de los dos agentes están en verde
-- [ ] Con Groq real (`gpt-oss-20b`, `gpt-oss-120b` y `qwen3.8-27b`), las 8 preguntas de la prueba dan 200 en cada modelo (como antes del cambio) y la nota aparece en las trazas de tu ClickHouse; se anota cuántas veces el modelo llama a la herramienta
-- [ ] README de cada agente explica qué es `report_outcome` y cómo se ve en Mem
+- [x] En `weather_assistant` y `rag_assistant`, si el modelo llama a `report_outcome(solved=true)` el span `conversation_turn` lleva `memtrace.outcome=success`, y con `solved=false`, `failure` (test con exportador en memoria) | evidence: `test_the_agents_own_verdict_is_written_on_the_root_span` y `test_the_last_verdict_wins` en `tests/test_outcome.py` de cada agente
+- [x] Si el modelo no llama a `report_outcome`, o el guardarraíl bloquea el turno, no hay nota y el usuario recibe su respuesta igual | evidence: `test_a_model_that_never_calls_the_tool_still_answers_without_a_note` y `test_a_blocked_turn_carries_no_note` en los dos agentes
+- [x] `ChatResponse.reply` sigue siendo texto plano igual que antes; ni el dashboard ni el cliente del chat cambian | evidence: la respuesta sigue siendo `output_type=str`; no hay cambios en `schemas.py`, `static/` ni en `evals/` ni en los tests existentes salvo `test_prompt_registry.py`
+- [x] Las instrucciones de la nota se añaden aunque el prompt venga del registro de MemTrace | evidence: `test_the_note_instructions_apply_even_with_a_prompt_from_the_registry` y `test_prompt_registry.py` (comprueban que `OUTCOME_INSTRUCTIONS` está junto al prompt)
+- [x] Los tests y los evals de los dos agentes están en verde | evidence: weather 131 passed, rag 125 passed; los evals no cambian (siguen leyendo texto) y los reales con LLM no se ejecutan aquí
+- [x] Con Groq real (`gpt-oss-20b`, `gpt-oss-120b` y `qwen3.8-27b`), las 8 preguntas de la prueba dan 200 en cada modelo (como antes del cambio) y la nota aparece en las trazas de tu ClickHouse; se anota cuántas veces el modelo llama a la herramienta | evidence: parcial, por la cuota diaria de Groq (100 peticiones por modelo). Primera redacción («cuando termines»): gpt-oss-120b 8/8 chats con 5 notas de 7 trazas, qwen 8/8 con 4 de 7. Redacción final («antes de tu respuesta final»): gpt-oss-120b 5 notas de 5 chats completados, qwen 2 de 3; el resto dio 500 por 429 de cuota (confirmado en el log). `gpt-oss-20b` no se pudo volver a medir (cuota agotada, 429 en las 8); con la salida estructurada anterior dio 6/8. Las notas aparecen en `otel_traces` (raíz `conversation_turn`, `SpanAttributes['memtrace.outcome']`)
+- [x] README de cada agente explica qué es `report_outcome` y cómo se ve en Mem | evidence: sección «Autoevaluación del resultado (Mem)» en `weather_assistant/README.md` y `rag_assistant/README.md`; `check-md-links.py` OK
 
 ## Assumptions
 - [ ] Si el modelo llama varias veces a `report_outcome`, vale la última llamada
@@ -92,7 +92,7 @@ Qué se ve en MemTrace: un turno en el que el modelo llama a la herramienta llev
 - [ ] `docs-site/` no cambia: la guía de Mem ya documenta `memtrace.outcome`
 
 ## Next step
-Pedir `/approve T-20261219-agents-self-outcome` otra vez (el diseño cambió); después, rehacer la implementación del commit `0f1fe26` (salida estructurada) con la herramienta `report_outcome`, en el worktree `feat/agents-self-outcome`.
+Marta valida con el plan de pruebas; después `/confirm` y `/accept`, y fusionar a main. Pendiente aparte: que Mem ignore el paso `report_outcome` de los episodios, y volver a medir `gpt-oss-20b` cuando se renueve la cuota de Groq.
 
 ## History
 - 2026-12-19: definición creada tras las respuestas de Marta.

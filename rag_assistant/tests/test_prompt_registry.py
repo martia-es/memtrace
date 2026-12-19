@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from app.agents.assistant import build_assistant, compose_instructions
 from app.agents.deps import AssistantDeps
 from app.api.routes import router
+from app.outcome import OUTCOME_INSTRUCTIONS
 from app.capabilities.registry import build_capabilities
 from app.prompt_registry import load_prompt
 from fastapi import FastAPI
@@ -13,11 +14,14 @@ from pydantic_ai.models.test import TestModel
 
 
 def instructions_of(result) -> str:
-    return next(
+    """El prompt del agente. Las instrucciones de la nota (`report_outcome`) se añaden siempre aparte: se comprueban y se quitan."""
+    text = next(
         m.instructions
         for m in result.all_messages()
         if getattr(m, "instructions", None)
     )
+    assert OUTCOME_INSTRUCTIONS in text
+    return text.replace(OUTCOME_INSTRUCTIONS, "").strip()
 
 
 async def test_default_instructions_when_there_is_no_registry_prompt():

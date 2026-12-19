@@ -82,7 +82,9 @@ uv run python evals/run_eval.py --mock --local         # sin LLM: todo pasa (pru
 
 ## Autoevaluación del resultado (Mem)
 
-El agente no devuelve solo texto: devuelve `AgentReply` (`app/outcome.py`) con la respuesta (`reply`) y `solved`, su propia valoración de si resolvió lo que se le pidió con la información de las FAQs. Es la misma llamada al modelo, sin petición extra. `POST /api/chat` escribe esa valoración como `memtrace.outcome` (`success` o `failure`) en el span `conversation_turn`, que es el raíz de la traza, y [Mem](../docs-site/library/mem.md) la usa como resultado del episodio. Un turno que bloquea el guardarraíl no llega al agente y queda sin nota (`unknown`). Un modelo tiende a puntuarse bien a sí mismo: si la traza además tiene un error, un bucle o un 👎, Mem marca el episodio como `suspect` para que lo decida una persona. La respuesta que recibe el usuario (`reply` de `ChatResponse`) no cambia.
+Antes de dar su respuesta final, el modelo llama a la herramienta `report_outcome(solved)` (`app/outcome.py`) con su propia valoración de si resolvió lo que se le pidió con la información de las FAQs. Las instrucciones para hacerlo (`OUTCOME_INSTRUCTIONS`) se añaden al prompt, venga del registro de MemTrace o del texto por defecto. `POST /api/chat` escribe esa valoración como `memtrace.outcome` (`success` o `failure`) en el span `conversation_turn`, que es el raíz de la traza, y [Mem](../docs-site/library/mem.md) la usa como resultado del episodio.
+
+Es una herramienta y no una salida estructurada porque, con Groq, pedir `{reply, solved}` como salida rompía el chat en 1 o 2 de cada 8 preguntas. Con la herramienta, si el modelo no la llama el usuario recibe igual su respuesta y el turno queda sin nota (`unknown` en Mem); en las pruebas con Groq la llamó en la mayoría de los turnos. Un turno que bloquea el guardarraíl no llega al agente y tampoco lleva nota. Un modelo tiende a puntuarse bien a sí mismo: si la traza además tiene un error, un bucle o un 👎, Mem marca el episodio como `suspect` para que lo decida una persona. Cada traza lleva un paso `report_outcome` (span `execute_tool`).
 
 ## Pendiente
 

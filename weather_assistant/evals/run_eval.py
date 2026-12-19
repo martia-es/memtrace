@@ -143,7 +143,7 @@ def main() -> int:
         ]
         with lock:
             tool_calls[item.input] = calls
-        return result.output.reply
+        return result.output
 
     evaluators = [ToolCalls(tool_calls), response_checks]
     if args.judge and not args.mock:
