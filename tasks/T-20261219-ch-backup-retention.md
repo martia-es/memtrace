@@ -1,6 +1,6 @@
 ---
 id: T-20261219-ch-backup-retention
-status: verification
+status: done
 phase: Fase 1 (F8, operación en producción)
 review: human
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 7b1e35eddc28
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # El backup de ClickHouse termina en error al caducar copias antiguas
 
@@ -43,9 +45,9 @@ Corrección (misma sesión): con `runAsUser: 101` no basta. Cada copia contiene 
 - [x] `make restore-test` sigue en OK | evidence: «OK: copia restaurada»
 
 ## Assumptions
-- [ ] Root en este contenedor es aceptable: el Job solo habla con ClickHouse por HTTP y toca el volumen de copias, y el sidecar que escribe las copias ya es root
-- [ ] Las dos copias de octubre que quedan (`20261030T0259*`) caducarán solas a los 7 días, porque su fecha se reinició con los borrados parciales
-- [ ] Con S3 (`backup-s3`) el cambio es inocuo: la caducidad la decide el bucket y el `find` no encuentra nada
+- [x] Root en este contenedor es aceptable: el Job solo habla con ClickHouse por HTTP y toca el volumen de copias, y el sidecar que escribe las copias ya es root | confirmed: Marta 2026-12-19
+- [x] Las dos copias de octubre que quedan (`20261030T0259*`) caducarán solas a los 7 días, porque su fecha se reinició con los borrados parciales | confirmed: Marta 2026-12-19
+- [x] Con S3 (`backup-s3`) el cambio es inocuo: la caducidad la decide el bucket y el `find` no encuentra nada | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta aprueba con `/approve T-20261219-ch-backup-retention` (toca `k8s/` y `deploy/`, siempre revisión humana).
