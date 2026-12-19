@@ -1,6 +1,6 @@
 ---
 id: T-20261219-fix-load-gate-images
-status: in_progress
+status: verification
 phase: F8 Operación en producción
 review: human
 files:
@@ -32,8 +32,8 @@ Así el gate prueba el código de `main`, no la última release publicada.
 - No se toca el chart ni los umbrales: el fallo no es de rendimiento.
 
 ## Acceptance criteria
-- [ ] El workflow instala api e ingest con las imágenes locales `:dev`
-- [ ] Una ejecución manual (workflow_dispatch) del gate termina en verde
+- [x] El workflow instala api e ingest con las imágenes locales `:dev` | evidence: `helm template` con los `--set` muestra `image: memtrace/api:dev` y `memtrace/ingest:dev`
+- [x] Una ejecución manual (workflow_dispatch) del gate termina en verde | evidence: ejecución 50507542609 en `fix/load-gate-images`, conclusión `success`; Marta lo validó ("Todo ok")
 
 ## Assumptions
 - [ ] Las demás imágenes (dashboard, docs, analytics) pueden seguir viniendo de GHCR: el gate no las usa.
