@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TextInput from "@/ui/components/TextInput.vue";
-import type { DatasetCategoryDto, DatasetDto } from "@contract";
+import type { DatasetCategoryDto, DatasetDto, DatasetFolderDto } from "@contract";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useQuasar } from "quasar";
@@ -27,6 +27,9 @@ const $q = useQuasar();
 
 const datasets = useAsync((signal) => api.listDatasets(signal));
 void datasets.run();
+const folders = useAsync((signal) => api.listDatasetFolders(signal));
+void folders.run();
+const refresh = () => Promise.all([datasets.run(), folders.run()]);
 
 // vista (ficheros o lista): una preferencia de la persona, no un dato; si el navegador no deja guardarla, se usa la de por defecto
 const VIEW_KEY = "mt.datasets.view";
@@ -72,12 +75,19 @@ const categoryFilterOptions = computed(() => {
   return all.filter((o) => o.value === "all" || count(o.value) > 0).map((o) => ({ value: o.value, label: `${o.label} · ${count(o.value)}` }));
 });
 
+// carpeta: all | none (sin carpeta) | id de una carpeta
+const folderFilter = ref<string>("all");
+const folderList = computed(() => folders.data.value?.items ?? []);
+const unfiledCount = computed(() => (datasets.data.value?.items ?? []).filter((d) => !d.folderId).length);
+const folderName = (id: string | null) => folderList.value.find((f) => f.id === id)?.name ?? null;
+
 const search = ref("");
 // el más recientemente editado primero, como en un explorador de ficheros
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
   const all = [...(datasets.data.value?.items ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const byCategory = categoryFilter.value === "all" ? all : all.filter((d) => (d.category ?? "none") === categoryFilter.value);
+  const inFolder = folderFilter.value === "all" ? all : all.filter((d) => (folderFilter.value === "none" ? !d.folderId : d.folderId === folderFilter.value));
+  const byCategory = categoryFilter.value === "all" ? inFolder : inFolder.filter((d) => (d.category ?? "none") === categoryFilter.value);
   return !q ? byCategory : byCategory.filter((d) => d.name.toLowerCase().includes(q));
 });
 
@@ -112,7 +122,7 @@ async function createDataset() {
     newDatasetName.value = "";
     newDatasetCategory.value = "none";
     showCreateModal.value = false;
-    await datasets.run();
+    await refresh();
     router.push({ name: "dataset", params: { datasetId: dataset.id } });
   } catch (error) {
     notifyError(t("datasetsPage.could_not_create_dataset"), error);
@@ -132,7 +142,7 @@ function importFile(file: File) {
 
 async function onImported(datasetId: string) {
   importing.value = null;
-  await datasets.run();
+  await refresh();
   openDataset(datasetId);
 }
 
@@ -162,13 +172,109 @@ async function saveCategory() {
   try {
     await api.setDatasetCategory(toCategorize.value.id, toCategory(categoryDraft.value));
     toCategorize.value = null;
-    await datasets.run();
+    await refresh();
   } catch (error) {
     notifyError(t("datasetsPage.could_not_set_category"), error);
   } finally {
     savingCategory.value = false;
   }
 }
+
+// ---- renombrar y mover un dataset ----
+const toRename = ref<DatasetDto | null>(null);
+const renameDraft = ref("");
+const renaming = ref(false);
+function openRename(d: DatasetDto) {
+  toRename.value = d;
+  renameDraft.value = d.name;
+}
+async function saveRename() {
+  if (!toRename.value || !renameDraft.value.trim()) return;
+  renaming.value = true;
+  try {
+    await api.updateDataset(toRename.value.id, { name: renameDraft.value.trim() });
+    toRename.value = null;
+    await refresh();
+  } catch (error) {
+    notifyError(t("datasetsPage.could_not_rename_dataset"), error);
+  } finally {
+    renaming.value = false;
+  }
+}
+
+const toMove = ref<DatasetDto | null>(null);
+const moveDraft = ref("none");
+const moving = ref(false);
+const folderOptions = () => [{ value: "none", label: t("datasetsPage.no_folder") }, ...folderList.value.map((f) => ({ value: f.id, label: f.name }))];
+function openMove(d: DatasetDto) {
+  toMove.value = d;
+  moveDraft.value = d.folderId ?? "none";
+}
+async function saveMove() {
+  if (!toMove.value) return;
+  moving.value = true;
+  try {
+    await api.updateDataset(toMove.value.id, { folderId: moveDraft.value === "none" ? null : moveDraft.value });
+    toMove.value = null;
+    await refresh();
+  } catch (error) {
+    notifyError(t("datasetsPage.could_not_move_dataset"), error);
+  } finally {
+    moving.value = false;
+  }
+}
+
+async function duplicate(d: DatasetDto) {
+  try {
+    const copy = await api.duplicateDataset(d.id);
+    await refresh();
+    $q.notify({ message: t("datasetsPage.duplicated_as", { name: copy.name }), color: "positive", timeout: 3000 });
+  } catch (error) {
+    notifyError(t("datasetsPage.could_not_duplicate_dataset"), error);
+  }
+}
+
+// ---- carpetas ----
+const folderEdit = ref<{ folder: DatasetFolderDto | null } | null>(null);
+const folderDraft = ref("");
+const savingFolder = ref(false);
+function openFolderEdit(folder: DatasetFolderDto | null) {
+  folderEdit.value = { folder };
+  folderDraft.value = folder?.name ?? "";
+}
+async function saveFolder() {
+  if (!folderEdit.value || !folderDraft.value.trim()) return;
+  savingFolder.value = true;
+  const name = folderDraft.value.trim();
+  const existing = folderEdit.value.folder;
+  try {
+    if (existing) await api.renameDatasetFolder(existing.id, name);
+    else folderFilter.value = (await api.createDatasetFolder(name)).id;
+    folderEdit.value = null;
+    await refresh();
+  } catch (error) {
+    notifyError(t(existing ? "datasetsPage.could_not_rename_folder" : "datasetsPage.could_not_create_folder"), error);
+  } finally {
+    savingFolder.value = false;
+  }
+}
+const folderToDelete = ref<DatasetFolderDto | null>(null);
+const deletingFolder = ref(false);
+async function confirmDeleteFolder() {
+  if (!folderToDelete.value) return;
+  deletingFolder.value = true;
+  try {
+    await api.deleteDatasetFolder(folderToDelete.value.id);
+    if (folderFilter.value === folderToDelete.value.id) folderFilter.value = "all";
+    folderToDelete.value = null;
+    await refresh();
+  } catch (error) {
+    notifyError(t("datasetsPage.could_not_delete_folder"), error);
+  } finally {
+    deletingFolder.value = false;
+  }
+}
+const selectedFolder = computed(() => folderList.value.find((f) => f.id === folderFilter.value) ?? null);
 
 // ---- borrar ----
 const toDelete = ref<DatasetDto | null>(null);
@@ -179,7 +285,7 @@ async function confirmDelete() {
   try {
     await api.deleteDataset(toDelete.value.id);
     toDelete.value = null;
-    await datasets.run();
+    await refresh();
   } catch (error) {
     notifyError(t("datasetsPage.could_not_delete_dataset"), error);
   } finally {
@@ -208,6 +314,24 @@ async function confirmDelete() {
       <SegmentedControl v-if="categoryFilterOptions.length > 2" class="cat-filter" :options="categoryFilterOptions" v-model="categoryFilter" size="sm" :aria-label="t('datasetsPage.category')" />
     </div>
 
+    <div v-if="datasets.data.value" class="folders" role="group" :aria-label="t('datasetsPage.folders')" data-testid="folder-strip">
+      <button type="button" class="folder" :class="{ on: folderFilter === 'all' }" data-testid="folder-all" @click="folderFilter = 'all'">{{ t("datasetsPage.all_folders") }} · {{ datasets.data.value.items.length }}</button>
+      <button v-for="f in folderList" :key="f.id" type="button" class="folder" :class="{ on: folderFilter === f.id }" :data-testid="`folder-${f.name}`" @click="folderFilter = f.id">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /></svg>
+        {{ f.name }} · {{ f.datasetCount }}
+      </button>
+      <button v-if="folderList.length > 0 && unfiledCount > 0" type="button" class="folder" :class="{ on: folderFilter === 'none' }" data-testid="folder-none" @click="folderFilter = 'none'">{{ t("datasetsPage.no_folder") }} · {{ unfiledCount }}</button>
+      <template v-if="selectedFolder">
+        <Button variant="icon" size="sm" :aria-label="t('datasetsPage.rename_folder', { name: selectedFolder.name })" :title="t('datasetsPage.rename_folder', { name: selectedFolder.name })" data-testid="folder-rename" @click="openFolderEdit(selectedFolder)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+        </Button>
+        <Button variant="icon" size="sm" :aria-label="t('datasetsPage.delete_folder', { name: selectedFolder.name })" :title="t('datasetsPage.delete_folder', { name: selectedFolder.name })" data-testid="folder-delete" @click="folderToDelete = selectedFolder">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" /></svg>
+        </Button>
+      </template>
+      <Button variant="secondary" size="sm" data-testid="folder-new" @click="openFolderEdit(null)">{{ t("datasetsPage.new_folder") }}</Button>
+    </div>
+
     <input ref="fileInput" type="file" accept=".csv,.tsv,.txt,.jsonl,.ndjson,.xlsx,text/csv" class="file-input" :aria-label="t('datasetsPage.choose_a_file')" @change="onPick" />
 
     <ErrorBanner v-if="datasets.error.value" :error="datasets.error.value" @retry="datasets.run()" />
@@ -234,16 +358,28 @@ async function confirmDelete() {
               <span class="version mono">{{ versionLabel(d) }}</span>
             </span>
             <Pill v-if="d.category" :tone="CATEGORY_TONE[d.category]" class="cat-pill" :data-testid="`dataset-category-${d.name}`">{{ categoryLabel(d.category) }}</Pill>
+            <span v-if="folderName(d.folderId)" class="file-meta muted">{{ folderName(d.folderId) }}</span>
             <span class="file-meta muted">{{ meta(d) }}</span>
             <span class="file-meta muted">{{ t("datasetsPage.edited_when", { when: formatDateTime(d.updatedAt) }) }}</span>
           </span>
         </button>
-        <Button variant="icon" size="sm" class="file-categorize" :aria-label="t('datasetsPage.set_category_for', { name: d.name })" :title="t('datasetsPage.set_category_for', { name: d.name })" @click="openCategorize(d)">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.2" /></svg>
-        </Button>
-        <Button variant="icon" size="sm" class="file-delete" :aria-label="t('datasetsPage.delete_name2', { name: d.name })" :title="t('datasetsPage.delete_name2', { name: d.name })" @click="toDelete = d">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" /></svg>
-        </Button>
+        <div class="file-actions">
+          <Button variant="icon" size="sm" class="file-rename" :aria-label="t('datasetsPage.rename_name', { name: d.name })" :title="t('datasetsPage.rename_name', { name: d.name })" @click="openRename(d)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+          </Button>
+          <Button variant="icon" size="sm" class="file-duplicate" :aria-label="t('datasetsPage.duplicate_name', { name: d.name })" :title="t('datasetsPage.duplicate_name', { name: d.name })" @click="duplicate(d)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+          </Button>
+          <Button variant="icon" size="sm" class="file-move" :aria-label="t('datasetsPage.move_name', { name: d.name })" :title="t('datasetsPage.move_name', { name: d.name })" @click="openMove(d)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h3l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /></svg>
+          </Button>
+          <Button variant="icon" size="sm" class="file-categorize" :aria-label="t('datasetsPage.set_category_for', { name: d.name })" :title="t('datasetsPage.set_category_for', { name: d.name })" @click="openCategorize(d)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.2" /></svg>
+          </Button>
+          <Button variant="icon" size="sm" class="file-delete" :aria-label="t('datasetsPage.delete_name2', { name: d.name })" :title="t('datasetsPage.delete_name2', { name: d.name })" @click="toDelete = d">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" /></svg>
+          </Button>
+        </div>
       </div>
 
       <button type="button" class="file drop" @click="fileInput?.click()">
@@ -310,6 +446,34 @@ async function confirmDelete() {
       <div class="modal-form">
         <Select v-model="categoryDraft" :options="categoryOptions()" :aria-label="t('datasetsPage.category')" />
         <Button variant="primary" :disabled="savingCategory" @click="saveCategory">{{ t("datasetsPage.save") }}</Button>
+      </div>
+    </Modal>
+
+    <Modal v-if="toRename" :title="t('datasetsPage.rename_name', { name: toRename.name })" @close="toRename = null">
+      <form class="modal-form" @submit.prevent="saveRename">
+        <TextInput v-model="renameDraft" :placeholder="t('datasetsPage.dataset_name')" :aria-label="t('datasetsPage.dataset_name')" data-testid="rename-input" autofocus />
+        <Button variant="primary" type="submit" :disabled="renaming || !renameDraft.trim()" data-testid="rename-save">{{ t("datasetsPage.save") }}</Button>
+      </form>
+    </Modal>
+
+    <Modal v-if="toMove" :title="t('datasetsPage.move_name', { name: toMove.name })" @close="toMove = null">
+      <div class="modal-form">
+        <Select v-model="moveDraft" :options="folderOptions()" :aria-label="t('datasetsPage.folder')" data-testid="move-select" />
+        <Button variant="primary" :disabled="moving" data-testid="move-save" @click="saveMove">{{ t("datasetsPage.save") }}</Button>
+      </div>
+    </Modal>
+
+    <Modal v-if="folderEdit" :title="folderEdit.folder ? t('datasetsPage.rename_folder', { name: folderEdit.folder.name }) : t('datasetsPage.new_folder')" @close="folderEdit = null">
+      <form class="modal-form" @submit.prevent="saveFolder">
+        <TextInput v-model="folderDraft" :placeholder="t('datasetsPage.folder_name')" :aria-label="t('datasetsPage.folder_name')" data-testid="folder-input" autofocus />
+        <Button variant="primary" type="submit" :disabled="savingFolder || !folderDraft.trim()" data-testid="folder-save">{{ folderEdit.folder ? t("datasetsPage.save") : t("datasetsPage.create") }}</Button>
+      </form>
+    </Modal>
+
+    <Modal v-if="folderToDelete" :title="t('datasetsPage.delete_folder', { name: folderToDelete.name })" @close="folderToDelete = null">
+      <div class="modal-form">
+        <p class="muted confirm">{{ t("datasetsPage.deleting_a_folder_keeps_its_datasets") }}</p>
+        <Button variant="danger" :disabled="deletingFolder" data-testid="folder-delete-confirm" @click="confirmDeleteFolder">{{ t("datasetsPage.delete_folder_button") }}</Button>
       </div>
     </Modal>
 
@@ -453,27 +617,51 @@ async function confirmDelete() {
 .file-meta {
   font-size: 11.5px;
 }
-.file-delete {
+.file-actions {
   position: absolute;
   top: 8px;
   right: 8px;
+  display: flex;
+  gap: 4px;
   opacity: 0;
+}
+.file-actions :deep(button) {
   background: var(--mt-card);
   border: 1px solid var(--mt-line);
 }
-.file-categorize {
-  position: absolute;
-  top: 8px;
-  right: 44px;
-  opacity: 0;
-  background: var(--mt-card);
-  border: 1px solid var(--mt-line);
-}
-.file:hover .file-delete,
-.file:focus-within .file-delete,
-.file:hover .file-categorize,
-.file:focus-within .file-categorize {
+.file:hover .file-actions,
+.file:focus-within .file-actions {
   opacity: 1;
+}
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--mt-line);
+  border-radius: var(--mt-radius-lg);
+  background: var(--mt-card);
+  color: var(--mt-text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.folder:hover {
+  border-color: var(--mt-accent);
+}
+.folder.on {
+  border-color: var(--mt-accent);
+  background: color-mix(in srgb, var(--mt-accent) 12%, var(--mt-card));
+}
+.folder:focus-visible {
+  outline: 2px solid var(--mt-accent);
+  outline-offset: 1px;
 }
 .cat-pill {
   align-self: flex-start;

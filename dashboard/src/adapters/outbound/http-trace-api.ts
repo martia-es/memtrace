@@ -29,6 +29,8 @@ import type {
   CustomMetricDefinitionDto,
   CustomMetricResultResponse,
   DatasetDto,
+  DatasetFolderDto,
+  DatasetFoldersListResponse,
   DatasetCategoryDto,
   CommitDatasetChangesBody,
   PromoteTracesBody,
@@ -306,6 +308,30 @@ export class HttpTraceApi implements TraceApi {
 
   async setDatasetCategory(datasetId: string, category: DatasetCategoryDto | null, signal?: AbortSignal) {
     await this.patch(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}`, { category }, signal);
+  }
+
+  async updateDataset(datasetId: string, patch: { name?: string; folderId?: string | null }, signal?: AbortSignal) {
+    await this.patch(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}`, patch, signal);
+  }
+
+  duplicateDataset(datasetId: string, signal?: AbortSignal) {
+    return this.post<DatasetDto>(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}/duplicate`, {}, signal);
+  }
+
+  listDatasetFolders(signal?: AbortSignal) {
+    return this.get<DatasetFoldersListResponse>(`${this.scopedBase()}/dataset-folders`, {}, signal);
+  }
+
+  createDatasetFolder(name: string, signal?: AbortSignal) {
+    return this.post<DatasetFolderDto>(`${this.scopedBase()}/dataset-folders`, { name }, signal);
+  }
+
+  async renameDatasetFolder(folderId: string, name: string, signal?: AbortSignal) {
+    await this.patch(`${this.scopedBase()}/dataset-folders/${encodeURIComponent(folderId)}`, { name }, signal);
+  }
+
+  deleteDatasetFolder(folderId: string, signal?: AbortSignal) {
+    return this.del(`${this.scopedBase()}/dataset-folders/${encodeURIComponent(folderId)}`, signal);
   }
 
   deleteDataset(datasetId: string, signal?: AbortSignal) {

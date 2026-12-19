@@ -19,6 +19,8 @@ import {
   AnnotationQueueReviewerError,
   AnnotationValueError,
   DatasetRunNotFoundError,
+  DatasetFolderNotFoundError,
+  DatasetNameTakenError,
   ScoreConfigInvariantError,
   ScoreConfigNotFoundError,
   ScoreConfigShapeError,
@@ -44,6 +46,8 @@ export async function identityGuard(run: () => Promise<Response>): Promise<Respo
   } catch (error) {
     if (error instanceof TraceNotFoundError || error instanceof SpanNotFoundError || error instanceof DatasetRunNotFoundError) return problem(404, "Not Found", error.message);
     if (error instanceof AlertNotFoundError) return problem(404, "Not Found", error.message);
+    if (error instanceof DatasetFolderNotFoundError) return problem(404, "Not Found", error.message);
+    if (error instanceof DatasetNameTakenError) return problem(409, "Conflict", error.message);
     if (error instanceof LessonNotFoundError) return problem(404, "Not Found", error.message);
     if (error instanceof LessonInvariantError) return problem(409, "Conflict", error.message);
     if (error instanceof LessonForbiddenError) return problem(403, "Forbidden", error.message);

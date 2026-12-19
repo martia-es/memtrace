@@ -4,6 +4,7 @@ import { toDatasetDto } from "@/adapters/inbound/http/mappers";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
 import { json, problem } from "@/adapters/inbound/http/problem";
 import { updateDatasetBody } from "@/adapters/inbound/http/schemas";
+import { DatasetFolderNotFoundError, DatasetNameTakenError } from "@/domain/errors";
 import { getIdentity } from "@/dependency-container";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,10 @@ export async function GET(_request: Request, context: { params: Promise<{ experi
   });
 }
 
-/** Cambia la categoría de un dataset (o la quita con `null`). Requiere `dataset:write`. */
+/**
+ * Cambia la categoría (o la quita con `null`), el nombre o la carpeta de un dataset (`folderId: null` lo saca de su carpeta).
+ * El nombre no puede repetir el de otro dataset del experimento (409). Requiere `dataset:write`.
+ */
 export async function PATCH(request: Request, context: { params: Promise<{ experimentId: string; datasetId: string }> }) {
   return identityGuard(async () => {
     const { experimentId, datasetId } = await context.params;
@@ -41,9 +45,21 @@ export async function PATCH(request: Request, context: { params: Promise<{ exper
     const dataset = await identityRepository.getDataset(datasetId);
     if (!dataset || dataset.experimentId !== experimentId) return problem(404, "Not Found", "Dataset not found");
 
-    const { category } = await parseJsonOrThrow(updateDatasetBody, request);
-    await identityRepository.setDatasetCategory(datasetId, category);
-    return json({ id: datasetId, category });
+    const { category, name, folderId } = await parseJsonOrThrow(updateDatasetBody, request);
+    if (name !== undefined && name !== dataset.name) {
+      const taken = (await identityRepository.listDatasets(experimentId)).some((d) => d.id !== datasetId && d.name.toLowerCase() === name.toLowerCase());
+      if (taken) throw new DatasetNameTakenError("dataset", name);
+      await identityRepository.setDatasetName(datasetId, name);
+    }
+    if (folderId !== undefined) {
+      if (folderId !== null) {
+        const folder = await identityRepository.getDatasetFolder(folderId);
+        if (!folder || folder.experimentId !== experimentId) throw new DatasetFolderNotFoundError();
+      }
+      await identityRepository.setDatasetFolder(datasetId, folderId);
+    }
+    if (category !== undefined) await identityRepository.setDatasetCategory(datasetId, category);
+    return json({ id: datasetId, name: name ?? dataset.name, category: category === undefined ? dataset.category : category, folderId: folderId === undefined ? dataset.folderId : folderId });
   });
 }
 
