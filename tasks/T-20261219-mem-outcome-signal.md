@@ -1,6 +1,6 @@
 ---
 id: T-20261219-mem-outcome-signal
-status: verification
+status: done
 phase: Mem (2.0 Observar, resultado del episodio)
 review: human
 files:
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: f153bcbbfd0f
 sessions: 2c8468fc-feea-4e48-bcf4-d9f603588e47
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Resultado del episodio: «sin información» y nota del propio agente
 
@@ -72,10 +74,10 @@ Otros valores se ignoran. El atributo no se guarda en `Attributes` del episodio 
 - [x] Tests de `analytics/mem` en verde y guía de `docs-site/library/mem.md` con el atributo | evidence: 44 passed; sección «Tell Mem how a run ended» en docs-site y «Resultado del episodio» en `analytics/mem/README.md`; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] La nota del agente se busca solo en el span raíz (el que no tiene padre), no en spans hijos
-- [ ] Un valor de `memtrace.outcome` se compara sin distinguir mayúsculas (`Success`, `FAILURE`)
-- [ ] La conmutación a `unknown` también afecta a los episodios de `load-gate-*` (sin señal): es el resultado esperado
-- [ ] La pantalla o cola de revisión humana de los conflictos queda fuera de esta tarea; `docs/backlog.md` no está en `files`, así que el pendiente se anota en `analytics/mem/README.md` (sección «Resultado del episodio») y se pasa al backlog en otra tarea
+- [x] La nota del agente se busca solo en el span raíz (el que no tiene padre), no en spans hijos | confirmed: Marta 2026-12-19
+- [x] Un valor de `memtrace.outcome` se compara sin distinguir mayúsculas (`Success`, `FAILURE`) | confirmed: Marta 2026-12-19
+- [x] La conmutación a `unknown` también afecta a los episodios de `load-gate-*` (sin señal): es el resultado esperado | confirmed: Marta 2026-12-19
+- [x] La pantalla o cola de revisión humana de los conflictos queda fuera de esta tarea; `docs/backlog.md` no está en `files`, así que el pendiente se anota en `analytics/mem/README.md` (sección «Resultado del episodio») y se pasa al backlog en otra tarea | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida con el plan de pruebas; después `/confirm` y `/accept`, y fusionar a main. Desplegar con `make images` para que el CronJob use las reglas nuevas y recalcule el histórico.
