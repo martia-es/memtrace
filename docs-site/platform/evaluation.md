@@ -8,7 +8,12 @@ The platform stores the datasets you evaluate against, the runs your experiments
 
 Give each dataset a **category** (Functional, Security, Regression or Other) to tell them apart at a glance: it shows as a label on the card and in the list, you choose it when creating the dataset or later with the tag button, and the filter next to the view switch narrows the page to one category. A dataset without category shows no label.
 
-To create a dataset, use **+ New dataset**, or drop a `.csv` file on the page (or click the dashed card to choose one). With a header row, the columns named `input` and `expected_output` are used; without one, the first column is the input and the second the expected output. Files saved from Excel with `;` as separator work too. Rows without an input are skipped, and the dataset is named after the file. Excel files (`.xlsx`) are not read directly: use **Save as → CSV** first.
+To create a dataset, use **+ New dataset**, or drop a `.csv`, `.jsonl` or `.xlsx` file on the page (or click the dashed card to choose one). A window shows a preview before anything is saved:
+
+- **Columns.** With a header row, the columns named `input`, `expected_output` and (optionally) `metadata` are used; without one, the first column is the input and the second the expected output. You can pick other columns from the window, and the sheet when an Excel file has several. In a `.jsonl` file each line is an object with `input`, `expected_output` and, if you want, `metadata`.
+- **Where it goes.** A new dataset (named after the file) or an existing one: to add to an existing dataset, choose it in the window, or use **Import items** inside the dataset. Adding creates a new version.
+- **Duplicates.** Rows whose input is identical to one you already have (ignoring case and extra spaces), or almost the same (a plain text similarity, no AI), are marked and skipped unless you choose to keep them. Repeats inside the file itself are marked too.
+- **Limits.** Up to 5 MB and 5,000 rows per import; rows without an input are skipped.
 
 Open a dataset to edit its items in the **Items** tab. It works like a spreadsheet: columns have letters (A Input, B Expected output, C Last edit) and rows have numbers, the selected cell is shown in the name box (for example `B3`) and its full text in the formula bar above the grid, and the status bar below counts items and changes since the current version. Enter moves down, Shift+Enter adds a line break, and you can paste rows copied from Excel or Sheets. The blank last row adds an item.
 

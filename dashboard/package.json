@@ -23,6 +23,7 @@
     "echarts": "^6.1.0",
     "grid-layout-plus": "^1.1.1",
     "quasar": "^2.33.2",
+    "read-excel-file": "^9.3.29",
     "vue": "^3.5.43",
     "vue-router": "^5.3.1"
   },

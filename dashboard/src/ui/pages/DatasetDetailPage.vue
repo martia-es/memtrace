@@ -17,6 +17,7 @@ import PageHeader from "../components/PageHeader.vue";
 import { useAsync } from "../composables/useAsync";
 import { useTraceApi } from "../composables/useTraceApi";
 import Button from "../components/Button.vue";
+import ImportItemsModal from "../components/ImportItemsModal.vue";
 import Pill from "../components/Pill.vue";
 import Pagination from "../components/Pagination.vue";
 import DataTable from "../components/DataTable.vue";
@@ -98,15 +99,31 @@ function runMetricCell(r: DatasetRunSummaryDto, metric: string): ScoreAggregateD
 function openRun(runId: string) {
   router.push({ name: "dataset-run", params: { datasetId: datasetId.value, runId } });
 }
+
+// ---- importar un .csv, .jsonl o .xlsx a este dataset (pizarra 151) ----
+const importInput = ref<HTMLInputElement | null>(null);
+const importFile = ref<File | null>(null);
+function onPickImport(event: Event) {
+  const input = event.target as HTMLInputElement;
+  importFile.value = input.files?.[0] ?? null;
+  input.value = "";
+}
+async function afterImport() {
+  importFile.value = null;
+  await afterItemMutation();
+}
 </script>
 
 <template>
   <div class="page">
     <PageHeader :crumbs="[{ label: t('nav.datasets'), to: { name: 'datasets' } }, { label: dataset.data.value?.name ?? datasetId }]" icon="science" :title="dataset.data.value?.name ?? datasetId">
+      <input ref="importInput" type="file" accept=".csv,.tsv,.txt,.jsonl,.ndjson,.xlsx,text/csv" class="file-input" :aria-label="t('datasetsPage.choose_a_file')" @change="onPickImport" />
+      <Button variant="secondary" data-testid="import-items" @click="importInput?.click()">{{ t("datasetsPage.import_items") }}</Button>
       <Button variant="icon" data-testid="run-offline" :aria-label="t('datasetDetailPage.get_the_script_to_run_this')" :title="t('datasetDetailPage.get_the_script_to_run_this')" @click="runOfflineOpen = true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>
       </Button>
     </PageHeader>
+    <ImportItemsModal v-if="importFile" :file="importFile" :dataset-id="datasetId" @close="importFile = null" @done="afterImport" />
     <RunOfflineModal
       v-if="runOfflineOpen"
       :experiment-id="experimentId"
@@ -223,6 +240,9 @@ function openRun(runId: string) {
 </template>
 
 <style scoped>
+.file-input {
+  display: none;
+}
 .page {
   flex: 1;
   min-height: 0;
