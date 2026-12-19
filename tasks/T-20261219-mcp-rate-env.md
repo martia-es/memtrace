@@ -1,6 +1,6 @@
 ---
 id: T-20261219-mcp-rate-env
-status: verification
+status: done
 phase: Fase 1 (F13, MCP)
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: 41b1492dd7f8
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Que el límite del MCP se pueda cambiar desde el despliegue
 
@@ -45,8 +47,8 @@ Chart: la misma variable con `value: {{ .Values.mcpRateLimitPerMinute | quote }}
 - [x] La guía del MCP explica cómo cambiar el límite en Kustomize y en Helm; `python3 scripts/check-md-links.py` pasa | evidence: sección «Change the rate limit» en `docs-site/platform/mcp.md`; «OK: 285 Markdown files, no broken relative links»
 
 ## Assumptions
-- [ ] El valor de Helm se llama `mcpRateLimitPerMinute`, al nivel de `publicUrl` (no dentro de un bloque `api:`, que no existe en `values.yaml`)
-- [ ] No se redespliega la API en el clúster local: basta comprobar el render del chart y el manifiesto
+- [x] El valor de Helm se llama `mcpRateLimitPerMinute`, al nivel de `publicUrl` (no dentro de un bloque `api:`, que no existe en `values.yaml`) | confirmed: Marta 2026-12-19
+- [x] No se redespliega la API en el clúster local: basta comprobar el render del chart y el manifiesto | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida con el plan de pruebas, `/confirm` y `/accept`; después se fusiona a main sin subirla.
