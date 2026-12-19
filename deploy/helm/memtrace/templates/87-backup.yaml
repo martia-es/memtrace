@@ -198,6 +198,10 @@ spec:
           containers:
             - name: backup
               image: {{ include "memtrace.image" (dict "image" .Values.images.curl "root" $) }}
+              # las copias del volumen mezclan ficheros del usuario de ClickHouse (101) y de root (el sidecar de backup):
+              # hace falta root para caducar las antiguas
+              securityContext:
+                runAsUser: 0
               command:
                 - sh
                 - -ec
