@@ -1,6 +1,6 @@
 ---
 id: T-20261218-import-agent-traces
-status: verification
+status: done
 phase: Tooling (pruebas locales con datos públicos)
 files:
   - scripts/import_agent_traces.py
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: b4610e10dfe6
 sessions: 13eb8eb6-2f0f-4a88-b77f-8bcc64cb9ce2
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Importar datasets públicos de trazas de agentes en el ClickHouse local
 
@@ -57,14 +59,14 @@ Cada ejecución del dataset = una traza (`TraceId` del dataset). Los spans se es
 - [x] Importación completa | evidence: 10.056 + 1.781 + 15 trazas, 291.641 spans, una raíz por traza en todos los experimentos; 3,71 GiB en disco (35 GiB sin comprimir)
 
 ## Assumptions
-- [ ] El script se llama `scripts/import_agent_traces.py` y no se documenta en `docs-site/` (es herramienta local, no de usuario)
-- [ ] El dueño de cada organización es un usuario que ya existe en el Postgres local, indicado con `--owner-email` (obligatorio, sin valor por defecto)
-- [ ] Los spans de Exgentic no traen span raíz (solo llamadas al modelo): el script añade un span raíz `invoke_agent` por ejecución, con `score`, `success`, `status` y coste del agente como atributos `dataset.*` (solo `memtrace.step_type`, `memtrace.input` y `memtrace.output` llevan el prefijo `memtrace.`)
-- [ ] Se leen los parquet de Hugging Face con `pyarrow`, instalado a mano en un entorno virtual aparte (no se añade a `pyproject.toml`)
-- [ ] Los datos se escriben directo en ClickHouse; los totales por hora (`overview_hours`) se rellenan por el mecanismo existente de «horas sucias»
-- [ ] El `ServiceName` de cada experimento lleva el prefijo `pub-<dataset>-` (p. ej. `pub-exgentic-v2-appworld`) para no chocar con agentes reales y poder borrar solo lo importado
-- [ ] Las fechas conservan el orden real de los inicios de ejecución; si el rango original supera 29 días se reparte en proporción, y dentro de cada ejecución se conservan las duraciones
-- [ ] Los eventos de los spans (`events` de Exgentic) no se importan; el rol de `--owner-email` en cada experimento es `technical`
+- [x] El script se llama `scripts/import_agent_traces.py` y no se documenta en `docs-site/` (es herramienta local, no de usuario) | confirmed: Marta 2026-12-19
+- [x] El dueño de cada organización es un usuario que ya existe en el Postgres local, indicado con `--owner-email` (obligatorio, sin valor por defecto) | confirmed: Marta 2026-12-19
+- [x] Los spans de Exgentic no traen span raíz (solo llamadas al modelo): el script añade un span raíz `invoke_agent` por ejecución, con `score`, `success`, `status` y coste del agente como atributos `dataset.*` (solo `memtrace.step_type`, `memtrace.input` y `memtrace.output` llevan el prefijo `memtrace.`) | confirmed: Marta 2026-12-19
+- [x] Se leen los parquet de Hugging Face con `pyarrow`, instalado a mano en un entorno virtual aparte (no se añade a `pyproject.toml`) | confirmed: Marta 2026-12-19
+- [x] Los datos se escriben directo en ClickHouse; los totales por hora (`overview_hours`) se rellenan por el mecanismo existente de «horas sucias» | confirmed: Marta 2026-12-19
+- [x] El `ServiceName` de cada experimento lleva el prefijo `pub-<dataset>-` (p. ej. `pub-exgentic-v2-appworld`) para no chocar con agentes reales y poder borrar solo lo importado | confirmed: Marta 2026-12-19
+- [x] Las fechas conservan el orden real de los inicios de ejecución; si el rango original supera 29 días se reparte en proporción, y dentro de cada ejecución se conservan las duraciones | confirmed: Marta 2026-12-19
+- [x] Los eventos de los spans (`events` de Exgentic) no se importan; el rol de `--owner-email` en cada experimento es `technical` | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta mira las organizaciones en el dashboard, luego `/confirm`, `/accept` y fusión a main. Aviso: el TTL de 30 días borra los días más antiguos poco a poco; para repoblar, `--clean` y volver a importar (las descargas quedan en `~/.cache/memtrace-agent-traces`). Pendiente (backlog, no hecho): v1 y v2 comparten benchmarks, así que sus trazas se parecen.
