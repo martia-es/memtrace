@@ -68,7 +68,8 @@ def test_ok_episode_has_goal_answer_and_ordered_steps():
             span(3, out=assistant("Sunny, 21C")),
         ]
     )
-    assert ep.outcome == "ok" and ep.value == 0.0 and ep.reasons == []
+    # sin ninguna señal (ni fallo ni éxito confirmado) no se puede decir «ok»
+    assert ep.outcome == "unknown" and ep.value == 0.0 and ep.reasons == []
     assert ep.goal == "Weather in Rome?" and ep.answer == "Sunny, 21C"
     assert ep.steps == ["chat", "get_forecast", "chat"] and (ep.n_chat, ep.n_tools) == (
         2,
@@ -234,3 +235,60 @@ def test_episode_keeps_root_attributes_and_the_tools_called_with_an_empty_argume
     assert ep.attributes == {"user.lang": "es"} and ep.empty_arg_tools == [
         "get_forecast"
     ]
+
+
+def with_agent_note(note, *, status="STATUS_CODE_UNSET", extra=None):
+    root = replace(
+        span(1, status=status, msg="boom" if status != "STATUS_CODE_UNSET" else ""),
+        attributes={"memtrace.outcome": note} if note is not None else {},
+    )
+    return build([root], extra or TraceSignals())
+
+
+def test_positive_evidence_without_failure_is_ok():
+    assert build([span(1)], TraceSignals(thumbs_up=1)).outcome == "ok"
+    assert build([span(1)], TraceSignals(eval_scores=(1.0,))).outcome == "ok"
+
+
+def test_evidence_that_does_not_settle_anything_stays_unknown():
+    assert build([span(1)], TraceSignals(eval_scores=(0.5,))).outcome == "unknown"
+    mixed = build([span(1)], TraceSignals(thumbs_up=1, thumbs_down=1))
+    assert mixed.outcome != "ok" and "thumbs_mixed" in mixed.reasons
+
+
+def test_agent_note_failure_fails_the_episode():
+    ep = with_agent_note("failure")
+    assert (
+        ep.outcome == "failed" and ep.reasons == ["agent_outcome"] and ep.value >= 0.6
+    )
+
+
+def test_agent_note_success_is_ok_and_ignores_case_and_spaces():
+    ep = with_agent_note(" Success ")
+    assert ep.outcome == "ok" and ep.reasons == ["agent_outcome"]
+
+
+def test_invalid_agent_note_is_ignored():
+    assert with_agent_note("maybe").outcome == "unknown"
+    assert with_agent_note("").outcome == "unknown"
+
+
+def test_agent_note_contradicted_by_other_signals_goes_to_a_person():
+    for ep in (
+        with_agent_note("success", status="STATUS_CODE_ERROR"),
+        with_agent_note("success", extra=TraceSignals(thumbs_down=1)),
+        with_agent_note("success", extra=TraceSignals(eval_scores=(0.0,))),
+        with_agent_note("failure", extra=TraceSignals(thumbs_up=1)),
+        with_agent_note("failure", extra=TraceSignals(eval_scores=(1.0,))),
+    ):
+        assert ep.outcome == "suspect" and "outcome_conflict" in ep.reasons
+
+
+def test_agent_note_is_not_stored_as_an_attribute():
+    root = replace(
+        span(1),
+        attributes={"memtrace.outcome": "failure", "user.lang": "es"},
+    )
+    assert build([root]).attributes == {"user.lang": "es"}
+    assert safe_attributes({"memtrace.outcome": "success"}) == {}
+    assert EPISODE_VERSION == 3

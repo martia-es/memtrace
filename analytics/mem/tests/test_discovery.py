@@ -1,8 +1,10 @@
 import random
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 from mem.discovery import Config, _generalize, cluster_goals, discover, mask_goal
+from mem.discovery_store import DiscoveryStore
 
 CITIES = ["Rome", "Berlin", "Madrid", "Lisbon", "Paris", "Porto"]
 
@@ -257,3 +259,21 @@ def test_without_validation_stats_are_those_of_the_final_rule():
             and f.p_value == f.discovery_p_value
             and f.lift == f.discovery_lift
         )
+
+
+def test_discovery_reads_only_episodes_with_a_clear_outcome():
+    """«unknown» y los conflictos de la nota del agente no son éxito ni fallo: ni se leen ni cuentan para el mínimo."""
+    queries = []
+
+    class Fake:
+        def query(self, query, parameters=None, settings=None):
+            queries.append(query)
+            return SimpleNamespace(result_rows=[])
+
+    store = DiscoveryStore(Fake())
+    store.fetch_tenants_with_episodes(7, 200)
+    store.fetch_episode_frame("svc", "exp", 7, 100)
+    assert len(queries) == 2
+    for q in queries:
+        assert "Outcome IN ('ok', 'failed', 'suspect')" in q
+        assert "NOT has(Reasons, 'outcome_conflict')" in q

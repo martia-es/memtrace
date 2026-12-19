@@ -16,7 +16,7 @@ El resto de esta sección describe los episodios; el descubrimiento está más a
 | `Goal`, `Answer` | Último mensaje de usuario y última respuesta del modelo (recortados a 500 caracteres) |
 | `Steps` | Pasos en orden: `chat` o el nombre de la herramienta |
 | `DecisiveSpanId`, `DecisiveStep`, `DecisiveError`, `DecisiveException` | El span fallido más profundo (los padres heredan el error y no cuentan) |
-| `Outcome`, `Value`, `Reasons` | Resultado multi-señal: `ok`, `suspect` o `failed`, la suma de pesos y qué señales contaron |
+| `Outcome`, `Value`, `Reasons` | Resultado multi-señal: `ok`, `failed`, `suspect` o `unknown` (ninguna señal), la suma de pesos y qué señales contaron. Ver «Resultado del episodio» |
 | `Thumbs`, `EvalScore` | Feedback del usuario final y la puntuación más baja de un evaluador |
 
 Es una **estimación**, no una etiqueta de verdad. Señales y pesos (en `mem/episode.py`):
@@ -101,3 +101,18 @@ make images                                                       # construye la
 ```
 
 > **Validación en varias semillas.** El resultado de arriba es de la semilla 7. Con cinco semillas (7, 11, 13, 17, 19; `docs/research/mem-paper/`) la regla de generalización producía en 2 de 5 una regla casi universal; se corrigió en la versión 2 del descubrimiento. Sigue habiendo ruido residual dependiente de la semilla (reglas amplias de lift bajo): recall del ruido F6 entre 0,12 y 0,46.
+
+## Resultado del episodio
+
+`ok` solo se pone con **evidencia de éxito** (👍, evaluador que pasa o nota del agente); sin ninguna señal el resultado es `unknown`, no `ok`. Un agente que falla sin avisar no deja error, bucle ni 👎, así que antes pasaba por correcto y contaminaba el descubrimiento.
+
+| Situación | Resultado |
+|---|---|
+| Error, bucle, evaluador que falla o 👎 (suman pesos) | `failed` o `suspect` según el valor, como antes |
+| 👍 o evaluador que pasa, sin fallo | `ok` |
+| `memtrace.outcome=failure` en el span raíz | `failed` (razón `agent_outcome`) |
+| `memtrace.outcome=success` y ninguna señal de fallo | `ok` (razón `agent_outcome`) |
+| La nota del agente contradice a otra señal | `suspect` con la razón `outcome_conflict`: lo decide una persona |
+| Ninguna señal | `unknown` |
+
+`memtrace.outcome` (`success` o `failure`, sin distinguir mayúsculas; otro valor se ignora) se lee del span raíz y **no** se guarda en `Attributes`, para que Descubrir no lo use como pista del fallo. El descubrimiento solo usa episodios con resultado claro: ni `unknown` ni `outcome_conflict` cuentan como éxito o fallo, tampoco para el mínimo de episodios por agente. `EPISODE_VERSION = 3`: el worker recalcula los episodios antiguos. Pendiente: una pantalla o cola para que una persona revise los episodios con `outcome_conflict`.

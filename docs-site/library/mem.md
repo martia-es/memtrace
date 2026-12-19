@@ -31,4 +31,14 @@ print(f"Draft v{draft.version} saved: review it in MemTrace")
 - **What the model sees**: only the finding (rule, counts, decisive step, normalized error), never a trace or a user's message. The lesson is generated text and never quotes users.
 - Not every finding is a prompt problem: a rate limit or an expired key is fixed outside the prompt. Review the finding before proposing a fix.
 
+## Tell Mem how a run ended
+
+Mem estimates whether a run failed from errors, retry loops, evaluator scores and 👍/👎. A run with **none of those signals is `unknown`**, not "ok": an agent that answers badly without an error would otherwise look correct and distort the rules. If your agent knows the result, put it on the root span of the trace (OpenTelemetry attribute, any language):
+
+```python
+span.set_attribute("memtrace.outcome", "success")  # or "failure"
+```
+
+`success` and `failure` are the only values; anything else is ignored. If the note contradicts another signal (the agent says `success` but a span failed, or a user voted 👎), the run is marked for review and is left out of the discovery until a person decides. The attribute is not stored as context of the run.
+
 Needs `pip install "memtrace-ai[eval]"`, `MEMTRACE_API_URL` (with the experiment id) and `MEMTRACE_API_KEY`. The lessons are managed through the [Mem lessons endpoints](../platform/api#mem-lessons-adr-104) (review, approve, edit as a new version).
