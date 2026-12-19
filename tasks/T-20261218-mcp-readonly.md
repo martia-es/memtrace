@@ -1,6 +1,6 @@
 ---
 id: T-20261218-mcp-readonly
-status: verification
+status: done
 phase: Plataforma (acceso programático)
 review: human
 files:
@@ -38,6 +38,8 @@ approved_by: Marta
 approved_on: 2026-12-18
 fingerprint: 5c2578bed0a3
 sessions: 0a82bfe0-3959-4bac-998e-6cd68cb76b8d
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # MCP de MemTrace en solo lectura (Claude Code personal de cada usuario)
 
@@ -102,18 +104,18 @@ trazas y conversaciones (listar con filtros, ver traza con spans, ver conversaci
 - [x] Migración registrada en `kustomization.yaml` y en la copia de Helm | evidence: `migrations-registered.test.ts` pasa y `diff -rq migrations/postgres deploy/helm/memtrace/migrations/postgres` sin diferencias. `scripts/check-helm-parity.py` no se pudo ejecutar en el worktree (faltan los secretos locales de `k8s/secrets`)
 
 ## Assumptions
-- [ ] Usé el SDK oficial de MCP para TypeScript (`@modelcontextprotocol/sdk` 1.32) con el transporte web estándar, sin sesión y con respuesta JSON
-- [ ] Caducidad por defecto 90 días, máximo 365; la pantalla ofrece 30, 90, 180 y 365
-- [ ] Máximo 10 tokens activos por usuario
-- [ ] Pantalla de Ajustes sin propuesta previa en el artifact: es un ámbito más del menú (como «Clients» y «All members») con un listado y un formulario
-- [ ] El token solo vale en `/api/mcp` (lo guarda un `AsyncLocalStorage` que `requireUser` consulta antes de la cookie): ninguna ruta REST acepta `Bearer mt_pat_…`
-- [ ] El MCP ejecuta el `GET` de la ruta existente con una `Request` sintética, en vez de llamar a los servicios: así hereda permisos, aislamiento y auditoría sin duplicarlos
-- [ ] Las respuestas de más de 60.000 caracteres se recortan con un aviso, para no llenar el contexto del modelo
-- [ ] Crear y revocar tokens no se registra en la auditoría (el registro exige organización o experimento y un token es de una persona); queda `last_used_at`
-- [ ] Hay 24 herramientas, y los filtros se pasan en un campo `query` genérico en vez de un esquema por herramienta
-- [ ] `api/package-lock.json`: añadí solo los 91 paquetes nuevos del SDK a mano, para no meter el ruido de reordenación que genera `npm install` con otra versión de npm (`npm ci` instala bien)
-- [ ] Añadí `deploy/helm/memtrace/migrations/postgres/` a `files` (copia exigida por la paridad con Helm)
-- [ ] Sin límite de uso en `/api/mcp` en esta fase (anotado en el backlog F13)
+- [x] Usé el SDK oficial de MCP para TypeScript (`@modelcontextprotocol/sdk` 1.32) con el transporte web estándar, sin sesión y con respuesta JSON | confirmed: Marta 2026-12-19
+- [x] Caducidad por defecto 90 días, máximo 365; la pantalla ofrece 30, 90, 180 y 365 | confirmed: Marta 2026-12-19
+- [x] Máximo 10 tokens activos por usuario | confirmed: Marta 2026-12-19
+- [x] Pantalla de Ajustes sin propuesta previa en el artifact: es un ámbito más del menú (como «Clients» y «All members») con un listado y un formulario | confirmed: Marta 2026-12-19
+- [x] El token solo vale en `/api/mcp` (lo guarda un `AsyncLocalStorage` que `requireUser` consulta antes de la cookie): ninguna ruta REST acepta `Bearer mt_pat_…` | confirmed: Marta 2026-12-19
+- [x] El MCP ejecuta el `GET` de la ruta existente con una `Request` sintética, en vez de llamar a los servicios: así hereda permisos, aislamiento y auditoría sin duplicarlos | confirmed: Marta 2026-12-19
+- [x] Las respuestas de más de 60.000 caracteres se recortan con un aviso, para no llenar el contexto del modelo | confirmed: Marta 2026-12-19
+- [x] Crear y revocar tokens no se registra en la auditoría (el registro exige organización o experimento y un token es de una persona); queda `last_used_at` | confirmed: Marta 2026-12-19
+- [x] Hay 24 herramientas, y los filtros se pasan en un campo `query` genérico en vez de un esquema por herramienta | confirmed: Marta 2026-12-19
+- [x] `api/package-lock.json`: añadí solo los 91 paquetes nuevos del SDK a mano, para no meter el ruido de reordenación que genera `npm install` con otra versión de npm (`npm ci` instala bien) | confirmed: Marta 2026-12-19
+- [x] Añadí `deploy/helm/memtrace/migrations/postgres/` a `files` (copia exigida por la paridad con Helm) | confirmed: Marta 2026-12-19
+- [x] Sin límite de uso en `/api/mcp` en esta fase (anotado en el backlog F13) | confirmed: Marta 2026-12-19
 
 ## Next step
 Marta valida con el plan de pruebas del mensaje, confirma los supuestos y acepta la tarea; después se fusiona `feat/mcp-readonly` a main.
