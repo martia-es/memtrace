@@ -3,7 +3,7 @@
 * **Status**: Accepted
 * **Date**: 2026-12-18
 * **Deciders**: MemTrace Core Team
-* **Relates to**: [ADR-036](adr-037-human-annotations-storage-and-api.md), [ADR-052](../identity/adr-052-permission-based-roles.md), [ADR-064](../governance/adr-064-ci-triggered-deployments-with-evaluation-gate.md), [ADR-070](../prompts/adr-070-prompt-promotion-gate.md)
+* **Relates to**: [ADR-037](adr-037-human-annotations-storage-and-api.md), [ADR-052](../identity/adr-052-permission-based-roles-and-external-identity-mapping.md), [ADR-064](../governance/adr-064-ci-triggered-deployments-with-evaluation-gate.md), [ADR-070](../prompts/adr-070-prompt-promotion-gate.md)
 * **Supersedes**: ADR-060 (retired; see the table in [README](../README.md))
 
 ## Context and Problem Statement
