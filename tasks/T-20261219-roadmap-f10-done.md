@@ -1,6 +1,6 @@
 ---
 id: T-20261219-roadmap-f10-done
-status: verification
+status: done
 phase: Fase 1
 files:
   - docs/roadmap.md
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-19
 fingerprint: a214fcbefe1a
 sessions: 81e9de8b-3092-4f74-b229-a8b75bfe3548
+accepted_by: Marta
+accepted_on: 2026-12-19
 ---
 # Marcar F10 (ingesta resiliente a escala) como hecha en el roadmap
 
