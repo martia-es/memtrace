@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import TextInput from "@/ui/components/TextInput.vue";
-import Select from "../components/Select.vue";
+import ConversationFacets from "../components/ConversationFacets.vue";
+import ConversationSearchBar from "../components/ConversationSearchBar.vue";
 import type { ConversationSummaryDto, TraceSummaryDto } from "@contract";
 import { conversationStory } from "@/domain/conversation-story";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { CURRENT_EXPERIMENT } from "@/dependency-container";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration, formatPercent, shortRevision } from "@/domain/format";
-import { formatRelativeTime } from "../i18n/format";
 import { mergeLatestConversations, mergeLatestTraces } from "@/domain/merge";
 import EmptyState from "../components/EmptyState.vue";
 import OnboardingGuide from "../components/OnboardingGuide.vue";
@@ -43,12 +42,11 @@ import Card from "../components/Card.vue";
 import SegmentedControl from "../components/SegmentedControl.vue";
 import Button from "../components/Button.vue";
 import Disclosure from "../components/Disclosure.vue";
-import ConversationFilterBuilder from "../components/ConversationFilterBuilder.vue";
 import LineIcon from "../components/LineIcon.vue";
 import { TAB_ICONS } from "../tab-icons";
 import Menu from "../components/Menu.vue";
 import MenuItem from "../components/MenuItem.vue";
-import { SEARCH_SCOPES, OPTIONAL_COLUMNS, OPERATOR_SYMBOL, formatMetricFilters, fromApiValue, parseHiddenColumns, type MetricFilter, type OptionalColumn, type SortKey } from "@/domain/conversation-filter";
+import { OPTIONAL_COLUMNS, formatMetricFilters, parseHiddenColumns, type OptionalColumn, type SortKey } from "@/domain/conversation-filter";
 import { RANGE_PRESETS } from "@/domain/time-range";
 import { t, tp } from "../i18n";
 
@@ -169,34 +167,37 @@ const revisions = useAsync((signal) => api.listRevisions(f.resolve(), signal));
 watch([f.rangeSig, f.service], () => void revisions.run(), { immediate: true });
 const versionOptions = computed(() => {
   const found = revisions.data.value?.items ?? [];
-  const options = [{ label: t("conversationsPage.all_versions"), value: "" }, ...found.map((r) => ({ label: `${shortRevision(r.revision)} · ${tp("conversationsPage.traces", r.traces)} · ${formatRelativeTime(r.lastSeen, Date.now())}`, value: r.revision }))];
+  const options: { value: string; label: string; count?: number }[] = found.map((r) => ({ label: shortRevision(r.revision), value: r.revision, count: r.traces }));
   const current = f.revision.value;
   // un filtro que llega por la URL y no está en el rango sigue visible y se puede quitar
-  if (current && !found.some((r) => r.revision.startsWith(current.toLowerCase()))) options.splice(1, 0, { label: t("conversationsPage.revision_not_in_this_range", { revision: shortRevision(current) }), value: current });
+  if (current && !found.some((r) => r.revision.startsWith(current.toLowerCase()))) options.unshift({ label: t("conversationsPage.revision_not_in_this_range", { revision: shortRevision(current) }), value: current });
   return options;
 });
-const selectedVersion = computed(() => versionOptions.value.find((o) => o.value && f.revision.value && (o.value.startsWith(f.revision.value.toLowerCase()) || f.revision.value.toLowerCase().startsWith(o.value)))?.value ?? "");
+const selectedVersion = computed(() => versionOptions.value.find((o) => f.revision.value && (o.value.startsWith(f.revision.value.toLowerCase()) || f.revision.value.toLowerCase().startsWith(o.value)))?.value ?? "");
 // ---- harness: se elige entre los que han aparecido en las conversaciones cargadas ----
 const knownHarnesses = ref(new Set<string>());
 watch(() => conversations.items.value, (items) => items.forEach((c) => c.harness && knownHarnesses.value.add(c.harness)), { immediate: true });
 const harnessOptions = computed(() => {
   const names = new Set(knownHarnesses.value);
   if (f.harness.value) names.add(f.harness.value); // un filtro que llega por la URL sigue visible y se puede quitar
-  return [{ label: t("conversationsPage.all_harnesses"), value: "" }, ...[...names].sort().map((name) => ({ label: name, value: name }))];
+  return [...names].sort().map((name) => ({ label: name, value: name }));
 });
 const repo = useExperimentRepo(experimentId);
 
-// ---- botón Filters: abre el panel con el harness y la versión del código; el número cuenta los que están activos ----
-const filtersOpen = ref(Boolean(f.harness.value || f.revision.value || f.metricFilters.value.length));
-const activeFilters = computed(() => [f.harness.value, f.revision.value].filter(Boolean).length + f.metricFilters.value.length);
-
-// ---- filtros por cifras: chips «Latency > 5 s ✕» ----
-const filterLabel = (m: MetricFilter) => {
-  const value = fromApiValue(m.field, m.value);
-  return `${t(`conversationsFilter.field_${m.field}`)} ${OPERATOR_SYMBOL[m.op]} ${m.field === "latency" ? `${value} s` : m.field === "cost" ? `$${value}` : value}`;
-};
-const removeMetricFilter = (i: number) => f.setMetricFilters(f.metricFilters.value.filter((_, j) => j !== i));
-const searchScopeOptions = SEARCH_SCOPES.map((value) => ({ value, get label() { return t(`conversationsFilter.scope_${value}`); } }));
+// ---- panel lateral de filtros: abierto la primera vez y luego como se dejó; en pantallas estrechas empieza cerrado ----
+const PANEL_KEY = "mt.conversations.filters";
+const stored = localStorage.getItem(PANEL_KEY);
+const filtersOpen = ref(stored ? stored === "open" : window.innerWidth >= 900);
+function toggleFilters() {
+  filtersOpen.value = !filtersOpen.value;
+  try { localStorage.setItem(PANEL_KEY, filtersOpen.value ? "open" : "closed"); } catch { /* sin almacenamiento: vale para esta sesión */ }
+}
+const activeFilters = computed(() => [f.hasErrors.value, f.minDurationMs.value, f.harness.value, f.revision.value].filter(Boolean).length + f.metricFilters.value.length);
+function resetFilters() {
+  clearTimeout(searchTimer);
+  search.value = "";
+  f.clearListFilters();
+}
 
 // ---- columnas visibles (se recuerdan en este navegador) y orden por cabecera ----
 const COLUMNS_KEY = "mt.conversations.columns";
@@ -216,17 +217,7 @@ const lastOutput = (c: ConversationSummaryDto) => c.lastOutput ?? "";
 const lastError = (c: ConversationSummaryDto) => { const s = conversationStory(c); return s.tone === "neutral" ? null : s; };
 const isSlow = (c: ConversationSummaryDto) => c.activeMs >= SLOW_MS;
 
-// ---- vistas rápidas (ADR-048): atajos a los filtros que más se usan ----
 const SLOW_MS = 5000;
-const quick = computed<"all" | "errors" | "slow">(() => (f.hasErrors.value ? "errors" : (f.minDurationMs.value ?? 0) >= SLOW_MS ? "slow" : "all"));
-const quickViews = computed(() => {
-  const errors = overview.data.value?.totals.errorTraces;
-  return [
-    { key: "all" as const, label: t("common.all"), count: null },
-    { key: "errors" as const, label: t("conversationsPage.with_errors"), count: errors ?? null },
-    ...(grouped.value ? [] : [{ key: "slow" as const, label: t("conversationsPage.slow_seconds_s", { seconds: SLOW_MS / 1000 }), count: null }]),
-  ];
-});
 
 // ---- panel de la conversación: un clic en una fila lo abre; `?open=` lo hace enlazable y sobrevive a un reload ----
 const selected = ref<{ kind: "conversation" | "trace"; id: string } | null>(null);
@@ -320,43 +311,53 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
   <q-page class="page">
     <PageHeader :crumbs="[{ label: 'MemTrace', to: { name: 'overview', params: { experimentId } } }, { label: 'Conversations' }]" icon="M4 5h16v11H9l-5 4z" :title="t('conversationsPage.conversations')" />
 
+    <ConversationSearchBar v-model="search" :scope="f.searchIn.value" @update:scope="f.setSearchIn" />
     <div class="toolbar">
-      <Button size="sm" class="filters-btn" :aria-expanded="filtersOpen" data-testid="filters-toggle" @click="filtersOpen = !filtersOpen">
-        <LineIcon :path="TAB_ICONS.filter" />{{ t("conversationsPage.filters") }}<Pill v-if="activeFilters" tone="accent" mono>{{ activeFilters }}</Pill>
+      <Button size="sm" class="filters-btn" :aria-expanded="filtersOpen" data-testid="filters-toggle" @click="toggleFilters">
+        <LineIcon :path="TAB_ICONS.filter" />{{ filtersOpen ? t("conversationsPage.hide_filters") : t("conversationsPage.show_filters") }}<Pill v-if="activeFilters" tone="accent" mono>{{ activeFilters }}</Pill>
       </Button>
       <SegmentedControl size="sm" :aria-label="t('conversationsPage.list_mode')" :options="LIST_MODES" :model-value="grouped ? 'conversation' : 'flat'" @update:model-value="f.setGroup($event as 'conversation' | 'flat')" />
-      <SegmentedControl tabs class="quick-tabs" size="sm" :aria-label="t('conversationsPage.quick_views')" :options="quickViews.map((v) => ({ value: v.key, label: v.label, count: v.count ?? undefined, class: 'quick' }))" :model-value="quick" @update:model-value="f.setQuickView($event as typeof quick)" />
       <button v-if="f.prompt.value" type="button" class="prompt-filter" data-testid="prompt-filter" :title="t('conversationsPage.remove_the_prompt_filter')" @click="f.setPrompt(undefined)">
         {{ t("conversationsPage.prompt") }} <b>{{ f.prompt.value }}{{ f.promptVersion.value ? ` v${f.promptVersion.value}` : "" }}</b> ✕
       </button>
-      <Select :model-value="f.searchIn.value" :options="searchScopeOptions" class="scope martia-sm--sm" :aria-label="t('conversationsFilter.search_in')" data-testid="search-scope" @update:model-value="(v: (typeof SEARCH_SCOPES)[number]) => f.setSearchIn(v)" />
-      <TextInput type="search" size="sm" v-model="search" :placeholder="t('conversationsPage.search_input_output')" class="search" :aria-label="t('conversationsPage.search_input_and_output')" />
-      <Button v-if="grouped" size="sm" data-testid="columns-btn">
-        <LineIcon :path="TAB_ICONS.columns" />{{ t("conversationsFilter.columns") }}
-        <Menu anchor="bottom left" :offset="[0, 6]" data-testid="columns-menu">
-          <MenuItem v-for="c in OPTIONAL_COLUMNS" :key="c" :active="show(c)" :data-testid="`col-${c}`" @click="toggleColumn(c)">{{ show(c) ? "✓" : "  " }} {{ t(`conversationsFilter.col_${c}`) }}</MenuItem>
-        </Menu>
-      </Button>
-      <p class="stats" :aria-label="t('conversationsPage.summary')" data-testid="stats">
-        <template v-if="kpis.length">
-          <span class="stats-title">{{ t("conversationsPage.stats") }}</span>
-          <span v-for="k in kpis" :key="k.k" class="stat"><b :class="k.tone">{{ k.v }}</b> {{ k.k }}</span>
-        </template>
-        <span v-else-if="overview.error.value">{{ t("conversationsPage.could_not_load_summary") }}</span>
-        <span v-else>{{ t("conversationsPage.loading_summary") }}</span>
-      </p>
-    </div>
-    <Card v-show="filtersOpen" as="section" padding="none" block class="filters-panel" data-testid="filters-panel">
-      <Select v-if="harnessOptions.length > 1" :model-value="f.harness.value ?? ''" :options="harnessOptions" class="version" :aria-label="t('conversationsPage.filter_by_harness')" data-testid="harness-filter" @update:model-value="(v: string) => f.setHarness(v)" />
-      <ConversationFilterBuilder v-if="grouped" :model-value="f.metricFilters.value" @update:model-value="f.setMetricFilters" />
-      <Select :model-value="selectedVersion" :options="versionOptions" :loading="revisions.loading.value" class="version" :aria-label="t('conversationsPage.filter_by_code_version')" data-testid="revision-filter" @update:model-value="(v: string) => f.setRevision(v)" />
-    </Card>
-
-    <div v-if="f.metricFilters.value.length" class="chips" data-testid="filter-chips">
-      <button v-for="(m, i) in f.metricFilters.value" :key="`${m.field}:${m.op}:${m.value}`" type="button" class="prompt-filter" data-testid="filter-chip" :title="t('conversationsFilter.remove')" @click="removeMetricFilter(i)">{{ filterLabel(m) }} ✕</button>
+      <div class="tools">
+        <Button size="sm" :disabled="!hasListFilters" data-testid="reset-filters" @click="resetFilters">{{ t("conversationsPage.reset") }}</Button>
+        <Button v-if="grouped" size="sm" data-testid="columns-btn">
+          <LineIcon :path="TAB_ICONS.columns" />{{ t("conversationsFilter.columns") }}
+          <Menu anchor="bottom left" :offset="[0, 6]" data-testid="columns-menu">
+            <MenuItem v-for="c in OPTIONAL_COLUMNS" :key="c" :active="show(c)" :data-testid="`col-${c}`" @click="toggleColumn(c)">{{ show(c) ? "✓" : "  " }} {{ t(`conversationsFilter.col_${c}`) }}</MenuItem>
+          </Menu>
+        </Button>
+        <p class="stats" :aria-label="t('conversationsPage.summary')" data-testid="stats">
+          <template v-if="kpis.length">
+            <span class="stats-title">{{ t("conversationsPage.stats") }}</span>
+            <span v-for="k in kpis" :key="k.k" class="stat"><b :class="k.tone">{{ k.v }}</b> {{ k.k }}</span>
+          </template>
+          <span v-else-if="overview.error.value">{{ t("conversationsPage.could_not_load_summary") }}</span>
+          <span v-else>{{ t("conversationsPage.loading_summary") }}</span>
+        </p>
+      </div>
     </div>
 
     <div class="body">
+      <ConversationFacets
+        v-show="filtersOpen"
+        :grouped="grouped"
+        :has-errors="f.hasErrors.value"
+        :error-count="overview.data.value?.totals.errorTraces"
+        :slow="(f.minDurationMs.value ?? 0) >= SLOW_MS"
+        :slow-seconds="SLOW_MS / 1000"
+        :filters="f.metricFilters.value"
+        :versions="versionOptions"
+        :version="selectedVersion"
+        :harnesses="harnessOptions"
+        :harness="f.harness.value ?? ''"
+        @update:has-errors="f.setHasErrors"
+        @update:slow="(on: boolean) => f.setMinDuration(on ? SLOW_MS : undefined)"
+        @update:filters="f.setMetricFilters"
+        @update:version="f.setRevision"
+        @update:harness="f.setHarness"
+      />
       <Card as="section" padding="none" block class="table-card">
         <ErrorBanner v-if="active.error.value" :error="active.error.value" @retry="reload" />
         <BulkSelectionBar v-if="checked.size" :count="checked.size" :max="PROMOTE_BATCH_SIZE" :comparable="comparable" @compare="startCompare" @dataset="bulkAction = 'dataset'" @queue="bulkAction = 'queue'" @clear="clearChecked" />
@@ -542,12 +543,13 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
   border-bottom: 1px solid var(--mt-line);
 }
 .filters-btn { gap: 6px; }
+.tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-left: auto; }
 .stats {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 2px 14px;
-  margin: 0 0 0 auto;
+  margin: 0;
   font-size: 12px;
   color: var(--mt-muted);
 }
@@ -565,25 +567,10 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
 .stat b.bad {
   color: var(--mt-err-ink);
 }
-.filters-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-  padding: 10px 12px;
-}
-.version { width: 260px; }
-.scope { width: 104px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 th.sortable { cursor: pointer; user-select: none; }
 th.sortable[data-mark]:not([data-mark=""])::after { content: " " attr(data-mark); }
 th.sortable:hover { color: var(--mt-text); }
 .harness-cell { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.search {
-  width: 220px;
-}
-
 .body {
   flex: 1;
   min-height: 0;
@@ -729,6 +716,6 @@ th.col-input {
 
 /* vista compacta (<900px): ver docs/ui-conventions.md */
 @media (max-width: 899px) {
-  .views-row { flex-wrap: wrap; gap: 8px 12px; } .version { width: 100%; } .search { width: 100%; margin: 0 0 6px; }
+  .body { flex-direction: column; }
 }
 </style>

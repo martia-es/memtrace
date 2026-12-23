@@ -45,6 +45,25 @@ export function toApiValue(field: MetricField, typed: string): number | undefine
 
 export const fromApiValue = (field: MetricField, value: number): number => value / FIELD_UNIT_FACTOR[field];
 
+/** El panel lateral edita solo estos campos, como «mínimo» (`gte`) y «máximo» (`lte`). */
+export const RANGE_FIELDS = ["latency", "tokens", "cost", "turns"] as const;
+export type RangeField = (typeof RANGE_FIELDS)[number];
+export type RangeBound = "gte" | "lte";
+
+/** Posición del filtro que muestra la casilla `campo + extremo` del panel (el primero); `-1` si no hay. */
+export const boundIndex = (filters: MetricFilter[], field: MetricField, op: FilterOperator): number => filters.findIndex((f) => f.field === field && f.op === op);
+
+export function withBound(filters: MetricFilter[], field: RangeField, op: RangeBound, value: number | undefined): MetricFilter[] {
+  const i = boundIndex(filters, field, op);
+  const rest = filters.filter((_, j) => j !== i);
+  return value === undefined ? rest : [...rest, { field, op, value }];
+}
+
+/** Los filtros que ninguna casilla del panel muestra (llegan por un enlace): se pintan como chips para poder quitarlos. */
+export function filtersWithoutField(filters: MetricFilter[]): MetricFilter[] {
+  return filters.filter((f, i) => !((f.op === "gte" || f.op === "lte") && (RANGE_FIELDS as readonly string[]).includes(f.field) && boundIndex(filters, f.field, f.op) === i));
+}
+
 export const SORT_KEYS = ["recent", ...METRIC_FIELDS] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 export const SEARCH_SCOPES = ["any", "input", "output", "error"] as const;
