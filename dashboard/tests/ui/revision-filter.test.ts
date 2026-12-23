@@ -6,7 +6,6 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { conversation, FakeIdentityApi, FakeTraceApi, summary } from "../fakes";
-import { chooseOption, optionLabels } from "./select";
 
 const A = "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901";
 const B = "b".repeat(40);
@@ -40,16 +39,14 @@ describe("filter by code version in Conversations (ADR-065)", () => {
 
   it("offers the commits that produced traces, with how many, instead of asking to type a hash", async () => {
     const { wrapper } = await mountList(api(), "/conversations?group=flat");
-    const labels = await optionLabels(wrapper.element, "[data-testid=revision-filter]");
-    expect(labels[0]).toBe("All versions");
-    expect(labels[1]).toMatch(/^3a08213 · 12 traces/);
-    expect(labels[2]).toMatch(/^bbbbbbb · 1 trace ·/);
+    const rows = wrapper.findAll("[data-testid=revision-filter] label").map((l) => l.text());
+    expect(rows).toEqual(["3a0821312", "bbbbbbb1"]);
   });
 
-  it("filters the list by the chosen commit and writes it in the URL", async () => {
+  it("filters the list by the ticked commit and writes it in the URL", async () => {
     const a = api();
     const { wrapper, router } = await mountList(a, "/conversations?group=flat");
-    await chooseOption(wrapper.element, "[data-testid=revision-filter]", labelOf(await optionLabels(wrapper.element, "[data-testid=revision-filter]"), "3a08213"));
+    await wrapper.get("[data-testid=revision-filter] input").setValue(true);
     await flushPromises();
     expect(router.currentRoute.value.query.rev).toBe(A);
     expect(a.listCalls.at(-1)).toMatchObject({ revision: A });
@@ -78,7 +75,7 @@ describe("harness column and filter in Conversations", () => {
   it("filters by the chosen harness and writes it in the URL", async () => {
     const a = api();
     const { wrapper, router } = await mountList(a, "/conversations");
-    await chooseOption(wrapper.element, "[data-testid=harness-filter]", "weldon");
+    await wrapper.get("[data-testid=harness-filter] input").setValue(true);
     await flushPromises();
     expect(router.currentRoute.value.query.harness).toBe("weldon");
     expect(a.conversationCalls.at(-1)).toMatchObject({ harness: "weldon" });
@@ -91,5 +88,3 @@ describe("harness column and filter in Conversations", () => {
     expect(wrapper.find("[data-testid=harness-filter]").exists()).toBe(false);
   });
 });
-
-const labelOf = (labels: string[], start: string) => labels.find((l) => l.startsWith(start))!;
