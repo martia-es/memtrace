@@ -1,6 +1,6 @@
 ---
 id: T-20261223-gitlab-deploy
-status: verification
+status: done
 phase: Fase 1.75 · Despliegue desde MemTrace (ADR-064, backlog R1)
 review: human
 files:
@@ -29,6 +29,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: c1fc984e0f99
 sessions: be97e4ae-853c-4a8b-b230-2046ee8caf68
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Desplegar desde MemTrace con GitLab
 
@@ -80,14 +82,14 @@ Servidor: nueva variable `MEMTRACE_SECRETS_KEY` (32 bytes en base64), opcional; 
 - [x] `docs-site/` explica cómo configurar GitLab; ADR-064 y backlog actualizados | evidence: `docs-site/platform/deploy-gitlab.md`, ADR-064 «GitLab», R1; `check-md-links.py` OK
 
 ## Assumptions
-- [ ] Cifrado AES-256-GCM con la clave `MEMTRACE_SECRETS_KEY`, sin rotación automática por ahora
-- [ ] El secreto del webhook lo genera MemTrace, uno por agente, y la URL del webhook lleva el id del experimento
-- [ ] El resultado se enlaza por el id del pipeline (columna nueva en `deploy_runs`), no por el nombre
-- [ ] Con GitLab no se pide «deploy workflow»: el pipeline está en `.gitlab-ci.yml`
-- [ ] Añadir el campo del token al modal es un cambio pequeño de UI, sin propuesta previa en el canvas
-- [ ] La guía incluye un `.gitlab-ci.yml` de ejemplo; su paso de despliegue real lo pone cada equipo
+- [x] Cifrado AES-256-GCM con la clave `MEMTRACE_SECRETS_KEY`, sin rotación automática por ahora | confirmed: Marta 2026-12-23
+- [x] El secreto del webhook lo genera MemTrace, uno por agente, y la URL del webhook lleva el id del experimento | confirmed: Marta 2026-12-23
+- [x] El resultado se enlaza por el id del pipeline (columna nueva en `deploy_runs`), no por el nombre | confirmed: Marta 2026-12-23
+- [x] Con GitLab no se pide «deploy workflow»: el pipeline está en `.gitlab-ci.yml` | confirmed: Marta 2026-12-23
+- [x] Añadir el campo del token al modal es un cambio pequeño de UI, sin propuesta previa en el canvas | confirmed: Marta 2026-12-23
+- [x] La guía incluye un `.gitlab-ci.yml` de ejemplo; su paso de despliegue real lo pone cada equipo | confirmed: Marta 2026-12-23
 
-- [ ] El token queda ligado a la URL del repositorio: si alguien la cambia, hay que volver a guardar el token
+- [x] El token queda ligado a la URL del repositorio: si alguien la cambia, hay que volver a guardar el token | confirmed: Marta 2026-12-23
 
 ## Next step
 Probado con gitlab.com. Falta `/confirm` de las suposiciones y `/accept`; después, fusión a main. Revocar el token de
