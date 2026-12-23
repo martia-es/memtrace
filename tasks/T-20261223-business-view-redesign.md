@@ -1,6 +1,6 @@
 ---
 id: T-20261223-business-view-redesign
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 974328369a7a
 sessions: bda1eb9d-694a-4ea7-84d8-6a7015ce0804
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Rediseño de la vista de Negocio de una conversación
 
@@ -51,9 +53,9 @@ Maqueta: artboard `NegocioChat` en https://claude.ai/artifact/6gwybELrAPkFbnt9C1
 - [x] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: typecheck limpio, 1214/1214 tests, build OK
 
 ## Assumptions
-- [ ] La tarjeta de voto solo se muestra a quien tiene `annotation:write` (lo exige la API)
-- [ ] En Negocio se quita la franja de «feedback del usuario final»; el voto propio se ve en la tarjeta
-- [ ] Los `<tool_call>` se ocultan solo al mostrar; el dato guardado no se toca
+- [x] La tarjeta de voto solo se muestra a quien tiene `annotation:write` (lo exige la API) | confirmed: Marta 2026-12-23
+- [x] En Negocio se quita la franja de «feedback del usuario final»; el voto propio se ve en la tarjeta | confirmed: Marta 2026-12-23
+- [x] Los `<tool_call>` se ocultan solo al mostrar; el dato guardado no se toca | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta prueba en http://localhost:5180 (vite del worktree) y valida; falta la comprobación visual (Chrome no estaba conectado).
