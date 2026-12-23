@@ -33,6 +33,7 @@ describe("Sandboxes page", () => {
 
   it("lists the sandboxes with the state of their last signal, including 'No signal'", async () => {
     const { wrapper } = await mountPage(api());
+    expect(wrapper.find("table.martia-table [data-testid=\"sandbox-row\"]").exists()).toBe(true);
     const states = wrapper.findAll('[data-testid="sandbox-state"]').map((s) => s.text());
     expect(states).toEqual(["In use", "Stopped", "No signal"]);
     await wrapper.get('[data-testid="state-note-toggle"]').trigger("click");

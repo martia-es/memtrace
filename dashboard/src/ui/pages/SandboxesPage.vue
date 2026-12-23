@@ -9,6 +9,7 @@ import { useFilters } from "../composables/useFilters";
 import { useTraceApi } from "../composables/useTraceApi";
 import Card from "../components/Card.vue";
 import CodeBlock from "../components/CodeBlock.vue";
+import DataTable from "../components/DataTable.vue";
 import Disclosure from "../components/Disclosure.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
