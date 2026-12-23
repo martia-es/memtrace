@@ -156,6 +156,25 @@ describe.skipIf(!enabled)("ClickHouseTraceRepository (integration)", () => {
     await ro.close();
   });
 
+  // OTLP trae nanosegundos: el límite superior del lookup no puede perder el último span
+  it("opens a one-span trace with a nanosecond timestamp", async () => {
+    const trace = randomBytes(16).toString("hex");
+    const service = `${SERVICE}-nano`;
+    await writer.insert({
+      table: `${config.database}.otel_traces`,
+      values: [{ ...toRow({ trace, service, name: "nano", offsetMs: 0, durationMs: 1 }), Timestamp: ts(0) + "789" }],
+      format: "JSONEachRow",
+      clickhouse_settings: { date_time_input_format: "best_effort" },
+    });
+    try {
+      expect((await repo.getTraceSpans(sc(service), trace, 10))?.spans).toHaveLength(1);
+      expect((await repo.getTraceSpansForTraces(sc(service), [trace], 10)).get(trace)?.spans).toHaveLength(1);
+      expect((await repo.getTraceStatsForTraces(sc(service), [trace])).has(trace)).toBe(true);
+    } finally {
+      await writer.command({ query: `ALTER TABLE ${config.database}.otel_traces DELETE WHERE TraceId = {t:String}`, query_params: { t: trace }, clickhouse_settings: { mutations_sync: "1" } });
+    }
+  });
+
   it("lists the service and pings", async () => {
     await expect(repo.ping()).resolves.toBeUndefined();
     expect(await repo.listServices(range, [sc(SERVICE)])).toContain(SERVICE);
