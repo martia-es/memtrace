@@ -1,6 +1,6 @@
 ---
 id: T-20261223-vite-update
-status: verification
+status: done
 phase: Maintenance
 files:
   - api/package.json
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: e45011ea5480
 sessions: 56d5ad41-0d9d-4680-83a4-a6f6a3c5b8f5
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Actualizar Vite por la alerta de seguridad
 
