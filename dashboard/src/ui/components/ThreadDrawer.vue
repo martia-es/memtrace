@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import { promptsUsedBy } from "@/domain/prompt-playground";
-import { drawerMode, type DrawerDetail, type DrawerView } from "@/domain/thread-drawer";
+import { drawerMode, type DrawerView } from "@/domain/thread-drawer";
 import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { usePermissions } from "../composables/usePermissions";
@@ -28,9 +28,9 @@ import { t, tp } from "../i18n";
 /**
  * Panel de una conversación (o de una traza suelta) sobre la lista de Conversations: todo lo necesario para leerla sin
  * cambiar de pantalla. Un thread es una traza de la conversación.
- *  - 1 thread: se elige la vista (Technical / Business) y el detalle (Summary / Full).
- *  - Varios threads: siempre la conversación completa (detalle fijo en Full); la vista sí se elige.
- * La vista y el detalle viajan en la URL (`?view=`, `?detail=`). Las acciones (anotar, cola, dataset) se avisan a la
+ *  - 1 thread: se elige la vista (Technical / Business).
+ *  - Varios threads: siempre la conversación completa; la vista sí se elige.
+ * La vista viaja en la URL (`?view=`). Las acciones (anotar, cola, dataset) se avisan a la
  * página, que es quien abre los diálogos.
  */
 const props = defineProps<{ kind: "conversation" | "trace"; id: string; /** súbelo al cerrar el diálogo de anotar para recargar etiquetas y resumen */ refreshKey?: number }>();
@@ -73,22 +73,17 @@ const inProgress = computed(() => turns.value.some((x) => x.roots.some((r) => r.
 const truncated = computed(() => turns.value.some((x) => x.truncated));
 useLiveRefresh(() => load(), { active: () => inProgress.value, isBusy: () => loading.value });
 
-// ---- vista y detalle ----
+// ---- vista ----
 const mode = computed(() =>
   drawerMode({
     threadCount: conversation.value ? Math.max(conversation.value.turnCount, turns.value.length) : turns.value.length,
     canTechnical: can("trace:read_technical"),
     view: typeof route.query.view === "string" ? route.query.view : null,
-    detail: typeof route.query.detail === "string" ? route.query.detail : null,
   }),
 );
 const setQuery = (patch: Record<string, string>) => void router.replace({ query: { ...route.query, ...patch } });
 const VIEW_LABEL: Record<DrawerView, () => string> = { technical: () => t("threadDrawer.technical"), business: () => t("threadDrawer.business") };
 const viewOptions = computed(() => mode.value.views.map((value) => ({ value, label: VIEW_LABEL[value](), testid: `view-${value}` })));
-const detailOptions = computed(() => [
-  { value: "summary", label: t("threadDrawer.summary"), testid: "detail-summary" },
-  { value: "full", label: t("threadDrawer.full"), testid: "detail-full" },
-]);
 
 // ---- cabecera ----
 // resumen compacto (una línea): icono + valor; fallos, sandboxes y permisos denegados solo si son > 0
@@ -259,10 +254,6 @@ onBeforeUnmount(() => {
             <span class="k">{{ t("threadDrawer.view") }}</span>
             <SegmentedControl size="sm" :aria-label="t('threadDrawer.view')" :options="viewOptions" :model-value="mode.view" @update:model-value="setQuery({ view: $event as string })" />
           </div>
-          <div v-if="!mode.detailLocked" class="control">
-            <span class="k">{{ t("threadDrawer.detail") }}</span>
-            <SegmentedControl size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="mode.detail" @update:model-value="setQuery({ detail: $event as DrawerDetail })" />
-          </div>
           <div v-if="mode.view === 'technical' && (promptsUsed.length || lastTurn?.revision)" class="used">
             <PromptChips :prompts="promptsUsed" />
             <span v-if="lastTurn?.revision" class="commit" data-testid="trace-revision"><span class="k">{{ t("threadDrawer.commit") }}</span><CommitLink :revision="lastTurn.revision" :repo="repo" /></span>
@@ -282,8 +273,8 @@ onBeforeUnmount(() => {
           <TraceFeedbackStrip :trace-id="actionTraceId" :refresh-key="refreshKey" />
         </div>
 
-        <ThreadTechnicalPane v-if="mode.view === 'technical'" :turns="turns" :detail="mode.detail" :multi="mode.multi" />
-        <ThreadBusinessPane v-else :turns="turns" :replies="replies" :detail="mode.detail" :multi="mode.multi" />
+        <ThreadTechnicalPane v-if="mode.view === 'technical'" :turns="turns" :multi="mode.multi" />
+        <ThreadBusinessPane v-else :turns="turns" :replies="replies" :multi="mode.multi" />
       </template>
     </Card>
   </Teleport>
