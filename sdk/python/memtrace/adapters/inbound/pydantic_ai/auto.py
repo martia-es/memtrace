@@ -9,6 +9,7 @@ from typing import Optional
 
 from memtrace.adapters.inbound.pydantic_ai.mcp import instrument_mcp_toolsets
 from memtrace.adapters.inbound.pydantic_ai.normalization import PydanticAiSpanNormalizer
+from memtrace.adapters.inbound.pydantic_ai.peers import instrument_sub_agents
 from memtrace.adapters.inbound.shared.auto_instrumentation import resolve_tracer_provider
 from memtrace.application.tracing.span_normalization import register_span_normalizer
 from memtrace.ports.inbound.tracing import Tracing
@@ -36,4 +37,5 @@ def enable_pydantic_ai_instrumentation(service: Optional[Tracing] = None) -> Non
     register_span_normalizer(PydanticAiSpanNormalizer())
     Agent.instrument_all(InstrumentationSettings(tracer_provider=provider, include_content=service.captures_content))
     instrument_mcp_toolsets()
+    instrument_sub_agents()
     logger.info("[MemTrace] Pydantic AI auto-instrumentation enabled")

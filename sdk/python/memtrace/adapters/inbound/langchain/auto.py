@@ -4,7 +4,10 @@ import logging
 import os
 from typing import Optional
 
+from memtrace.adapters.inbound.langchain.mcp import instrument_mcp_adapters
+from memtrace.adapters.inbound.langchain.normalization import LangChainSpanNormalizer
 from memtrace.adapters.inbound.shared.auto_instrumentation import resolve_tracer_provider
+from memtrace.application.tracing.span_normalization import register_span_normalizer
 from memtrace.ports.inbound.tracing import Tracing
 
 logger = logging.getLogger("memtrace")
@@ -35,6 +38,8 @@ def enable_langchain_instrumentation(service: Optional[Tracing] = None) -> None:
     # Respect the privacy default of ADR-004 unless the user set the instrumentor's own switch
     os.environ.setdefault(_CONTENT_ENV, "true" if service.captures_content else "false")
 
+    instrument_mcp_adapters()
+    register_span_normalizer(LangChainSpanNormalizer())
     instrumentor = LangchainInstrumentor()
     if instrumentor.is_instrumented_by_opentelemetry:
         # Already bound to MemTrace's switchable provider, which follows init_tracer()/shutdown()

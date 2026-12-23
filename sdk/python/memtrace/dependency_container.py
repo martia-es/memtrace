@@ -5,6 +5,7 @@ import threading
 from collections.abc import Mapping
 from typing import Any, Dict, Optional
 
+from memtrace.adapters.inbound.a2a.client import instrument_a2a_client
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.application.settings import default_endpoint, settings
 from memtrace.application.tracing.diagnostics import TracingDiagnostics, TracingStatus
@@ -141,6 +142,7 @@ def init_tracer(
                 span_ttl_seconds=span_ttl_seconds if span_ttl_seconds is not None else settings.span_ttl_seconds,
                 max_active_runs=settings.max_active_runs,
             )
+            instrument_a2a_client()
         else:
             _warn_ignored_arguments(explicit)
         return _service

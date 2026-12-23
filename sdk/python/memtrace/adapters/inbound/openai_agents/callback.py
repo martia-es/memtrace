@@ -64,6 +64,7 @@ class MemTraceTracingProcessor(TracingProcessor):
         self._lock = threading.Lock()
         self._runs: Dict[str, uuid.UUID] = {}  # Agents SDK span id / trace id -> MemTrace run id
         self._sessions: Dict[str, Optional[str]] = {}  # trace id -> group_id (the conversation)
+        self._in_tool: set = set()  # span ids of tool calls and everything under them
 
     # ----- traces: the workflow is the root run -----
 
@@ -100,6 +101,12 @@ class MemTraceTracingProcessor(TracingProcessor):
             with self._lock:
                 self._runs[span.span_id] = run_id
                 parent = self._runs.get(span.parent_id) if span.parent_id else self._runs.get(span.trace_id)
+                inside_tool = span.parent_id in self._in_tool
+                kind = getattr(span.span_data, "type", "custom")
+                if inside_tool or kind == "function":
+                    self._in_tool.add(span.span_id)
+            if inside_tool and kind == "agent":  # an agent used as a tool
+                attrs = {**attrs, sc.MEMTRACE_PEER_AGENT: span.span_data.name}
             self._service.start_run(
                 name,
                 step_type,
@@ -114,6 +121,7 @@ class MemTraceTracingProcessor(TracingProcessor):
         try:
             with self._lock:
                 run_id = self._runs.pop(span.span_id, None)
+                self._in_tool.discard(span.span_id)
             if run_id is None:
                 return
             error = getattr(span, "error", None)
@@ -129,6 +137,7 @@ class MemTraceTracingProcessor(TracingProcessor):
         with self._lock:
             self._runs.clear()
             self._sessions.clear()
+            self._in_tool.clear()
 
     def force_flush(self) -> None:
         return None
@@ -168,7 +177,10 @@ class MemTraceTracingProcessor(TracingProcessor):
             return (
                 f"handoff: {data.from_agent} -> {data.to_agent}",
                 StepType.CHAIN,
-                {sc.MEMTRACE_METADATA: capture({"from_agent": data.from_agent, "to_agent": data.to_agent})},
+                {
+                    sc.MEMTRACE_PEER_AGENT: data.to_agent or None,
+                    sc.MEMTRACE_METADATA: capture({"from_agent": data.from_agent, "to_agent": data.to_agent}),
+                },
             )
         if kind == "guardrail":
             return f"guardrail: {data.name}", StepType.CHAIN, {}
@@ -180,6 +192,8 @@ class MemTraceTracingProcessor(TracingProcessor):
         """Attributes known only when the span closes (content, usage, results)."""
         kind = getattr(data, "type", "custom")
         capture, captures = self._service.capture, self._service.captures_content
+        if kind == "handoff" and data.to_agent:  # may be filled in after the span opened
+            return {sc.MEMTRACE_PEER_AGENT: data.to_agent}
         if kind == "function":
             # `mcp_data` may be filled in after the span opened, so the server is read again here
             return {
