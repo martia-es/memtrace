@@ -1,6 +1,6 @@
 ---
 id: T-20261223-drawer-full-detail
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/ThreadDrawer.vue
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 3650d85d59c0
 sessions: 03cc43a4-6f50-4012-a921-69b54905bf95
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Quitar el selector "Detalle": siempre Completo
 
@@ -43,7 +45,7 @@ El panel de comparar pierde el selector. Árbol técnico con todos los spans y v
 - [x] `docs-site/platform/dashboard.md` no menciona el selector | evidence: líneas 42, 43 y 46 actualizadas
 
 ## Assumptions
-- [ ] Borrar el código de "summary" en lugar de solo ocultar el selector
+- [x] Borrar el código de "summary" en lugar de solo ocultar el selector | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta: `/confirm` y `/accept`; después fusionar a main.
