@@ -1,6 +1,6 @@
 ---
 id: T-20261223-good-first-issues
-status: in_progress
+status: verification
 phase: Trace (documentation and tests)
 files:
   - examples/README.md
@@ -42,11 +42,11 @@ api/tests/domain/markdown.test.ts       #82
 - #82: the tests describe the current parser; no code change.
 
 ## Acceptance criteria
-- [x] #77: `examples/README.md` lists every example with sentence, command and extras | evidence: 12 scripts in the table; `check-md-links.py` OK, 291 files. The commands were not executed.
-- [x] #78: troubleshooting page covers 401, 403 and late spans and is in the sidebar | evidence: messages taken from `ingest-gateway.ts`; docs build complete
-- [x] #79: clean build prints no error, cause written down | evidence: `npm ci && npm run build`, 0 lines with "error". Cause: in `platform/deploy-setup.md` an inline code with `${{ github.event... }}` was evaluated by Vue; fixed with `<code v-pre>`
+- [x] #77: `examples/README.md` lists every example with sentence, command and extras; `python3 scripts/check-md-links.py` passes | evidence: 12 scripts in the table; link check OK, 291 files. The commands were not executed.
+- [x] #78: troubleshooting page covers 401, 403 and late spans and is in the sidebar; docs build succeeds | evidence: messages taken from `ingest-gateway.ts`; build complete
+- [x] #79: `npm ci && npm run build` in `docs-site/` prints no error, and the cause is written down | evidence: 0 lines with "error". Cause: in `platform/deploy-setup.md` an inline code with `${{ github.event... }}` was evaluated by Vue; fixed with `<code v-pre>`
 - [x] #80: the CHANGELOG lists the released versions; the SDK README links to it | evidence: 0.1.0 to 0.4.0 match `npm view @memtrace-ai/sdk versions`; link check OK
-- [x] #81 and #82: new tests cover the cases of each issue | evidence: `npm test` in `api/`, 1507 passed, 278 skipped; `npm run typecheck` clean
+- [x] #81 and #82: new tests cover the cases of each issue; `npm test` passes in `api/` | evidence: 1507 passed, 278 skipped; `npm run typecheck` clean
 - [x] #83: draft comment shown to Marta | evidence: in the handover message
 
 ## Assumptions
