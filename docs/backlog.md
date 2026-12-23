@@ -35,7 +35,8 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | R5 | [ ] | Prompts — otros | Límites de coste/latencia en la promoción, permiso propio para la política, edición in situ de borradores, fragmentos anidados, límite de ejecuciones del playground | B |
 | R6 | [ ] | Apariencia (ADR-063) | Preferencia de modo en el perfil, avatar y bienvenida, presets de tema, paleta de gráficas | B |
 | R8 | [ ] | Identidad (ADR-052) | Mapeo de IdP externo (SCIM/grupos) | B |
-| R9 | [ ] | Seguridad | Guardrails sobre trazas | B |
+| R9 | [x] | Seguridad | Guardrails sobre trazas: cubierto por [ADR-103](adrs/cybersecurity/adr-103-agent-security-red-team-and-runtime-detectors.md) (detectores, política de herramientas, red team, pantalla Security y alertas) | B |
+| R12 | [ ] | Seguridad (ADR-103) | Detector de prompt injection en producción, gate de seguridad en el despliegue, benchmark de latencia de los detectores en CI y hook de una línea para Pydantic AI | B |
 
 ## 3. Mejoras sobre lo ya construido
 
