@@ -1,6 +1,6 @@
 ---
 id: T-20261223-infra-hardening
-status: verification
+status: done
 phase: Phase 1.96 (security, ADR-087 P1)
 review: human
 files:
@@ -21,6 +21,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 6ebb92275507
 sessions: 5f58af32-d389-475e-84d9-6d82d23b5b3a
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Endurecimiento de infraestructura
 
@@ -82,11 +84,11 @@ Cifrado en reposo: no se implementa en la aplicación. Se documenta (StorageClas
 - [x] Documentación (operations, ADR-090, security-pending, roadmap) actualizada | evidence: diff de la rama
 
 ## Assumptions
-- [ ] `maintenance_worker` puede leer, escribir y cambiar tablas en todo `memtrace` (no tabla a tabla) y leer `system.parts`
-- [ ] `sync_worker` puede leer y actualizar `otel_traces`, porque rellena costes
-- [ ] Un init container corre como root (solo CHOWN, DAC_OVERRIDE, FOWNER) para corregir el propietario de discos antiguos
-- [ ] HSTS de un año, sin `includeSubDomains`, y solo si llega `X-Forwarded-Proto: https`
-- [ ] No se revisaron las cookies `Secure` de la sesión (se mencionó en la explicación, no está en la tarea)
+- [x] `maintenance_worker` puede leer, escribir y cambiar tablas en todo `memtrace` (no tabla a tabla) y leer `system.parts` | confirmed: Marta 2026-12-23
+- [x] `sync_worker` puede leer y actualizar `otel_traces`, porque rellena costes | confirmed: Marta 2026-12-23
+- [x] Un init container corre como root (solo CHOWN, DAC_OVERRIDE, FOWNER) para corregir el propietario de discos antiguos | confirmed: Marta 2026-12-23
+- [x] HSTS de un año, sin `includeSubDomains`, y solo si llega `X-Forwarded-Proto: https` | confirmed: Marta 2026-12-23
+- [x] No se revisaron las cookies `Secure` de la sesión (se mencionó en la explicación, no está en la tarea) | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta valida el plan de pruebas, `/confirm` y `/accept`; después, fusión a main.
