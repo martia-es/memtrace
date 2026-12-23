@@ -1,6 +1,6 @@
 ---
 id: T-20261223-appearance-r6
-status: verification
+status: done
 phase: R6 (docs/backlog.md)
 review: human
 files:
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 0ade0709c48c
 sessions: cf2bb625-cc4b-4925-a896-d81b8eae3da5
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # R6: apariencia (avatar, bienvenida, temas, paleta y vista en la cuenta)
 
@@ -65,10 +67,10 @@ Postgres (`062_appearance.sql`): tablas `organization_assistant_avatars` y `user
 - [x] Typecheck, tests y build de api y dashboard en verde; migración probada en una base aislada | evidence: api `npm test` 1495 passed, dashboard 1179 passed, builds y typecheck sin errores; todas las migraciones aplicadas en un Postgres desechable y `appearance.test.ts` 2 passed; paridad Helm OK; desplegado en kind (`make migrate-postgres api dashboard`)
 
 ## Assumptions
-- [ ] El selector de vista de la cabecera del chat guarda también en la cuenta
-- [ ] La preferencia guardada hoy en `localStorage` no se migra
-- [ ] La bienvenida admite hasta 200 caracteres, texto plano y en un solo idioma
-- [ ] Textos nuevos en inglés y español
+- [x] El selector de vista de la cabecera del chat guarda también en la cuenta | confirmed: Marta 2026-12-23
+- [x] La preferencia guardada hoy en `localStorage` no se migra | confirmed: Marta 2026-12-23
+- [x] La bienvenida admite hasta 200 caracteres, texto plano y en un solo idioma | confirmed: Marta 2026-12-23
+- [x] Textos nuevos en inglés y español | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta valida en la app (la extensión de Chrome no estaba conectada); después `/confirm`, `/accept` y fusión a main.
