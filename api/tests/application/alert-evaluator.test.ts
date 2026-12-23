@@ -29,6 +29,9 @@ class Source implements AlertMetricSource {
 }
 
 class Mail implements EmailSender {
+  async sendDriftEmail() {
+    return 0;
+  }
   alerts: AlertEmail[] = [];
   budgets: BudgetEmail[] = [];
   fail = false;

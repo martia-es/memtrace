@@ -61,6 +61,14 @@ spec:
                 # En un despliegue real, déjalo en "false" o quita la variable.
                 - name: HEALTH_PROBE_ALLOW_PRIVATE_NETWORKS
                   value: "true"
+                # aviso por correo de conexiones sin aprobar; sin clave no se envía nada
+                - name: RESEND_API_KEY
+                  valueFrom: { secretKeyRef: { name: resend-credentials, key: RESEND_API_KEY } }
+                - name: EMAIL_FROM
+                  valueFrom: { secretKeyRef: { name: resend-credentials, key: EMAIL_FROM } }
+                # a dónde apuntan los enlaces de los emails: la misma dirección pública que usa la API (AUTH_URL)
+                - name: APP_URL
+                  value: http://localhost:8080
               resources:
                 requests: { cpu: 25m, memory: 64Mi }
                 limits: { memory: 192Mi }

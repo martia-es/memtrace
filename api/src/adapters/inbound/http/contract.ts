@@ -1373,8 +1373,31 @@ export interface ConnectionDto {
   decidedBy: string | null;
   decidedAt: string | null;
   note: string | null;
+  /** la traza más reciente en la que se vio; null si solo está declarada */
+  evidenceTraceId: string | null;
   /** en el rango pedido (`?from&to`, por defecto los últimos 7 días); en un servidor MCP, la suma de sus tools; null donde todavía no se mide (agentes) */
   usage: { calls: number; errors: number } | null;
+}
+
+/** Una conexión usada y sin decidir (ADR-053), para la campana. */
+export interface PendingConnectionDto {
+  id: string;
+  experimentId: string;
+  experimentName: string;
+  kind: ConnectionKindDto;
+  name: string;
+  calls: number | null;
+  evidenceTraceId: string | null;
+  at: string;
+  read: boolean;
+}
+
+export interface PendingConnectionsResponse {
+  items: PendingConnectionDto[];
+}
+
+export interface DriftRecipientsDto {
+  recipients: string[];
 }
 
 export interface ConnectionsResponse {

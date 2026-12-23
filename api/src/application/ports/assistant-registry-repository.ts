@@ -15,6 +15,8 @@ import type {
   NewDeployment,
   NewGrant,
   ObservedConnection,
+  PendingConnection,
+  DriftToEmail,
   ProbeResult,
   ProbeTarget,
 } from "@/domain/assistant-registry";
@@ -57,7 +59,14 @@ export interface AssistantRegistryRepository {
   declareConnection(experimentId: string, input: DeclaredConnection): Promise<Connection>;
   /** Quita la declaración: la fila desaparece si nunca se vio en trazas; si no, queda como solo observada. false si no existe. */
   undeclareConnection(experimentId: string, connectionId: string): Promise<boolean>;
-  decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null): Promise<Connection | null>;
+  decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null, peerExperimentId?: string | null): Promise<Connection | null>;
+  /** usadas (vistas en trazas) y sin decidir, de agentes no retirados; las más nuevas primero */
+  listPendingConnections(experimentIds: string[]): Promise<PendingConnection[]>;
+  getDriftRecipients(experimentId: string): Promise<string[]>;
+  setDriftRecipients(experimentId: string, recipients: string[]): Promise<void>;
+  /** solo de agentes con destinatarios */
+  listDriftToEmail(): Promise<DriftToEmail[]>;
+  markDriftEmailed(experimentId: string, connectionIds: string[], emailed: number, at: Date): Promise<void>;
   /** Registra lo visto en trazas: crea lo nuevo como `pending` y actualiza `first_seen_at` / `last_seen_at`. */
   recordObservedConnections(experimentId: string, observed: ObservedConnection[]): Promise<void>;
 

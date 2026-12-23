@@ -1328,7 +1328,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     const peer = "SpanAttributes['memtrace.peer_agent']";
     const rows = await this.rows(
       `SELECT if(${OP} = 'execute_tool', ${TOOL_NAME}, '') AS tool, McpServer AS mcpServer, ${peer} AS peerAgent,
-              count() AS calls, countIf(StatusCode = ${ERROR}) AS errors,
+              count() AS calls, countIf(StatusCode = ${ERROR}) AS errors, argMax(TraceId, Timestamp) AS traceId,
               toUnixTimestamp64Milli(min(Timestamp)) AS firstMs, toUnixTimestamp64Milli(max(Timestamp)) AS lastMs
          FROM ${this.spans} WHERE ${clause} AND ${TENANT_SQL} AND (${OP} = 'execute_tool' OR McpServer != '' OR ${peer} != '')
         GROUP BY tool, mcpServer, peerAgent ORDER BY calls DESC LIMIT 500`,
@@ -1340,6 +1340,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
       peerAgent: r.peerAgent ? String(r.peerAgent) : null,
       calls: num(r.calls),
       errors: num(r.errors),
+      traceId: r.traceId ? String(r.traceId) : null,
       firstSeenAt: new Date(num(r.firstMs)),
       lastSeenAt: new Date(num(r.lastMs)),
     }));

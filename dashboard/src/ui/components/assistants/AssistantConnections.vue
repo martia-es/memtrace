@@ -14,13 +14,15 @@ import EmptyState from "../EmptyState.vue";
 import ErrorBanner from "../ErrorBanner.vue";
 import StatusChip from "../StatusChip.vue";
 import DeclareConnectionModal from "./DeclareConnectionModal.vue";
+import DriftRecipientsModal from "./DriftRecipientsModal.vue";
+import Select from "../Select.vue";
 import Button from "../Button.vue";
 import LoadingState from "../LoadingState.vue";
 import Menu from "../Menu.vue";
-import { t } from "../../i18n";
+import { t, tp } from "../../i18n";
 
 /** Sección «Connections»: servidores MCP, tools y agentes, declarados y observados, como tarjetas (ADR-053). */
-const props = defineProps<{ card: AssistantCardDto; canManage: boolean; canGovern: boolean; nowMs: number }>();
+const props = defineProps<{ card: AssistantCardDto; canManage: boolean; canGovern: boolean; nowMs: number; organizationId?: string | null }>();
 const emit = defineEmits<{ changed: [] }>();
 
 const api = useAssistantApi();
@@ -31,6 +33,17 @@ const connections = useAsync((signal) => api.listConnections(props.card.experime
 watch(filters.rangeSig, () => void connections.run(), { immediate: true });
 
 const declaring = ref(false);
+
+// destinatarios del correo de conexiones sin aprobar; un fallo al leerlos no estorba a la sección
+const recipients = useAsync((signal) => api.getDriftRecipients(props.card.experimentId, signal));
+void recipients.run();
+const editingRecipients = ref(false);
+
+// al aprobar un agente visto en trazas se puede decir cuál del catálogo es
+const catalog = useAsync((signal) => (props.canGovern && props.organizationId ? api.listCatalog(props.organizationId, signal) : Promise.resolve([])));
+watch(() => props.organizationId, () => void catalog.run(), { immediate: true });
+const peerOptions = computed(() => (catalog.data.value ?? []).filter((a) => a.experimentId !== props.card.experimentId).map((a) => ({ label: a.name, value: a.experimentId })));
+const peers = ref<Record<string, string>>({});
 const busy = ref(false);
 
 type StatusFilter = "all" | ConnectionStatusDto;
@@ -84,7 +97,7 @@ async function guarded(action: () => Promise<unknown>, failure: string) {
     busy.value = false;
   }
 }
-const decide = (c: ConnectionDto, status: ConnectionStatusDto) => guarded(() => api.decideConnection(props.card.experimentId, c.id, status, null), t("assistantConnections.could_not_save_the_decision"));
+const decide = (c: ConnectionDto, status: ConnectionStatusDto) => guarded(() => api.decideConnection(props.card.experimentId, c.id, status, null, status === "approved" ? (peers.value[c.id] ?? null) : null), t("assistantConnections.could_not_save_the_decision"));
 const undeclare = (c: ConnectionDto) => guarded(() => api.undeclareConnection(props.card.experimentId, c.id), t("assistantConnections.could_not_remove_the_declaration"));
 const sync = () =>
   guarded(async () => {
@@ -100,6 +113,10 @@ const sync = () =>
         <Button v-for="f in tabs" :key="f.id" variant="link" class="seg-btn" :aria-pressed="filter === f.id" :data-testid="`filter-${f.id}`" @click="filter = f.id">{{ f.label }}<span class="n">{{ f.n }}</span></Button>
       </div>
       <div class="spacer" />
+      <template v-if="canManage">
+        <span class="muted">{{ t("driftRecipients.label") }}</span>
+        <Button size="sm" data-testid="drift-recipients" :disabled="!recipients.data.value" @click="editingRecipients = true">{{ recipients.data.value?.recipients.length ? tp("driftRecipients.count", recipients.data.value.recipients.length) : t("driftRecipients.add") }}</Button>
+      </template>
       <Button variant="link" class="range" aria-haspopup="listbox" data-testid="calls-range">
         <span class="muted">{{ t("assistantConnections.calls_in") }}</span>{{ rangeLabel }}<q-icon name="expand_more" size="16px" />
         <Menu ref="rangeMenu" anchor="bottom right" self="top right" :offset="[0, 6]">
@@ -131,7 +148,7 @@ const sync = () =>
             </div>
             <StatusChip :tone="STATUS[c.status].tone" :label="STATUS[c.status].label" />
           </div>
-          <div v-if="c.kind !== 'agent'" class="usage">
+          <div v-if="c.kind !== 'agent' || c.usage" class="usage">
             <div class="calls"><b>{{ c.usage ? formatCount(c.usage.calls) : "–" }}</b><span>{{ t("assistantConnections.calls") }}</span></div>
             <div class="errors">
               <div class="row"><span>{{ t("assistantConnections.errors") }}</span><b :class="{ bad: (errorRate(c.usage) ?? 0) >= 0.02 }">{{ errorRate(c.usage) === null ? "–" : formatPercent(errorRate(c.usage)!) }}</b></div>
@@ -140,6 +157,8 @@ const sync = () =>
           </div>
           <p v-else class="muted">{{ t("assistantConnections.not_measured_yet") }}</p>
           <p class="muted meta">{{ ORIGIN_LABEL[connectionOrigin(c)] }} · {{ t("assistantConnections.last_seen").toLowerCase() }} {{ c.lastSeenAt ? formatRelativeTime(c.lastSeenAt, nowMs) : t("assistantConnections.never") }}</p>
+          <RouterLink v-if="c.evidenceTraceId" class="evidence" :data-testid="`evidence-${c.id}`" :to="{ name: 'trace', params: { experimentId: card.experimentId, traceId: c.evidenceTraceId } }">{{ t("assistantConnections.open_evidence") }}</RouterLink>
+          <Select v-if="canGovern && c.kind === 'agent' && !c.peerExperimentId && c.status !== 'approved' && peerOptions.length > 0" :model-value="peers[c.id] ?? null" :options="peerOptions" :placeholder="t('assistantConnections.link_to_catalog')" :aria-label="t('assistantConnections.link_to_catalog')" :data-testid="`peer-${c.id}`" @update:model-value="peers[c.id] = $event" />
           <div v-if="canGovern || (canManage && c.declared)" class="foot">
             <template v-if="canGovern">
               <Button variant="primary" v-if="c.status !== 'approved'" :disabled="busy" @click="decide(c, 'approved')">{{ t("assistantConnections.approve") }}</Button>
@@ -158,6 +177,7 @@ const sync = () =>
       </ul>
       <p v-if="all.length > 0 && shown.length === 0" class="muted">{{ t("assistantConnections.none_in_filter") }}</p>
     </template>
+    <DriftRecipientsModal v-if="editingRecipients" :experiment-id="card.experimentId" :recipients="recipients.data.value?.recipients ?? []" @close="editingRecipients = false" @saved="recipients.run()" />
     <DeclareConnectionModal v-if="declaring" :experiment-id="card.experimentId" @close="declaring = false" @saved="connections.run(); emit('changed')" />
   </div>
 </template>
@@ -198,6 +218,7 @@ const sync = () =>
 .track { height: 6px; border-radius: 3px; background: var(--mt-bg); }
 .fill { height: 6px; min-width: 2px; border-radius: 3px; background: var(--mt-err); }
 .meta { margin: 0; }
+.evidence { align-self: flex-start; font-size: 12px; font-weight: 800; color: var(--mt-accent-text); text-decoration: none; }
 p.muted { margin: 0; }
 .foot { display: flex; align-items: center; gap: 8px; padding-top: 11px; border-top: 1px solid var(--mt-line-2); }
 .add { display: flex; }

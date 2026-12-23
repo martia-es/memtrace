@@ -283,7 +283,8 @@ describe.skipIf(!url)("alerts and budgets (postgres)", () => {
         sendInvitationEmail: async () => undefined,
         sendReportSnapshotEmail: async () => undefined,
         sendAlertEmail: async (p) => (sent.push(p.to), p.to.length),
-        sendBudgetEmail: async () => 0,
+        sendDriftEmail: async () => 0,
+      sendBudgetEmail: async () => 0,
       };
       const only = (items: Awaited<ReturnType<PostgresAlertRepository["listEvaluableRules"]>>) => items.filter((i) => i.rule.id === rule.id);
       // aísla la regla de las demás de la base de datos

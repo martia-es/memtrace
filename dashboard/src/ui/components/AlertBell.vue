@@ -10,6 +10,7 @@ import Menu from "./Menu.vue";
 import TabBar from "./TabBar.vue";
 import MenuItem from "./MenuItem.vue";
 import { t, tp } from "../i18n";
+import type { ConnectionKindDto } from "@contract";
 import EmptyState from "./EmptyState.vue";
 
 /**
@@ -26,6 +27,11 @@ const feed = useAsync((signal) => api.listNotifications(signal));
 const models = useAsync((signal) => api.getModelQualityPending(signal));
 const pendingModels = computed(() => models.data.value ?? { total: 0, items: [] });
 const items = computed(() => open.data.value?.items ?? []);
+// conexiones usadas y sin aprobar (ADR-053): estado vivo, se van solas al aprobar o bloquear
+const pending = useAsync((signal) => api.listPendingConnections(signal));
+const drift = computed(() => pending.data.value?.items ?? []);
+const unreadDrift = computed(() => drift.value.filter((c) => !c.read).length);
+const firingCount = computed(() => items.value.length + drift.value.length);
 
 type Tab = "all" | "firing" | "budget" | "models";
 const tab = ref<Tab>("all");
@@ -38,19 +44,20 @@ const budgetItems = computed(() => earlier.value.filter((n) => n.kind.startsWith
 const unreadEarlier = computed(() => earlier.value.filter((n) => !n.read).length);
 const unreadFiring = computed(() => items.value.filter((a) => !a.read).length);
 // el número de la campana: lo que está roto ahora y no ha visto, más lo nuevo que no ha visto
-const attention = computed(() => unreadFiring.value + unreadEarlier.value + (pendingModels.value.total > 0 ? 1 : 0));
-const unreadTotal = computed(() => unreadFiring.value + unreadEarlier.value);
+const attention = computed(() => unreadFiring.value + unreadDrift.value + unreadEarlier.value + (pendingModels.value.total > 0 ? 1 : 0));
+const unreadTotal = computed(() => unreadFiring.value + unreadDrift.value + unreadEarlier.value);
 
 const showFiring = computed(() => tab.value === "all" || tab.value === "firing");
 const showEarlier = computed(() => tab.value === "all" || tab.value === "budget");
 const showModels = computed(() => (tab.value === "all" || tab.value === "models") && pendingModels.value.total > 0);
 const earlierShown = computed(() => (tab.value === "budget" ? budgetItems.value : earlier.value));
-const empty = computed(() => (showFiring.value ? items.value.length === 0 : true) && (showEarlier.value ? earlierShown.value.length === 0 : true) && !showModels.value);
+const empty = computed(() => (showFiring.value ? firingCount.value === 0 : true) && (showEarlier.value ? earlierShown.value.length === 0 : true) && !showModels.value);
 
 function refresh() {
   void open.run();
   void feed.run();
   void models.run();
+  void pending.run();
 }
 let timer: ReturnType<typeof setInterval> | undefined;
 onMounted(() => {
@@ -70,7 +77,7 @@ async function markAllRead() {
   try {
     await api.markNotificationsRead();
   } finally {
-    await Promise.all([feed.run(), open.run()]);
+    await Promise.all([feed.run(), open.run(), pending.run()]);
   }
 }
 /** Cuántas direcciones reciben también el correo de lo que se gestiona desde «Manage alerts». */
@@ -79,11 +86,20 @@ const emailCount = computed(() => {
   return Math.max(0, ...mine.map((n) => n.recipients));
 });
 const tabs = computed<Array<{ id: Tab; label: string; count: number; icon: string }>>(() => [
-  { id: "all", label: t("bell.tab.all"), icon: TAB_ICONS.list, count: items.value.length + earlier.value.length + (pendingModels.value.total > 0 ? 1 : 0) },
-  { id: "firing", label: t("bell.tab.firing"), icon: TAB_ICONS.bell, count: items.value.length },
+  { id: "all", label: t("bell.tab.all"), icon: TAB_ICONS.list, count: firingCount.value + earlier.value.length + (pendingModels.value.total > 0 ? 1 : 0) },
+  { id: "firing", label: t("bell.tab.firing"), icon: TAB_ICONS.bell, count: firingCount.value },
   { id: "budget", label: t("bell.tab.budget"), icon: TAB_ICONS.money, count: budgetItems.value.length },
   ...(pendingModels.value.total > 0 ? [{ id: "models" as Tab, label: t("bell.tab.models"), icon: TAB_ICONS.sliders, count: pendingModels.value.total }] : []),
 ]);
+function reviewConnection(experimentId: string) {
+  menu.value?.hide();
+  void router.push({ name: "assistant", params: { expId: experimentId }, query: { tab: "connections" } });
+}
+function openEvidence(experimentId: string, traceId: string) {
+  menu.value?.hide();
+  void router.push({ name: "trace", params: { experimentId, traceId } });
+}
+const driftTitle = (k: ConnectionKindDto) => (k === "mcp_server" ? t("bell.drift.mcp_server") : k === "tool" ? t("bell.drift.tool") : t("bell.drift.agent"));
 /** «Review matches» lleva a Model pricing con el panel de confirmación abierto */
 function reviewModels() {
   menu.value?.hide();
@@ -106,13 +122,13 @@ const label = computed(() => {
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
       </svg>
-      <span v-if="attention" class="badge" :class="{ calm: unreadFiring === 0 }" data-testid="bell-count">{{ attention > 9 ? "9+" : attention }}</span>
+      <span v-if="attention" class="badge" :class="{ calm: unreadFiring === 0 && unreadDrift === 0 }" data-testid="bell-count">{{ attention > 9 ? "9+" : attention }}</span>
       <Menu ref="menu" anchor="bottom right" self="top right" :offset="[0, 6]" class="bell-menu">
         <div class="head">
           <span class="head-title">{{ t("bell.notifications") }}</span>
           <Button size="sm" variant="link" :disabled="unreadTotal === 0" data-testid="bell-mark-read" @click="markAllRead">{{ t("bell.markAllRead") }}</Button>
         </div>
-        <TabBar class="tabs" :class="{ alarmed: items.length > 0 }" :tabs="tabs" :model-value="tab" @update:model-value="tab = $event as Tab" />
+        <TabBar class="tabs" :class="{ alarmed: firingCount > 0 }" :tabs="tabs" :model-value="tab" @update:model-value="tab = $event as Tab" />
 
         <EmptyState v-if="empty" variant="compact" icon="notifications" data-testid="bell-empty">{{ tab === "budget" ? t("bell.empty.budget") : tab === "models" ? t("bell.empty.models") : t("bell.empty.alerts") }}</EmptyState>
 
@@ -132,8 +148,8 @@ const label = computed(() => {
           </MenuItem>
         </template>
 
-        <template v-if="showFiring && items.length > 0">
-          <p class="title">{{ t("bell.firingNow", { count: items.length }) }}</p>
+        <template v-if="showFiring && firingCount > 0">
+          <p class="title">{{ t("bell.firingNow", { count: firingCount }) }}</p>
           <MenuItem v-for="a in items" :key="a.ruleId" data-testid="bell-item" @click="go(a.experimentId)">
             <span class="icon t-error" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" /></svg>
@@ -145,6 +161,24 @@ const label = computed(() => {
               <span class="cta">{{ t("bell.viewAlertCta") }}</span>
             </span>
             <span v-if="!a.read" class="dot t-error" data-testid="bell-firing-dot" :aria-label="t('bell.firingNowLabel')" />
+          </MenuItem>
+        </template>
+
+        <template v-if="showFiring && drift.length > 0">
+          <MenuItem v-for="c in drift" :key="c.id" data-testid="bell-drift" @click="reviewConnection(c.experimentId)">
+            <span class="icon t-warn" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" /></svg>
+            </span>
+            <span class="item">
+              <span class="row"><span class="name">{{ driftTitle(c.kind) }}</span><span class="when">{{ bellTime(c.at, Date.now()) }}</span></span>
+              <span class="now">{{ t("bell.drift.text", { name: c.name }) }}</span>
+              <span class="meta">{{ c.experimentName }}<template v-if="c.calls !== null"> · {{ tp("bell.drift.calls", c.calls) }}</template></span>
+              <span class="row">
+                <span class="cta">{{ t("bell.drift.review") }}</span>
+                <span v-if="c.evidenceTraceId" class="cta" role="link" tabindex="0" data-testid="bell-drift-trace" @click.stop="openEvidence(c.experimentId, c.evidenceTraceId)" @keydown.enter.stop="openEvidence(c.experimentId, c.evidenceTraceId)">{{ t("assistantConnections.open_evidence") }}</span>
+              </span>
+            </span>
+            <span v-if="!c.read" class="dot t-warn" :aria-label="t('bell.unread')" />
           </MenuItem>
         </template>
 

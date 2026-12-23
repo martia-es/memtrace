@@ -154,7 +154,32 @@ export interface HealthCheck {
   error: string | null;
 }
 
+/** Una conexión usada que nadie ha aprobado ni bloqueado: lo que enseña la campana y manda el correo. */
+export interface PendingConnection {
+  id: string;
+  experimentId: string;
+  experimentName: string;
+  kind: ConnectionKind;
+  name: string;
+  /** llamadas en la ventana de observación; null si aún no se han contado */
+  calls: number | null;
+  evidenceTraceId: string | null;
+  /** cuándo entró en el registro */
+  at: string;
+}
+
+/** Las conexiones pendientes de un agente que todavía no se han contado por correo, y a quién contárselas. */
+export interface DriftToEmail {
+  experimentId: string;
+  organizationId: string;
+  experimentName: string;
+  recipients: string[];
+  connections: Array<Pick<PendingConnection, "id" | "kind" | "name" | "evidenceTraceId">>;
+}
+
 export interface Connection {
+  /** la traza más reciente en la que se vio */
+  evidenceTraceId?: string | null;
   id: string;
   experimentId: string;
   kind: ConnectionKind;
@@ -408,6 +433,9 @@ export interface ObservedConnection {
   /** hora del primer y del último span que la nombra */
   firstSeenAt: Date;
   lastSeenAt: Date;
+  calls?: number;
+  /** traza del último span que la nombra */
+  evidenceTraceId?: string | null;
 }
 
 /** Spans que nombran una tool, su servidor MCP o el agente al que llaman, agrupados por los tres (ADR-053). */
@@ -418,6 +446,8 @@ export interface ConnectionSpans {
   peerAgent: string | null;
   calls: number;
   errors: number;
+  /** la traza más reciente del grupo */
+  traceId?: string | null;
   firstSeenAt: Date;
   lastSeenAt: Date;
 }
@@ -430,14 +460,17 @@ export function observedFrom(spans: ConnectionSpans[]): Array<ObservedConnection
     const key = `${kind}:${name}`;
     const seen = found.get(key);
     if (!seen) {
-      found.set(key, { kind, name, ...(via ? { via } : {}), calls: s.calls, errors: s.errors, firstSeenAt: s.firstSeenAt, lastSeenAt: s.lastSeenAt });
+      found.set(key, { kind, name, ...(via ? { via } : {}), calls: s.calls, errors: s.errors, firstSeenAt: s.firstSeenAt, lastSeenAt: s.lastSeenAt, ...(s.traceId ? { evidenceTraceId: s.traceId } : {}) });
       return;
     }
     seen.calls += s.calls;
     seen.errors += s.errors;
     if (!seen.via && via) seen.via = via;
     if (s.firstSeenAt < seen.firstSeenAt) seen.firstSeenAt = s.firstSeenAt;
-    if (s.lastSeenAt > seen.lastSeenAt) seen.lastSeenAt = s.lastSeenAt;
+    if (s.lastSeenAt > seen.lastSeenAt) {
+      seen.lastSeenAt = s.lastSeenAt;
+      if (s.traceId) seen.evidenceTraceId = s.traceId;
+    }
   };
   for (const s of spans) {
     add("mcp_server", s.mcpServer, s);

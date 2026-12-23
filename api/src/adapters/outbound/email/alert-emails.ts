@@ -1,5 +1,5 @@
 import { METRIC_LABEL } from "@/domain/alert";
-import type { AlertEmail, BudgetEmail } from "@/application/ports/email-sender";
+import type { AlertEmail, BudgetEmail, DriftEmail } from "@/application/ports/email-sender";
 
 /** Escapa lo que una persona escribió (nombre de regla, de experimento) antes de ponerlo en HTML. */
 export function escapeHtml(text: string): string {
@@ -54,5 +54,27 @@ ${projected}
 <p style="margin-top:16px"><a href="${escapeHtml(safeLink(p.link))}">Open the alerts of ${escapeHtml(p.experimentName)} in MemTrace</a></p>`,
   );
   const text = `${p.experimentName} ${title}.\nSpent this month: ${usd(p.spentUsd)} (${Math.round(p.percent)} %) of ${usd(p.budgetUsd)}${p.projectedUsd === null ? "" : `\nForecast for the month: ${usd(p.projectedUsd)}`}\n${safeLink(p.link)}`;
+  return { subject, html, text };
+}
+
+const CONNECTION_LABEL = { mcp_server: "MCP server", tool: "Tool", agent: "Agent" } as const;
+
+export function driftEmailContent(p: DriftEmail): { subject: string; html: string; text: string } {
+  const what = p.connections.length === 1 ? "a connection nobody approved" : `${p.connections.length} connections nobody approved`;
+  const subject = `[MemTrace] ${oneLine(p.experimentName)} uses ${what}`;
+  const rows = p.connections
+    .map((c) => {
+      const trace = c.traceLink ? `<a href="${escapeHtml(safeLink(c.traceLink))}">Open trace</a>` : "";
+      return `<tr><td style="padding:4px 12px 4px 0;color:#6b7280">${CONNECTION_LABEL[c.kind]}</td><td style="padding:4px 12px 4px 0"><strong>${escapeHtml(oneLine(c.name))}</strong></td><td>${trace}</td></tr>`;
+    })
+    .join("");
+  const html = WRAP(
+    `<p><strong>${escapeHtml(p.experimentName)}</strong> uses ${what}.</p>
+<table style="border-collapse:collapse;font-size:14px">${rows}</table>
+<p style="margin-top:12px;color:#6b7280;font-size:12px">MemTrace only detects these calls, it does not stop them.</p>
+<p style="margin-top:16px"><a href="${escapeHtml(safeLink(p.link))}">Review the connections of ${escapeHtml(p.experimentName)} in MemTrace</a></p>`,
+  );
+  const list = p.connections.map((c) => `- ${CONNECTION_LABEL[c.kind]}: ${oneLine(c.name)}${c.traceLink ? ` (${safeLink(c.traceLink)})` : ""}`).join("\n");
+  const text = `${p.experimentName} uses ${what}.\n${list}\nMemTrace only detects these calls, it does not stop them.\n${safeLink(p.link)}`;
   return { subject, html, text };
 }

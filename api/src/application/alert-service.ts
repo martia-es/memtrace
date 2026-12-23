@@ -101,6 +101,11 @@ export class AlertService {
     return { items: withRead, unread: withRead.filter((n) => !n.read).length };
   }
 
+  /** Hasta cuándo ha leído esta persona los avisos de la campana. */
+  notificationsReadAt(userId: string) {
+    return this.repo.getNotificationsReadAt(userId);
+  }
+
   /** «Marcar todo como leído»: todo lo que había hasta ahora. Lo que llegue después vuelve a contar como nuevo. */
   markNotificationsRead(userId: string): Promise<void> {
     return this.repo.markNotificationsRead(userId, this.now());

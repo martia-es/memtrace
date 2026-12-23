@@ -16,7 +16,7 @@ export async function PATCH(request: Request, context: Ctx) {
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_GOVERN);
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(decideConnectionBody, request);
-    const connection = await getAssistantRegistry().decideConnection(experimentId, connectionId, body.status, ctx.user.id, body.note);
+    const connection = await getAssistantRegistry().decideConnection(experimentId, connectionId, body.status, ctx.user.id, body.note, body.peerExperimentId ?? null);
     return json(toConnectionDto({ ...connection, usage: null }));
   });
 }

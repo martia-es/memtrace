@@ -165,6 +165,27 @@ describe.skipIf(!url)("assistant registry (postgres)", () => {
     expect((await repo.getCard(experimentId))!.connectionCounts.toReview).toBe(1);
   });
 
+  it("lists pending connections only for the experiments asked for, with their evidence, and emails each once", async () => {
+    const at = new Date("2026-10-06T10:00:00Z");
+    await repo.recordObservedConnections(peerId, [{ kind: "agent", name: "packing-advisor", firstSeenAt: at, lastSeenAt: at, calls: 3, evidenceTraceId: "trace-1" }]);
+    const mine = await repo.listPendingConnections([experimentId]);
+    expect(mine.map((c) => c.name)).toEqual(["get_forecast"]);
+    const theirs = await repo.listPendingConnections([peerId]);
+    expect(theirs).toMatchObject([{ name: "packing-advisor", calls: 3, evidenceTraceId: "trace-1" }]);
+
+    expect(await repo.listDriftToEmail()).not.toContainEqual(expect.objectContaining({ experimentId: peerId }));
+    await repo.setDriftRecipients(peerId, ["owner@example.com"]);
+    const due = (await repo.listDriftToEmail()).find((d) => d.experimentId === peerId)!;
+    expect(due.connections).toHaveLength(1);
+    await repo.markDriftEmailed(peerId, [due.connections[0]!.id], 1, new Date());
+    expect((await repo.listDriftToEmail()).some((d) => d.experimentId === peerId)).toBe(false);
+
+    await repo.decideConnection(peerId, theirs[0]!.id, "approved", userId, null, experimentId);
+    expect(await repo.listPendingConnections([peerId])).toEqual([]);
+    expect((await repo.listConnections(peerId))[0]).toMatchObject({ peerExperimentId: experimentId, evidenceTraceId: "trace-1" });
+    await expect(repo.decideConnection(peerId, theirs[0]!.id, "approved", userId, null, peerId)).rejects.toThrow(AssistantInvariantError);
+  });
+
   it("drops a declaration that was never seen but keeps one that was, as observed only", async () => {
     const list = await repo.listConnections(experimentId);
     const neverSeen = list.find((c) => c.name === "weather-mcp")!;

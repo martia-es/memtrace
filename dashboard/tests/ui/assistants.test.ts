@@ -38,6 +38,7 @@ async function setup(component: object, path: string, assistants: FakeAssistantA
       { path: "/e/:experimentId/alerts", name: "alerts", component: stub },
       { path: "/e/:experimentId/runs", name: "runs", component: stub },
       { path: "/e/:experimentId/security", name: "security", component: stub },
+      { path: "/e/:experimentId/traces/:traceId", name: "trace", component: stub },
     ],
   });
   await router.push(path);
@@ -305,13 +306,24 @@ describe("assistant detail (ADR-053)", () => {
     const { router } = { router: wrapper.vm.$router };
     await router.replace({ query: { tab: "connections" } });
     await flushPromises();
-    expect(wrapper.get("[data-testid='attention-review']").text()).toContain("1 connection is waiting for approval");
+    expect(wrapper.get("[data-testid='attention-review']").text()).toContain("Drift: 1 connection in use was never approved");
     expect(wrapper.get("[data-testid='connection-c2']").text()).toContain("search_web");
     expect(wrapper.get("[data-testid='connection-c3']").text()).toContain("Not in catalog");
     const approve = wrapper.findAll("button").find((b) => b.text() === "Approve")!;
     await approve.trigger("click");
     await flushPromises();
     expect(actions(api)).toEqual([{ method: "decideConnection", args: ["exp-1", "c2", "approved", null] }]);
+  });
+
+  it("links a pending connection to its evidence trace, lets an agent be matched to the catalog and saves who is emailed", async () => {
+    const api = new FakeAssistantApi();
+    api.connections = [connectionDto({ id: "c9", kind: "agent", name: "packing-advisor", via: null, declared: false, status: "pending", evidenceTraceId: "t-1", usage: { calls: 3, errors: 0 } })];
+    const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], []), { experimentId: "exp-1" });
+    await flushPromises();
+    expect(wrapper.get("[data-testid='evidence-c9']").text()).toContain("Open evidence trace");
+    expect(wrapper.get("[data-testid='connection-c9']").text()).not.toContain("not measured");
+    expect(wrapper.get("[data-testid='drift-recipients']").text()).toContain("Add recipients");
+    wrapper.unmount();
   });
 
   it("filters the connection cards by status and shows how many there are of each", async () => {
