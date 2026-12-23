@@ -21,6 +21,9 @@ x-clickhouse-passwords: &clickhouse-passwords
   CLICKHOUSE_RETENTION_PASSWORD: memtrace-retention-dev-only
   CLICKHOUSE_READER_PASSWORD: memtrace-reader-dev-only
   CLICKHOUSE_COLLECTOR_PASSWORD: memtrace-collector-dev-only
+  CLICKHOUSE_SYNC_PASSWORD: memtrace-sync-dev-only
+  CLICKHOUSE_MAINTENANCE_PASSWORD: memtrace-maintenance-dev-only
+  CLICKHOUSE_ROLLUP_PASSWORD: memtrace-rollup-dev-only
 
 x-postgres-env: &postgres-env
   POSTGRES_HOST: postgres

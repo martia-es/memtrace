@@ -1168,9 +1168,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
   }
 
   async getTraceSpans(scope: TenantScope, traceId: string, maxSpans: number): Promise<TraceSpans | null> {
-    // El índice se alimenta por bloque de inserción: una traza puede tener varias filas
+    // El índice se alimenta por bloque de inserción: una traza puede tener varias filas.
+    // `+ 1` en endUs (aquí y en los otros lookups): al pasar de nanosegundos a microsegundos se trunca y se perdería el último span.
     const [bounds] = await this.rows(
-      `SELECT count() AS n, toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) AS endUs
+      `SELECT count() AS n, toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) + 1 AS endUs
        FROM ${this.traceIndex} WHERE TraceId = {traceId:String}`,
       { traceId },
     );
@@ -1218,7 +1219,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (traceIds.length === 0) return result;
 
     const [bounds] = await this.rows(
-      `SELECT toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) AS endUs
+      `SELECT toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) + 1 AS endUs
        FROM ${this.traceIndex} WHERE TraceId IN {ids:Array(String)}`,
       { ids: traceIds },
     );
@@ -1262,7 +1263,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
     if (traceIds.length === 0) return result;
 
     const [bounds] = await this.rows(
-      `SELECT toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) AS endUs
+      `SELECT toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) + 1 AS endUs
        FROM ${this.traceIndex} WHERE TraceId IN {ids:Array(String)}`,
       { ids: traceIds },
     );
