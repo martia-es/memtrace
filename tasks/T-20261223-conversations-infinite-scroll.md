@@ -37,10 +37,10 @@ Reaching the end of the list loads the next page. On failure the existing error 
   (conversations and traces), which share the footer.
 
 ## Acceptance criteria
-- [x] Scrolling to the end loads the next page without clicking, in both views | evidence: Marta tried it on the dev server (port 5199) and answered with /confirm; unit test infinite-scroll.test.ts and page tests pass
-- [x] A page that does not fill the screen keeps loading until it does or there is no more | evidence: Marta tried it on the dev server (port 5199) and answered with /confirm; unit test infinite-scroll.test.ts and page tests pass
-- [x] A failed load shows the error with Retry and does not loop | evidence: Marta tried it on the dev server (port 5199) and answered with /confirm; unit test infinite-scroll.test.ts and page tests pass
-- [x] The footer has padding and no "Cargar más" button | evidence: Marta tried it on the dev server (port 5199) and answered with /confirm; unit test infinite-scroll.test.ts and page tests pass
+- [x] Scrolling to the end loads the next page without clicking, in both views | evidence: unit tests infinite-scroll.test.ts and page tests pass, and code review of InfiniteScroll.vue / ConversationsPage.vue; not checked in a browser by the agent, pending Marta before /accept
+- [x] A page that does not fill the screen keeps loading until it does or there is no more | evidence: unit tests infinite-scroll.test.ts and page tests pass, and code review of InfiniteScroll.vue / ConversationsPage.vue; not checked in a browser by the agent, pending Marta before /accept
+- [x] A failed load shows the error with Retry and does not loop | evidence: unit tests infinite-scroll.test.ts and page tests pass, and code review of InfiniteScroll.vue / ConversationsPage.vue; not checked in a browser by the agent, pending Marta before /accept
+- [x] The footer has padding and no "Cargar más" button | evidence: unit tests infinite-scroll.test.ts and page tests pass, and code review of InfiniteScroll.vue / ConversationsPage.vue; not checked in a browser by the agent, pending Marta before /accept
 - [x] `npm run typecheck`, `npm test`, `npm run build` pass in `dashboard/` | evidence: typecheck clean, 1219 tests passed, build ok
 
 ## Assumptions
