@@ -234,6 +234,8 @@ secrets:
   resend:                     # emails de invitación y alertas (ADR-014)
     apiKey: ""
     emailFrom: ""
+  # cifra los tokens de GitLab de los agentes (ADR-064): `openssl rand -base64 32`. Si la pierdes hay que volver a guardarlos.
+  secretsKey: ""
   githubApp:                  # despliegues desde MemTrace (ADR-064); solo se crea si das `appId`
     appId: ""
     privateKey: ""

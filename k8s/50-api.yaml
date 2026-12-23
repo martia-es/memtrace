@@ -105,6 +105,9 @@ spec:
           valueFrom: { secretKeyRef: { name: github-app-credentials, key: GITHUB_APP_PRIVATE_KEY, optional: true } }
         - name: GITHUB_WEBHOOK_SECRET
           valueFrom: { secretKeyRef: { name: github-app-credentials, key: GITHUB_WEBHOOK_SECRET, optional: true } }
+        # Cifra los tokens de GitLab de los agentes (ADR-064): 32 bytes en base64. Opcional: sin él no se pueden guardar tokens.
+        - name: MEMTRACE_SECRETS_KEY
+          valueFrom: { secretKeyRef: { name: api-secrets-key, key: MEMTRACE_SECRETS_KEY, optional: true } }
         ports:
         - containerPort: 3001
           name: http

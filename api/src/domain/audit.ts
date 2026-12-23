@@ -25,6 +25,9 @@ export const AUDIT_ACTIONS = [
   "approval_exemption.revoke",
   /** una persona clasificó el riesgo de un agente o cambió su nivel (ADR-102) */
   "risk.classify",
+  /** alguien con gobierno guardó o borró el token de GitLab de un agente (ADR-064) */
+  "ci_credential.saved",
+  "ci_credential.deleted",
   "partnership.create",
   "partnership.revoke",
   "partner_grant.create",

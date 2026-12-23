@@ -43,6 +43,11 @@ import { PostgresPartnershipRepository } from "@/adapters/outbound/postgres/post
 import type { IdentityRepository } from "@/application/ports/identity-repository";
 import { DeployGateService } from "@/application/deploy-gate-service";
 import type { CiDispatcher } from "@/application/ports/ci-dispatcher";
+import { CiCredentialService } from "@/application/ci-credential-service";
+import { AesSecretBox } from "@/adapters/outbound/crypto/aes-secret-box";
+import { GitlabDispatcher } from "@/adapters/outbound/gitlab/gitlab-dispatcher";
+import { PostgresCiCredentialRepository } from "@/adapters/outbound/postgres/postgres-ci-credential-repository";
+import { RoutingCiDispatcher } from "@/adapters/outbound/routing-ci-dispatcher";
 import { PrGateService } from "@/application/pr-gate-service";
 import { DeployService } from "@/application/deploy-service";
 import { GithubAppDispatcher, UnconfiguredDispatcher } from "@/adapters/outbound/github/github-app-dispatcher";
@@ -118,6 +123,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceCiDispatcher?: CiDispatcher;
   __memtraceDeployRuns?: PostgresDeployRunRepository;
   __memtraceDeploy?: DeployService;
+  __memtraceCiCredentials?: CiCredentialService;
   __memtracePrompts?: PromptService;
   __memtraceChartCatalog?: ChartCatalogService;
   __memtraceLessons?: LessonService;
@@ -418,12 +424,26 @@ export function getDeploy(): DeployService {
   return globalForContainer.__memtraceDeploy;
 }
 
-/** El cliente del CI del repo del agente (GitHub App). Sin credenciales en el entorno, un sustituto que responde 503. */
+/** Tokens de GitLab por agente, cifrados con `MEMTRACE_SECRETS_KEY` (ADR-064). */
+export function getCiCredentials(): CiCredentialService {
+  if (!globalForContainer.__memtraceCiCredentials) {
+    globalForContainer.__memtraceCiCredentials = new CiCredentialService(
+      getAssistantRegistry(),
+      new PostgresCiCredentialRepository(getPostgresPool()),
+      new AesSecretBox(process.env.MEMTRACE_SECRETS_KEY),
+    );
+  }
+  return globalForContainer.__memtraceCiCredentials;
+}
+
+/** El cliente del CI del repo del agente: GitHub (App del servidor; sin ella responde 503) o GitLab (token del agente). */
 function getCiDispatcher(): CiDispatcher {
   if (!globalForContainer.__memtraceCiDispatcher) {
     const appId = process.env.GITHUB_APP_ID;
     const privateKey = process.env.GITHUB_APP_PRIVATE_KEY;
-    globalForContainer.__memtraceCiDispatcher = appId && privateKey ? new GithubAppDispatcher({ appId, privateKey }) : new UnconfiguredDispatcher();
+    const github = appId && privateKey ? new GithubAppDispatcher({ appId, privateKey }) : new UnconfiguredDispatcher();
+    const gitlab = new GitlabDispatcher((experimentId, repoUrl) => getCiCredentials().token(experimentId, repoUrl));
+    globalForContainer.__memtraceCiDispatcher = new RoutingCiDispatcher(github, gitlab);
   }
   return globalForContainer.__memtraceCiDispatcher;
 }

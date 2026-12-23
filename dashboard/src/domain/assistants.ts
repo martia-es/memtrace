@@ -180,7 +180,8 @@ export const DEPLOY_STATUS: Record<string, { label: string; tone: Tone }> = {
   cancelled: { get label() { return tr("assistants.cancelled"); }, tone: "neutral" },
 };
 
-/** ¿Se puede lanzar un despliegue? Hace falta repo, workflow de GitHub y rama del entorno (ADR-064). */
+/** ¿Se puede lanzar un despliegue? Hace falta repo, rama del entorno y, en GitHub, el workflow (ADR-064). */
 export function canDeploy(card: Pick<AssistantCardDto, "repo">, deployment: Pick<DeploymentSummaryDto, "deployRef">): boolean {
-  return card.repo !== null && card.repo.provider === "github" && !!card.repo.deployWorkflow && !!deployment.deployRef;
+  if (!card.repo || !deployment.deployRef) return false;
+  return card.repo.provider === "gitlab" || (card.repo.provider === "github" && !!card.repo.deployWorkflow);
 }

@@ -14,9 +14,10 @@ const repo = { url: "https://github.com/acme/weather", provider: "github" as con
 const allowed: GateResult = { allowed: true, verdict: "allowed", sha: SHA, requiredRuns: 1, runs: [], reason: "ok" };
 const blocked: GateResult = { ...allowed, allowed: false, verdict: "no_evaluation", reason: "No offline evaluation was run on this commit." };
 
-function build(opts: { gate?: GateResult; card?: object; active?: boolean; dispatchFails?: boolean } = {}) {
+function build(opts: { gate?: GateResult; card?: object; active?: boolean; dispatchFails?: boolean; runId?: string } = {}) {
   const store = new Map<string, DeployRun>();
   const dispatched: unknown[] = [];
+  const ids = new Map<string, string>();
   const registry = {
     getCard: async () => ({ repo, deployments: [{ id: "dep1", deployRef: "main", environment: { key: "pro" } }], ...opts.card }),
   } as unknown as AssistantRegistryService;
@@ -33,10 +34,12 @@ function build(opts: { gate?: GateResult; card?: object; active?: boolean; dispa
     setStatus: async (id: string, status: DeployStatus, patch = {}) => {
       const run = store.get(id);
       if (!run || ["succeeded", "failed", "cancelled"].includes(run.status)) return null;
+      if (patch.providerRunId) ids.set(id, patch.providerRunId);
       const next = { ...run, status, providerRunUrl: patch.providerRunUrl ?? run.providerRunUrl, error: patch.error ?? run.error };
       store.set(id, next);
       return next;
     },
+    findByProviderRun: async (experimentId: string, providerRunId: string) => [...store.values()].find((r) => r.experimentId === experimentId && ids.get(r.id) === providerRunId) ?? null,
     succeededShas: async () => [],
   };
   const dispatcher: CiDispatcher = {
@@ -45,7 +48,7 @@ function build(opts: { gate?: GateResult; card?: object; active?: boolean; dispa
     dispatch: async (_r, input) => {
       if (opts.dispatchFails) throw new AssistantUpstreamError("GitHub answered 422");
       dispatched.push(input);
-      return { runUrl: "https://github.com/acme/weather/actions/workflows/deploy.yml" };
+      return { runUrl: "https://github.com/acme/weather/actions/workflows/deploy.yml", runId: opts.runId };
     },
   };
   return { service: new DeployService(registry, gate, runs, dispatcher), store, dispatched };
@@ -54,6 +57,15 @@ function build(opts: { gate?: GateResult; card?: object; active?: boolean; dispa
 const user = { userId: "u1", canBypass: false };
 
 describe("DeployService (ADR-064)", () => {
+  it("applies the result of a GitLab pipeline only to the deployment of that agent that launched it", async () => {
+    const { service } = build({ runId: "99", card: { repo: { url: "https://gitlab.com/acme/weather", provider: "gitlab", deployWorkflow: null, prGate: false } } });
+    await service.deploy("e1", "dep1", user);
+    const event = { id: "99", status: "success", htmlUrl: "https://gitlab.com/acme/weather/-/pipelines/99" };
+    expect(await service.applyPipelineEvent("other", event)).toBeNull();
+    expect(await service.applyPipelineEvent("e1", { ...event, id: "1" })).toBeNull();
+    expect(await service.applyPipelineEvent("e1", event)).toMatchObject({ status: "succeeded", providerRunUrl: event.htmlUrl });
+  });
+
   it("dispatches the workflow with the resolved commit when the gate allows it", async () => {
     const { service, dispatched } = build();
     const run = await service.deploy("e1", "dep1", user);

@@ -74,7 +74,7 @@ export class PostgresDeployRunRepository implements DeployRunRepository {
     return rows.map(toRun);
   }
 
-  async setStatus(id: string, status: DeployStatus, patch: { providerRunUrl?: string | null; error?: string | null } = {}): Promise<DeployRun | null> {
+  async setStatus(id: string, status: DeployStatus, patch: { providerRunUrl?: string | null; providerRunId?: string | null; error?: string | null } = {}): Promise<DeployRun | null> {
     if (!UUID.test(id)) return null;
     const final = status === "succeeded" || status === "failed" || status === "cancelled";
     const { rows } = await this.pool.query<Row>(
@@ -82,11 +82,18 @@ export class PostgresDeployRunRepository implements DeployRunRepository {
           SET status = $2,
               provider_run_url = COALESCE($3, provider_run_url),
               error = COALESCE($4, error),
-              finished_at = CASE WHEN $5 THEN now() ELSE finished_at END
+              finished_at = CASE WHEN $5 THEN now() ELSE finished_at END,
+              provider_run_id = COALESCE($6, provider_run_id)
         WHERE id = $1 AND status NOT IN ('succeeded', 'failed', 'cancelled')
         RETURNING ${COLUMNS}`,
-      [id, status, patch.providerRunUrl ?? null, patch.error ?? null, final],
+      [id, status, patch.providerRunUrl ?? null, patch.error ?? null, final, patch.providerRunId ?? null],
     );
+    return rows[0] ? toRun(rows[0]) : null;
+  }
+
+  async findByProviderRun(experimentId: string, providerRunId: string): Promise<DeployRun | null> {
+    if (!UUID.test(experimentId)) return null;
+    const { rows } = await this.pool.query<Row>(`SELECT ${COLUMNS} FROM deploy_runs WHERE experiment_id = $1 AND provider_run_id = $2`, [experimentId, providerRunId]);
     return rows[0] ? toRun(rows[0]) : null;
   }
 

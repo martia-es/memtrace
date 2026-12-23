@@ -59,6 +59,7 @@ export default defineConfig({
             { text: "Data protection", link: "/platform/data-protection" },
             { text: "Assistants catalog", link: "/platform/assistants" },
             { text: "Set up deploys", link: "/platform/deploy-setup" },
+            { text: "Deploy with GitLab", link: "/platform/deploy-gitlab" },
             { text: "Operations", link: "/platform/operations" },
             { text: "Claude Code (MCP)", link: "/platform/mcp" },
             { text: "Query API", link: "/platform/api" },

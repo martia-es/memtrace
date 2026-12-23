@@ -9,7 +9,9 @@ export interface DeployRunRepository {
   /** Más recientes primero. */
   listForDeployment(deploymentId: string, limit: number): Promise<DeployRun[]>;
   /** Cambia el estado. Un despliegue ya terminado no se reabre: devuelve null si no existe o ya estaba en un estado final. */
-  setStatus(id: string, status: DeployStatus, patch?: { providerRunUrl?: string | null; error?: string | null }): Promise<DeployRun | null>;
+  setStatus(id: string, status: DeployStatus, patch?: { providerRunUrl?: string | null; providerRunId?: string | null; error?: string | null }): Promise<DeployRun | null>;
+  /** El despliegue de este agente que lanzó esa ejecución del proveedor; null si no es nuestra. */
+  findByProviderRun(experimentId: string, providerRunId: string): Promise<DeployRun | null>;
   /** SHAs que se desplegaron con éxito en algún entorno del experimento (para el rollback del gate). */
   succeededShas(experimentId: string): Promise<string[]>;
 }

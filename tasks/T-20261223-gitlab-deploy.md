@@ -15,6 +15,9 @@ files:
   - deploy/compose/
   - Makefile
   - scripts/check-helm-parity.py
+  - kustomization.yaml
+  - .env.example
+  - api/.env.example
   - examples/weather_assistant/
   - docs/adrs/governance/adr-064-ci-triggered-deployments-with-evaluation-gate.md
   - docs/adrs/README.md
@@ -24,7 +27,7 @@ files:
   - docs-site/
 approved_by: Marta
 approved_on: 2026-12-23
-fingerprint: e3ac08493b33
+fingerprint: c1fc984e0f99
 sessions: be97e4ae-853c-4a8b-b230-2046ee8caf68
 ---
 # Desplegar desde MemTrace con GitLab
@@ -83,6 +86,8 @@ Servidor: nueva variable `MEMTRACE_SECRETS_KEY` (32 bytes en base64), opcional; 
 - [ ] Con GitLab no se pide «deploy workflow»: el pipeline está en `.gitlab-ci.yml`
 - [ ] Añadir el campo del token al modal es un cambio pequeño de UI, sin propuesta previa en el canvas
 - [ ] La guía incluye un `.gitlab-ci.yml` de ejemplo; su paso de despliegue real lo pone cada equipo
+
+- [ ] El token queda ligado a la URL del repositorio: si alguien la cambia, hay que volver a guardar el token
 
 ## Next step
 Aprobar la definición. Después: migración y cifrado, adaptador GitLab, webhook, UI, documentación.
