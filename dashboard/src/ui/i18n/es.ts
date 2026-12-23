@@ -37,6 +37,7 @@ const es: Record<keyof typeof en, string> = {
   "sandboxesPage.no_lines": "Ninguna línea coincide",
   "sandboxesPage.lived": "Duró",
   "sandboxesPage.commands_denied": "{commands} comandos · {denied} denegados",
+  "sandboxesPage.filters": "Filtros",
   "sandboxesPage.title": "Sandboxes",
   "sandboxesPage.harness": "Harness",
   "sandboxesPage.state": "Estado",

@@ -11,7 +11,7 @@ files:
   - docs-site/platform/
 approved_by: Marta
 approved_on: 2026-12-23
-fingerprint: 282f69601499
+fingerprint: cb45a76ac38d
 sessions: 56d5ad41-0d9d-4680-83a4-a6f6a3c5b8f5
 ---
 # Sandboxes: terminal para miles de sandboxes
@@ -27,23 +27,24 @@ cuenta que puede haber miles de sandboxes, reorientalo en base a eso". Marta res
 - Q: ¿Herramientas de la consola (buscar en la salida, solo errores y denegados, copiar)? | A: Todas | by: Marta
 - Q: ¿Cómo moverse por la lista? | A: Páginas de 50 | by: Marta
 - Q: ¿Una o dos tareas? | A: Todo en una rama | by: Marta
+- Q: ¿Te vale el diseño 158 una vez desplegado? | A: me sigue sin gustar el diseño; falla la lista y filtros y todo el enfoque; quiero tabla limpia | by: Marta
+- Q: ¿Tabla con panel lateral (159-160)? | A: No me gusta nada, quiero que este todo en 1 pantalla, no 2 | by: Marta
+- Q: ¿Filas que se despliegan (161)? | A: quiero mantener la vista de terminal consola | by: Marta
+- Q: ¿Construyo el diseño 162? | A: Okay! me gusta vamos a probar asi a ver | by: Marta
 
 ## Target shape
-Diseño 158: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-SandboxesTerminalEscala
+Diseño 162: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD#artboard-SandboxesUnaPantallaConsola
+La API no cambia respecto a lo ya hecho; cambia solo la pantalla.
 
 ```
-API  GET /sandboxes?from&to&harness&search&state&denied&sort&page&limit
-     -> { items, total, counts: { all, running, no_signal, stopped } }
-     search: id o taskId · limit por defecto 50 · todo filtrado en ClickHouse
-
-Dashboard
-┌ lista (340px) ────────────┐ ┌ cabecera: id, estado, datos, abrir conversación ┐
-│ buscador                  │ ├ terminal oscura ────────────────────────────────┤
-│ All/In use/No signal/Stop │ │ buscar en salida · solo errores · copiar        │
-│ orden · solo denegados    │ │ 18:47:19 $ printf …                             │
-│ filas compactas           │ │                                                 │
-│ 1–50 de N  ‹ ›            │ │                                                 │
-└───────────────────────────┘ └─────────────────────────────────────────────────┘
+All 3482 | In use 12 | No signal 3 | Stopped 3467        [buscar sandbox o tarea]  [Filters]
+Sandbox            Task     Harness   State     Commands  Denied  Last signal
+…-t-3482           T-3482   weldon    In use    8         –       now
+…-t-0002           T-0002   weldon    Stopped   3         –       7 d ago     <- pulsada
+  | buscar en salida · solo errores · imagen, duración · copiar · abrir conversación   (consola oscura)
+  | 18:47:19 $ printf …
+…-t-3479           …
+1–50 de 3482                                                         ‹ Prev  1/70  Next ›
 ```
 
 ## Decisions
@@ -52,24 +53,22 @@ Dashboard
 - Componentes martia de `dashboard/src/ui/components/`; sin gradientes. El sidebar no se toca (tiene su propia tarea).
 
 ## Acceptance criteria
-- [x] La lista pagina de 50 en 50 y muestra el total real | evidence: handlers.test.ts (offset 100 en page=3) y sandboxes.test.ts (1–3 of 120, Next) pasan
-- [x] Buscar por id o tarea encuentra sandboxes de cualquier página | evidence: harness.test.ts contra ClickHouse desechable (migraciones aplicadas): búsqueda por tarea
-- [x] Los filtros de estado, harness y denegados, y el orden, actúan sobre todos los sandboxes; los contadores cuadran | evidence: harness.test.ts (estado, denegados, contadores) y sandboxes.test.ts; el orden se comprueba como parámetro en handlers.test.ts
-- [x] La consola permite buscar en la salida, ver solo errores y denegados, y copiar | evidence: sandboxes.test.ts (buscar y solo errores); copiar no probado en navegador
-- [ ] No hay scroll horizontal en la lista
-- [x] docs-site actualizado | evidence: docs-site/platform/api.md y dashboard.md
-- [x] Pasan typecheck, tests y build de `api` y `dashboard`, y los tests de integración de sandboxes | evidence: api 1508 pasan; dashboard 1187 pasan y build OK; harness.test.ts 4/4
+- [ ] Una sola pantalla: tabla a todo el ancho, sin columna lateral ni panel
+- [ ] Pestañas por estado con contadores, buscador por id o tarea y páginas de 50
+- [ ] Al pulsar una fila se despliega debajo la consola oscura; al pulsarla otra vez se cierra
+- [ ] La consola permite buscar en la salida, ver solo errores y denegados, copiar y abrir la conversación
+- [ ] Sin scroll horizontal
+- [ ] docs-site actualizado
+- [ ] Pasan typecheck, tests y build de `dashboard`, y queda desplegado
 
 ## Assumptions
-- [ ] Las opciones de orden son: última señal (por defecto), más comandos y más denegados
-- [ ] La leyenda de estados desaparece; la explicación queda como ayuda junto a los filtros
+- [ ] Solo hay una fila abierta a la vez y al entrar no hay ninguna abierta (la URL `?sandbox=` sí la abre)
+- [ ] «Filters» despliega harness, solo denegados, orden (última señal, más comandos, más denegados) y la ayuda de estados
 - [ ] El estado vacío actual (guía sin sandboxes) se mantiene
-- [ ] Al entrar se abre el primer sandbox de la lista
 - [ ] La respuesta incluye `harnesses` para que el selector no dependa de la página
-- [ ] La cabecera y el rango de fechas de la barra superior no cambian; `SandboxesPage.vue` entra en la lista de botones-fila permitidos
 
 ## Next step
-Falta la comprobación visual en navegador (criterio «sin scroll horizontal») tras `make api dashboard`.
+Esperar la aprobación de la definición nueva; después rehacer `SandboxesPage.vue`.
 
 ## History
 - 2026-12-23 creada en `.worktrees/sandboxes-scale`, rama `feat/sandboxes-scale`.

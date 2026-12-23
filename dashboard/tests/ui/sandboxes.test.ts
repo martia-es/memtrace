@@ -65,15 +65,22 @@ describe("Sandboxes page", () => {
     expect(a.sandboxCalls.at(-1)).toMatchObject({ search: "t-0006", page: 1 });
   });
 
-  it("opens the first sandbox and filters its console", async () => {
+  it("opens the console under the clicked row, filters it and closes it again", async () => {
     const { wrapper } = await mountPage(api());
+    expect(wrapper.find('[data-testid="sandbox-log"]').exists()).toBe(false);
+    const row = () => wrapper.findAll('[data-testid="sandbox-row"]')[0]!;
+    await row().trigger("click");
+    await flushPromises();
     expect(wrapper.findAll('[data-testid="sandbox-activity"]')).toHaveLength(2);
     await wrapper.get('input[data-testid="sandbox-find"]').setValue("npm test");
     expect(wrapper.findAll('[data-testid="sandbox-activity"]')).toHaveLength(1);
     await wrapper.get('input[data-testid="sandbox-find"]').setValue("");
     await wrapper.get('[data-testid="sandbox-only-errors"]').trigger("click");
-    expect(wrapper.findAll('[data-testid="sandbox-activity"]')[0]!.text()).toContain("refused");
     expect(wrapper.findAll('[data-testid="sandbox-activity"]')).toHaveLength(1);
+    expect(wrapper.get('[data-testid="sandbox-activity"]').text()).toContain("refused");
+    await row().trigger("click");
+    await flushPromises();
+    expect(wrapper.find('[data-testid="sandbox-log"]').exists()).toBe(false);
   });
 
   it("shows what was done in the selected sandbox, marking refused commands", async () => {

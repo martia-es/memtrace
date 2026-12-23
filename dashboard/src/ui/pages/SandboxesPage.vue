@@ -64,7 +64,10 @@ const counts = computed(() => list.data.value?.counts ?? { all: 0, running: 0, s
 const total = computed(() => list.data.value?.total ?? 0);
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
 const rangeLabel = computed(() => t("sandboxesPage.range", { from: total.value ? (page.value - 1) * PAGE_SIZE + 1 : 0, to: (page.value - 1) * PAGE_SIZE + items.value.length, total: total.value }));
-const selectedId = computed(() => (typeof route.query.sandbox === "string" ? route.query.sandbox : (items.value[0]?.id ?? null)));
+/** La fila desplegada; solo una a la vez, y al entrar ninguna (salvo `?sandbox=`). */
+const selectedId = computed(() => (typeof route.query.sandbox === "string" ? route.query.sandbox : null));
+const filtersOpen = ref(false);
+const activeFilters = computed(() => Number(!!harness.value) + Number(deniedOnly.value));
 
 const harnessOptions = computed(() => (list.data.value?.harnesses ?? []).map((value) => ({ label: value, value })));
 const stateOptions = computed(() => [
@@ -83,7 +86,7 @@ const stateLabel = (s: SandboxDto) => t(`sandboxesPage.state.${s.state}`);
 
 const detail = useAsync((signal) => api.getSandbox(selectedId.value!, f.resolve(), signal));
 watch(selectedId, (id) => id && void detail.run(), { immediate: true });
-const select = (id: string) => void router.replace({ query: { ...route.query, sandbox: id } });
+const select = (id: string) => void router.replace({ query: { ...route.query, sandbox: selectedId.value === id ? undefined : id } });
 const openConversation = (id: string) => void router.push({ name: "conversation", params: { ...route.params, conversationId: id }, query: f.shared.value });
 const clock = (iso: string) => formatDateTime(iso);
 const hms = (iso: string) => {
@@ -114,6 +117,9 @@ const duration = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `
 
 const find = ref("");
 const onlyProblems = ref(false);
+watch(selectedId, () => (find.value = ""));
+/** El detalle que ya llegó es el de la fila abierta (no el de la anterior). */
+const opening = computed(() => (detail.data.value?.id === selectedId.value ? detail.data.value : null));
 const lines = computed(() => {
   const needle = find.value.trim().toLowerCase();
   return (detail.data.value?.activity ?? []).filter((a) =>
@@ -162,86 +168,94 @@ const lived = (s: SandboxDto) => {
       </Disclosure>
     </Card>
 
-    <div v-else class="cols">
-      <Card padding="none" block class="side">
-        <div class="filters">
-          <TextInput v-model="search" type="search" size="sm" :placeholder="t('sandboxesPage.search')" :aria-label="t('sandboxesPage.search')" data-testid="sandbox-search" />
-          <SegmentedControl v-model="state" size="sm" class="states-seg" :options="stateOptions" data-testid="sandbox-state-filter" />
-          <div class="line-ctl">
-            <FilterPill :label="t('sandboxesPage.harness')" :model-value="harness" :options="harnessOptions" data-testid="sandbox-harness-filter" @update:model-value="harness = $event" />
-            <Select v-model="sort" :options="sortOptions" :aria-label="t('sandboxesPage.sort')" data-testid="sandbox-sort" />
-          </div>
-          <label class="toggle"><Switch :on="deniedOnly" :aria-label="t('sandboxesPage.denied_only')" data-testid="sandbox-denied-only" @click="deniedOnly = !deniedOnly" />{{ t("sandboxesPage.denied_only") }}</label>
-          <Disclosure :open="noteOpen" toggle-testid="state-note-toggle" data-testid="state-note" @toggle="noteOpen = !noteOpen">
-            <template #head>{{ t("sandboxesPage.how_state_works") }}</template>
-            <ul class="states">
-              <li v-for="value in LEGEND" :key="value">
-                <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
-                <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
-              </li>
-            </ul>
-            <p class="muted body">{{ t("sandboxesPage.how_state_body") }}</p>
-          </Disclosure>
-        </div>
-        <div class="rows">
-          <EmptyState v-if="items.length === 0" icon="search_off" :title="t('sandboxesPage.no_matches')" />
-          <button v-for="s in items" :key="s.id" type="button" class="item" :class="{ selected: s.id === selectedId }" :aria-current="s.id === selectedId || undefined" data-testid="sandbox-row" @click="select(s.id)">
-            <span class="mono strong id">{{ s.id }}</span>
-            <span class="item-meta">
-              <Pill :tone="TONE[s.state]" dot data-testid="sandbox-state">{{ stateLabel(s) }}</Pill>
-              <span class="muted">{{ s.commands }} {{ t("sandboxesPage.commands").toLowerCase() }} · {{ formatRelativeTime(s.lastSignal, Date.now()) }}</span>
-            </span>
-          </button>
-        </div>
-        <Pagination class="pages" :page="page" :page-count="pageCount" @update:page="page = $event">{{ rangeLabel }}</Pagination>
-      </Card>
-
-      <div class="main" data-testid="sandbox-detail">
-        <p v-if="!selectedId" class="muted">{{ t("sandboxesPage.select_one") }}</p>
-        <ErrorBanner v-else-if="detail.error.value" :error="detail.error.value" @retry="detail.run()" />
-        <LoadingState v-else-if="!detail.data.value" />
-        <template v-else>
-          <Card block class="head">
-            <div class="head-row">
-              <span class="mono strong head-id">{{ detail.data.value.id }}</span>
-              <Pill :tone="TONE[detail.data.value.state]" dot>{{ stateLabel(detail.data.value) }}</Pill>
-              <a v-if="detail.data.value.conversationId" class="link open" href="#" @click.prevent="openConversation(detail.data.value.conversationId!)">{{ t("sandboxesPage.open_conversation") }}</a>
-            </div>
-            <div class="facts muted">
-              <span v-if="detail.data.value.taskId">{{ t("sandboxesPage.task") }} {{ detail.data.value.taskId }}</span>
-              <span v-if="detail.data.value.harness">{{ t("sandboxesPage.harness") }} {{ detail.data.value.harness }}</span>
-              <span>{{ t("sandboxesPage.first_seen") }}: {{ clock(detail.data.value.firstSeen) }}</span>
-              <span>{{ t("sandboxesPage.lived") }} {{ lived(detail.data.value) }}</span>
-              <span>{{ t("sandboxesPage.commands_denied", { commands: detail.data.value.commands, denied: detail.data.value.denied }) }}</span>
-              <span v-if="detail.data.value.network">{{ t("sandboxesPage.network") }} {{ detail.data.value.network }}</span>
-              <span v-if="detail.data.value.image">{{ t("sandboxesPage.image") }}: <span class="mono">{{ detail.data.value.image }}</span></span>
-            </div>
-          </Card>
-
-          <div class="term">
-            <div class="term-bar">
-              <TextInput v-model="find" type="search" size="sm" mono class="find" :placeholder="t('sandboxesPage.find')" :aria-label="t('sandboxesPage.find')" data-testid="sandbox-find" />
-              <label class="toggle"><Switch :on="onlyProblems" :aria-label="t('sandboxesPage.only_errors')" data-testid="sandbox-only-errors" @click="onlyProblems = !onlyProblems" />{{ t("sandboxesPage.only_errors") }}</label>
-              <Button size="sm" class="copy" data-testid="sandbox-copy" @click="copy">{{ copied ? t("sandboxesPage.copied") : t("sandboxesPage.copy") }}</Button>
-            </div>
-            <div class="log" data-testid="sandbox-log">
-              <p v-if="lines.length === 0" class="dur pad">{{ t("sandboxesPage.no_lines") }}</p>
-              <div v-for="a in lines" :key="a.spanId" class="line" :class="level(a)" data-testid="sandbox-activity">
-                <div class="row" :class="{ clickable: a.result }" :tabindex="a.result ? 0 : undefined" :role="a.result ? 'button' : undefined" @click="a.result && toggle(a.spanId)" @keydown.enter="a.result && toggle(a.spanId)">
-                  <span class="ts">{{ hms(a.time) }}</span>
-                  <span class="tag">{{ a.denied ? t("sandboxesPage.denied_command") : label(a) }}</span>
-                  <span class="msg">{{ summary(a) }}</span>
-                  <span v-if="a.exitCode !== null && a.exitCode !== 0" class="exit">exit {{ a.exitCode }}</span>
-                  <span v-if="!a.event" class="dur">{{ duration(a.durationMs) }}</span>
-                </div>
-                <pre v-if="a.result" class="out" :class="{ open: opened.has(a.spanId) }">{{ a.result }}</pre>
-              </div>
-              <p v-if="detail.data.value.truncated" class="dur pad">{{ t("sandboxesPage.truncated") }}</p>
-            </div>
-          </div>
-        </template>
+    <Card v-else padding="none" block class="sheet">
+      <div class="bar">
+        <SegmentedControl v-model="state" tabs size="sm" :options="stateOptions" data-testid="sandbox-state-filter" />
+        <TextInput v-model="search" type="search" size="sm" class="search" :placeholder="t('sandboxesPage.search')" :aria-label="t('sandboxesPage.search')" data-testid="sandbox-search" />
+        <Button size="sm" :aria-expanded="filtersOpen" data-testid="sandbox-filters-toggle" @click="filtersOpen = !filtersOpen">{{ t("sandboxesPage.filters") }}<template v-if="activeFilters"> · {{ activeFilters }}</template></Button>
       </div>
-    </div>
+      <div v-show="filtersOpen" class="filters" data-testid="sandbox-filters">
+        <div class="line-ctl">
+          <FilterPill :label="t('sandboxesPage.harness')" :model-value="harness" :options="harnessOptions" data-testid="sandbox-harness-filter" @update:model-value="harness = $event" />
+          <Select v-model="sort" class="sort" :options="sortOptions" :aria-label="t('sandboxesPage.sort')" data-testid="sandbox-sort" />
+          <label class="toggle"><Switch :on="deniedOnly" :aria-label="t('sandboxesPage.denied_only')" data-testid="sandbox-denied-only" @click="deniedOnly = !deniedOnly" />{{ t("sandboxesPage.denied_only") }}</label>
+        </div>
+        <Disclosure :open="noteOpen" toggle-testid="state-note-toggle" data-testid="state-note" @toggle="noteOpen = !noteOpen">
+          <template #head>{{ t("sandboxesPage.how_state_works") }}</template>
+          <ul class="states">
+            <li v-for="value in LEGEND" :key="value">
+              <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
+              <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
+            </li>
+          </ul>
+          <p class="muted body">{{ t("sandboxesPage.how_state_body") }}</p>
+        </Disclosure>
+      </div>
+
+      <div class="scroll">
+        <EmptyState v-if="items.length === 0" icon="search_off" :title="t('sandboxesPage.no_matches')" />
+        <DataTable v-else sticky data-testid="sandboxes-table">
+          <thead>
+            <tr>
+              <th>{{ t("sandboxesPage.sandbox") }}</th>
+              <th>{{ t("sandboxesPage.task") }}</th>
+              <th>{{ t("sandboxesPage.harness") }}</th>
+              <th>{{ t("sandboxesPage.state") }}</th>
+              <th class="num">{{ t("sandboxesPage.commands") }}</th>
+              <th class="num">{{ t("sandboxesPage.denied") }}</th>
+              <th>{{ t("sandboxesPage.last_signal") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="s in items" :key="s.id">
+              <tr class="item" tabindex="0" :class="{ selected: s.id === selectedId }" :aria-expanded="s.id === selectedId" data-testid="sandbox-row" @click="select(s.id)" @keydown.enter="select(s.id)">
+                <td><span class="mono strong id">{{ s.id }}</span></td>
+                <td>{{ s.taskId ?? "–" }}</td>
+                <td>{{ s.harness ?? "–" }}</td>
+                <td><Pill :tone="TONE[s.state]" dot data-testid="sandbox-state">{{ stateLabel(s) }}</Pill></td>
+                <td class="num mono">{{ s.commands }}</td>
+                <td class="num mono" :class="{ denied: s.denied }">{{ s.denied || "–" }}</td>
+                <td class="muted">{{ formatRelativeTime(s.lastSignal, Date.now()) }}</td>
+              </tr>
+              <tr v-if="s.id === selectedId" class="console-row">
+                <td colspan="7" data-testid="sandbox-detail">
+                  <ErrorBanner v-if="detail.error.value" :error="detail.error.value" @retry="detail.run()" />
+                  <LoadingState v-else-if="!opening" />
+                  <div v-else class="term">
+                    <div class="term-bar">
+                      <TextInput v-model="find" type="search" size="sm" mono class="find" :placeholder="t('sandboxesPage.find')" :aria-label="t('sandboxesPage.find')" data-testid="sandbox-find" />
+                      <label class="toggle"><Switch :on="onlyProblems" :aria-label="t('sandboxesPage.only_errors')" data-testid="sandbox-only-errors" @click="onlyProblems = !onlyProblems" />{{ t("sandboxesPage.only_errors") }}</label>
+                      <span class="facts">
+                        <span v-if="opening.image" class="mono">{{ opening.image }}</span>
+                        <span v-if="opening.network">{{ t("sandboxesPage.network") }} {{ opening.network }}</span>
+                        <span>{{ t("sandboxesPage.lived") }} {{ lived(opening) }}</span>
+                      </span>
+                      <Button size="sm" data-testid="sandbox-copy" @click="copy">{{ copied ? t("sandboxesPage.copied") : t("sandboxesPage.copy") }}</Button>
+                      <Button v-if="opening.conversationId" size="sm" data-testid="sandbox-conversation" @click="openConversation(opening.conversationId!)">{{ t("sandboxesPage.open_conversation") }}</Button>
+                    </div>
+                    <div class="log" data-testid="sandbox-log">
+                      <p v-if="lines.length === 0" class="dur pad">{{ t("sandboxesPage.no_lines") }}</p>
+                      <div v-for="a in lines" :key="a.spanId" class="line" :class="level(a)" data-testid="sandbox-activity">
+                        <div class="row" :class="{ clickable: a.result }" :tabindex="a.result ? 0 : undefined" :role="a.result ? 'button' : undefined" @click="a.result && toggle(a.spanId)" @keydown.enter="a.result && toggle(a.spanId)">
+                          <span class="ts">{{ hms(a.time) }}</span>
+                          <span class="tag">{{ a.denied ? t("sandboxesPage.denied_command") : label(a) }}</span>
+                          <span class="msg">{{ summary(a) }}</span>
+                          <span v-if="a.exitCode !== null && a.exitCode !== 0" class="exit">exit {{ a.exitCode }}</span>
+                          <span v-if="!a.event" class="dur">{{ duration(a.durationMs) }}</span>
+                        </div>
+                        <pre v-if="a.result" class="out" :class="{ open: opened.has(a.spanId) }">{{ a.result }}</pre>
+                      </div>
+                      <p v-if="opening.truncated" class="dur pad">{{ t("sandboxesPage.truncated") }}</p>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </DataTable>
+      </div>
+      <Pagination class="pages" :page="page" :page-count="pageCount" @update:page="page = $event">{{ rangeLabel }}</Pagination>
+    </Card>
   </div>
 </template>
 
@@ -256,31 +270,25 @@ const lived = (s: SandboxDto) => {
 .guide-title { margin: 0; font-size: 18px; font-weight: 600; }
 .guide-code { padding: 10px 14px; }
 .body { margin: 0 0 4px; max-width: 760px; font-size: 13px; line-height: 1.5; }
-.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
-.side { min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.filters { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-bottom: 1px solid var(--mt-line); }
-.states-seg { flex-wrap: wrap; }
-.line-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--mt-line); }
+.search { width: 260px; margin-left: auto; }
+.filters { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--mt-line); }
+.line-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.sort { width: 180px; }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
-.rows { flex: 1; min-height: 0; overflow-y: auto; }
-.item { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--mt-line); background: none; color: var(--mt-ink); font: inherit; text-align: left; cursor: pointer; }
-.item:hover { background: var(--wf-hover); }
-.item.selected { background: var(--mt-accent-tint); }
-.id { font-size: 12px; overflow-wrap: anywhere; }
-.item-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.pages { padding: 8px 12px; border-top: 1px solid var(--mt-line); flex-wrap: wrap; gap: 6px; }
-.main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.head { display: flex; flex-direction: column; gap: 6px; }
-.head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.head-id { font-size: 15px; overflow-wrap: anywhere; }
-.open { margin-left: auto; }
-.facts { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 12.5px; }
-/* la consola es oscura en los dos temas */
-.term { --term-bg: #10211f; --term-line: #27403d; --term-text: #e8f2f0; --term-dim: #8da19e; --term-accent: #7ccdc4; --term-err: #ff9a8a; flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: var(--mt-radius-lg); background: var(--term-bg); color: var(--term-text); overflow: hidden; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.item { cursor: pointer; }
+.item.selected td { background: var(--mt-accent-tint); }
+.id { overflow-wrap: anywhere; }
+.denied { color: var(--mt-err-ink); font-weight: 700; }
+.console-row td { padding: 0; }
+.pages { padding: 8px 16px; border-top: 1px solid var(--mt-line); }
+.term { --term-bg: #10211f; --term-line: #27403d; --term-text: #e8f2f0; --term-dim: #8da19e; --term-accent: #7ccdc4; --term-err: #ff9a8a; display: flex; flex-direction: column; text-align: left; background: var(--term-bg); color: var(--term-text); overflow: hidden; }
 .term-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--term-line); }
 .find { max-width: 280px; }
-.copy { margin-left: auto; }
-.log { flex: 1; min-height: 0; overflow: auto; font-family: var(--mt-mono); font-size: 12.5px; line-height: 1.6; padding: 8px 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; font-size: 12px; color: var(--term-dim); }
+.log { max-height: 420px; overflow: auto; font-family: var(--mt-mono); font-size: 12.5px; line-height: 1.6; padding: 8px 0; }
 .line { border-left: 3px solid transparent; }
 .line.event { border-left-color: var(--term-accent); }
 .line.error, .line.deny { border-left-color: var(--term-err); background: rgba(255, 154, 138, 0.1); }
@@ -295,6 +303,5 @@ const lived = (s: SandboxDto) => {
 .out { margin: 0 12px 4px 112px; max-height: 4.8em; overflow: hidden; color: var(--term-dim); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .out.open { max-height: none; }
 .pad { padding: 8px 14px; margin: 0; }
-.link { color: var(--mt-accent-text); }
-@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .rows { max-height: 320px; } .log { min-height: 320px; } }
+@media (max-width: 800px) { .search { width: 100%; margin-left: 0; } .scroll { overflow-x: auto; } }
 </style>

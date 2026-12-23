@@ -37,6 +37,7 @@ export default {
   "sandboxesPage.no_lines": "No lines match",
   "sandboxesPage.lived": "Lived",
   "sandboxesPage.commands_denied": "{commands} commands · {denied} denied",
+  "sandboxesPage.filters": "Filters",
   "sandboxesPage.title": "Sandboxes",
   "sandboxesPage.harness": "Harness",
   "sandboxesPage.state": "State",
