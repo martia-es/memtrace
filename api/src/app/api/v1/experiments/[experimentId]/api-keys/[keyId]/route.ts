@@ -17,7 +17,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ exp
     if (all instanceof Response) return problem(403, "Forbidden", "Missing permission: apikey:manage_own or apikey:manage_all");
   }
   await getIdentity().identityRepository.revokeApiKey(experimentId, keyId, onlyCreatedBy);
-  const actor = await requireUser();
+  const actor = await requireUser(await context.params);
   if (!(actor instanceof Response)) await auditExperiment(actor, experimentId, "apikey.revoke", { type: "api_key", id: keyId });
   return json({ revoked: true });
 }

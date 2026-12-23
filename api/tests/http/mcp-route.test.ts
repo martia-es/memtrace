@@ -13,6 +13,7 @@ const state = {
 
 vi.mock("@/auth", () => ({ auth: async () => null }));
 vi.mock("@/dependency-container", () => ({
+  getApiRateLimit: () => ({ hit: async () => null, blocked: async () => null }),
   getAccessTokens: () => new AccessTokenService(state.repo),
   getIdentity: () => ({
     identityRepository: {

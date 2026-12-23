@@ -1,3 +1,4 @@
+import { countRejected, rejectedTooOften } from "@/adapters/inbound/http/rate-limit";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { mcpCaller } from "@/adapters/inbound/http/mcp-caller";
 import { problem } from "@/adapters/inbound/http/problem";
@@ -15,9 +16,12 @@ const checkRate = createMcpRateLimit(mcpLimitFromEnv(process.env.MCP_RATE_LIMIT_
  * (`Authorization: Bearer mt_pat_…`) y ejecuta cada herramienta como esa persona. Sin sesión: un servidor por petición.
  */
 export async function POST(request: Request) {
+  const blocked = await rejectedTooOften(request);
+  if (blocked) return blocked;
   const bearer = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
   const found = bearer ? await getAccessTokens().authenticate(bearer) : null;
   if (!found) {
+    await countRejected(request);
     const response = problem(401, "Unauthorized", "A valid MemTrace access token is required (Authorization: Bearer mt_pat_…)");
     response.headers.set("WWW-Authenticate", 'Bearer realm="memtrace"');
     return response;

@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request, context: { params: Promise<{ experimentId: string; datasetId: string }> }) {
   return identityGuard(async () => {
     const { experimentId, datasetId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     const { authorizationService, identityRepository } = getIdentity();

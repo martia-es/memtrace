@@ -2,6 +2,17 @@
 
 The dashboard's only data source. HTTP/JSON, versioned under `/api/v1`; within a version only additive changes are made. Errors use `application/problem+json` ([RFC 7807](https://www.rfc-editor.org/rfc/rfc7807)). Requests need a signed-in session and are authorized per experiment.
 
+## Rate limits
+
+| Who is counted | Per minute | Setting |
+|---|---|---|
+| A signed-in person, or an agent API key | 600 | `API_RATE_LIMIT_PER_MINUTE` |
+| An organization (its people and keys together) | 3000 | `API_ORG_RATE_LIMIT_PER_MINUTE` |
+| Export, agent chat and playground, per person | 20 | `API_EXPENSIVE_RATE_LIMIT_PER_MINUTE` |
+| Routes without a session (sign-in, demo, public pricing), per IP. For SCIM, webhooks, API keys and access tokens only rejected credentials count | 60 | `API_ANONYMOUS_RATE_LIMIT_PER_MINUTE` |
+
+Past a limit the answer is `429 Too Many Requests` with `Retry-After` (seconds). Health checks are not limited, `/api/mcp` has its own limit per access token, and trace ingestion has its own limits.
+
 ## Experiment data
 
 All under `/api/v1/experiments/{experimentId}`. Every read is limited to that experiment: ids that two experiments happen to share (a trace id, a conversation id, a service name) never mix, and an id from another experiment answers `404`. A `service` or `experimentId` query parameter is ignored.

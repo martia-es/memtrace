@@ -21,7 +21,7 @@ function date(value: string | null, field: string): Date | undefined {
 export async function GET(request: Request, context: { params: Promise<{ organizationId: string }> }) {
   return identityGuard(async () => {
     const { organizationId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
     if (!(await getIdentity().authorizationService.canInOrganization(user.id, organizationId, "audit:read"))) {
       return problem(403, "Forbidden", "Missing permission: audit:read");

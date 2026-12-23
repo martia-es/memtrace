@@ -14,7 +14,7 @@ type Context = { params: Promise<{ experimentId: string; evaluatorName: string }
 export async function PUT(request: Request, context: Context) {
   return identityGuard(async () => {
     const { experimentId, evaluatorName } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     if (!(await getIdentity().authorizationService.can(user.id, experimentId, "evaluator:manage"))) {
@@ -29,7 +29,7 @@ export async function PUT(request: Request, context: Context) {
 export async function DELETE(_request: Request, context: Context) {
   return identityGuard(async () => {
     const { experimentId, evaluatorName } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     if (!(await getIdentity().authorizationService.can(user.id, experimentId, "evaluator:manage"))) {

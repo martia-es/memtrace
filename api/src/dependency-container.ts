@@ -1,3 +1,6 @@
+import { ApiRateLimit, apiRateLimitsFromEnv } from "@/application/api-rate-limit";
+import { MemoryRateCounter } from "@/application/memory-rate-counter";
+import { RedisRateCounter } from "@/adapters/outbound/redis/redis-rate-counter";
 /** Composition root: único sitio donde se eligen los adapters concretos y se lee el entorno. */
 import { TraceQueryService } from "@/application/trace-query-service";
 import { ReadCache } from "@/application/read-cache";
@@ -92,6 +95,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceHandlers?: Handlers;
   __memtraceTraceQueryService?: TraceQueryService;
   __memtraceQueryCache?: QueryCache;
+  __memtraceApiRateLimit?: ApiRateLimit;
   __memtraceLiveFeed?: LiveFeedService;
   __memtraceTraceRepository?: ClickHouseTraceRepository;
   __memtraceIdentity?: { identityRepository: IdentityRepository; authorizationService: AuthorizationService; emailSender: EmailSender };
@@ -176,6 +180,25 @@ export function getQueryCache(): QueryCache {
     globalForContainer.__memtraceQueryCache = url ? new RedisQueryCache(url, warnCacheFailure) : new InMemoryQueryCache();
   }
   return globalForContainer.__memtraceQueryCache;
+}
+
+/** Límites de uso de la API (ADR-092): contador en Redis si hay `REDIS_URL`; si no, o si no responde, por réplica. */
+export function getApiRateLimit(): ApiRateLimit {
+  if (!globalForContainer.__memtraceApiRateLimit) {
+    const memory = new MemoryRateCounter();
+    const url = process.env.REDIS_URL;
+    const counter = url ? new RedisRateCounter(url, memory, warnRateCounterFailure) : memory;
+    globalForContainer.__memtraceApiRateLimit = new ApiRateLimit(counter, apiRateLimitsFromEnv(process.env));
+  }
+  return globalForContainer.__memtraceApiRateLimit;
+}
+
+let lastRateWarnMs = 0;
+function warnRateCounterFailure(): void {
+  const nowMs = Date.now();
+  if (nowMs - lastRateWarnMs < 60_000) return;
+  lastRateWarnMs = nowMs;
+  console.warn("[rate-limit] Redis no responde: se cuenta en memoria, por réplica");
 }
 
 /** Avisos de datos nuevos para el SSE del dashboard (ADR-109): sube la versión de la caché cuando llegan spans. */

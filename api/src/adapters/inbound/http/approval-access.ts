@@ -9,7 +9,7 @@ import type { Prompt } from "@/domain/prompt";
  * servicio con la regla; aquí solo se exige poder ver el prompt. Sin sesión, 401 antes de saber si la solicitud existe.
  */
 export async function requireApprovalAccess(requestId: string): Promise<{ user: User; prompt: Prompt; request: ApprovalRequest } | Response> {
-  const user = await requireUser();
+  const user = await requireUser({ uncounted: true });
   if (user instanceof Response) return user;
   const { request, prompt } = await getApprovals().get(requestId);
   const ctx = await requirePromptPermission(prompt.id, "prompt:read");
