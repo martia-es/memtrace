@@ -1274,10 +1274,10 @@ export class ClickHouseTraceRepository implements TraceRepository {
     // que una traza grande se coma el presupuesto de las demás.
     const rows = await this.rows(
       `SELECT SpanId, TraceId, ParentSpanId, SpanName, ServiceName, ScopeName, startUs,
-              Duration, StatusCode, StatusMessage, SpanAttributes, costUsd, evName, evAttrs, evTs
+              Duration, StatusCode, StatusMessage, SpanAttributes, Revision, costUsd, evName, evAttrs, evTs
        FROM (
          SELECT SpanId, TraceId, ParentSpanId, SpanName, ServiceName, ScopeName, toUnixTimestamp64Micro(Timestamp) AS startUs,
-                Duration, StatusCode, StatusMessage, SpanAttributes, CostUsd AS costUsd,
+                Duration, StatusCode, StatusMessage, SpanAttributes, Revision, CostUsd AS costUsd,
                 \`Events.Name\` AS evName, \`Events.Attributes\` AS evAttrs,
                 arrayMap(t -> toUnixTimestamp64Micro(t), \`Events.Timestamp\`) AS evTs,
                 row_number() OVER (PARTITION BY TraceId ORDER BY Timestamp ASC) AS rn
@@ -1315,6 +1315,7 @@ export class ClickHouseTraceRepository implements TraceRepository {
           status: { code: toStatus(r.StatusCode), message: r.StatusMessage ? String(r.StatusMessage) : null },
           attributes: (r.SpanAttributes as Record<string, string>) ?? {},
           events: evName.map((name, i) => ({ name, timeUs: num(evTs[i]), attributes: evAttrs[i] ?? {} })),
+          revision: r.Revision ? String(r.Revision) : null,
           costUsd: costOrNull(r.costUsd),
         };
       });

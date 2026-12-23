@@ -386,6 +386,9 @@ describe.skipIf(!enabled)("ClickHouseTraceRepository (integration)", () => {
       expect((await repo.listSpans({ ...range, scope: sc(REV_SERVICE), revision: REV_B, limit: 10 })).items.map((s) => s.traceId)).toEqual([TB]);
       const found = await repo.getTraceSpans(sc(REV_SERVICE), TA, 100);
       expect(buildTraceDetail(TA, found!.spans, false).revision).toBe(REV_A);
+      // el árbol de una conversación lee los spans en lote: tiene que traer la misma versión
+      const batch = await repo.getTraceSpansForTraces(sc(REV_SERVICE), [TA], 100);
+      expect(buildTraceDetail(TA, batch.get(TA)!.spans, false).revision).toBe(REV_A);
     });
   });
   describe("prompt version (ADR-068)", () => {
