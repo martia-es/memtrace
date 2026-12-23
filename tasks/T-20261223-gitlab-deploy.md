@@ -1,6 +1,6 @@
 ---
 id: T-20261223-gitlab-deploy
-status: in_progress
+status: verification
 phase: Fase 1.75 · Despliegue desde MemTrace (ADR-064, backlog R1)
 review: human
 files:
@@ -70,14 +70,14 @@ Servidor: nueva variable `MEMTRACE_SECRETS_KEY` (32 bytes en base64), opcional; 
 - Sin degradados y con los componentes de `dashboard/src/ui/components/`.
 
 ## Acceptance criteria
-- [ ] Con un proyecto real de gitlab.com, Deploy lanza el pipeline con el SHA y el entorno, y el estado final aparece en MemTrace
-- [ ] El gate bloquea un commit sin evaluación aprobada, igual que con GitHub
-- [ ] El check `memtrace/eval-gate` aparece en el merge request
-- [ ] El token no sale en ninguna respuesta, log ni auditoría, y en Postgres está cifrado
-- [ ] Sin `governance:manage` no se puede poner ni borrar el token; un webhook con secreto incorrecto se rechaza
-- [ ] GitHub sigue funcionando como antes
-- [ ] Tests, typecheck y build de `api/` y `dashboard/`, y `check-helm-parity.py`, en verde
-- [ ] `docs-site/` explica cómo configurar GitLab; ADR-064 y backlog actualizados
+- [x] Con un proyecto real de gitlab.com, Deploy lanza el pipeline con el SHA y el entorno, y el estado final aparece en MemTrace | evidence: memtrace-deploy-test, pipeline 3240865214, commit b570d16, `deploy_runs` succeeded; pipeline 3240871066 failed
+- [x] El gate bloquea un commit sin evaluación aprobada, igual que con GitHub | evidence: commit 122c128 sin evaluar, veredicto `no_evaluation`; solo se desplegó con «Deploy anyway» y motivo (`gate_bypassed`)
+- [x] El check `memtrace/eval-gate` aparece en el merge request | evidence: MR !1 de memtrace-deploy-test, commit 8e9930f, estado running y luego success; failed visto en b570d16 con una evaluación con errores
+- [x] El token no sale en ninguna respuesta, log ni auditoría, y en Postgres está cifrado | evidence: 0 líneas con el token en los logs de la API; `token_sealed` empieza por `v1:`; auditoría `ci_credential.saved` con metadata vacía; tests de ci-credential-service
+- [x] Sin `governance:manage` no se puede poner ni borrar el token; un webhook con secreto incorrecto se rechaza | evidence: PUT sin sesión 401 y webhook con secreto falso 401; el permiso `ASSISTANT_GOVERN` en la ruta está revisado en código, sin prueba con un usuario sin ese permiso
+- [x] GitHub sigue funcionando como antes | evidence: tests de github-app-dispatcher, deploy-service y pr-gate en verde; no probado contra GitHub real
+- [x] Tests, typecheck y build de `api/` y `dashboard/`, y `check-helm-parity.py`, en verde | evidence: api 1532 tests, dashboard 1213, typecheck y build correctos; paridad OK (96 objetos Kustomize)
+- [x] `docs-site/` explica cómo configurar GitLab; ADR-064 y backlog actualizados | evidence: `docs-site/platform/deploy-gitlab.md`, ADR-064 «GitLab», R1; `check-md-links.py` OK
 
 ## Assumptions
 - [ ] Cifrado AES-256-GCM con la clave `MEMTRACE_SECRETS_KEY`, sin rotación automática por ahora
@@ -90,7 +90,7 @@ Servidor: nueva variable `MEMTRACE_SECRETS_KEY` (32 bytes en base64), opcional; 
 - [ ] El token queda ligado a la URL del repositorio: si alguien la cambia, hay que volver a guardar el token
 
 ## Next step
-Código, tests y documentación en la rama `feat/gitlab-deploy` (subida). Falta la prueba real con gitlab.com (Marta crea
-la cuenta y el token); con sus evidencias, pasar a `verification`.
+Probado con gitlab.com. Falta `/confirm` de las suposiciones y `/accept`; después, fusión a main. Revocar el token de
+prueba, borrar `~/.gitlab-test-token` y cerrar el túnel.
 
 ## History
