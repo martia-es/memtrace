@@ -96,7 +96,7 @@ If you manage secrets elsewhere (External Secrets, Sealed Secrets, Vault), set `
 
 | Secret | Keys |
 |---|---|
-| `clickhouse-credentials` | `password`, `writer-password`, `retention-password`, `reader-password`, `collector-password` |
+| `clickhouse-credentials` | `password`, `writer-password`, `retention-password`, `reader-password`, `collector-password`, `sync-password`, `maintenance-password`, `rollup-password` |
 | `postgres-credentials` | `password` |
 | `ingest-internal` | `token` |
 | `identity-oauth-credentials` | `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_APPLICATION_ID`, `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_SECRET` |
@@ -122,6 +122,20 @@ The chart also runs a small Redis (no disk) that the API uses as a shared cache:
 ### Network policies
 
 They are on by default and need a network plugin that enforces them (Calico, Cilium). Set `networkPolicy.ingressNamespace` to the namespace of your ingress controller and `networkPolicy.internalCidrs` to your cluster's pod and service ranges, so the API cannot reach them. The `ingest` service talks only to Postgres (to check API keys) and to the Collector.
+
+## Encryption
+
+**In transit.** With `ingress.enabled: true` the chart requires `ingress.tls.secretName` (a certificate Secret, for example issued by [cert-manager](https://cert-manager.io/)); the install fails without it. If TLS ends in front of the Ingress (a cloud load balancer), set `ingress.tls.allowInsecure: true` and make sure it sends `X-Forwarded-Proto: https`. The dashboard and docs send `Strict-Transport-Security` on requests that arrived over HTTPS. Traffic between pods inside the cluster is not encrypted.
+
+**At rest.** MemTrace does not encrypt disks; the infrastructure does:
+
+- Set `storage.className` to a StorageClass with encryption (for example, an EBS or Persistent Disk class with your KMS key). It applies to new volumes: moving existing data needs a backup and restore.
+- Turn on default encryption in the backup bucket.
+- With managed databases, turn on their encryption.
+
+## Database pods
+
+ClickHouse and Postgres run as their own non-root users (101 and 70) with a read-only root filesystem and no Linux capabilities. A short init container runs as root to fix the ownership of volumes created by earlier versions; it does not delete anything.
 
 ## Backups and restore
 

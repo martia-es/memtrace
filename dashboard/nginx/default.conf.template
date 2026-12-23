@@ -1,3 +1,9 @@
+# HSTS solo cuando el navegador llegó por HTTPS (lo dice quien termina TLS). Vacío = nginx no envía la cabecera.
+map $http_x_forwarded_proto $hsts {
+    default "";
+    https "max-age=31536000";
+}
+
 server {
     listen 8080;
     server_name _;

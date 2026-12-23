@@ -17,9 +17,41 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmaps.yaml") . | sha256sum }}
     spec:
+      securityContext:
+        fsGroup: 101
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # Los discos creados antes de quitar root pueden tener otro propietario (y algunos aprovisionadores ignoran fsGroup):
+      # se corrige aquí, solo lo que no sea ya del usuario de la base de datos. No borra nada.
+      initContainers:
+      - name: volume-permissions
+        image: {{ include "memtrace.image" (dict "image" .Values.images.clickhouse "root" $) }}
+        command: ["sh", "-ec", "mkdir -p /var/lib/clickhouse /backups/clickhouse; find /var/lib/clickhouse /backups/clickhouse ! -user 101 -exec chown -h 101:101 {} +"]
+        securityContext:
+          runAsUser: 0
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+            add: ["CHOWN", "DAC_OVERRIDE", "FOWNER"]
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/clickhouse
+        - name: backups
+          mountPath: /backups
       containers:
       - name: clickhouse
         image: {{ include "memtrace.image" (dict "image" .Values.images.clickhouse "root" $) }}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 101
+          runAsGroup: 101
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         ports:
         - containerPort: 8123
           name: http
@@ -51,6 +83,14 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/clickhouse
+        # raíz de solo lectura: estas son las únicas rutas donde se escribe, además de los datos
+        - name: tmp
+          mountPath: /tmp
+        - name: logs
+          mountPath: /var/log/clickhouse-server
+        # el entrypoint escribe aquí el usuario `default` en cada arranque
+        - name: users
+          mountPath: /etc/clickhouse-server/users.d
         - name: config
           mountPath: /etc/clickhouse-server/config.d/low-footprint.xml
           subPath: clickhouse-low-footprint.xml
@@ -85,6 +125,14 @@ spec:
             export CUSTOM_LIST_COMMAND='true'   # la caducidad de las copias del volumen la aplica el CronJob (k8s/87-backup.yaml)
           fi
           exec clickhouse-backup server
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 101
+          runAsGroup: 101
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         ports:
         - containerPort: 7171
           name: backup-api
@@ -134,7 +182,17 @@ spec:
           mountPath: /var/lib/clickhouse
         - name: backups
           mountPath: /backups
+        - name: backup-tmp
+          mountPath: /tmp
       volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: logs
+        emptyDir: {}
+      - name: users
+        emptyDir: {}
+      - name: backup-tmp
+        emptyDir: {}
       - name: backups
         persistentVolumeClaim:
           claimName: backups

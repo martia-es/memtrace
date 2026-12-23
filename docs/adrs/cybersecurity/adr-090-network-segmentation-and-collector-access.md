@@ -44,15 +44,26 @@ The API needs arbitrary outbound destinations (identity provider, Resend, GitHub
 
 | User | Used by | Privileges |
 |---|---|---|
-| `api_reader` (`readonly = 2`, cannot lift it) | API reads | `SELECT` on `memtrace.*` |
+| `api_reader` (`readonly = 2`, cannot lift it) | API reads, health probe | `SELECT` on `memtrace.*` |
 | `api_writer` (ADR-045) | API evaluation writes | `INSERT` on five evaluation tables |
 | `collector` | OTel Collector | `INSERT` on the trace tables, `SELECT(Timestamp, TraceId)` on `otel_traces`, plus the `CREATE` grants the 0.96 exporter needs at startup |
+| `sync_worker` | model pricing and quality sync | Writes the two catalogs; `SELECT` and `ALTER UPDATE` on `otel_traces` to price spans that arrived before their model |
+| `maintenance_worker` | dedupe, maintenance, backfill | Read, write and table DDL on `memtrace.*`, `SELECT` on `system.parts`; no users, no `SYSTEM` |
+| `rollup_worker` | hourly overview totals | Reads spans, inserts `overview_hours` |
+
+No job connects as `default`; only the migration Job, the server itself and the backup sidecar do (2026-12-23). One user per kind of work was chosen over one per job (fewer secrets to keep) and over `default`.
 
 The collector's grants were found by running the real exporter and adding only what it asked for: it cannot read span content, alter or drop anything. The materialized view that feeds the trace index runs with the inserting user's rights in ClickHouse 23.8, which is why `SELECT(Timestamp, TraceId)` is needed. Passwords are development placeholders in `k8s/10-clickhouse-secret.yaml`, like the existing ones; a real secret manager remains the P1 item of ADR-087.
 
-### 4. Pod hardening (partial)
+### 4. Pod hardening
 
 API, dashboard, docs, Collector, health-probe and backfill drop all capabilities, forbid privilege escalation and run as non-root. The Collector also uses `seccompProfile: RuntimeDefault`.
+
+ClickHouse (with its backup sidecar) and Postgres (2026-12-23) run as uid 101 and 70, with a read-only root filesystem, no capabilities and `RuntimeDefault` seccomp. An init container running as root, with only `CHOWN`, `DAC_OVERRIDE` and `FOWNER`, fixes the ownership of older volumes: some provisioners (kind's included) ignore `fsGroup`.
+
+### 5. Encryption
+
+The Helm chart refuses an Ingress without a TLS Secret unless `ingress.tls.allowInsecure` is set; nginx sends HSTS when `X-Forwarded-Proto` is `https`. Encryption at rest is left to the infrastructure (encrypted StorageClass and bucket): encrypting inside ClickHouse would add key management and would not cover Postgres. Traffic between pods is not encrypted.
 
 ## Verification
 
@@ -65,9 +76,8 @@ API, dashboard, docs, Collector, health-probe and backfill drop all capabilities
 ## Not done / needs a cluster
 
 - **The policies were never applied to a running cluster** (there is none in the environment where this was written). kind's default CNI may not enforce `NetworkPolicy`; run `make netpol-check` and, if it reports that the intruder pod reached the Collector, create the cluster without the default CNI and install Calico or Cilium. Until then layer 1 (the token) and layer 3 (database users) are what protect you.
+- The Python jobs are not hardened beyond what they had.
 - `kubectl port-forward` bypasses policies by design; it still reaches ClickHouse and Postgres for development.
-- StatefulSets (ClickHouse, Postgres) and the Python jobs are not hardened beyond what they had: their images start as root and drop privileges, so `runAsNonRoot` and `drop: ALL` need testing on a cluster first.
-- The model-pricing and health-probe jobs and the backfill still connect as `default`; they need their own users.
 - (Update 2026-10-17: ClickHouse is deployed at 24.3 since ADR-099; the Collector 0.96 exporter and the grants were re-checked on it.) ClickHouse is deployed at 23.8 while the migration Job image is 24.3; align them.
 
 ## Consequences

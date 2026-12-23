@@ -208,6 +208,9 @@ secrets:
     retentionPassword: ""
     readerPassword: ""
     collectorPassword: ""
+    syncPassword: ""
+    maintenancePassword: ""
+    rollupPassword: ""
   postgres:
     password: ""
   ingestToken: ""
@@ -269,7 +272,8 @@ ingress:
   docsHost: ""                # opcional: publica también la documentación
   annotations: {}
   tls:
-    secretName: ""
+    secretName: ""            # Secret con el certificado (p. ej. de cert-manager); obligatorio salvo allowInsecure
+    allowInsecure: false      # solo si el TLS lo termina algo delante del Ingress
 
 # NetworkPolicy (default-deny + reglas por pieza). Necesita un CNI que las aplique (Calico, Cilium...).
 networkPolicy:

@@ -11,6 +11,11 @@ Dashboard: {{ .Values.publicUrl }}
 Sin ingress: abre el dashboard con
   kubectl -n {{ .Release.Namespace }} port-forward svc/dashboard 8080:8080
 {{- end }}
+
+Cifrado en reposo: MemTrace no cifra los discos. Usa una StorageClass cifrada (`storage.className`) y cifrado en el bucket de copias.
+{{- if and .Values.ingress.enabled (not .Values.ingress.tls.secretName) }}
+AVISO: ingress.tls.allowInsecure=true. Asegúrate de que algo delante del Ingress termina TLS y envía `X-Forwarded-Proto: https`.
+{{- end }}
 {{- if .Values.secrets.create }}
 
 Las credenciales no indicadas se han generado al azar y se conservan al actualizar. Para leer una:

@@ -46,12 +46,12 @@ spec:
                 - name: CLICKHOUSE_URL
                   value: http://clickhouse:8123
                 - name: CLICKHOUSE_USER
-                  value: default
+                  value: api_reader
                 - name: CLICKHOUSE_PASSWORD
                   valueFrom:
                     secretKeyRef:
                       name: clickhouse-credentials
-                      key: password
+                      key: reader-password
                 - name: CLICKHOUSE_DATABASE
                   value: memtrace
                 - name: HEALTH_PROBE_TIMEOUT_MS

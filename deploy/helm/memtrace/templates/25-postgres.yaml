@@ -15,9 +15,39 @@ spec:
       labels:
         app: postgres
     spec:
+      securityContext:
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # Los discos creados antes de quitar root pueden tener otro propietario (y algunos aprovisionadores ignoran fsGroup):
+      # se corrige aquí, solo lo que no sea ya del usuario de la base de datos. No borra nada.
+      initContainers:
+      - name: volume-permissions
+        image: {{ include "memtrace.image" (dict "image" .Values.images.postgres "root" $) }}
+        command: ["sh", "-ec", "mkdir -p /var/lib/postgresql/data; find /var/lib/postgresql/data ! -user 70 -exec chown -h 70:70 {} +"]
+        securityContext:
+          runAsUser: 0
+          runAsNonRoot: false
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+            add: ["CHOWN", "DAC_OVERRIDE", "FOWNER"]
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
       containers:
       - name: postgres
         image: {{ include "memtrace.image" (dict "image" .Values.images.postgres "root" $) }}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 70
+          runAsGroup: 70
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
         ports:
         - containerPort: 5432
           name: postgres
@@ -46,6 +76,15 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/postgresql/data
+        - name: run
+          mountPath: /var/run/postgresql
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: run
+        emptyDir: {}
+      - name: tmp
+        emptyDir: {}
   volumeClaimTemplates:
   - metadata:
       name: data
