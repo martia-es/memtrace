@@ -8,7 +8,7 @@ Migraciones, backfill de `ExperimentId`, NetworkPolicy y CSP verificados en loca
 
 | # | Paso | Por qué | Comando |
 |---|---|---|---|
-| 1 | Secretos reales: `INGEST_INTERNAL_TOKEN`, contraseñas de lector y collector | Los de desarrollo son públicos | `k8s/12-ingest-secret.yaml`, `k8s/10-clickhouse-secret.yaml` |
+| 1 | Secretos reales: `INGEST_INTERNAL_TOKEN`, contraseñas de lector, collector y jobs | Los de desarrollo son públicos | `k8s/12-ingest-secret.yaml`, `k8s/10-clickhouse-secret.yaml` |
 
 El agente debe enviar OTLP por HTTP a la pasarela: el Collector ya no acepta gRPC.
 
@@ -44,11 +44,8 @@ El agente debe enviar OTLP por HTTP a la pasarela: el Collector ya no acepta gRP
 
 | Pendiente | Detalle | Prioridad |
 |---|---|---|
-| TLS en el ingress y HSTS | HSTS se deja al terminador TLS | P1 |
 | Secretos reales y gestor de secretos con rotación | Los `*-dev-only` son públicos | P1 |
-| Cifrado en reposo | Volúmenes y copias de ClickHouse y PostgreSQL | P1 |
-| Endurecer pods de ClickHouse y PostgreSQL | `runAsNonRoot`, `readOnlyRootFilesystem`, Pod Security `restricted` | P1 |
-| Jobs que aún usan la cuenta administradora de ClickHouse | `model-pricing-sync`, `model-quality-sync`, `health-probe`, backfill | P1 |
+| TLS entre pods y endurecer los jobs en Python | Fuera del alcance del endurecimiento del ADR-090 | P2 |
 | Alinear versiones de ClickHouse | Servidor 23.8, imagen del Job de migraciones 24.3 | P2 |
 | Escaneo de la cadena de suministro en CI | Dependencias, imágenes, SBOM | P2 |
 

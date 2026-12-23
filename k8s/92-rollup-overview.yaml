@@ -29,12 +29,12 @@ spec:
                 - name: CLICKHOUSE_URL
                   value: http://clickhouse:8123
                 - name: CLICKHOUSE_USER
-                  value: default
+                  value: rollup_worker
                 - name: CLICKHOUSE_PASSWORD
                   valueFrom:
                     secretKeyRef:
                       name: clickhouse-credentials
-                      key: password
+                      key: rollup-password
                 - name: CLICKHOUSE_DATABASE
                   value: memtrace
               securityContext:

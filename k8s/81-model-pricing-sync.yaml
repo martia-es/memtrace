@@ -26,11 +26,11 @@ spec:
                 - name: CLICKHOUSE_PORT
                   value: "8123"
                 - name: CLICKHOUSE_USER
-                  value: default
+                  value: sync_worker
                 - name: CLICKHOUSE_PASSWORD
                   valueFrom:
                     secretKeyRef:
                       name: clickhouse-credentials
-                      key: password
+                      key: sync-password
                 - name: CLICKHOUSE_DATABASE
                   value: memtrace

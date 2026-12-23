@@ -32,12 +32,12 @@ spec:
                 - name: CLICKHOUSE_URL
                   value: http://clickhouse:8123
                 - name: CLICKHOUSE_USER
-                  value: default
+                  value: maintenance_worker
                 - name: CLICKHOUSE_PASSWORD
                   valueFrom:
                     secretKeyRef:
                       name: clickhouse-credentials
-                      key: password
+                      key: maintenance-password
                 - name: CLICKHOUSE_DATABASE
                   value: memtrace
                 - name: MAINTAIN_KEEP_PREVIOUS_DAYS

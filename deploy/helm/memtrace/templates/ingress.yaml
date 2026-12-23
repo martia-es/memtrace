@@ -1,4 +1,7 @@
 {{- if .Values.ingress.enabled }}
+{{- if and (not .Values.ingress.tls.secretName) (not .Values.ingress.tls.allowInsecure) }}
+{{- fail "ingress.enabled necesita TLS: indica ingress.tls.secretName. Si el TLS lo termina un balanceador delante, pon ingress.tls.allowInsecure=true" }}
+{{- end }}
 # Un solo host para el dashboard: hace de proxy de /api, incluida la ingesta de trazas (/api/v1/ingest).
 apiVersion: networking.k8s.io/v1
 kind: Ingress

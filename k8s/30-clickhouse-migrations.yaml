@@ -42,6 +42,21 @@ spec:
             secretKeyRef:
               name: clickhouse-credentials
               key: collector-password
+        - name: CLICKHOUSE_SYNC_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: clickhouse-credentials
+              key: sync-password
+        - name: CLICKHOUSE_MAINTENANCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: clickhouse-credentials
+              key: maintenance-password
+        - name: CLICKHOUSE_ROLLUP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: clickhouse-credentials
+              key: rollup-password
         command: ["/bin/sh", "-c"]
         args:
         - |
@@ -95,6 +110,28 @@ spec:
           $CH --query "GRANT SELECT ON memtrace.model_price_lookup TO collector"
           # cada inserción marca su hora para recalcular los totales del overview (ADR-106)
           $CH --query "GRANT INSERT ON memtrace.overview_dirty_hours TO collector"
+          # Usuarios de los jobs (ADR-090): ninguno usa `default`.
+          # Catálogos de precios y calidad: insertan el catálogo y rellenan el coste de los spans que llegaron sin precio.
+          $CH --query "CREATE USER IF NOT EXISTS sync_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_SYNC_PASSWORD'"
+          $CH --query "ALTER USER sync_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_SYNC_PASSWORD'"
+          $CH --query "GRANT SELECT, INSERT ON memtrace.model_pricing TO sync_worker"
+          $CH --query "GRANT SELECT, INSERT ON memtrace.model_price_lookup TO sync_worker"
+          $CH --query "GRANT SELECT ON memtrace.model_price_lookup_source TO sync_worker"
+          $CH --query "GRANT INSERT ON memtrace.model_quality TO sync_worker"
+          $CH --query "GRANT SELECT, ALTER UPDATE ON memtrace.otel_traces TO sync_worker"
+          $CH --query "GRANT INSERT ON memtrace.overview_dirty_hours TO sync_worker"
+          # Backfill, deduplicado y mantenimiento: cambian tablas, pero solo dentro de `memtrace` (sin usuarios ni SYSTEM).
+          $CH --query "CREATE USER IF NOT EXISTS maintenance_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_MAINTENANCE_PASSWORD'"
+          $CH --query "ALTER USER maintenance_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_MAINTENANCE_PASSWORD'"
+          $CH --query "GRANT SELECT, INSERT, ALTER, CREATE TABLE, CREATE VIEW, DROP TABLE, DROP VIEW, OPTIMIZE ON memtrace.* TO maintenance_worker"
+          # el mantenimiento elige qué días compactar mirando las partes
+          $CH --query "GRANT SELECT ON system.parts TO maintenance_worker"
+          # Totales por hora (ADR-106): lee los spans e inserta los totales.
+          $CH --query "CREATE USER IF NOT EXISTS rollup_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_ROLLUP_PASSWORD'"
+          $CH --query "ALTER USER rollup_worker IDENTIFIED WITH sha256_password BY '$CLICKHOUSE_ROLLUP_PASSWORD'"
+          $CH --query "GRANT SELECT ON memtrace.otel_traces TO rollup_worker"
+          $CH --query "GRANT SELECT ON memtrace.overview_dirty_hours TO rollup_worker"
+          $CH --query "GRANT SELECT, INSERT ON memtrace.overview_hours TO rollup_worker"
         volumeMounts:
         - name: migrations
           mountPath: /migrations
