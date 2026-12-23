@@ -156,6 +156,10 @@ enableOpenAIAgentsInstrumentation();             // after initTracer; { keepOpen
 The trace's `groupId` is the conversation id. Tokens are counted on model calls only, never on turns or tasks. If your own tests run under
 `NODE_ENV=test`, call `setTracingDisabled(false)`: the Agents SDK turns its tracing off there.
 
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md) for the changes of each version.
+
 ## Development
 
 ```bash

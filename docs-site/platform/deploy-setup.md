@@ -92,7 +92,7 @@ The gate that guards **Deploy** can also guard the merge. With it on, MemTrace p
 1. Give the App the **Checks: Read and write** permission and accept the update on the installation (see the warning above).
 2. Edit the assistant and turn on **Check the evaluation of every commit** under *Source repository*.
 3. In your repository: *Settings → Branches → Branch protection rule → Require status checks to pass* and add `memtrace/eval-gate`.
-4. Make the evaluation of the pull request report **the pull request's last commit**. On `pull_request` events `GITHUB_SHA` is a throw-away merge commit, not the one the check is shown on, so set `MEMTRACE_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}` in the step that runs the evaluation.
+4. Make the evaluation of the pull request report **the pull request's last commit**. On `pull_request` events `GITHUB_SHA` is a throw-away merge commit, not the one the check is shown on, so set <code v-pre>MEMTRACE_GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}</code> in the step that runs the evaluation.
 
 Things to know:
 
