@@ -1,6 +1,6 @@
 ---
 id: T-20261223-repo-cleanup
-status: verification
+status: done
 phase: maintenance (repository structure)
 review: human
 files:
@@ -33,6 +33,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 4bce49c87a8d
 sessions: 3a75c0b8-1734-4e12-aca6-971227ccfe38
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Repository cleanup: examples folder, shorter Makefile, research in its own repository
 
@@ -74,13 +76,13 @@ MemTrace no longer has spikes/ or docs/research/.
 - [x] memtrace-research exists, is private, and holds the files with their history and the paper | evidence: gh repo view: PRIVATE; 47+ commits pushed, research/mem-paper/aa/paper.pdf included
 
 ## Assumptions
-- [ ] MemTrace's git history is not rewritten: the old files remain visible in past commits
-- [ ] The paper task is closed here as moved, without merging its branch into main
-- [ ] Untracked files (docs/arquitectura-*, load-testing/lectura-escalable.md, .DS_Store) are left untouched
-- [ ] Ignored local files of the agents and spikes (.env, data, results) are moved along, not deleted
-- [ ] Also removed tracked generated files: analytics/mem egg-info and docs/.DS_Store (analytics/model_pricing egg-info is left: not in files)
-- [ ] examples/ is no longer excluded from the Docker context, only examples/scripts
-- [ ] make assistants only runs in the background; the foreground weather/rag modes are gone
+- [x] MemTrace's git history is not rewritten: the old files remain visible in past commits | confirmed: Marta 2026-12-23
+- [x] The paper task is closed here as moved, without merging its branch into main | confirmed: Marta 2026-12-23
+- [x] Untracked files (docs/arquitectura-*, load-testing/lectura-escalable.md, .DS_Store) are left untouched | confirmed: Marta 2026-12-23
+- [x] Ignored local files of the agents and spikes (.env, data, results) are moved along, not deleted | confirmed: Marta 2026-12-23
+- [x] Also removed tracked generated files: analytics/mem egg-info and docs/.DS_Store (analytics/model_pricing egg-info is left: not in files) | confirmed: Marta 2026-12-23
+- [x] examples/ is no longer excluded from the Docker context, only examples/scripts | confirmed: Marta 2026-12-23
+- [x] make assistants only runs in the background; the foreground weather/rag modes are gone | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta validates; then /confirm, /accept and merge. After merging: move the ignored local files of the main checkout (agents' .env and data to examples/, spikes data to ~/Proyectos/memtrace-research) and remove .worktrees/aa-paper-template (task T-20261218-aa-paper-template moved to memtrace-research; its branch is not merged).
