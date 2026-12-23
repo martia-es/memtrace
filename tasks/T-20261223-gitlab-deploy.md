@@ -90,6 +90,7 @@ Servidor: nueva variable `MEMTRACE_SECRETS_KEY` (32 bytes en base64), opcional; 
 - [ ] El token queda ligado a la URL del repositorio: si alguien la cambia, hay que volver a guardar el token
 
 ## Next step
-Aprobar la definición. Después: migración y cifrado, adaptador GitLab, webhook, UI, documentación.
+Código, tests y documentación en la rama `feat/gitlab-deploy` (subida). Falta la prueba real con gitlab.com (Marta crea
+la cuenta y el token); con sus evidencias, pasar a `verification`.
 
 ## History
