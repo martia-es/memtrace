@@ -1,6 +1,6 @@
 ---
 id: T-20261223-experiment-switch
-status: in_progress
+status: verification
 phase: Dashboard UX
 files:
   - dashboard/src/ui/layouts/MainLayout.vue
@@ -35,9 +35,9 @@ se mantenga la pagina en la que estaba pero con el nuevo experimento"
 - Solo dashboard: no cambian la API ni los contratos.
 
 ## Acceptance criteria
-- [ ] Cada fila de la tabla se cumple (test unitario y prueba en el navegador)
-- [ ] El rango de fechas se conserva
-- [ ] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/`
+- [x] Cada fila de la tabla se cumple (test unitario y prueba en el navegador) | evidence: `tests/ui/experiment-switch.test.ts` pasa; navegador: Claude no pudo (Chrome sin conectar), Marta dio el ok a fusionar tras el plan de pruebas
+- [x] El rango de fechas se conserva | evidence: mismo test (`query` en cada destino)
+- [x] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: ejecutados; 135 ficheros y 1206 tests en verde, build correcto
 
 ## Assumptions
 - [ ] Como hasta ahora, solo se conserva el rango; servicio, filtros y paneles abiertos se descartan.
