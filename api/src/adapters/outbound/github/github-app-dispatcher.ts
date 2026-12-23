@@ -1,5 +1,5 @@
 import { createSign } from "node:crypto";
-import type { CiDispatcher, DispatchInput } from "@/application/ports/ci-dispatcher";
+import type { CiDispatcher, CiRepo, DispatchInput } from "@/application/ports/ci-dispatcher";
 import type { RepoConfig } from "@/domain/assistant-registry";
 import type { CheckPayload } from "@/domain/pr-gate";
 import { parseGithubRepo } from "@/domain/deploy";
@@ -42,7 +42,7 @@ export class GithubAppDispatcher implements CiDispatcher {
     this.base = (config.apiBase ?? "https://api.github.com").replace(/\/+$/, "");
   }
 
-  async resolveRef(repo: RepoConfig, ref: string): Promise<string> {
+  async resolveRef(repo: CiRepo, ref: string): Promise<string> {
     const target = this.target(repo);
     const token = await this.installationToken(target);
     const found = await this.call<{ sha?: string }>(`/repos/${target.owner}/${target.repo}/commits/${encodeURIComponent(ref)}`, "GET", token);
@@ -50,7 +50,7 @@ export class GithubAppDispatcher implements CiDispatcher {
     return found.sha.toLowerCase();
   }
 
-  async dispatch(repo: RepoConfig, input: DispatchInput): Promise<{ runUrl: string | null }> {
+  async dispatch(repo: CiRepo, input: DispatchInput): Promise<{ runUrl: string | null }> {
     const target = this.target(repo);
     const workflow = repo.deployWorkflow;
     if (!workflow) throw new AssistantUpstreamError("The agent has no deploy workflow");
@@ -62,7 +62,7 @@ export class GithubAppDispatcher implements CiDispatcher {
     return { runUrl: `https://github.com/${target.owner}/${target.repo}/actions/workflows/${encodeURIComponent(workflow)}` };
   }
 
-  async publishCheck(repo: RepoConfig, check: CheckPayload): Promise<void> {
+  async publishCheck(repo: CiRepo, check: CheckPayload): Promise<void> {
     const target = this.target(repo);
     const token = await this.installationToken(target);
     await this.call(`/repos/${target.owner}/${target.repo}/check-runs`, "POST", token, {
@@ -76,7 +76,7 @@ export class GithubAppDispatcher implements CiDispatcher {
   }
 
   private target(repo: RepoConfig): { owner: string; repo: string } {
-    if (repo.provider !== "github") throw new CiUnavailableError(`Deploying from MemTrace is not available for ${repo.provider} yet; only GitHub is supported`);
+    if (repo.provider !== "github") throw new CiUnavailableError(`Deploying from MemTrace is not available for ${repo.provider} yet; only GitHub and GitLab are supported`);
     const parsed = parseGithubRepo(repo.url);
     if (!parsed) throw new CiUnavailableError("The repository URL must look like https://github.com/owner/name");
     return parsed;

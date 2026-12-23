@@ -1,4 +1,4 @@
-import type { RiskInputDto, AccessGrantDto, AgentSecurityDto, AssistantPersonDto, AssistantCardDto, ChatResponseDto, ConnectionDto, ConnectionKindDto, ConnectionStatusDto, DeployPreviewDto, DeployRunDto, DeploymentDto, EnvironmentDto, HealthCheckDto } from "@contract";
+import type { CiCredentialDto, RiskInputDto, AccessGrantDto, AgentSecurityDto, AssistantPersonDto, AssistantCardDto, ChatResponseDto, ConnectionDto, ConnectionKindDto, ConnectionStatusDto, DeployPreviewDto, DeployRunDto, DeploymentDto, EnvironmentDto, HealthCheckDto } from "@contract";
 import type { AssistantApi, AssistantPatchInput, DeploymentInput, NewGrantInput } from "@/application/assistant-api";
 import { ApiError } from "@/application/trace-api";
 
@@ -49,6 +49,15 @@ export class HttpAssistantApi implements AssistantApi {
   }
   deploy(experimentId: string, deploymentId: string, bypassReason: string | null, signal?: AbortSignal): Promise<DeployRunDto> {
     return this.request("POST", `${this.assistant(experimentId)}/deployments/${e(deploymentId)}/deploy`, { bypassReason }, signal);
+  }
+  getCiCredential(experimentId: string, signal?: AbortSignal): Promise<CiCredentialDto> {
+    return this.request("GET", `${this.assistant(experimentId)}/ci-credential`, undefined, signal);
+  }
+  saveCiCredential(experimentId: string, token: string, signal?: AbortSignal): Promise<CiCredentialDto & { webhookSecret: string }> {
+    return this.request("PUT", `${this.assistant(experimentId)}/ci-credential`, { token }, signal);
+  }
+  async deleteCiCredential(experimentId: string, signal?: AbortSignal): Promise<void> {
+    await this.request("DELETE", `${this.assistant(experimentId)}/ci-credential`, undefined, signal);
   }
   async listDeploys(experimentId: string, deploymentId: string, signal?: AbortSignal): Promise<DeployRunDto[]> {
     return (await this.request<{ items: DeployRunDto[] }>("GET", `${this.assistant(experimentId)}/deployments/${e(deploymentId)}/deploys?limit=5`, undefined, signal)).items;

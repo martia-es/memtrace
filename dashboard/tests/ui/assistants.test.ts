@@ -460,7 +460,7 @@ describe("deploy from MemTrace (ADR-064)", () => {
     full.card = card();
     expect((await setup(AssistantDetailPage, "/assistants/exp-1", full, technical(), { experimentId: "exp-1" })).wrapper.find("[data-testid='deploy']").exists()).toBe(true);
 
-    for (const missing of [{ repo: null }, { repo: { ...repo, deployWorkflow: null, prGate: false } }, { deployments: [deploymentDto("pro", "up")] }, { repo: { ...repo, provider: "gitlab" as const, url: "https://gitlab.com/a/b" } }]) {
+    for (const missing of [{ repo: null }, { repo: { ...repo, deployWorkflow: null, prGate: false } }, { deployments: [deploymentDto("pro", "up")] }, { repo: { ...repo, provider: "bitbucket" as const, url: "https://bitbucket.org/a/b" } }]) {
       const api = new FakeAssistantApi();
       api.card = card(missing);
       expect((await setup(AssistantDetailPage, "/assistants/exp-1", api, technical(), { experimentId: "exp-1" })).wrapper.find("[data-testid='deploy']").exists()).toBe(false);

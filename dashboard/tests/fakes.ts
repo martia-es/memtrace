@@ -1091,6 +1091,10 @@ export class FakeAssistantApi implements AssistantApi {
     return { id: "dr-1", deploymentId: id, commitSha: "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901", ref: "main", requestedBy: "u1", status: "running", gateVerdict: "allowed", gateBypassed: bypassReason !== null, bypassReason, providerRunUrl: null, error: null, createdAt: "2026-10-07T10:00:00Z", finishedAt: null };
   }
   async listDeploys() { return this.deploys; }
+  ciConfigured = false;
+  async getCiCredential(experimentId: string) { return { configured: this.ciConfigured, updatedAt: this.ciConfigured ? "2026-12-23T10:00:00Z" : null, matchesRepo: this.ciConfigured, webhookPath: `/api/v1/webhooks/gitlab/${experimentId}` }; }
+  async saveCiCredential(experimentId: string, token: string) { this.record("saveCiCredential", experimentId, token); this.ciConfigured = true; return { ...(await this.getCiCredential(experimentId)), webhookSecret: "hook-secret" }; }
+  async deleteCiCredential(experimentId: string) { this.record("deleteCiCredential", experimentId); this.ciConfigured = false; }
   security: AgentSecurityDto | Error = emptySecurity();
   async getSecurity(experimentId: string, days: number) { this.record("getSecurity", experimentId, days); if (this.security instanceof Error) throw this.security; return { ...this.security, days }; }
   async checkDeploymentNow(experimentId: string, id: string) { this.record("checkDeploymentNow", experimentId, id); return deploymentDto("pro", "up"); }

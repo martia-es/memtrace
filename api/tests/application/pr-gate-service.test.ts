@@ -28,7 +28,7 @@ describe("PrGateService (ADR-064 phase 3)", () => {
   it.each([
     ["the agent did not turn the gate on", { repo: { ...github, prGate: false } }],
     ["the agent has no repository", { repo: null }],
-    ["the repository is not on GitHub", { repo: { ...github, provider: "gitlab" as const } }],
+    ["the repository is on Bitbucket", { repo: { ...github, provider: "bitbucket" as const } }],
   ])("does nothing when %s", async (_why, over) => {
     const { service, publishCheck, gate } = setup(over);
     expect(await service.onRunChanged("exp-1", run)).toBe(false);

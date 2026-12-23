@@ -1981,3 +1981,12 @@ export interface NotificationsDto {
   items: NotificationDto[];
   unread: number;
 }
+
+/** Token de GitLab de un agente (ADR-064): solo si lo hay, nunca su valor. */
+export interface CiCredentialDto {
+  configured: boolean;
+  updatedAt: string | null;
+  /** false = el repositorio cambió después de guardarlo: hay que volver a guardarlo */
+  matchesRepo: boolean;
+  webhookPath: string;
+}

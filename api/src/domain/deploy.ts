@@ -43,7 +43,8 @@ export interface NewDeployRun {
 /** Qué hace falta para poder lanzar un despliegue en un entorno: repo, workflow y rama declarados. */
 export function missingDeploySetup(repo: RepoConfig | null, deployRef: string | null): string | null {
   if (!repo) return "The agent has no source repository: add it by editing the agent.";
-  if (!repo.deployWorkflow) return "The agent has no deploy workflow: add it by editing the agent.";
+  // en GitLab el pipeline está en `.gitlab-ci.yml`: no hay fichero de workflow que declarar
+  if (!repo.deployWorkflow && repo.provider !== "gitlab") return "The agent has no deploy workflow: add it by editing the agent.";
   if (!deployRef) return "This environment has no branch or tag to deploy: set it by editing the deployment.";
   return null;
 }
@@ -87,4 +88,24 @@ export function statusFromWorkflowRun(status: string | null | undefined, conclus
     return "failed";
   }
   return status === "queued" || status === "waiting" || status === "requested" || status === "pending" ? "queued" : "running";
+}
+
+/** Ruta del proyecto (`grupo/subgrupo/nombre`) de un repositorio de gitlab.com; null si la URL no es de uno. */
+export function parseGitlabRepo(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.toLowerCase() !== "gitlab.com") return null;
+    const parts = parsed.pathname.replace(/\/+$/, "").replace(/\.git$/, "").split("/").filter(Boolean);
+    return parts.length >= 2 && parts.every((p) => /^[\w.-]+$/.test(p)) ? parts.join("/") : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Estado de un pipeline de GitLab como estado de despliegue. */
+export function statusFromPipeline(status: string): DeployStatus {
+  if (status === "success") return "succeeded";
+  if (status === "failed") return "failed";
+  if (status === "canceled" || status === "skipped") return "cancelled";
+  return status === "running" || status === "canceling" ? "running" : "queued";
 }

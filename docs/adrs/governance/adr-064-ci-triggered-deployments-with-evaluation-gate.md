@@ -91,6 +91,14 @@ The deploy gate says whether a commit has a passing evaluation. Phase 3 shows th
 - **A side effect of the upload, never a cause of failure.** The routes that open and close a run fire the publication without waiting for it; if GitHub is down the run is stored anyway and the next run publishes again.
 - Not done: the relative comparison, a `pull_request` webhook to open the check before the evaluation starts, and GitLab / Bitbucket.
 
+### GitLab (done, gitlab.com only)
+
+- A second `CiDispatcher` adapter, chosen by `repo_provider`. It starts a pipeline with the variables `SHA`, `ENVIRONMENT` and `DEPLOY_ID`; no workflow file is declared, the pipeline lives in `.gitlab-ci.yml`.
+- **Credentials per agent**, unlike the GitHub App: GitLab has no equivalent and a token reaches one project (or everything its owner can). The token is stored in PostgreSQL encrypted with AES-256-GCM (`MEMTRACE_SECRETS_KEY`, environment of the API), with the agent as authenticated data, never returned by the API, written and deleted only with `governance:manage`, audited, and bound to the repository URL it was saved for. Alternative rejected: one environment variable for the whole installation, which does not work with several clients. Personal tokens are accepted because project tokens are a paid feature of gitlab.com; the UI warns about it.
+- **Correlation** by pipeline id (`deploy_runs.provider_run_id`). The webhook is per agent (`/api/v1/webhooks/gitlab/{experimentId}`) and authenticated with a secret MemTrace generates, compared in constant time.
+- The pull request gate publishes a commit status named `memtrace/eval-gate`.
+- Not done: Bitbucket, self-managed GitLab (it needs protection against calls to internal networks) and key rotation.
+
 ### Data model for deploys
 
 `deploy_runs(id, deployment_id, commit_sha, ref, requested_by, evaluation_run_id, status, provider_run_url, gate_bypassed, bypass_reason, created_at, finished_at)`; `status` ∈ `queued | running | succeeded | failed | cancelled`.

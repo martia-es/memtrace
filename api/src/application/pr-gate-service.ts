@@ -12,7 +12,7 @@ export interface PrGateRun {
 
 /**
  * Gate de evaluación en el PR (ADR-064, fase 3). Cada vez que un run de evaluación cambia (se abre, recibe resultados, se
- * cierra), publica en GitHub el estado del commit evaluado como check run. Un PR no se puede fusionar si la regla de rama exige
+ * cierra), publica en GitHub o GitLab el estado del commit evaluado como check run. Un PR no se puede fusionar si la regla de rama exige
  * ese check y el commit no pasa. Es un efecto secundario del run: si falla, el run no se ve afectado.
  */
 export class PrGateService {
@@ -29,11 +29,11 @@ export class PrGateService {
     try {
       if (!run.revision || run.revisionDirty) return false; // sin commit, o con cambios sin commitear: no representa a ningún commit
       const { repo } = await this.registry.getCard(experimentId);
-      if (!repo?.prGate || repo.provider !== "github") return false;
+      if (!repo?.prGate || repo.provider === "bitbucket") return false;
       const result = await this.gate.check(experimentId, run.revision);
       const check = checkFromGate(result, `${this.appUrl.replace(/\/+$/, "")}/experiments/${experimentId}/datasets/${run.datasetId}/runs/${run.id}`);
       if (!check) return false;
-      await this.dispatcher.publishCheck(repo, check);
+      await this.dispatcher.publishCheck({ ...repo, experimentId }, check);
       return true;
     } catch (error) {
       console.error(`[memtrace-api] could not publish the PR check for run ${run.id}:`, error instanceof Error ? error.message : error);
