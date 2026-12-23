@@ -1,6 +1,6 @@
 ---
 id: T-20261223-demo-passwords-trace-404
-status: verification
+status: done
 phase: Maintenance (Compose demo and query API)
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 85f68933d47d
 sessions: 3469f073-0989-4b5b-b49e-756a6590f734
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Fix the Compose demo passwords and the 404 when opening some traces
 
@@ -41,6 +43,6 @@ lo de este repo y luego añadimos a la PR lo que falta".
 - none
 
 ## Next step
-The person validates, `/accept`, merge to main, then update PR #87.
+Done: merged to main; PR #87 follow-up happens outside this repo.
 
 ## History
