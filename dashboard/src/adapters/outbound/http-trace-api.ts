@@ -1,3 +1,4 @@
+import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type {
   AddQueueItemsResponse,
@@ -240,7 +241,7 @@ export class HttpTraceApi implements TraceApi {
     return this.get<RevisionsResponse>(`${this.scopedBase()}/revisions`, { ...params }, signal);
   }
 
-  listSandboxes(params: RangeParams & { harness?: string }, signal?: AbortSignal) {
+  listSandboxes(params: SandboxListParams, signal?: AbortSignal) {
     return this.get<SandboxListResponse>(`${this.scopedBase()}/sandboxes`, { ...params }, signal);
   }
 

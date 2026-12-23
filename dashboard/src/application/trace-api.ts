@@ -171,6 +171,16 @@ export interface QueueLabelBody {
   comment?: string | null;
 }
 
+export type SandboxListParams = RangeParams & {
+  harness?: string;
+  /** texto en el id o la tarea */
+  search?: string;
+  state?: "running" | "stopped" | "no_signal";
+  denied?: boolean;
+  sort?: "recent" | "commands" | "denied";
+  page?: number;
+};
+
 /** Puerto de salida: lo que el dashboard necesita del backend. Es el único acceso a datos (roadmap, pieza 5). */
 export interface TraceApi {
   /** Cliente fijado a un experimento concreto, sin tocar el contexto del router: para pantallas globales que miran un agente (la ficha del asistente). */
@@ -233,7 +243,7 @@ export interface TraceApi {
   /** Commits (versiones del código) vistos en trazas del experimento, el más reciente primero (ADR-065). */
   listRevisions(params: RangeParams, signal?: AbortSignal): Promise<RevisionsResponse>;
   /** Sandboxes que el harness reportó (el estado es su última señal; MemTrace no ve el contenedor). */
-  listSandboxes(params: RangeParams & { harness?: string }, signal?: AbortSignal): Promise<SandboxListResponse>;
+  listSandboxes(params: SandboxListParams, signal?: AbortSignal): Promise<SandboxListResponse>;
   getSandbox(sandboxId: string, params: RangeParams, signal?: AbortSignal): Promise<SandboxDetailResponse>;
   /** tokens por experimento accesible al usuario, para la comparativa de coste entre agentes */
   getUsageByExperiment(params: RangeParams, signal?: AbortSignal): Promise<ExperimentUsageResponse>;

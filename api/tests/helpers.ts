@@ -1,3 +1,4 @@
+import type { SandboxListQuery } from "@/application/ports/trace-repository";
 import type { TokenUsage } from "@/domain/model-savings";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { UserFeedbackRepository } from "@/application/ports/user-feedback-repository";
@@ -127,11 +128,12 @@ export class FakeTraceRepository implements TraceRepository {
   }
   sandboxes: SandboxSummary[] = [];
   sandboxActivity: SandboxActivity[] = [];
-  lastSandboxQuery?: { harness?: string; limit: number };
-  async listSandboxes(query: { harness?: string; limit: number }) {
+  lastSandboxQuery?: SandboxListQuery;
+  async listSandboxes(query: SandboxListQuery) {
     this.check();
     this.lastSandboxQuery = query;
-    return this.sandboxes;
+    const all = this.sandboxes.length;
+    return { items: this.sandboxes, counts: { all, running: all, stopped: 0, no_signal: 0 }, harnesses: ["weldon"] };
   }
   async getSandbox(_scope: TenantScope, id: string) {
     this.check();
