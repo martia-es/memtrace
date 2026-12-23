@@ -230,7 +230,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 
     <ErrorBanner v-if="queues.error.value" :error="queues.error.value" @retry="queues.run()" />
     <LoadingState v-else-if="queues.loading.value && !queues.data.value" size="lg" />
-    <EmptyState v-else-if="(queues.data.value?.items.length ?? 0) === 0" icon="rate_review" :title="t('annotationQueuesPage.no_review_queues_yet')">
+    <EmptyState variant="page" v-else-if="(queues.data.value?.items.length ?? 0) === 0" icon="rate_review" :title="t('annotationQueuesPage.no_review_queues_yet')">
       {{ canManage ? t("annotationQueuesPage.create_one_with_new_queue_you") : t("annotationQueuesPage.ask_an_experiment_admin_to_create") }}
     </EmptyState>
     <p v-else-if="visibleQueues.length === 0" class="hint muted" data-testid="queues-empty-tab">

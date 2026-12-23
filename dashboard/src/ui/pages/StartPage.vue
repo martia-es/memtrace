@@ -10,7 +10,7 @@ const { target, open } = useSettingsModal();
 
 <template>
   <q-page>
-    <EmptyState icon="apartment" :title="t('startPage.title')" data-testid="start-page">
+    <EmptyState variant="page" icon="apartment" :title="t('startPage.title')" data-testid="start-page">
       {{ t("startPage.body") }}
       <template v-if="!target">
         <br />

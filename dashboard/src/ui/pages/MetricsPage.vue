@@ -429,7 +429,7 @@ function onReportDeleted() {
           <Spinner size="lg" />
         </div>
 
-        <EmptyState v-else-if="empty" icon="insights" :title="t('metricsPage.no_data_in_this_range')">{{ t("metricsPage.run_an_instrumented_agent_or_extend") }}</EmptyState>
+        <EmptyState variant="page" v-else-if="empty" icon="insights" :title="t('metricsPage.no_data_in_this_range')">{{ t("metricsPage.run_an_instrumented_agent_or_extend") }}</EmptyState>
 
         <template v-else-if="data">
           <section class="health" :class="health.key" data-testid="health-banner">
@@ -510,7 +510,7 @@ function onReportDeleted() {
           <div class="overview-row thirds">
             <Card as="section" gap="sm" class="card list-card" :aria-label="t('metricsPage.models')">
               <div class="card-head"><h2>{{ t("metricsPage.models") }}</h2><span class="spacer" /><span class="card-link">{{ t("metricsPage.count_in_range", { count: data.byModel.length }) }}</span></div>
-              <p v-if="!topModels.length" class="list-empty">{{ t("metricsPage.no_llm_calls_in_this_range") }}</p>
+              <EmptyState v-if="!topModels.length" variant="compact" icon="smart_toy">{{ t("metricsPage.no_llm_calls_in_this_range") }}</EmptyState>
               <div v-for="m in topModels" :key="m.model" class="model-row">
                 <span class="mono ellipsis">{{ m.model }}</span>
                 <span class="mono muted right">{{ formatDuration(m.p95Ms) }}</span>
@@ -523,7 +523,7 @@ function onReportDeleted() {
                 <h2>{{ t("metricsPage.human_review_quality") }}</h2><span class="spacer" />
                 <a class="card-link" @click="goToReview">{{ t("metricsPage.review") }}</a>
               </div>
-              <p v-if="!reviewQuality.data.value?.length" class="list-empty">{{ t("metricsPage.no_completed_human_reviews_yet") }}</p>
+              <EmptyState v-if="!reviewQuality.data.value?.length" variant="compact" icon="rate_review">{{ t("metricsPage.no_completed_human_reviews_yet") }}</EmptyState>
               <div v-for="q in reviewQuality.data.value ?? []" :key="q.name" class="quality-row">
                 <div class="quality-line"><span class="quality-name">{{ q.name }}</span><span class="mono">{{ q.value }}</span></div>
                 <div class="bar"><div class="bar-fill" :class="{ low: q.low }" :style="{ width: `${q.width}%` }" /></div>
@@ -535,7 +535,7 @@ function onReportDeleted() {
                 <h2>{{ t("metricsPage.latest_evaluation_runs") }}</h2><span class="spacer" />
                 <a class="card-link" @click="router.push({ name: 'runs', params: { experimentId } })">{{ t("metricsPage.all_runs") }}</a>
               </div>
-              <p v-if="!recentRuns.length" class="list-empty">{{ t("metricsPage.no_evaluation_runs_yet") }}</p>
+              <EmptyState v-if="!recentRuns.length" variant="compact" icon="science">{{ t("metricsPage.no_evaluation_runs_yet") }}</EmptyState>
               <a v-for="r in recentRuns" :key="r.id" class="run-row" @click="router.push({ name: 'dataset-run', params: { experimentId, datasetId: r.datasetId, runId: r.id } })">
                 <span class="run-text"><strong>{{ r.name }}</strong><span>{{ r.when }}</span></span>
                 <span class="run-score" :class="r.tone">{{ r.score }}</span>
@@ -552,7 +552,7 @@ function onReportDeleted() {
           <Button size="sm" class="add-report-btn mt-new" data-testid="new-report" @click="openCreateReport">{{ t("metricsPage.new_report") }}</Button>
         </div>
         <ErrorBanner v-if="reports.error.value" :error="reports.error.value" @retry="reports.run()" />
-        <EmptyState v-else-if="reports.data.value && reports.data.value.length === 0" icon="dashboard" :title="t('metricsPage.no_reports_yet')">{{ t("metricsPage.create_one_to_group_the_charts") }}</EmptyState>
+        <EmptyState variant="page" v-else-if="reports.data.value && reports.data.value.length === 0" icon="dashboard" :title="t('metricsPage.no_reports_yet')">{{ t("metricsPage.create_one_to_group_the_charts") }}</EmptyState>
         <div v-else class="report-list">
           <ReportCard v-for="r in reports.data.value ?? []" :key="r.id" :experiment-id="experimentId" :report="r" @deleted="reports.run()" />
         </div>
@@ -708,7 +708,6 @@ function onReportDeleted() {
 .legend:first-of-type { margin-left: auto; }
 .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
 .sw.line { width: 12px; height: 2px; border-radius: 0; }
-.list-empty { margin: 0; padding: 8px 16px 16px; color: var(--mt-muted); }
 
 .attention-count { padding: 1px 7px; border-radius: var(--mt-radius-xs); background: var(--mt-highlight-soft); color: var(--mt-highlight-ink); font-size: 11px; font-weight: 800; }
 .all-clear { margin: 0; padding: 4px 16px 16px; color: var(--mt-muted); }

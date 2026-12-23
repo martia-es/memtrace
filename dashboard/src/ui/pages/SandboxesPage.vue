@@ -152,22 +152,19 @@ const lived = (s: SandboxDto) => {
     <ErrorBanner v-if="list.error.value" :error="list.error.value" @retry="list.run()" />
     <LoadingState v-else-if="list.loading.value && !list.data.value" size="lg" />
 
-    <Card v-else-if="isEmpty" class="guide" data-testid="sandboxes-empty">
-      <q-icon name="inventory_2" size="28px" class="guide-icon" />
-      <h2 class="guide-title">{{ t("sandboxesPage.empty_title") }}</h2>
-      <p class="muted body">{{ t("sandboxesPage.empty_body") }}</p>
-      <ul class="states">
-        <li v-for="value in LEGEND" :key="value">
-          <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
-          <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
-        </li>
-      </ul>
-      <Card class="guide-code"><CodeBlock code="sandbox: container" lang="env" /></Card>
-      <Disclosure :open="noteOpen" toggle-testid="state-note-toggle" @toggle="noteOpen = !noteOpen">
-        <template #head>{{ t("sandboxesPage.how_state_works") }}</template>
-        <p class="muted body" data-testid="state-note">{{ t("sandboxesPage.how_state_body") }}</p>
-      </Disclosure>
-    </Card>
+    <EmptyState v-else-if="isEmpty" variant="page" icon="inventory_2" :title="t('sandboxesPage.empty_title')" :help-label="t('sandboxesPage.empty_help')" help-testid="sandboxes-help-toggle" data-testid="sandboxes-empty">
+      {{ t("sandboxesPage.empty_body") }}
+      <template #help>
+        <ul class="states">
+          <li v-for="value in LEGEND" :key="value">
+            <Pill :tone="TONE[value]" dot>{{ t(`sandboxesPage.state.${value}`) }}</Pill>
+            <span class="muted">{{ t(`sandboxesPage.legend.${value}`) }}</span>
+          </li>
+        </ul>
+        <CodeBlock code="sandbox: container" lang="env" />
+        <p class="muted body">{{ t("sandboxesPage.how_state_body") }}</p>
+      </template>
+    </EmptyState>
 
     <Card v-else padding="none" block class="sheet">
       <div class="bar">
@@ -266,10 +263,6 @@ const lived = (s: SandboxDto) => {
 .states li { display: flex; align-items: center; gap: 8px; }
 .filters :deep(.mt-fold) { border: 0; }
 .filters :deep(.martia-fold__head) { padding: 4px 0; font-size: 12px; color: var(--mt-accent-text); }
-.guide { width: 100%; max-width: 640px; margin: 24px auto 0; display: flex; flex-direction: column; gap: 14px; }
-.guide-icon { color: var(--mt-accent-text); }
-.guide-title { margin: 0; font-size: 18px; font-weight: 600; }
-.guide-code { padding: 10px 14px; }
 .body { margin: 0 0 4px; max-width: 760px; font-size: 13px; line-height: 1.5; }
 .sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--mt-line); }

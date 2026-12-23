@@ -21,6 +21,7 @@ import LoadingState from "./LoadingState.vue";
 import ToggleChip from "./ToggleChip.vue";
 import { t, tp } from "../i18n";
 import { lazyMessages } from "../../domain/translate";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * Resultados de una cola para el perfil técnico (ADR-050): qué respondió cada revisor por item y criterio, los
@@ -171,7 +172,7 @@ async function promote() {
 
     <ErrorBanner v-if="results.error.value" :error="results.error.value" @retry="results.run()" />
     <LoadingState v-else-if="!results.data.value" size="md" />
-    <p v-else-if="!rows.length" class="muted" data-testid="results-empty">{{ onlyDisagreements ? t("queueResults.no_items_where_reviewers_disagree") : t("queueResults.no_items_in_this_queue_yet") }}</p>
+    <EmptyState v-else-if="!rows.length" variant="compact" icon="rate_review" data-testid="results-empty">{{ onlyDisagreements ? t("queueResults.no_items_where_reviewers_disagree") : t("queueResults.no_items_in_this_queue_yet") }}</EmptyState>
 
     <div v-else class="scroll">
       <DataTable sticky density="sm">

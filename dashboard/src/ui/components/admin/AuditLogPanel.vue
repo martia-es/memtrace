@@ -9,6 +9,7 @@ import Button from "../Button.vue";
 import DataTable from "../DataTable.vue";
 import FormField from "../FormField.vue";
 import { t } from "../../i18n";
+import EmptyState from "../EmptyState.vue";
 
 /**
  * Registro de auditoría de la organización (ADR-084): quién abrió el contenido de una traza o conversación, quién exportó datos y
@@ -125,7 +126,7 @@ function detail(e: AuditEntryDto): string {
       </FormField>
     </div>
 
-    <p v-if="loaded && !items.length" class="adm-empty">{{ t("auditLogPanel.nothing_recorded_for_this_filter_yet") }}</p>
+    <EmptyState v-if="loaded && !items.length" variant="compact" icon="history">{{ t("auditLogPanel.nothing_recorded_for_this_filter_yet") }}</EmptyState>
     <DataTable v-else-if="items.length">
       <thead>
         <tr>

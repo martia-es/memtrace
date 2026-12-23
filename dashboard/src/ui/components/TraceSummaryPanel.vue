@@ -7,6 +7,7 @@ import { PhTag } from "@phosphor-icons/vue";
 import Button from "./Button.vue";
 import Pill from "./Pill.vue";
 import { t } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * Resumen de solo lectura de todo lo que la traza tiene asociado (ADR-037, ADR-039): etiquetas humanas,
@@ -50,7 +51,7 @@ const queueStatus = (q: TraceQueueDto) => (q.itemStatus === "skipped" ? "unrevie
     <div v-if="open" class="cols">
       <section v-if="judgments" class="col" :aria-label="t('traceSummaryPanel.human_labels')">
         <h2>{{ t("traceSummaryPanel.human_labels") }}</h2>
-        <p v-if="!annotations.length" class="empty" data-testid="trace-not-annotated">{{ t("traceSummaryPanel.not_annotated_yet") }}</p>
+        <EmptyState v-if="!annotations.length" variant="compact" icon="label" data-testid="trace-not-annotated">{{ t("traceSummaryPanel.not_annotated_yet") }}</EmptyState>
         <ul v-else>
           <li v-for="a in annotations" :key="`${a.configId}|${a.spanId}|${a.annotator.id}`" data-testid="trace-label">
             <div class="line">
@@ -66,7 +67,7 @@ const queueStatus = (q: TraceQueueDto) => (q.itemStatus === "skipped" ? "unrevie
 
       <section v-if="queues" class="col" :aria-label="t('traceSummaryPanel.review_queues')">
         <h2>{{ t("traceSummaryPanel.review_queues") }}</h2>
-        <p v-if="!queues.length" class="empty" data-testid="trace-no-queues">{{ t("traceSummaryPanel.not_in_any_queue") }}</p>
+        <EmptyState v-if="!queues.length" variant="compact" icon="rate_review" data-testid="trace-no-queues">{{ t("traceSummaryPanel.not_in_any_queue") }}</EmptyState>
         <ul v-else>
           <li v-for="q in queues" :key="q.queueId" data-testid="trace-queue">
             <div class="line">

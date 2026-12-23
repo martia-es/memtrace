@@ -9,6 +9,7 @@ import FormField from "../FormField.vue";
 import Select from "../Select.vue";
 import TextInput from "../TextInput.vue";
 import { t } from "../../i18n";
+import EmptyState from "../EmptyState.vue";
 
 /**
  * Tokens de acceso personales (ADR-110): permiten al Claude Code de cada persona leer MemTrace por MCP con sus permisos.
@@ -105,7 +106,7 @@ function copy(text: string) {
         <Button variant="danger" @click="revoke(token.id)">{{ t("accessTokens.revoke") }}</Button>
       </li>
     </ul>
-    <p v-else-if="!loading" class="adm-empty">{{ t("accessTokens.empty") }}</p>
+    <EmptyState v-else-if="!loading" variant="compact" icon="key">{{ t("accessTokens.empty") }}</EmptyState>
   </div>
 </template>
 

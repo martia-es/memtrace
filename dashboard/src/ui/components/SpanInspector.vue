@@ -9,6 +9,7 @@ import IoPanel from "./IoPanel.vue";
 import Card from "./Card.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import { t } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 const props = defineProps<{ node: SpanNodeDto; emptyHint: string }>();
 
@@ -98,7 +99,7 @@ const tabs = computed(() => [
         <SegmentedControl tabs :options="tabs.map((t) => ({ value: t.key, label: t.label, count: t.count }))" :model-value="tab" @update:model-value="tab = $event as Tab" />
         <div v-if="tab === 'attrs'" class="kv">
           <div v-for="[k, v] in cur.attrs" :key="k" class="kv-row"><span class="k" :title="k">{{ k }}</span><span class="val" :title="v">{{ v }}</span></div>
-          <p v-if="cur.attrs.length === 0" class="muted empty">{{ t("spanInspector.no_additional_attributes") }}</p>
+          <EmptyState v-if="cur.attrs.length === 0" variant="compact" icon="data_object">{{ t("spanInspector.no_additional_attributes") }}</EmptyState>
         </div>
         <div v-else-if="tab === 'events'" class="events">
           <div v-for="(e, i) in cur.events" :key="i" class="ev">
@@ -106,7 +107,7 @@ const tabs = computed(() => [
             <span class="ev-name" :class="{ err: e.name === 'exception' }">{{ e.name }}</span>
             <span class="val" :title="JSON.stringify(e.attributes)">{{ Object.entries(e.attributes).map(([k, v]) => `${k}=${v}`).join(" · ") }}</span>
           </div>
-          <p v-if="cur.events.length === 0" class="muted empty">{{ t("spanInspector.this_span_recorded_no_events") }}</p>
+          <EmptyState v-if="cur.events.length === 0" variant="compact" icon="event">{{ t("spanInspector.this_span_recorded_no_events") }}</EmptyState>
         </div>
         <div v-else class="kv">
           <div v-for="[k, v] in cur.meta" :key="k" class="kv-row"><span class="k">{{ k }}</span><span class="val">{{ v }}</span></div>

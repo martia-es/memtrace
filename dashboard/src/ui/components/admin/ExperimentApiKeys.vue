@@ -6,6 +6,7 @@ import { useIdentityApi } from "../../composables/useIdentityApi";
 import { formatDate, notifyErrorWith } from "../../composables/useAdminDirectory";
 import Button from "../Button.vue";
 import { t } from "../../i18n";
+import EmptyState from "../EmptyState.vue";
 
 /**
  * API keys de un experimento (ADR-013). Una clave identifica al experimento cuando un agente envía trazas.
@@ -98,11 +99,11 @@ function copy(text: string) {
         <Button variant="danger" v-if="canManage" @click="revoke(k.id)">{{ t("experimentApiKeys.revoke") }}</Button>
       </li>
     </ul>
-    <p v-else-if="!loading" class="adm-empty">
+    <EmptyState v-else-if="!loading" variant="compact" icon="key">
       {{ t("experimentApiKeys.no_api_keys_yet") }}
       <template v-if="canManage">{{ t("experimentApiKeys.create_one_then_follow_the") + " " }}<em>{{ t("experimentApiKeys.connect") }}</em>{{ " " + t("experimentApiKeys.tab_to_configure_your_agent") }}</template>
       <template v-else>{{ t("experimentApiKeys.an_experiment_admin_needs_to_create") }}</template>
-    </p>
+    </EmptyState>
 
     <p v-if="!canManage && keys.length" class="adm-hint">{{ t("experimentApiKeys.you_can_only_see_and_revoke") }}</p>
   </div>

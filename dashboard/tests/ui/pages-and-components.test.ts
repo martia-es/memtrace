@@ -243,10 +243,12 @@ describe("ConversationsPage", () => {
     expect(router.currentRoute.value.query.range).toBe("7d");
   });
 
-  it("opens the connect guide when a week or more is empty", async () => {
+  it("keeps the connect guide folded on any range until asked", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=30d");
+    expect(wrapper.text()).not.toContain("No traces detected yet");
+    await wrapper.find("[data-testid='connect-toggle']").trigger("click");
     expect(wrapper.text()).toContain("No traces detected yet");
     // regresión: los imports del componente se habían colado dentro de un texto de ejemplo y sus controles no se pintaban
     expect(wrapper.find(".mt-segmented").exists()).toBe(true);

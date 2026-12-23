@@ -214,7 +214,7 @@ const progress = computed(() => {
     <ErrorBanner v-if="loadError" :error="loadError" @retry="loadError = null; loadNext()" />
     <LoadingState v-else-if="!queue" size="lg" />
 
-    <EmptyState v-else-if="finished" icon="task_alt" :title="t('annotationQueueReviewPage.nothing_left_to_review_here')">
+    <EmptyState variant="page" v-else-if="finished" icon="task_alt" :title="t('annotationQueueReviewPage.nothing_left_to_review_here')">
       {{ t("annotationQueueReviewPage.you_have_reviewed_everything_this_queue") }}
       <div class="q-mt-md"><Button variant="primary" @click="back">{{ t("annotationQueueReviewPage.back_to_queues") }}</Button></div>
     </EmptyState>

@@ -12,6 +12,7 @@ import { t } from "../../i18n";
 import Card from "../Card.vue";
 import LoadingState from "../LoadingState.vue";
 import SegmentedControl from "../SegmentedControl.vue";
+import EmptyState from "../EmptyState.vue";
 
 /**
  * Resumen de un agente (ficha del asistente): salud, coste, calidad, seguridad y alertas de un vistazo, qué cambió y por qué
@@ -111,7 +112,7 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
       <div class="columns">
         <Card as="section" class="panel" data-testid="summary-events">
           <header class="panel-head"><h3>{{ t("agentSummary.events_title") }}</h3></header>
-          <p v-if="data.events.length === 0" class="muted empty">{{ t("agentSummary.events_empty") }}</p>
+          <EmptyState v-if="data.events.length === 0" variant="compact" icon="history">{{ t("agentSummary.events_empty") }}</EmptyState>
           <ol v-else class="events">
             <li v-for="e in data.events" :key="e.id" class="event">
               <span class="when">{{ formatRelativeTime(e.at, nowMs) }}</span>

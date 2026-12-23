@@ -131,7 +131,7 @@ const route = useRoute();
 
     <ErrorBanner v-if="catalog.error.value" :error="catalog.error.value" @retry="catalog.run()" />
     <LoadingState v-else-if="(organizations.loading.value || catalog.loading.value) && !catalog.data.value" size="lg" />
-    <EmptyState v-else-if="!organization" icon="lock" :title="t('assistantsPage.no_access_to_the_catalog')">
+    <EmptyState variant="page" v-else-if="!organization" icon="lock" :title="t('assistantsPage.no_access_to_the_catalog')">
       {{ t("assistantsPage.you_need_the_governance_permission_in") }}
     </EmptyState>
 
@@ -154,7 +154,7 @@ const route = useRoute();
         <Checkbox class="toggle" v-model="onlyIssues">{{ t("assistantsPage.only_with_issues") }}</Checkbox>
       </div>
 
-      <EmptyState v-if="cards.length === 0" icon="smart_toy" :title="t('assistantsPage.no_agents_yet')">
+      <EmptyState variant="page" v-if="cards.length === 0" icon="smart_toy" :title="t('assistantsPage.no_agents_yet')">
         {{ t("assistantsPage.every_experiment_is_an_agent_and") }}
       </EmptyState>
       <EmptyState v-else-if="visible.length === 0" icon="search_off" :title="t('assistantsPage.no_assistants_match')">{{ t("assistantsPage.try_a_different_search_or_clear") }}</EmptyState>
