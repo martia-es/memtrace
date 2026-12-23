@@ -1,6 +1,6 @@
 ---
 id: T-20261223-sandboxes-scale
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: cb45a76ac38d
 sessions: 56d5ad41-0d9d-4680-83a4-a6f6a3c5b8f5
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Sandboxes: terminal para miles de sandboxes
 
@@ -62,10 +64,10 @@ Sandbox            Task     Harness   State     Commands  Denied  Last signal
 - [x] Pasan typecheck, tests y build de `dashboard`, y queda desplegado | evidence: dashboard 1210 tests y build OK; api 1508; desplegado con make api dashboard
 
 ## Assumptions
-- [ ] Solo hay una fila abierta a la vez y al entrar no hay ninguna abierta (la URL `?sandbox=` sí la abre)
-- [ ] «Filters» despliega harness, solo denegados, orden (última señal, más comandos, más denegados) y la ayuda de estados
-- [ ] El estado vacío actual (guía sin sandboxes) se mantiene
-- [ ] La respuesta incluye `harnesses` para que el selector no dependa de la página
+- [x] Solo hay una fila abierta a la vez y al entrar no hay ninguna abierta (la URL `?sandbox=` sí la abre) | confirmed: Marta 2026-12-23
+- [x] «Filters» despliega harness, solo denegados, orden (última señal, más comandos, más denegados) y la ayuda de estados | confirmed: Marta 2026-12-23
+- [x] El estado vacío actual (guía sin sandboxes) se mantiene | confirmed: Marta 2026-12-23
+- [x] La respuesta incluye `harnesses` para que el selector no dependa de la página | confirmed: Marta 2026-12-23
 
 ## Next step
 Fusionada en main. Faltan la confirmación de supuestos y la aceptación de Marta.
