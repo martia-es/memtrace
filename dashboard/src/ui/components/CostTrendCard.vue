@@ -14,6 +14,7 @@ import Pill from "./Pill.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import { t, tp } from "../i18n";
 import { tr, lazyMessages } from "../../domain/translate";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * Overview › Summary: gasto del mes, previsión a fin de mes y en qué se va. El mes es siempre el natural (no sigue al rango del
@@ -149,10 +150,7 @@ const EMPTY: Record<Group, string> = lazyMessages({
           <span><i class="key spent-key" />{{ t("costTrendCard.spent") }}</span><span v-if="trend.projection.length"><i class="key proj-key" />{{ t("costTrendCard.projected") }}</span><span v-if="budgetOf !== null"><i class="key budget-key" />{{ t("costTrendCard.budget2") }}</span><span><i class="key bar-key" />{{ t("costTrendCard.per_day") }}</span>
         </div>
       </template>
-      <div v-else class="no-spend" data-testid="cost-no-spend">
-        <strong>{{ t("costTrendCard.no_spend_this_month") }}</strong>
-        <span>{{ t("costTrendCard.the_chart_appears_with_the_first") }}</span>
-      </div>
+      <EmptyState v-else variant="compact" icon="toll" :title="t('costTrendCard.no_spend_this_month')" data-testid="cost-no-spend">{{ t("costTrendCard.the_chart_appears_with_the_first") }}</EmptyState>
     </Card>
 
     <Card as="section" gap="sm" class="split" :aria-label="t('costTrendCard.where_it_goes')">
@@ -163,7 +161,7 @@ const EMPTY: Record<Group, string> = lazyMessages({
           <div class="line"><span class="name" :class="{ muted: r.other }">{{ r.name }}</span><span class="val">{{ usd(r.cost) }} <span class="share">· {{ r.share }}%</span></span></div>
           <div class="track"><div class="fill" :class="{ other: r.other }" :style="{ width: `${r.width}%` }" /></div>
         </div>
-        <p v-if="!rows.length && !split.loading.value" class="empty" data-testid="cost-split-empty">{{ EMPTY[groupBy] }}</p>
+        <EmptyState v-if="!rows.length && !split.loading.value" variant="compact" icon="toll" data-testid="cost-split-empty">{{ EMPTY[groupBy] }}</EmptyState>
       </div>
     </Card>
   </div>
@@ -187,8 +185,6 @@ const EMPTY: Record<Group, string> = lazyMessages({
 .stat.exceeded { background: var(--mt-err-bg); }
 .stat.exceeded .label, .stat.exceeded strong { color: var(--mt-err-ink); }
 .summary { margin: 0; font-size: 12.5px; color: var(--mt-muted); }
-.no-spend { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 28px; text-align: center; font-size: 12px; color: var(--mt-muted); border: 1px dashed var(--mt-line-2); border-radius: var(--mt-radius-sm); }
-.no-spend strong { font-size: 13px; color: var(--mt-ink); }
 .legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--mt-muted); }
 .legend span { display: flex; align-items: center; gap: 5px; }
 .key { display: inline-block; width: 14px; height: 0; border-top: 3px solid; }

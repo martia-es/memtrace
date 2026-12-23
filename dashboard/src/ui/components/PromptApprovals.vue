@@ -15,6 +15,7 @@ import TextInput from "./TextInput.vue";
 import Button from "./Button.vue";
 import Card from "./Card.vue";
 import { t, tp } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * Pestaña Approvals de un prompt (ADR-076): qué exige hoy cada paso y las solicitudes abiertas y pasadas. Quien puede
@@ -85,7 +86,7 @@ const who = (r: ApprovalRequestDto, id: string | null) => (id ? (r.people[id] ??
     <section>
       <h3>{{ t("promptApprovals.approval_history") }}</h3>
       <p v-if="info.loading.value && !info.data.value" class="muted">{{ t("promptApprovals.loading") }}</p>
-      <p v-else-if="requests.length === 0" class="muted" data-testid="no-requests">{{ t("promptApprovals.no_requests_yet") }}</p>
+      <EmptyState v-else-if="requests.length === 0" variant="compact" icon="how_to_reg" data-testid="no-requests">{{ t("promptApprovals.no_requests_yet") }}</EmptyState>
       <ul v-else class="list">
         <Card as="li" padding="sm" gap="sm" v-for="r in requests" :key="r.id" class="card" :data-testid="`request-${r.id}`">
           <header>

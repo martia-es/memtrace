@@ -10,6 +10,7 @@ import { useTraceApi } from "../composables/useTraceApi";
 import Button from "./Button.vue";
 import Checkbox from "./Checkbox.vue";
 import { t } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * Tabla del catálogo (ADR-078, ADR-079): el nombre de negocio de cada paso y atributo que las Custom charts ofrecen. Se guarda por experimento
@@ -204,7 +205,7 @@ async function reset(r: Row) {
             <h3>{{ section.title }}</h3>
             <Checkbox v-if="section.kind === 'attribute'" class="toggle" v-model="showHidden" data-testid="catalog-technical"> {{ t("chartCatalogTable.show_hidden_details") }}</Checkbox>
           </header>
-          <p v-if="section.rows.length === 0" class="muted" :data-testid="`catalog-empty-${section.kind}`">{{ search ? t("chartCatalogTable.nothing_matches_your_search") : t("chartCatalogTable.nothing_detected_in_this_period") }}</p>
+          <EmptyState v-if="section.rows.length === 0" variant="compact" icon="search_off" :data-testid="`catalog-empty-${section.kind}`">{{ search ? t("chartCatalogTable.nothing_matches_your_search") : t("chartCatalogTable.nothing_detected_in_this_period") }}</EmptyState>
           <ul v-else>
             <li v-for="r in section.rows" :key="id(r.kind, r.key)" :class="{ dirty: manual && isDirty(r) }" :data-testid="`catalog-row-${r.kind}-${r.key}`">
               <div class="what">

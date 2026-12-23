@@ -21,6 +21,7 @@ import { hasPermission } from "../../composables/usePermissions";
 import Button from "../Button.vue";
 import Pill from "../Pill.vue";
 import { t } from "../../i18n";
+import EmptyState from "../EmptyState.vue";
 
 /**
  * Contenido de una sección de organización dentro del modal de Settings. El menú, el selector y la sección activa los
@@ -122,10 +123,10 @@ async function inviteOrgAdmin({ email }: { email: string }) {
               </router-link>
             </li>
           </ul>
-          <p v-else class="adm-empty">
+          <EmptyState v-else variant="compact" icon="science">
             {{ t("adminOrganizationPage.no_experiments_yet") }}
             <template v-if="isOrgAdmin">{{ t("adminOrganizationPage.create_the_first_one_named_after") + " " }}<span class="mono">service.name</span>.</template>
-          </p>
+          </EmptyState>
         </section>
 
         <section v-if="tab === 'members' && isOrgAdmin" class="panel">

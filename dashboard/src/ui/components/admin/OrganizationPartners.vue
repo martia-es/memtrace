@@ -11,6 +11,7 @@ import ErrorBanner from "../ErrorBanner.vue";
 import Button from "../Button.vue";
 import Pill from "../Pill.vue";
 import { t } from "../../i18n";
+import EmptyState from "../EmptyState.vue";
 
 /**
  * Consultoras con acceso a esta organización (ADR-091). El cliente decide quién de la consultora entra, con qué rol y en
@@ -103,7 +104,7 @@ async function revokeGrant(partnershipId: string, grantId: string) {
     </form>
     <p class="adm-hint">{{ t("organizationPartners.the_consultancy_gives_you_its_organizati") }}</p>
 
-    <p v-if="state.data.value && !partnerships.length" class="adm-empty">{{ t("organizationPartners.no_partners_yet") }}</p>
+    <EmptyState v-if="state.data.value && !partnerships.length" variant="compact" icon="handshake">{{ t("organizationPartners.no_partners_yet") }}</EmptyState>
 
     <section v-for="p in partnerships" :key="p.id" class="partner" :data-testid="`partner-${p.id}`">
       <header class="partner-head">
@@ -114,7 +115,7 @@ async function revokeGrant(partnershipId: string, grantId: string) {
         <Button @click="revokePartnership(p.id, p.partnerOrganizationName)">{{ t("organizationPartners.end_relationship") }}</Button>
       </header>
 
-      <p v-if="!p.grants.length" class="adm-empty">{{ t("organizationPartners.nobody_from_this_partner_has_access") }}</p>
+      <EmptyState v-if="!p.grants.length" variant="compact" icon="person_off">{{ t("organizationPartners.nobody_from_this_partner_has_access") }}</EmptyState>
       <ul v-else class="grants">
         <li v-for="g in p.grants" :key="g.id">
           <span class="who">{{ g.userName ?? g.userEmail }} <span v-if="g.userName" class="adm-hint">{{ g.userEmail }}</span></span>

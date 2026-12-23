@@ -41,6 +41,7 @@ import Disclosure from "../components/Disclosure.vue";
 import SegmentedControl from "../components/SegmentedControl.vue";
 import { t, tp } from "../i18n";
 import { lazyMessages } from "../../domain/translate";
+import EmptyState from "../components/EmptyState.vue";
 
 const props = defineProps<{ promptId: string }>();
 const api = usePromptApi();
@@ -541,9 +542,9 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
                     @click="promoteLatest(e.key)"
                   >{{ needsApproval(e.key, latestVersion) ? "Request approval" : `Promote v${latestVersion}` }}</Button>
                 <div v-if="envOpen === e.key" class="env-panel" :data-testid="`env-panel-${e.key}`">
-                  <p v-if="!e.usage" class="soft small" data-testid="usage-empty">
+                  <EmptyState v-if="!e.usage" variant="compact" icon="insights" data-testid="usage-empty">
                     {{ t("promptDetailPage.no_agent_has_reported_this_environment") + " " }}<code>memtrace.prompts.get()</code>.
-                  </p>
+                  </EmptyState>
                   <div v-else class="usage-line">
                     <Pill :tone="USAGE_TONE[e.usage.state]" class="usage">{{ USAGE_LABEL[e.usage.state] }}</Pill>
                     <span class="soft">{{ e.usage.tag ? t('promptDetailPage.follows_tag', { tag: e.usage.tag }) : t('promptDetailPage.fixed_version') }}<template v-if="e.usage.state === 'behind'"> · {{ t('promptDetailPage.tag_now_points_to_v_version', { tag: e.usage.tag, version: e.usage.tagVersion }) }}</template></span>
@@ -821,7 +822,7 @@ const usageOf = (env: string) => usageRows.value.find((u) => u.environment === e
               </div>
               <section class="card history">
                 <header class="card-head"><h3>{{ t("promptDetailPage.history") }}</h3><span class="muted small">{{ t("promptDetailPage.every_tag_move_newest_first") }}</span></header>
-                <p v-if="data.events.length === 0" class="empty muted small">{{ t("promptDetailPage.no_tag_has_been_moved_yet") }}</p>
+                <EmptyState v-if="data.events.length === 0" variant="compact" icon="history">{{ t("promptDetailPage.no_tag_has_been_moved_yet") }}</EmptyState>
                 <ul v-else class="events" data-testid="tag-events">
                   <li v-for="ev in data.events" :key="ev.id">
                     <i class="dot" :class="environmentKeys.includes(ev.tag) ? ev.tag : 'free'" />

@@ -5,6 +5,7 @@ import ErrorBanner from "./ErrorBanner.vue";
 import { useAsync } from "../composables/useAsync";
 import { useTraceApi } from "../composables/useTraceApi";
 import { t, tp } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 /** Cuánto coinciden entre sí las personas que etiquetan una cola (ADR-040): el techo de lo que puede esperarse de un juez. */
 const props = defineProps<{ queueId: string }>();
@@ -22,7 +23,7 @@ function value(m: (typeof metrics.value)[number]): number | null {
 <template>
   <div data-testid="inter-annotator-agreement">
     <ErrorBanner v-if="agreement.error.value" :error="agreement.error.value" @retry="agreement.run()" />
-    <p v-else-if="agreement.data.value && !metrics.length" class="muted" data-testid="inter-annotator-empty">{{ t("interAnnotatorAgreement.no_labels_yet") }}</p>
+    <EmptyState v-else-if="agreement.data.value && !metrics.length" variant="compact" icon="group" data-testid="inter-annotator-empty">{{ t("interAnnotatorAgreement.no_labels_yet") }}</EmptyState>
     <ul v-else class="plain">
       <li v-for="m in metrics" :key="`${m.name}-${m.dataType}`" data-testid="inter-annotator-row">
         <strong>{{ m.name }}</strong>

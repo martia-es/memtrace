@@ -41,7 +41,6 @@ import LoadingState from "../components/LoadingState.vue";
 import Card from "../components/Card.vue";
 import SegmentedControl from "../components/SegmentedControl.vue";
 import Button from "../components/Button.vue";
-import Disclosure from "../components/Disclosure.vue";
 import LineIcon from "../components/LineIcon.vue";
 import { TAB_ICONS } from "../tab-icons";
 import Menu from "../components/Menu.vue";
@@ -303,8 +302,6 @@ const widerRanges = computed(() => {
   return after.slice(0, 3);
 });
 // con un rango de una semana o más vacío, lo probable es que aún no lleguen datos: la guía de conexión sale abierta
-const connectOverride = ref<boolean | null>(null);
-const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "custom" || ["7d", "30d", "90d", "365d"].includes(f.range.value)));
 </script>
 
 <template>
@@ -439,24 +436,17 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
             @open-conversation="openConversation"
           />
 
-          <div v-if="noResults && hasListFilters" class="no-match" data-testid="no-results-filtered">
-            <strong>{{ f.text.value ? t("conversationsPage.no_matches_for_text_in_this", { text: f.text.value }) : t("conversationsPage.empty.filtered_title") }}</strong>
-            <span>{{ t("conversationsPage.empty.filtered_hint") }}</span>
-            <Button size="sm" data-testid="clear-filters" @click="f.clearListFilters">{{ t("conversationsPage.empty.clear_filters") }}</Button>
-          </div>
-          <template v-else-if="noResults">
-            <div class="no-match" data-testid="no-results-range">
-              <strong>{{ t("conversationsPage.empty.range_title") }}</strong>
-              <span>{{ t("conversationsPage.empty.range_hint") }}</span>
-              <div v-if="widerRanges.length" class="no-match-actions">
-                <Button v-for="r in widerRanges" :key="r.key" size="sm" :data-testid="`widen-${r.key}`" @click="f.setRange(r.key)">{{ t("conversationsPage.empty.try_range", { range: t(`range.${r.key}`) }) }}</Button>
-              </div>
-            </div>
-            <Disclosure :open="connectOpen" class="connect" @toggle="connectOverride = !connectOpen">
-              <template #head>{{ t("conversationsPage.empty.not_receiving") }}</template>
-              <OnboardingGuide :service-name="currentExperiment?.serviceName ?? ''" :experiment-id="experimentId" />
-            </Disclosure>
-          </template>
+          <EmptyState v-if="noResults && hasListFilters" icon="search_off" :title="f.text.value ? t('conversationsPage.no_matches_for_text_in_this', { text: f.text.value }) : t('conversationsPage.empty.filtered_title')" data-testid="no-results-filtered">
+            {{ t("conversationsPage.empty.filtered_hint") }}
+            <template #actions><Button size="sm" data-testid="clear-filters" @click="f.clearListFilters">{{ t("conversationsPage.empty.clear_filters") }}</Button></template>
+          </EmptyState>
+          <EmptyState v-else-if="noResults" icon="forum" :title="t('conversationsPage.empty.range_title')" :help-label="t('conversationsPage.empty.not_receiving')" help-testid="connect-toggle" data-testid="no-results-range">
+            {{ t("conversationsPage.empty.range_hint") }}
+            <template v-if="widerRanges.length" #actions>
+              <Button v-for="r in widerRanges" :key="r.key" size="sm" :data-testid="`widen-${r.key}`" @click="f.setRange(r.key)">{{ t("conversationsPage.empty.try_range", { range: t(`range.${r.key}`) }) }}</Button>
+            </template>
+            <template #help><OnboardingGuide :service-name="currentExperiment?.serviceName ?? ''" :experiment-id="experimentId" /></template>
+          </EmptyState>
           <LoadingState v-if="active.loading.value && active.items.value.length === 0" size="md" />
         </div>
 
@@ -667,48 +657,6 @@ th.col-input {
 }
 .tone-warn {
   color: var(--mt-warn-ink);
-}
-.no-match {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 48px 24px 32px;
-  text-align: center;
-  color: var(--mt-muted);
-}
-.no-match strong {
-  color: var(--mt-ink);
-  font-size: 15px;
-}
-.no-match-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-.connect {
-  border-top: 1px solid var(--mt-line);
-}
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 40px;
-  padding: 0 16px;
-  background: var(--mt-soft);
-  border-top: 1px solid var(--mt-line);
-  flex-shrink: 0;
-}
-.count {
-  font-size: 12px;
-  color: var(--mt-muted);
-}
-
-@keyframes fade-new {
-  from { background: var(--mt-accent-soft); }
 }
 @media (prefers-reduced-motion: reduce) {
   .item.fresh { animation: none; background: var(--mt-accent-tint); }

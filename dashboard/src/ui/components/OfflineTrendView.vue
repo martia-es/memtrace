@@ -21,6 +21,7 @@ import DataTable from "./DataTable.vue";
 import Card from "./Card.vue";
 import Button from "./Button.vue";
 import { t, tp } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 const props = defineProps<{ runs: RunListItemDto[]; targets?: EvaluatorTargets; /** con qué se comparan las flechas; por defecto, la run anterior */ reference?: ComparisonReference; referenceLabel?: string; /** muestra el botón para cambiar el objetivo de cada evaluador (permiso `evaluator:manage`) */ canEditTarget?: boolean }>();
 const emit = defineEmits<{ "open-run": [run: RunListItemDto]; compare: [ids: [string, string]]; "edit-target": [evaluatorName: string] }>();
@@ -174,7 +175,7 @@ function openAt(index: number) {
           </div>
         </header>
         <EChart v-if="hasTrend" :option="passRateOption" height="280px" :label="t('offlineTrendView.pass_rate_per_evaluator_across_offline')" @click="openAt" />
-        <p v-else class="empty-trend">{{ t("offlineTrendView.only_one_run_so_far_change") + " " }}<code>run_experiment</code>{{ " " + t("offlineTrendView.again_to_see_whether_it_improves") }}</p>
+        <EmptyState v-else variant="compact" icon="show_chart">{{ t("offlineTrendView.only_one_run_so_far_change") + " " }}<code>run_experiment</code>{{ " " + t("offlineTrendView.again_to_see_whether_it_improves") }}</EmptyState>
       </Card>
 
       <Card as="section" padding="lg" v-if="averageSeries.length" class="card">
@@ -185,7 +186,7 @@ function openAt(index: number) {
           </div>
         </header>
         <EChart v-if="hasTrend" :option="averageOption" height="280px" :label="t('offlineTrendView.average_score_per_evaluator_across_offli')" @click="openAt" />
-        <p v-else class="empty-trend">{{ t("offlineTrendView.only_one_run_so_far_the") }}</p>
+        <EmptyState v-else variant="compact" icon="show_chart">{{ t("offlineTrendView.only_one_run_so_far_the") }}</EmptyState>
       </Card>
     </div>
 
@@ -230,8 +231,6 @@ h3 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
 .sub { margin: 4px 0 0; color: var(--mt-muted); font-size: 12.5px; }
 .meta { color: var(--mt-muted); font-size: 12px; white-space: nowrap; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
-.empty-trend { margin: 0; padding: 36px 12px; text-align: center; color: var(--mt-muted); font-size: 13px; }
-.empty-trend code { font-family: var(--mt-mono); font-size: 12px; background: var(--mt-soft); padding: 1px 5px; border-radius: var(--mt-radius-sm); }
 .verdict { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: var(--mt-card); }
 .verdict strong { font-size: 16px; letter-spacing: -0.02em; }
 .verdict p { margin: 2px 0 0; color: var(--mt-muted); font-size: 13px; }

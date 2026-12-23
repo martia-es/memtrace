@@ -10,6 +10,7 @@ import Menu from "./Menu.vue";
 import TabBar from "./TabBar.vue";
 import MenuItem from "./MenuItem.vue";
 import { t, tp } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * La campana de la barra superior (ADR-086, ADR-094): las alertas disparadas ahora en los agentes que la persona puede leer, y debajo los
@@ -113,7 +114,7 @@ const label = computed(() => {
         </div>
         <TabBar class="tabs" :class="{ alarmed: items.length > 0 }" :tabs="tabs" :model-value="tab" @update:model-value="tab = $event as Tab" />
 
-        <p v-if="empty" class="none" data-testid="bell-empty">{{ tab === "budget" ? t("bell.empty.budget") : tab === "models" ? t("bell.empty.models") : t("bell.empty.alerts") }}</p>
+        <EmptyState v-if="empty" variant="compact" icon="notifications" data-testid="bell-empty">{{ tab === "budget" ? t("bell.empty.budget") : tab === "models" ? t("bell.empty.models") : t("bell.empty.alerts") }}</EmptyState>
 
         <template v-if="showModels">
           <p class="title">{{ t("bell.needsDecision", { count: pendingModels.total }) }}</p>

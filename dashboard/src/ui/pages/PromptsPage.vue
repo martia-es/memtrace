@@ -177,29 +177,30 @@ async function create() {
 
     <ErrorBanner v-if="prompts.error.value" :error="prompts.error.value" @retry="prompts.run()" />
     <LoadingState v-else-if="prompts.loading.value && !prompts.data.value" size="lg" />
-    <section v-else-if="(prompts.data.value?.length ?? 0) === 0" class="welcome" data-testid="empty-state">
-      <div class="welcome-head">
-        <h2>{{ t("promptsPage.version_what_your_agent_says") }}</h2>
-        <p>{{ t("promptsPage.every_save_is_a_version_tags") }}</p>
-      </div>
-      <div class="welcome-cards">
-        <article class="welcome-card">
-          <span class="eyebrow">{{ t("promptsPage.prompt") }}</span>
-          <h3>{{ t("promptsPage.new_prompt") }}</h3>
-          <p>{{ t("promptsPage.the_text_your_agent_runs_with") + " " }}<code>{{ sampleVariable }}</code>{{ " " + t("promptsPage.for_the_parts_that_change") }}</p>
-          <pre class="sample">{{ t('promptsPage.you_are_a_weather_assistant_answer', { variable: sampleVariable }) }}</pre>
-          <Button variant="primary" v-if="can('prompt:write')" data-testid="empty-new-prompt" @click="openCreate('prompt')">{{ t("promptsPage.new_prompt2") }}</Button>
-        </article>
-        <article class="welcome-card">
-          <span class="eyebrow">{{ t("promptsPage.fragment") }}</span>
-          <h3>{{ t("promptsPage.new_fragment") }}</h3>
-          <p>{{ t("promptsPage.text_shared_by_several_prompts_tone") }}</p>
-          <pre class="sample">{{ t('promptsPage.in_your_prompt_include', { include: sampleInclude }) }}</pre>
-          <Button v-if="can('prompt:write')" data-testid="empty-new-fragment" @click="openCreate('fragment')">{{ t("promptsPage.new_fragment2") }}</Button>
-        </article>
-      </div>
-      <Button variant="link" v-if="!showArchived" data-testid="show-archived-empty" @click="showArchived = true; prompts.run()">{{ t("promptsPage.show_archived_prompts") }}</Button>
-    </section>
+    <EmptyState v-else-if="(prompts.data.value?.length ?? 0) === 0" variant="page" icon="description" :title="t('promptsPage.version_what_your_agent_says')" :help-label="t('promptsPage.empty_help')" help-testid="prompts-help-toggle" data-testid="empty-state">
+      {{ t("promptsPage.every_save_is_a_version_tags") }}
+      <template #actions>
+        <Button variant="primary" v-if="can('prompt:write')" data-testid="empty-new-prompt" @click="openCreate('prompt')">{{ t("promptsPage.new_prompt2") }}</Button>
+        <Button v-if="can('prompt:write')" data-testid="empty-new-fragment" @click="openCreate('fragment')">{{ t("promptsPage.new_fragment2") }}</Button>
+        <Button variant="link" v-if="!showArchived" data-testid="show-archived-empty" @click="showArchived = true; prompts.run()">{{ t("promptsPage.show_archived_prompts") }}</Button>
+      </template>
+      <template #help>
+        <div class="welcome-cards">
+          <article class="welcome-card">
+            <span class="eyebrow">{{ t("promptsPage.prompt") }}</span>
+            <h3>{{ t("promptsPage.new_prompt") }}</h3>
+            <p>{{ t("promptsPage.the_text_your_agent_runs_with") + " " }}<code>{{ sampleVariable }}</code>{{ " " + t("promptsPage.for_the_parts_that_change") }}</p>
+            <pre class="sample">{{ t('promptsPage.you_are_a_weather_assistant_answer', { variable: sampleVariable }) }}</pre>
+          </article>
+          <article class="welcome-card">
+            <span class="eyebrow">{{ t("promptsPage.fragment") }}</span>
+            <h3>{{ t("promptsPage.new_fragment") }}</h3>
+            <p>{{ t("promptsPage.text_shared_by_several_prompts_tone") }}</p>
+            <pre class="sample">{{ t('promptsPage.in_your_prompt_include', { include: sampleInclude }) }}</pre>
+          </article>
+        </div>
+      </template>
+    </EmptyState>
 
     <template v-else>
       <div class="toolbar">
@@ -336,34 +337,7 @@ code {
   font-size: 12px;
 }
 
-/* ---- estado vacío ---- */
-.welcome {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-  padding: 40px 0;
-}
-.welcome-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.welcome-head h2 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-.welcome-head p {
-  margin: 0;
-  max-width: 520px;
-  color: var(--mt-muted);
-  line-height: 1.5;
-}
+/* ---- ayuda del estado vacío ---- */
 .welcome-cards {
   display: flex;
   flex-wrap: wrap;

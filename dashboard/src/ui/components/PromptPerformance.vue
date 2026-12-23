@@ -16,6 +16,7 @@ import ErrorBanner from "./ErrorBanner.vue";
 import LoadingState from "./LoadingState.vue";
 import Pill from "./Pill.vue";
 import Select from "./Select.vue";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * Pestaña «Performance» de un prompt: cómo va la versión elegida en la columna de la izquierda frente a otra, con la evidencia
@@ -105,9 +106,9 @@ const tracesLink = computed(() => ({
 
     <ErrorBanner v-if="evidence.error.value" :error="evidence.error.value" @retry="evidence.run()" />
     <LoadingState v-else-if="evidence.loading.value && !evidence.data.value" size="md" />
-    <p v-else-if="!target" class="muted small" data-testid="behaviour-empty">
+    <EmptyState v-else-if="!target" variant="compact" icon="insights" data-testid="behaviour-empty">
       {{ t("promptPerformance.no_trace_used", { version: selected, range: rangeLabel }) }} <code>compile()</code> {{ t("promptDetailPage.inside_a_traced_step") }}
-    </p>
+    </EmptyState>
     <template v-else-if="comparison">
       <p v-if="compareWith !== null && !base" class="muted small" data-testid="behaviour-no-base">
         {{ t("promptPerformance.no_trace_used_base", { version: compareWith, range: rangeLabel }) }}
@@ -133,7 +134,7 @@ const tracesLink = computed(() => ({
 
       <Card data-testid="failures">
         <strong>{{ t("promptPerformance.what_failed_in", { version: selected }) }}</strong>
-        <p v-if="causes.length === 0" class="muted small" data-testid="failures-empty">{{ t("promptPerformance.nothing_failed", { rate: formatPercent(target.errorRate) }) }}</p>
+        <EmptyState v-if="causes.length === 0" variant="compact" icon="check_circle" data-testid="failures-empty">{{ t("promptPerformance.nothing_failed", { rate: formatPercent(target.errorRate) }) }}</EmptyState>
         <div v-for="f in causes" :key="f.id" class="failure" :data-testid="`cause-${f.id}`">
           <span class="failure-title">{{ f.title }}</span>
           <span class="failure-bar"><span :style="{ width: `${(f.traces / maxCause) * 100}%` }" /></span>

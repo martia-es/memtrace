@@ -18,6 +18,7 @@ import { EVENT_LABEL, GAUGE_LIMIT_AT, KINDS, budgetTone, conditionText, emailedT
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { usePermissions } from "../composables/usePermissions";
 import { t, tp, dateLocale } from "../i18n";
+import EmptyState from "../components/EmptyState.vue";
 
 /**
  * Overview › Alerts (ADR-086): lo que se está rompiendo arriba, las reglas con su valor frente al límite, el presupuesto mensual
@@ -218,11 +219,11 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
         <p v-if="!can('alert:manage')" class="muted">{{ t("alertsPage.you_can_see_them_changing_them") }}</p>
 
         <LoadingState v-if="rules === null" size="md" />
-        <p v-else-if="rules.length === 0" class="empty" data-testid="no-alerts">
-          {{ t("alertsPage.no_alerts_yet") }}
-          <template v-if="can('alert:manage')"> {{ t("alertsPage.start_with_one_on_the_error") }}</template>
-        </p>
-        <p v-else-if="visible.length === 0" class="empty">{{ t("alertsPage.no_alerts_in_this_view") }}</p>
+        <EmptyState v-else-if="rules.length === 0" variant="page" icon="notifications" :title="t('alertsPage.no_alerts_yet')" data-testid="no-alerts">
+          <template v-if="can('alert:manage')">{{ t("alertsPage.start_with_one_on_the_error") }}</template>
+          <template v-if="can('alert:manage')" #actions><Button variant="primary" data-testid="empty-new-alert" @click="editing = 'new'">{{ t("alertsPage.new_alert") }}</Button></template>
+        </EmptyState>
+        <EmptyState v-else-if="visible.length === 0" variant="compact" icon="filter_alt_off">{{ t("alertsPage.no_alerts_in_this_view") }}</EmptyState>
 
         <article v-for="item in visible" :key="item.rule.id" class="rule" :class="{ firing: isFiring(item), paused: isPaused(item) }" :data-testid="`rule-${item.rule.id}`">
           <span class="rule-icon" :class="`t-${stateOf(item.rule, item.status).tone}`" aria-hidden="true">
@@ -270,8 +271,10 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
         <h2>{{ t("alertsPage.monthly_cost_budget") }}</h2>
         <p class="sub">{{ t("alertsPage.an_estimate_from_the_price_catalog") }}</p>
         <template v-if="!budget">
-          <p class="nobudget" data-testid="no-budget">{{ t("alertsPage.no_budget_set_without_one_nobody") }}</p>
-          <Button v-if="can('alert:manage')" variant="primary" data-testid="set-budget" @click="editingBudget = true">{{ t("alertsPage.set_a_budget") }}</Button>
+          <EmptyState variant="compact" icon="savings" data-testid="no-budget">
+            {{ t("alertsPage.no_budget_set_without_one_nobody") }}
+            <template v-if="can('alert:manage')" #actions><Button variant="primary" data-testid="set-budget" @click="editingBudget = true">{{ t("alertsPage.set_a_budget") }}</Button></template>
+          </EmptyState>
         </template>
         <template v-else>
           <div class="spend">
@@ -304,7 +307,7 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
 
     <Card block class="section" data-testid="alert-history">
       <h2>{{ t("alertsPage.history") }}</h2>
-      <p v-if="events.length === 0" class="empty">{{ t("alertsPage.nothing_has_fired_yet") }}</p>
+      <EmptyState v-if="events.length === 0" variant="compact" icon="history">{{ t("alertsPage.nothing_has_fired_yet") }}</EmptyState>
       <div v-for="g in history" :key="g.day" class="day">
         <span class="day-title">{{ g.day }}</span>
         <div v-for="e in g.events" :key="e.id" class="event" data-testid="history-row">
@@ -338,7 +341,6 @@ h2 { margin: 0; font-size: 15px; font-weight: 700; }
 .muted { font-size: 12px; color: var(--mt-muted); }
 .faint { font-size: 12px; color: var(--mt-faint, var(--mt-muted)); }
 .strong { font-weight: 700; }
-.empty { margin: 0; font-size: 13px; color: var(--mt-muted); }
 .banner { margin: 0; padding: 10px 14px; border-radius: var(--mt-radius-sm); background: var(--mt-err-bg, rgba(200, 40, 40, 0.1)); color: var(--mt-err-ink); font-size: 13px; font-weight: 600; }
 
 .firing { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--mt-radius-lg); background: var(--mt-err-bg); border: 1px solid var(--mt-err, var(--mt-err-ink)); }
@@ -372,7 +374,6 @@ h2 { margin: 0; font-size: 15px; font-weight: 700; }
 .actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .actions.start { justify-content: flex-start; }
 
-.nobudget { margin: 0; padding: 14px; border-radius: var(--mt-radius-sm); border: 1px dashed var(--mt-line-2); background: var(--mt-soft); font-size: 13px; line-height: 1.45; color: var(--mt-muted); }
 .spend { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .amount { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
 .bar { position: relative; height: 10px; border-radius: 999px; background: var(--mt-soft, rgba(128, 128, 128, 0.18)); overflow: visible; }

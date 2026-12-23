@@ -10,6 +10,7 @@ import Button from "./Button.vue";
 import LoadingState from "./LoadingState.vue";
 import Card from "./Card.vue";
 import { t, tp } from "../i18n";
+import EmptyState from "./EmptyState.vue";
 
 /**
  * "Agreement with human labels" (ADR-040): por evaluador, cuánto coinciden el juez LLM y las personas. La parte que
@@ -60,9 +61,9 @@ function targetLabel(target: string): string {
     <LoadingState v-else-if="agreement.loading.value && !agreement.data.value" size="md" />
 
     <template v-else>
-      <p v-if="!metrics.length" class="muted" data-testid="agreement-empty">
+      <EmptyState v-if="!metrics.length" variant="compact" icon="group" data-testid="agreement-empty">
         {{ t("judgeHumanAgreement.no_judge_score_has_a_human") }}
-      </p>
+      </EmptyState>
 
       <article v-for="m in metrics" :key="m.name" class="metric" data-testid="agreement-metric">
         <div class="title">

@@ -62,7 +62,7 @@ const hasRun = computed(() => data.value?.runAt !== null && data.value?.runAt !=
 
     <ErrorBanner v-if="patterns.error.value" :error="patterns.error.value" @retry="patterns.run()" />
     <LoadingState v-else-if="patterns.loading.value && !data" size="lg" />
-    <EmptyState v-else-if="!hasRun" icon="bar_chart" :title="t('memPatterns.noRun')" data-testid="mem-patterns-empty">
+    <EmptyState variant="page" v-else-if="!hasRun" icon="bar_chart" :title="t('memPatterns.noRun')" data-testid="mem-patterns-empty">
       {{ t('memPatterns.noRunHint') }}
     </EmptyState>
 
