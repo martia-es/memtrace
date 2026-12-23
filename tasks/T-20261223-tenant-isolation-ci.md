@@ -1,6 +1,6 @@
 ---
 id: T-20261223-tenant-isolation-ci
-status: in_progress
+status: verification
 phase: Phase 1.96 (security, ADR-087 P1)
 review: human
 files:
@@ -39,7 +39,7 @@ The job fails if any read returns another tenant's data.
 
 ## Acceptance criteria
 - [x] The workflow steps pass locally against a throwaway ClickHouse, with the test run (not skipped) | evidence: podman, ClickHouse 24.3, all migrations applied, 13/13 tests passed
-- [ ] The workflow passes on GitHub Actions
+- [x] The workflow passes on GitHub Actions | evidence: PR 89, check "No read crosses tenants" passed, 13/13 tests run
 - [x] `python3 scripts/check-md-links.py` passes | evidence: 289 files, no broken links
 
 ## Assumptions
@@ -47,7 +47,7 @@ The job fails if any read returns another tenant's data.
 - [ ] Making the check mandatory to merge is a GitHub branch rule and stays out
 
 ## Next step
-Branch `ci/tenant-isolation` pushed. Open a PR to see the workflow pass on GitHub Actions, then move to verification.
+PR 89 open. Waiting for `/confirm` and `/accept`, then merge.
 
 ## History
 - 2026-12-23: definition.
