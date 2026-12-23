@@ -19,8 +19,10 @@ const props = withDefaults(
     groupGuardrails?: boolean;
     /** the span to flag as the slowest step */
     slowestId?: string | null;
+    /** span id → label to show next to it (e.g. «Only in B» when comparing two traces) */
+    tags?: ReadonlyMap<string, string>;
   }>(),
-  { filter: "all", groupGuardrails: true, slowestId: null },
+  { filter: "all", groupGuardrails: true, slowestId: null, tags: undefined },
 );
 defineEmits<{ select: [spanId: string] }>();
 
@@ -133,6 +135,7 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
             <span class="name mono" :title="r.node.name">{{ r.node.name }}</span>
             <Pill v-if="r.collapsed && groups.get(r.node.spanId)" tone="ok" class="tag" data-testid="guardrail-group">{{ t("spanTree.count_checks_passed", { count: groups.get(r.node.spanId)!.total }) }}</Pill>
             <Pill v-if="r.node.spanId === slowestId" tone="warn" class="tag" data-testid="slowest-tag">{{ t("spanTree.slowest") }}</Pill>
+            <Pill v-if="tags?.get(r.node.spanId)" tone="accent" class="tag" data-testid="span-tag">{{ tags.get(r.node.spanId) }}</Pill>
             <span class="dur mono">{{ formatDuration(r.node.durationMs) }}</span>
           </span>
         </button>

@@ -12,6 +12,9 @@ import { mergeLatestConversations, mergeLatestTraces } from "@/domain/merge";
 import EmptyState from "../components/EmptyState.vue";
 import OnboardingGuide from "../components/OnboardingGuide.vue";
 import ThreadDrawer from "../components/ThreadDrawer.vue";
+import TraceCompareDrawer from "../components/TraceCompareDrawer.vue";
+import { usePermissions } from "../composables/usePermissions";
+import { olderFirst, parseCompare } from "@/domain/trace-compare";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import AnnotationChip from "../components/AnnotationChip.vue";
 import FeedbackChip from "../components/FeedbackChip.vue";
@@ -284,6 +287,13 @@ const setAllChecked = (on: boolean) => {
 const clearChecked = () => (checked.value = new Set());
 watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion, mfSig], clearChecked);
 
+// ---- comparar dos trazas (M2): solo en modo Traces y con permiso técnico; `?compare=a,b` la hace enlazable ----
+const { can } = usePermissions();
+const comparable = computed(() => !grouped.value && checked.value.size === 2 && can("trace:read_technical"));
+const compareIds = computed(() => (can("trace:read_technical") ? parseCompare(route.query.compare) : null));
+const setCompare = (ids: [string, string] | null) => void router.replace({ query: { ...route.query, compare: ids?.join(",") } });
+const startCompare = () => setCompare(olderFirst(bulkIds.value as [string, string], (id) => traces.items.value.find((x) => x.traceId === id)?.startTime));
+
 const openConversation = (conversationId: string) => void router.push({ name: "conversations", params: { experimentId: experimentId.value }, query: { ...f.shared.value, group: "conversation", open: conversationId } });
 
 const footer = computed(() => {
@@ -349,7 +359,7 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
     <div class="body">
       <Card as="section" padding="none" block class="table-card">
         <ErrorBanner v-if="active.error.value" :error="active.error.value" @retry="reload" />
-        <BulkSelectionBar v-if="checked.size" :count="checked.size" :max="PROMOTE_BATCH_SIZE" @dataset="bulkAction = 'dataset'" @queue="bulkAction = 'queue'" @clear="clearChecked" />
+        <BulkSelectionBar v-if="checked.size" :count="checked.size" :max="PROMOTE_BATCH_SIZE" :comparable="comparable" @compare="startCompare" @dataset="bulkAction = 'dataset'" @queue="bulkAction = 'queue'" @clear="clearChecked" />
 
         <div class="list">
           <DataTable v-if="grouped && conversations.items.value.length" class="conversations" data-testid="conversations-table" sticky nowrap>
@@ -467,6 +477,15 @@ const connectOpen = computed(() => connectOverride.value ?? (f.range.value === "
         @close="selected = null"
         @annotate="startAnnotate"
         @add-to-queue="startAddToQueue"
+        @add-to-dataset="startAddToDataset"
+      />
+
+      <TraceCompareDrawer
+        v-if="compareIds"
+        :ids="compareIds"
+        @close="setCompare(null)"
+        @swap="setCompare([compareIds[1], compareIds[0]])"
+        @annotate="startAnnotate"
         @add-to-dataset="startAddToDataset"
       />
 
