@@ -28,7 +28,7 @@ La cabecera del panel de una conversación muestra `Commit 4e0cb84` (hoy no sale
 ## Acceptance criteria
 - [x] Un test de integración falla sin el arreglo: el árbol de una conversación devuelve `revision` | evidence: sin arreglo `expected null to be aaaa…`; con arreglo `clickhouse.test.ts` 34/34 en un ClickHouse desechable
 - [x] `npm run typecheck` y `npm test` en `api/` pasan | evidence: typecheck limpio; `npm test` 1532 pasan, 280 omitidos
-- [ ] La conversación `6454df4f…` muestra el commit en el panel
+- [x] La conversación `6454df4f…` muestra el commit en el panel | evidence: Marta lo probó: "todo ok"
 
 ## Assumptions
 - none
