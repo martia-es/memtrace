@@ -4,6 +4,8 @@ import { fetchCsrfToken, postSignOut } from "@/adapters/outbound/browser-auth";
 import { useAsync } from "../composables/useAsync";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTheme } from "../composables/useTheme";
+import { setUserMode } from "../composables/useAssistantDisplay";
+import PreferencesModal from "./PreferencesModal.vue";
 import { useI18n } from "../i18n";
 import Menu from "./Menu.vue";
 import MenuItem from "./MenuItem.vue";
@@ -38,7 +40,9 @@ const handleSignOut = async () => {
 // sin foto, se recuerda cada vez que se abre la herramienta (MainLayout monta este menú una vez por carga)
 const photoOpen = ref(false);
 const reminding = ref(false);
+const preferencesOpen = ref(false);
 void me.run().then((user) => {
+  if (user) setUserMode(user.assistantMode ?? null);
   if (user && !user.image) reminding.value = photoOpen.value = true;
 });
 
@@ -70,6 +74,12 @@ function openPhoto() {
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
           </svg>
           {{ t("profilePhoto.title") }}
+        </MenuItem>
+        <MenuItem data-testid="my-preferences" @click="preferencesOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="8" cy="12" r="2" /><circle cx="18" cy="18" r="2" />
+          </svg>
+          {{ t("preferences.title") }}
         </MenuItem>
         <MenuItem @click="toggleTheme">
           <svg v-if="theme === 'dark'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -107,6 +117,7 @@ function openPhoto() {
         </MenuItem>
       </Menu>
     </button>
+    <PreferencesModal v-if="preferencesOpen" @close="preferencesOpen = false" />
     <ProfilePhotoModal v-if="photoOpen" :user="me.data.value" :reminder="reminding" @changed="me.run()" @close="photoOpen = false" />
   </div>
 </template>

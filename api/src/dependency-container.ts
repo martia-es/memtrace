@@ -83,6 +83,8 @@ import type { Pool } from "pg";
 import type { EmailSender } from "@/application/ports/email-sender";
 import { PostgresAvatarRepository } from "@/adapters/outbound/postgres/postgres-avatar-repository";
 import { AvatarService } from "@/application/avatar-service";
+import { PostgresAppearanceRepository } from "@/adapters/outbound/postgres/postgres-appearance-repository";
+import { AppearanceService } from "@/application/appearance-service";
 import { NoopEmailSender, ResendEmailSender } from "@/adapters/outbound/email/resend-email-sender";
 
 // En `next dev` los módulos se recargan: el contenedor se cachea en globalThis para no abrir conexiones nuevas
@@ -225,6 +227,11 @@ export function getDemoLogin(): DemoLoginService | null {
 /** Foto de perfil. */
 export function getAvatars(): AvatarService {
   return new AvatarService(new PostgresAvatarRepository(getPostgresPool()));
+}
+
+/** Apariencia: avatar del asistente y preferencias de la persona (R6). */
+export function getAppearance(): AppearanceService {
+  return new AppearanceService(new PostgresAppearanceRepository(getPostgresPool()));
 }
 
 /** Identidad externa (ADR-052, fases B y C): mapeos de grupos, conciliación de membresías y SCIM. */

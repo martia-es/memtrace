@@ -136,6 +136,11 @@ export class FakeIdentityApi implements IdentityApi {
   }
 
   async removeAvatar(): Promise<void> {}
+  async setAssistantMode(): Promise<void> {}
+  async uploadAssistantAvatar(organizationId: string): Promise<{ image: string }> {
+    return { image: `/api/v1/organizations/${organizationId}/assistant-avatar?v=1` };
+  }
+  async removeAssistantAvatar(): Promise<void> {}
 
   async listOrgMembers(): Promise<MembersResponseDto> {
     return { members: [], pendingInvitations: [] };

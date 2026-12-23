@@ -9,6 +9,10 @@ import { ASSISTANT_DISPLAY_MODES, MODE_LABELS, type AssistantDisplayMode } from 
 import { notifyErrorWith } from "../../composables/useAdminDirectory";
 import Button from "../Button.vue";
 import SegmentedControl from "../SegmentedControl.vue";
+import ToggleChip from "../ToggleChip.vue";
+import PersonAvatar from "../assistants/PersonAvatar.vue";
+import { toSquarePhoto } from "../../composables/toSquarePhoto";
+import { CHART_PRESETS } from "../../chart-theme";
 import { t } from "../../i18n";
 
 /** Apariencia de la organización (ADR-019, ADR-063): colores, esquinas, fuente y cómo se ve el asistente. Solo org_admin la cambia. */
@@ -36,15 +40,36 @@ const FONT_OPTIONS: { label: string; value: OrganizationThemeDto["fontPreset"] }
   { get label() { return t("organizationAppearance.humanist"); }, value: "humanist" },
 ];
 
+type Look = Pick<OrganizationThemeDto, "accentColor" | "secondaryColor" | "radiusPreset" | "fontPreset">;
+/** Temas predefinidos: solo rellenan el formulario, no se guarda cuál se eligió. */
+const THEME_PRESETS: Array<{ id: string; label: string; look: Look }> = [
+  { id: "mediterranean", get label() { return t("organizationAppearance.theme_mediterranean"); }, look: { accentColor: null, secondaryColor: null, radiusPreset: null, fontPreset: null } },
+  { id: "ocean", get label() { return t("organizationAppearance.theme_ocean"); }, look: { accentColor: "#1d4ed8", secondaryColor: "#f59e0b", radiusPreset: "soft", fontPreset: null } },
+  { id: "forest", get label() { return t("organizationAppearance.theme_forest"); }, look: { accentColor: "#2f6b3a", secondaryColor: "#c9971f", radiusPreset: null, fontPreset: "humanist" } },
+  { id: "graphite", get label() { return t("organizationAppearance.theme_graphite"); }, look: { accentColor: "#334155", secondaryColor: "#0ea5e9", radiusPreset: "sharp", fontPreset: null } },
+];
+const isPreset = (look: Look) => (Object.keys(look) as Array<keyof Look>).every((key) => draft[key] === look[key]);
+
+const PALETTES: Array<{ value: OrganizationThemeDto["chartPreset"]; id: string; label: string }> = [
+  { value: null, id: "mediterranean", get label() { return t("organizationAppearance.palette_mediterranean"); } },
+  { value: "accessible", id: "accessible", get label() { return t("organizationAppearance.palette_accessible"); } },
+  { value: "sober", id: "sober", get label() { return t("organizationAppearance.palette_sober"); } },
+];
+const swatches = (value: OrganizationThemeDto["chartPreset"]) => (value ? CHART_PRESETS[value].light : chartColorsDefault).slice(0, 5);
+const chartColorsDefault = ["#00b3ad", "#ff6b4a", "#0a5c8f", "#ffb820", "#c9a27a"];
+
 const draft = reactive<OrganizationThemeDto>({ ...EMPTY_THEME });
 const saving = ref(false);
 
 function syncDraft(theme: OrganizationThemeDto) {
   Object.assign(draft, theme, { assistantAllowedModes: theme.assistantAllowedModes ? [...theme.assistantAllowedModes] : null });
 }
-watch(() => props.organization, (org) => syncDraft(org.theme), { immediate: true });
+// subir o quitar el avatar no puede borrar lo que aún no se ha guardado: se vigila el resto del tema
+const editable = (theme: OrganizationThemeDto) => JSON.stringify({ ...theme, assistantAvatarUrl: null });
+watch(() => `${props.organization.id}:${editable(props.organization.theme)}`, () => syncDraft(props.organization.theme), { immediate: true });
+watch(() => props.organization.theme.assistantAvatarUrl, (url) => (draft.assistantAvatarUrl = url));
 
-const dirty = computed(() => JSON.stringify(draft) !== JSON.stringify(props.organization.theme));
+const dirty = computed(() => editable(draft) !== editable(props.organization.theme));
 
 // modos que la organización ofrece: null = todos. El modo por defecto siempre es uno de ellos.
 const allowed = computed(() => draft.assistantAllowedModes ?? [...ASSISTANT_DISPLAY_MODES]);
@@ -70,7 +95,7 @@ const previewName = computed(() => draft.assistantName?.trim() || t("organizatio
 async function save() {
   saving.value = true;
   try {
-    const updated = await api.updateOrganizationTheme(props.organization.id, { ...draft, assistantName: draft.assistantName?.trim() || null });
+    const updated = await api.updateOrganizationTheme(props.organization.id, { ...draft, assistantName: draft.assistantName?.trim() || null, welcomeMessage: draft.welcomeMessage?.trim() || null });
     // aplica ya el cambio si la organización es la del experimento abierto; si no, MainLayout lo hará al navegar
     if (currentExperiment.value?.organizationId === props.organization.id) applyOrganizationTheme(updated.theme);
     emit("saved");
@@ -83,8 +108,33 @@ async function save() {
 }
 
 function reset() {
-  Object.assign(draft, EMPTY_THEME);
+  Object.assign(draft, EMPTY_THEME, { assistantAvatarUrl: draft.assistantAvatarUrl });
 }
+
+const avatarInput = ref<HTMLInputElement | null>(null);
+const uploading = ref(false);
+
+/** El avatar se guarda al momento, sin pasar por «Guardar apariencia». */
+async function changeAvatar(change: () => Promise<string | null>) {
+  uploading.value = true;
+  try {
+    draft.assistantAvatarUrl = await change();
+    if (currentExperiment.value?.organizationId === props.organization.id) applyOrganizationTheme({ ...props.organization.theme, assistantAvatarUrl: draft.assistantAvatarUrl });
+    emit("saved");
+  } catch (error) {
+    notifyErrorWith($q.notify, t("organizationAppearance.could_not_update_appearance"), error);
+  } finally {
+    uploading.value = false;
+  }
+}
+
+function pickedAvatar() {
+  const file = avatarInput.value?.files?.[0];
+  if (file) void changeAvatar(async () => (await api.uploadAssistantAvatar(props.organization.id, await toSquarePhoto(file))).image);
+  if (avatarInput.value) avatarInput.value.value = "";
+}
+
+const removeAvatar = () => changeAvatar(async () => (await api.removeAssistantAvatar(props.organization.id), null));
 </script>
 
 <template>
@@ -94,6 +144,15 @@ function reset() {
     </p>
 
     <div class="adm-card appearance-form">
+      <h4 class="section">{{ t("organizationAppearance.themes") }}</h4>
+      <div class="chips">
+        <ToggleChip v-for="preset in THEME_PRESETS" :key="preset.id" :pressed="isPreset(preset.look)" :disabled="!canManage" :data-testid="`theme-${preset.id}`" @click="Object.assign(draft, preset.look)">
+          <span class="swatch" :style="{ background: preset.look.accentColor ?? DEFAULT_ACCENT }" aria-hidden="true" />
+          <span class="swatch" :style="{ background: preset.look.secondaryColor ?? DEFAULT_SECONDARY }" aria-hidden="true" />
+          {{ preset.label }}
+        </ToggleChip>
+      </div>
+
       <div class="field">
         <span class="field-label">{{ t("organizationAppearance.accent_color") }}</span>
         <div class="color-input">
@@ -121,7 +180,32 @@ function reset() {
         <SegmentedControl size="sm" :disabled="!canManage" :options="FONT_OPTIONS" :model-value="draft.fontPreset" @update:model-value="draft.fontPreset = $event as OrganizationThemeDto['fontPreset']" />
       </div>
 
+      <div class="field">
+        <span class="field-label">{{ t("organizationAppearance.chart_palette") }}</span>
+        <div class="chips">
+          <ToggleChip v-for="palette in PALETTES" :key="palette.id" :pressed="draft.chartPreset === palette.value" :disabled="!canManage" :data-testid="`palette-${palette.id}`" @click="draft.chartPreset = palette.value">
+            <span v-for="color in swatches(palette.value)" :key="color" class="swatch" :style="{ background: color }" aria-hidden="true" />
+            {{ palette.label }}
+          </ToggleChip>
+        </div>
+      </div>
+
       <h4 class="section">{{ t("organizationAppearance.assistant") }}</h4>
+
+      <div class="field">
+        <span class="field-label">{{ t("organizationAppearance.avatar") }}</span>
+        <div class="color-input">
+          <PersonAvatar :name="previewName" email="" :image="draft.assistantAvatarUrl" :size="44" />
+          <input ref="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden data-testid="avatar-input" @change="pickedAvatar" />
+          <Button v-if="canManage" :loading="uploading" @click="avatarInput?.click()">{{ t("organizationAppearance.upload_avatar") }}</Button>
+          <Button v-if="canManage && draft.assistantAvatarUrl" :disabled="uploading" data-testid="avatar-remove" @click="removeAvatar">{{ t("organizationAppearance.clear") }}</Button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="assistant-welcome">{{ t("organizationAppearance.welcome_message") }}</label>
+        <textarea id="assistant-welcome" :value="draft.welcomeMessage ?? ''" class="text-input welcome" rows="2" maxlength="200" :disabled="!canManage" @input="draft.welcomeMessage = ($event.target as HTMLTextAreaElement).value || null" />
+      </div>
 
       <div class="field">
         <label class="field-label" for="assistant-name">{{ t("organizationAppearance.assistant_name") }}</label>
@@ -140,7 +224,7 @@ function reset() {
 
       <div class="preview" :style="previewStyle" :aria-label="t('organizationAppearance.preview')" data-testid="appearance-preview">
         <div class="preview-bar"><span class="preview-dot" aria-hidden="true" /><b>{{ previewName }}</b><span class="preview-env">{{ t("organizationAppearance.pro") }}</span><span class="preview-tag">{{ t("organizationAppearance.highlight") }}</span></div>
-        <div class="preview-msg agent">{{ t("organizationAppearance.hi_ask_me_about_the_weather") }}</div>
+        <div class="preview-msg agent">{{ draft.welcomeMessage || t("organizationAppearance.hi_ask_me_about_the_weather") }}</div>
         <div class="preview-msg user">{{ t("organizationAppearance.what_is_it_like_in_seville") }}</div>
         <button type="button" class="preview-send" tabindex="-1">{{ t("organizationAppearance.send") }}</button>
       </div>
@@ -190,6 +274,9 @@ function reset() {
   background: none;
   cursor: pointer;
 }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: var(--mt-radius-xs); }
+.welcome { width: min(360px, 100%); resize: vertical; }
 .section {
   margin: 4px 0 -6px;
   font-size: 12px;

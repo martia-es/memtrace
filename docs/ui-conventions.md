@@ -9,9 +9,9 @@ Reglas vigentes del dashboard (`dashboard/`). El sistema de diseño de base sigu
 | Colores | Todo color compartido es un token `--mt-*` definido una vez en `src/styles/app.css`. Los componentes solo consumen `var(--mt-*)`. |
 | Modo oscuro | Se implementa como una segunda tanda de valores de los mismos tokens. El estado vive en `useTheme.ts` (`light` / `dark`, persistido en `localStorage` como `memtrace.theme`). No se detecta `prefers-color-scheme`: elige la persona. |
 | Radios | Escala de tres pasos: `--mt-radius-xs` (4 px, chips), `--mt-radius-sm` (6 px, botones, inputs, pills) y `--mt-radius-lg` (8 px, tarjetas, modales). Nada de radios literales. |
-| Tema por organización | `organizations.theme` (JSONB) guarda `accentColor`, `secondaryColor`, `radiusPreset` (`sharp` / `soft` / `round`), `fontPreset` (`system` / `serif` / `humanist`, lista cerrada de pilas del sistema), `assistantName`, `assistantDefaultMode` y `assistantAllowedModes`. `null` significa «valor por defecto de MemTrace». |
+| Tema por organización | `organizations.theme` (JSONB) guarda `accentColor`, `secondaryColor`, `radiusPreset` (`sharp` / `soft` / `round`), `fontPreset` (`system` / `serif` / `humanist`, lista cerrada de pilas del sistema), `assistantName`, `assistantDefaultMode`, `assistantAllowedModes`, `welcomeMessage`, `chartPreset` y `assistantAvatarUrl` (solo lectura: lo fija la subida del avatar). `null` significa «valor por defecto de MemTrace». |
 | Aplicación del tema | Una sola función, `themeCssVars(theme)`, convierte el tema en variables CSS; `applyOrganizationTheme` las escribe en `:root` y el formulario de apariencia reutiliza el mismo objeto para su vista previa. El color de texto sobre el acento se calcula por luminancia (WCAG). |
-| Fuera del tema | Logo, favicon y colores de spans/gráficas (`palette.ts`) son identidad de MemTrace y no se configuran. No hay fuentes arbitrarias ni carga de fuentes externas (CSP, privacidad). |
+| Fuera del tema | Logo, favicon, colores de spans (`palette.ts`) y de estado (error, ok, aviso) no se configuran. Las series de las gráficas solo admiten las paletas cerradas de `CHART_PRESETS` (`chart-theme.ts`). La vista preferida del asistente se guarda en la cuenta (`user_preferences`). No hay fuentes arbitrarias ni carga de fuentes externas (CSP, privacidad). |
 
 ## 2. Navegación
 

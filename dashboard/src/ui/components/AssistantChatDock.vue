@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { AssistantDisplayMode } from "@/domain/assistant-display";
 import AssistantChat from "./AssistantChat.vue";
+import PersonAvatar from "./assistants/PersonAvatar.vue";
 import AssistantModeSwitch from "./AssistantModeSwitch.vue";
 import { useAssistantDisplay } from "../composables/useAssistantDisplay";
 import { useChatDock } from "../composables/useChatDock";
@@ -38,7 +39,8 @@ function onModeSelected(mode: AssistantDisplayMode) {
   >
     <header class="bar">
       <button type="button" class="title" :aria-expanded="asPanel || !state.minimized" @click="!asPanel && (state.minimized = !state.minimized)">
-        <span class="dot" aria-hidden="true" />
+        <PersonAvatar v-if="display.theme.value?.assistantAvatarUrl" :name="displayName" email="" :image="display.theme.value.assistantAvatarUrl" :size="24" />
+        <span v-else class="dot" aria-hidden="true" />
         <b>{{ displayName }}</b>
         <span class="env">{{ state.target.environmentLabel }}</span>
       </button>

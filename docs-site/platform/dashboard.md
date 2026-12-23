@@ -196,16 +196,18 @@ The dashboard supports light and dark themes, switched from the user menu.
 
 An `org_admin` can brand the dashboard for the whole organization in **Settings → Organization → Appearance**, with a live preview:
 
+- **Preset themes** (**Mediterranean**, **Ocean**, **Forest**, **Graphite**) that fill in colors, corners and font; adjust them afterwards if you like.
 - **Accent color** and **secondary color** (used for highlights).
 - **Corner style**: **Default**, **Sharp**, **Soft** or **Round**.
 - **Font**: **Default**, **System**, **Serif** or **Humanist** (system fonts, nothing is downloaded).
-- **Assistant**: the name shown in the chat, which views are available and which one opens by default.
+- **Assistant**: the name shown in the chat, which views are available and which one opens by default, plus its **avatar** (JPG, PNG or WebP; saved as soon as you upload it) and a **welcome message** of up to 200 characters shown when a chat is empty.
+- **Chart palette**: **Mediterranean**, **Colour-blind safe** or **Sober**.
 
-The MemTrace logo and the colors of charts and spans do not change. The chat with an assistant uses the same colors, corners and font.
+The MemTrace logo and the span and status colors do not change. The chat with an assistant uses the same colors, corners and font.
 
 ### Assistant views
 
-The chat with an assistant (the **Talk** button) can be shown in three ways: a floating **bubble**, a **side panel** that moves the page aside instead of covering it, or **full screen** in a new browser tab. Use the icons in the chat header to switch between the views your organization allows; your choice is remembered in this browser. Switching to full screen keeps the current conversation.
+The chat with an assistant (the **Talk** button) can be shown in three ways: a floating **bubble**, a **side panel** that moves the page aside instead of covering it, or **full screen** in a new browser tab. Use the icons in the chat header to switch between the views your organization allows; your choice is saved to your account, so it follows you to other browsers. You can also set it, or go back to your organization's default, from the user menu (**Preferences**). Switching to full screen keeps the current conversation.
 
 ## Harnesses
 

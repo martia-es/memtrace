@@ -28,6 +28,7 @@ import type {
   Organization,
   OrganizationSummary,
   OrganizationTheme,
+  OrganizationThemeInput,
   PendingInvitation,
   PendingInvitationTarget,
   RadiusPreset,
@@ -85,6 +86,9 @@ function toOrganizationTheme(raw: unknown): OrganizationTheme {
     assistantName: typeof value.assistantName === "string" && value.assistantName !== "" ? value.assistantName : null,
     assistantDefaultMode: ASSISTANT_DISPLAY_MODES.includes(value.assistantDefaultMode as AssistantDisplayMode) ? (value.assistantDefaultMode as AssistantDisplayMode) : null,
     assistantAllowedModes: allowed.length > 0 ? allowed : null,
+    welcomeMessage: typeof value.welcomeMessage === "string" && value.welcomeMessage !== "" ? value.welcomeMessage : null,
+    chartPreset: value.chartPreset === "accessible" || value.chartPreset === "sober" ? value.chartPreset : null,
+    assistantAvatarUrl: typeof value.assistantAvatarUrl === "string" ? value.assistantAvatarUrl : null,
   };
 }
 
@@ -176,9 +180,10 @@ export class PostgresIdentityRepository implements IdentityRepository {
     }));
   }
 
-  async updateOrganizationTheme(organizationId: string, theme: OrganizationTheme): Promise<Organization> {
+  async updateOrganizationTheme(organizationId: string, theme: OrganizationThemeInput): Promise<Organization> {
     const { rows } = await this.pool.query<{ id: string; name: string; theme: unknown }>(
-      `UPDATE organizations SET theme = $2 WHERE id = $1 RETURNING id, name, theme`,
+      // el avatar no se escribe desde aquí: se conserva el que hubiera
+      `UPDATE organizations SET theme = $2::jsonb || jsonb_build_object('assistantAvatarUrl', theme->'assistantAvatarUrl') WHERE id = $1 RETURNING id, name, theme`,
       [organizationId, JSON.stringify(theme)],
     );
     const row = rows[0];

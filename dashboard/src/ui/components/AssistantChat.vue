@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { describeApiError } from "@/application/describe-api-error";
 import { nextVote, normalizeDraft, type ChatMessage } from "@/domain/chat-dock";
 import ThumbIcon from "./ThumbIcon.vue";
+import PersonAvatar from "./assistants/PersonAvatar.vue";
+import { themeFor } from "../composables/useAssistantDisplay";
 import { useAssistantApi } from "../composables/useAssistantApi";
 import { useChatDock } from "../composables/useChatDock";
 import Button from "./Button.vue";
@@ -13,6 +15,7 @@ const props = defineProps<{ displayName: string; large?: boolean }>();
 const api = useAssistantApi();
 const { state } = useChatDock();
 
+const theme = computed(() => (state.target ? themeFor(state.target.experimentId) : null));
 const draft = ref("");
 const sending = ref(false);
 const scroller = ref<HTMLElement | null>(null);
@@ -80,7 +83,10 @@ function onKey(event: KeyboardEvent) {
 <template>
   <div class="chat" :class="{ large }">
     <div ref="scroller" class="msgs" aria-live="polite">
-      <p v-if="state.messages.length === 0" class="empty">{{ t("assistantChat.ask_name_something_this_runs_against", { name: props.displayName, env: state.target?.environmentLabel }) }}</p>
+      <div v-if="state.messages.length === 0" class="empty">
+        <PersonAvatar v-if="theme?.assistantAvatarUrl" :name="props.displayName" email="" :image="theme.assistantAvatarUrl" :size="64" />
+        <p>{{ theme?.welcomeMessage || t("assistantChat.ask_name_something_this_runs_against", { name: props.displayName, env: state.target?.environmentLabel }) }}</p>
+      </div>
       <template v-for="m in state.messages" :key="m.id">
         <div class="msg" :class="m.role">{{ m.text }}</div>
         <div v-if="m.role === 'agent' && m.traceId" class="votes" role="group" :aria-label="t('assistantChat.rate_this_answer')">
@@ -102,7 +108,8 @@ function onKey(event: KeyboardEvent) {
 /* Todo sale de tokens --mt-* para que el tema de la organización (acento, esquinas, fuente) llegue al chat (ADR-063). */
 .chat { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: var(--mt-sans); }
 .msgs { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow-y: auto; }
-.empty { margin: auto 0; text-align: center; font-size: 13px; color: var(--mt-muted); }
+.empty p { margin: 0; white-space: pre-line; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: auto 0; text-align: center; font-size: 13px; color: var(--mt-muted); }
 .msg { max-width: 85%; padding: 8px 11px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: calc(var(--mt-radius-lg) + 4px); }
 .msg.user { align-self: flex-end; color: var(--mt-accent-ink); background: var(--mt-accent); border-bottom-right-radius: var(--mt-radius-xs); }
 .msg.agent { align-self: flex-start; color: var(--mt-ink); background: color-mix(in srgb, var(--mt-accent) 9%, var(--mt-card)); border-bottom-left-radius: var(--mt-radius-xs); }

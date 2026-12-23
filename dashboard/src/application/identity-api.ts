@@ -31,6 +31,8 @@ export interface CurrentUser {
   email: string;
   name: string | null;
   image: string | null;
+  /** cómo quiere abrir el asistente; null = lo que diga la organización */
+  assistantMode?: "bubble" | "dock" | "fullscreen" | null;
 }
 
 /** Tema visual de una organización (ADR-019). `null` en un campo = usar el default de app.css. */
@@ -46,6 +48,11 @@ export interface OrganizationThemeDto {
   assistantDefaultMode: "bubble" | "dock" | "fullscreen" | null;
   /** null = todos los modos */
   assistantAllowedModes: Array<"bubble" | "dock" | "fullscreen"> | null;
+  welcomeMessage: string | null;
+  /** paleta cerrada de las gráficas; null = la Mediterránea */
+  chartPreset: "accessible" | "sober" | null;
+  /** solo lectura: lo cambian uploadAssistantAvatar / removeAssistantAvatar */
+  assistantAvatarUrl: string | null;
 }
 
 /** Tema sin ningún override: todo cae en los defaults de app.css. */
@@ -57,6 +64,9 @@ export const EMPTY_THEME: OrganizationThemeDto = {
   assistantName: null,
   assistantDefaultMode: null,
   assistantAllowedModes: null,
+  welcomeMessage: null,
+  chartPreset: null,
+  assistantAvatarUrl: null,
 };
 
 export interface OrganizationDto {
@@ -204,6 +214,9 @@ export interface IdentityApi {
   uploadAvatar(image: Blob, signal?: AbortSignal): Promise<{ image: string }>;
   /** Quita la foto subida (vuelve la de Google/Microsoft, si hay). */
   removeAvatar(signal?: AbortSignal): Promise<void>;
+  setAssistantMode(assistantMode: CurrentUser["assistantMode"], signal?: AbortSignal): Promise<void>;
+  uploadAssistantAvatar(organizationId: string, image: Blob, signal?: AbortSignal): Promise<{ image: string }>;
+  removeAssistantAvatar(organizationId: string, signal?: AbortSignal): Promise<void>;
   /** `null` si no hay sesión (401) — nunca lanza para ese caso, es la forma normal de comprobar el login. */
   getMe(signal?: AbortSignal): Promise<CurrentUser | null>;
   listOrganizations(signal?: AbortSignal): Promise<OrganizationDto[]>;
