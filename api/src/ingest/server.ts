@@ -11,8 +11,10 @@ import { createIngestGateway } from "@/adapters/inbound/http/ingest-gateway";
 import { MetricsRegistry } from "@/adapters/inbound/http/metrics";
 import { createIngestServer } from "@/adapters/inbound/http/node-server";
 import { CachedApiKeyResolver } from "@/application/api-key-cache";
+import { assertNoDevSecrets } from "@/domain/dev-secrets";
 
 const env = process.env;
+assertNoDevSecrets(env);
 const number = (name: string, fallback: number) => {
   const value = Number(env[name] ?? fallback);
   if (!Number.isFinite(value)) throw new Error(`${name} must be a number`);

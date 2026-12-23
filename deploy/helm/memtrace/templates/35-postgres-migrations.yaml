@@ -18,6 +18,8 @@ spec:
       - name: migrate
         image: {{ include "memtrace.image" (dict "image" .Values.images.postgres "root" $) }}
         env:
+        - name: MEMTRACE_REJECT_DEV_SECRETS
+          value: "true"
         - name: PGPASSWORD
           valueFrom:
             secretKeyRef:
@@ -27,6 +29,10 @@ spec:
         args:
         - |
           set -eu
+          if [ "${MEMTRACE_REJECT_DEV_SECRETS:-}" = "true" ] && env | grep -q 'dev-only$'; then
+            echo "Development credentials (*-dev-only) are public and cannot be used here. Replace: $(env | grep 'dev-only$' | cut -d= -f1 | tr '\n' ' ')"
+            exit 1
+          fi
           PSQL="psql -h postgres -U memtrace -d memtrace_identity -v ON_ERROR_STOP=1"
           until $PSQL -c "SELECT 1" >/dev/null 2>&1; do echo "waiting for postgres"; sleep 2; done
           $PSQL -c "CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())"

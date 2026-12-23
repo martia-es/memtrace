@@ -7,6 +7,9 @@
 {{- define "memtrace.secretValue" -}}
 {{- $given := .given -}}
 {{- if $given -}}
+{{- if hasSuffix "dev-only" ($given | toString | trim) -}}
+{{- fail (printf "%s/%s: las contraseñas de desarrollo (*-dev-only) son públicas; pon una propia o déjala vacía para generarla" .secret .key) -}}
+{{- end -}}
 {{- $given -}}
 {{- else -}}
 {{- $existing := lookup "v1" "Secret" .ctx.Release.Namespace .secret -}}

@@ -23,6 +23,8 @@ spec:
         image: {{ include "memtrace.image" (dict "image" .Values.images.api "root" $) }}
         imagePullPolicy: {{ .Values.imagePullPolicy }}
         env:
+        - name: MEMTRACE_REJECT_DEV_SECRETS
+          value: "true"
         - name: CLICKHOUSE_URL
           value: http://clickhouse:8123
         # Lectura con un usuario que solo puede SELECT sobre `memtrace` (ADR-090)
