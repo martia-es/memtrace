@@ -9,6 +9,7 @@ import { liveConnection, requestRefresh, setLiveExperiment, setLiveMode, useLive
 import ThreadDrawer from "@/ui/components/ThreadDrawer.vue";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { FakeIdentityApi, FakeTraceApi, node, summary } from "../fakes";
+import { scrollToEnd } from "./scroll";
 
 const setVisibility = (state: "visible" | "hidden") => {
   Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
@@ -189,7 +190,7 @@ describe("ConversationsPage live refresh", () => {
   const trace = (id: string, name: string, minutesAgo: number) =>
     summary({ traceId: id.repeat(32), rootSpanName: name, startTime: new Date(Date.now() - minutesAgo * 60_000).toISOString() });
 
-  it("brings in new traces on its own, highlights them, and keeps pages loaded with 'load more'", async () => {
+  it("brings in new traces on its own, highlights them, and keeps pages loaded by scrolling", async () => {
     const api = new FakeTraceApi();
     api.pages = [
       { items: [trace("2", "segunda", 2), trace("1", "primera", 3)], nextCursor: "1" },
@@ -197,7 +198,7 @@ describe("ConversationsPage live refresh", () => {
     ];
     setLiveMode("live"); // sin experimento abierto no hay SSE: la página consulta cada 30 s
     const wrapper = await mountPage(ConversationsPage, api, "/conversations?range=24h&group=flat");
-    await wrapper.findAll("button").find((b) => b.text().includes("Load more"))!.trigger("click");
+    scrollToEnd();
     await vi.advanceTimersByTimeAsync(0);
     await flushPromises();
     expect(wrapper.text()).toContain("cero");
@@ -210,7 +211,7 @@ describe("ConversationsPage live refresh", () => {
 
     expect(api.listCalls.length).toBeGreaterThan(callsBefore);
     expect(wrapper.text()).toContain("nueva");
-    expect(wrapper.text()).toContain("cero"); // la página cargada con "Load more" sigue ahí
+    expect(wrapper.text()).toContain("cero"); // la página cargada al hacer scroll sigue ahí
     expect(wrapper.find("tr.fresh").text()).toContain("nueva");
 
     await vi.advanceTimersByTimeAsync(3_100); // el resaltado se apaga

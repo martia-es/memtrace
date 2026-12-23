@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { ApiError } from "@/application/trace-api";
 import { CURRENT_EXPERIMENT, IDENTITY_API, PROMPT_API, TRACE_API } from "@/dependency-container";
 import { FakePromptApi } from "../fakes-prompts";
+import { scrollToEnd } from "./scroll";
 import ErrorBanner from "@/ui/components/ErrorBanner.vue";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { permissionsOf } from "../permissions";
@@ -81,7 +82,7 @@ describe("ConversationsPage", () => {
     expect(wrapper.text()).not.toContain("segunda");
     expect(wrapper.text()).toContain("5,906");
 
-    await wrapper.findAll("button").find((b) => b.text().includes("Load more"))!.trigger("click");
+    scrollToEnd();
     await flushPromises();
     expect(wrapper.text()).toContain("segunda");
     expect(api.listCalls.at(-1)?.cursor).toBe("1");
