@@ -69,8 +69,23 @@ def own_image_names(node):
     return node
 
 
+# Solo existe en el chart (producción): rechaza las credenciales de desarrollo, que en Kustomize son las que se usan.
+DEV_GUARD_ENV = "MEMTRACE_REJECT_DEV_SECRETS"
+DEV_GUARD_SCRIPT = re.compile(r"if \[ \"\$\{MEMTRACE_REJECT_DEV_SECRETS:-\}\".*?\nfi\n", re.DOTALL)
+
+
+def without_dev_guard(node):
+    if isinstance(node, dict):
+        return {k: without_dev_guard(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [without_dev_guard(v) for v in node if not (isinstance(v, dict) and v.get("name") == DEV_GUARD_ENV)]
+    if isinstance(node, str):
+        return DEV_GUARD_SCRIPT.sub("", node)
+    return node
+
+
 def normalise(d):
-    d = own_image_names(yaml.safe_load(yaml.safe_dump(d)))
+    d = without_dev_guard(own_image_names(yaml.safe_load(yaml.safe_dump(d))))
     if d["kind"] == "Job" and d["metadata"]["name"].startswith(
         ("clickhouse-migrate", "postgres-migrate", "kafka-topics", "dedupe-otel-traces")
     ):

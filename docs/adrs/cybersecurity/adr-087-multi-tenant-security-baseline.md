@@ -43,7 +43,7 @@ This ADR is the umbrella: it lists **what has to be addressed**, in what order, 
 | Item | Gap |
 |---|---|
 | Encryption in transit | No Ingress/TLS and no encryption between services. Security headers are done ([ADR-092](adr-092-security-headers-and-ingest-rate-limits.md)); HSTS belongs to the TLS terminator |
-| Encryption at rest and secrets | Kubernetes secrets are base64; no volume encryption; no secret manager (ADR-013 left it open); no per-client keys |
+| Encryption at rest and secrets | Volume encryption is left to the infrastructure (ADR-090); secrets done, see below. Missing: per-client keys |
 | General audit log | Done: the ADR-084 log also records partner relationships, grants and every consultancy entry ([ADR-093](adr-093-audit-of-consultancy-access.md)). Missing: reads by the client's own staff, logins, routes that skip `requirePermission` |
 | Rate limiting and quotas | Ingest gateway done, per experiment and per origin for invalid keys ([ADR-092](adr-092-security-headers-and-ingest-rate-limits.md)). Missing: the rest of the API, per-tenant quotas |
 | Erasure and per-client retention | TTL is fixed for everyone; no delete-by-experiment/user/session; no data export |
@@ -65,6 +65,10 @@ This ADR is the umbrella: it lists **what has to be addressed**, in what order, 
 1. Security work is tracked as ADRs in this folder (`docs/adrs/cybersecurity/`), one per decision, all owned by this umbrella.
 2. P0 items are implemented in the order of the table above, each in its own branch and with a cross-tenant test (see Verification).
 3. No new feature that stores or reads tenant data may merge without the isolation test of ADR-088 covering it.
+
+### Secrets in production (2026-12-23)
+
+The secret manager stays outside MemTrace: the chart already reads plain Kubernetes Secrets (`secrets.create: false`), and External Secrets Operator is the documented and tested way to fill them, with no code tied to a provider. The public `*-dev-only` passwords are refused in chart installations (at render time, in the migration Jobs and when the API and ingest start, with `MEMTRACE_REJECT_DEV_SECRETS`). Rotation restarts in order (`scripts/rotate-secrets.sh`) and accepts a few seconds of errors; rotating with two valid passwords at once was left out.
 
 ## Verification
 

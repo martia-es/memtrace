@@ -25,6 +25,8 @@ spec:
         image: {{ include "memtrace.image" (dict "image" .Values.images.ingest "root" $) }}
         imagePullPolicy: {{ .Values.imagePullPolicy }}
         env:
+        - name: MEMTRACE_REJECT_DEV_SECRETS
+          value: "true"
         - name: OTEL_COLLECTOR_HTTP_URL
           value: http://otel-collector:4318
         # El Collector solo acepta lo que lleve este token (ADR-090): esta pasarela es su único cliente legítimo

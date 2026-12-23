@@ -104,6 +104,32 @@ If you manage secrets elsewhere (External Secrets, Sealed Secrets, Vault), set `
 | `github-app-credentials` (optional) | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` |
 | `backup-s3` (optional) | `bucket`, `prefix`, `region`, `endpoint`, `access-key-id`, `secret-access-key` |
 
+#### External Secrets Operator
+
+[External Secrets Operator](https://external-secrets.io/) keeps the values in your secret manager and creates the Kubernetes Secrets for MemTrace. The chart has an example in `deploy/helm/memtrace/examples/external-secrets/` (AWS Secrets Manager; change `provider` for another one):
+
+```bash
+kubectl apply -n memtrace -f deploy/helm/memtrace/examples/external-secrets/
+helm install memtrace deploy/helm/memtrace -n memtrace -f my-values.yaml --set secrets.create=false
+```
+
+In the manager, each Secret is one entry `memtrace/<secret name>` holding a JSON object with the keys of the table above. Use long random values (letters and digits).
+
+#### Development passwords are refused
+
+The passwords in the repository end in `dev-only` and are public. With the chart, `helm install` fails if you set one, and if an external Secret contains one, the migration Jobs, the API and the ingest service stop with a message naming the variables. Local development (`make up`) is not affected.
+
+#### Rotate passwords
+
+1. Change the values: in your secret manager (wait until the operator syncs them) or, with `secrets.create: true`, with `helm upgrade --set secrets...`.
+2. Apply them:
+
+```bash
+scripts/rotate-secrets.sh <namespace> <release> deploy/helm/memtrace -f my-values.yaml
+```
+
+It restarts ClickHouse, changes the Postgres password, runs the migration Jobs (they update the ClickHouse users) and restarts the Collectors, ingest and API. Expect a few seconds of errors. Changing `AUTH_SECRET` signs everyone out. Passwords of a managed database are changed in your provider.
+
 ### Use a managed database
 
 Set `clickhouse.external.host` and/or `postgres.external.host` and the chart does not deploy that database. Its `clickhouse` / `postgres` Service becomes an alias to your host, so nothing else changes. Two things to know:
