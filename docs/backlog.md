@@ -29,7 +29,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 |---|---|---|---|---|
 | R1 | [ ] | Despliegues (ADR-064) | Bitbucket y GitLab en servidor propio (gitlab.com hecho), aprobaciones en PRO, promoción entre entornos, botón de rollback, alerta de desviación | M |
 | R2 | [ ] | Aprobaciones (ADR-076) | Aviso por email a aprobadores, aprobadores por grupo/rol del IdP, reasignar, delegación | M |
-| R3 | [ ] | Registro de agentes | Agentes remotos observados (`memtrace.peer_agent`) | B |
+| R3 | [~] | Registro de agentes | Hecho: agentes y servidores MCP observados desde los spans (ADR-053 §9). Falta la alerta de drift y la demo; sub-agentes con solo la auto-instrumentación de LangChain y `loadMcpTools` en LangChain.js | B |
 | R4 | [ ] | Prompts — evidencia (ADR-069) | Anotaciones humanas, cohortes de tráfico (la serie temporal de errores por versión ya está en la pestaña Performance del prompt) | M |
 | R11 | [ ] | Prompts — lista | Columna «Errors 7d» por prompt (tasa de error de la versión en `pro`): requiere devolverla en la lista, hoy solo está en la evidencia de cada prompt | B |
 | R5 | [ ] | Prompts — otros | Límites de coste/latencia en la promoción, permiso propio para la política, edición in situ de borradores, fragmentos anidados, límite de ejecuciones del playground | B |

@@ -11,6 +11,8 @@ import { AssistantInvariantError } from "@/domain/errors";
 
 const url = process.env.POSTGRES_INTEGRATION_URL;
 
+const observed = (name: string, at: string) => ({ kind: "tool" as const, name, firstSeenAt: new Date(at), lastSeenAt: new Date(at) });
+
 describe.skipIf(!url)("assistant registry (postgres)", () => {
   let pool: Pool;
   let repo: PostgresAssistantRegistryRepository;
@@ -150,8 +152,8 @@ describe.skipIf(!url)("assistant registry (postgres)", () => {
   it("keeps declared and observed apart, and counts only pending observed ones for review", async () => {
     await repo.declareConnection(experimentId, { kind: "mcp_server", name: "weather-mcp" });
     await repo.declareConnection(experimentId, { kind: "tool", name: "get_forecast", via: "weather-mcp" });
-    await repo.recordObservedConnections(experimentId, [{ kind: "tool", name: "get_forecast" }, { kind: "tool", name: "search_web" }], new Date("2026-10-03T10:00:00Z"));
-    await repo.recordObservedConnections(experimentId, [{ kind: "tool", name: "search_web" }], new Date("2026-10-05T10:00:00Z"));
+    await repo.recordObservedConnections(experimentId, [observed("get_forecast", "2026-10-03T10:00:00Z"), observed("search_web", "2026-10-03T10:00:00Z")]);
+    await repo.recordObservedConnections(experimentId, [observed("search_web", "2026-10-05T10:00:00Z")]);
     const list = await repo.listConnections(experimentId);
     const search = list.find((c) => c.name === "search_web")!;
     expect(search).toMatchObject({ declared: false, status: "pending", firstSeenAt: "2026-10-03T10:00:00.000Z", lastSeenAt: "2026-10-05T10:00:00.000Z" });

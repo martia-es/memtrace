@@ -10,10 +10,15 @@ import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import {
   capture, capturesContent, endRun, llmAttributes, noteRetrieved, retrievedChunks, sc, startRun, type Attributes,
 } from "@memtrace-ai/sdk";
+import { instrumentMcpAdapters, SERVER_KEY } from "./mcp.js";
 import { generationDicts, messageDicts, requestToCall, responseToCall, stepName, type Meta, type Serialized } from "./mapping.js";
+
+await instrumentMcpAdapters(); // before the user loads any MCP tool
 
 export class MemTraceCallbackHandler extends BaseCallbackHandler {
   name = "memtrace_callback_handler";
+  /** run id -> agent it belongs to, to notice when another agent is called inside it */
+  private agents = new Map<string, string>();
 
   private contextAttributes(tags: string[] | undefined, metadata: Meta): Attributes {
     const md = metadata ?? {};
@@ -29,7 +34,21 @@ export class MemTraceCallbackHandler extends BaseCallbackHandler {
   }
 
   private start(name: string, type: "chain" | "tool" | "retriever" | "llm", runId: string, parentRunId: string | undefined, tags: string[] | undefined, metadata: Meta, extra: Attributes = {}): void {
-    startRun(name, type, { runId, parentRunId, attributes: { ...this.contextAttributes(tags, metadata), ...extra } });
+    const peer = this.peerAgent(runId, parentRunId, metadata);
+    startRun(name, type, { runId, parentRunId, attributes: { ...this.contextAttributes(tags, metadata), [sc.MEMTRACE_PEER_AGENT]: peer, ...extra } });
+  }
+
+  /** Name of the agent this run enters, only when it runs inside a different one (sub-agent). */
+  private peerAgent(runId: string, parentRunId: string | undefined, metadata: Meta): string | undefined {
+    const caller = parentRunId ? this.agents.get(parentRunId) : undefined;
+    const agent: string | undefined = metadata?.lc_agent_name || caller; // `createAgent({ name })` sets it
+    if (agent) this.agents.set(runId, agent);
+    return caller && agent !== caller ? agent : undefined;
+  }
+
+  private end(runId: string, options: Parameters<typeof endRun>[1]): void {
+    this.agents.delete(runId);
+    endRun(runId, options);
   }
 
   // ----- chains / agents -----
@@ -37,19 +56,19 @@ export class MemTraceCallbackHandler extends BaseCallbackHandler {
   handleChainStart(chain: any, inputs: any, runId: string, parentRunId?: string, tags?: string[], metadata?: Meta, _runType?: string, name?: string): void {
     this.start(stepName(chain, name, "Chain"), "chain", runId, parentRunId, tags, metadata, { [sc.MEMTRACE_INPUT]: capture(inputs) });
   }
-  handleChainEnd(outputs: any, runId: string): void { endRun(runId, { attributes: { [sc.MEMTRACE_OUTPUT]: capture(outputs) } }); }
-  handleChainError(error: unknown, runId: string): void { endRun(runId, { error }); }
+  handleChainEnd(outputs: any, runId: string): void { this.end(runId, { attributes: { [sc.MEMTRACE_OUTPUT]: capture(outputs) } }); }
+  handleChainError(error: unknown, runId: string): void { this.end(runId, { error }); }
 
   // ----- tools -----
 
   handleToolStart(tool: any, input: string, runId: string, parentRunId?: string, tags?: string[], metadata?: Meta, name?: string): void {
     const toolName = stepName(tool, name, "Tool");
-    this.start(toolName, "tool", runId, parentRunId, tags, metadata, { [sc.GEN_AI_TOOL_NAME]: toolName, [sc.GEN_AI_TOOL_CALL_ARGUMENTS]: capture(input) });
+    this.start(toolName, "tool", runId, parentRunId, tags, metadata, { [sc.GEN_AI_TOOL_NAME]: toolName, [sc.MEMTRACE_MCP_SERVER]: metadata?.[SERVER_KEY], [sc.GEN_AI_TOOL_CALL_ARGUMENTS]: capture(input) });
   }
   handleToolEnd(output: any, runId: string): void {
-    endRun(runId, { attributes: { [sc.GEN_AI_TOOL_CALL_RESULT]: capture(output?.content ?? output) } }); // a ToolMessage or a plain value
+    this.end(runId, { attributes: { [sc.GEN_AI_TOOL_CALL_RESULT]: capture(output?.content ?? output) } }); // a ToolMessage or a plain value
   }
-  handleToolError(error: unknown, runId: string): void { endRun(runId, { error }); }
+  handleToolError(error: unknown, runId: string): void { this.end(runId, { error }); }
 
   // ----- retrievers -----
 
@@ -59,9 +78,9 @@ export class MemTraceCallbackHandler extends BaseCallbackHandler {
   handleRetrieverEnd(documents: any[], runId: string): void {
     const chunks = retrievedChunks(documents);
     noteRetrieved(chunks);
-    endRun(runId, { attributes: { [sc.MEMTRACE_RETRIEVER_DOCUMENTS]: chunks.length, [sc.MEMTRACE_RETRIEVER_CHUNKS]: capture(chunks) } });
+    this.end(runId, { attributes: { [sc.MEMTRACE_RETRIEVER_DOCUMENTS]: chunks.length, [sc.MEMTRACE_RETRIEVER_CHUNKS]: capture(chunks) } });
   }
-  handleRetrieverError(error: unknown, runId: string): void { endRun(runId, { error }); }
+  handleRetrieverError(error: unknown, runId: string): void { this.end(runId, { error }); }
 
   // ----- LLMs -----
 
@@ -82,7 +101,7 @@ export class MemTraceCallbackHandler extends BaseCallbackHandler {
     try {
       attributes = llmAttributes(responseToCall(output), undefined, capturesContent() ? capture(generationDicts(output)) : undefined);
     } catch { /* an unexpectedly shaped response must not lose the span */ }
-    endRun(runId, { attributes });
+    this.end(runId, { attributes });
   }
-  handleLLMError(error: unknown, runId: string): void { endRun(runId, { error }); }
+  handleLLMError(error: unknown, runId: string): void { this.end(runId, { error }); }
 }

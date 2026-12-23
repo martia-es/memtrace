@@ -10,6 +10,7 @@ from memtrace.adapters.inbound.langchain.mapping import (
     response_to_call,
     step_name,
 )
+from memtrace.adapters.inbound.langchain.mcp import SERVER_KEY
 from memtrace.application.evaluation.retrieval_capture import note_retrieved
 from memtrace.domain import semconv as sc
 from memtrace.domain.attributes import llm_attributes, retrieved_chunks
@@ -42,6 +43,8 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
     def __init__(self, service: Optional[Tracing] = None) -> None:
         super().__init__()
         self._service = service or get_tracing()
+        # run id -> name of the agent it belongs to, to notice when another agent is called inside it
+        self._agents: Dict[Any, str] = {}
 
     # ----- helpers -----
 
@@ -62,9 +65,19 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
 
     def _start(self, name, step_type, run_id, parent_run_id, tags, metadata, extra=None) -> None:
         attrs = {**self._context_attrs(tags, metadata), **(extra or {})}
+        attrs[sc.MEMTRACE_PEER_AGENT] = self._peer_agent(run_id, parent_run_id, metadata)
         self._service.start_run(name, step_type, run_id=run_id, parent_run_id=parent_run_id, attributes=attrs)
 
+    def _peer_agent(self, run_id, parent_run_id, metadata) -> Optional[str]:
+        """Name of the agent this run enters, only when it runs inside a different one (sub-agent)."""
+        caller = self._agents.get(parent_run_id)
+        agent = (metadata or {}).get("lc_agent_name") or caller  # `create_agent(name=...)` sets it
+        if agent:
+            self._agents[run_id] = agent
+        return agent if caller and agent != caller else None
+
     def _end(self, run_id, attrs=None, error=None) -> None:
+        self._agents.pop(run_id, None)
         self._service.end_run(run_id, error=error, attributes=attrs)
 
     # ----- chains / agents -----
@@ -103,6 +116,7 @@ class MemTraceCallbackHandler(BaseCallbackHandler):
             metadata,
             {
                 sc.GEN_AI_TOOL_NAME: name,
+                sc.MEMTRACE_MCP_SERVER: (metadata or {}).get(SERVER_KEY),
                 sc.GEN_AI_TOOL_CALL_ID: kwargs.get("tool_call_id"),
                 sc.GEN_AI_TOOL_CALL_ARGUMENTS: self._service.capture(inputs if inputs is not None else input_str),
             },

@@ -74,13 +74,21 @@
   },
   "peerDependencies": {
     "@langchain/core": ">=0.3.0",
-    "@openai/agents": ">=0.1.0"
+    "@openai/agents": ">=0.1.0",
+    "@a2a-js/sdk": ">=1.0.0",
+    "@langchain/mcp-adapters": ">=2.0.0"
   },
   "peerDependenciesMeta": {
     "@langchain/core": {
       "optional": true
     },
     "@openai/agents": {
+      "optional": true
+    },
+    "@a2a-js/sdk": {
+      "optional": true
+    },
+    "@langchain/mcp-adapters": {
       "optional": true
     }
   }

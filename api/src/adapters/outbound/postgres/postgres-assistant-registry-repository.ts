@@ -563,18 +563,18 @@ export class PostgresAssistantRegistryRepository implements AssistantRegistryRep
     return rows[0] ? toConnection(rows[0]) : null;
   }
 
-  async recordObservedConnections(experimentId: string, observed: ObservedConnection[], seenAt: Date): Promise<void> {
+  async recordObservedConnections(experimentId: string, observed: ObservedConnection[]): Promise<void> {
     if (observed.length === 0) return;
     await this.inTransaction(async (client) => {
       for (const o of observed) {
         await client.query(
-          `INSERT INTO assistant_connections (experiment_id, kind, name, via, first_seen_at, last_seen_at) VALUES ($1, $2, $3, $4, $5, $5)
+          `INSERT INTO assistant_connections (experiment_id, kind, name, via, first_seen_at, last_seen_at) VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (experiment_id, kind, name) DO UPDATE
-              SET first_seen_at = COALESCE(assistant_connections.first_seen_at, EXCLUDED.first_seen_at),
+              SET first_seen_at = LEAST(assistant_connections.first_seen_at, EXCLUDED.first_seen_at), -- LEAST ignora los NULL
                   last_seen_at = GREATEST(COALESCE(assistant_connections.last_seen_at, EXCLUDED.last_seen_at), EXCLUDED.last_seen_at),
                   via = COALESCE(assistant_connections.via, EXCLUDED.via),
                   updated_at = now()`,
-          [experimentId, o.kind, o.name, o.via ?? null, seenAt],
+          [experimentId, o.kind, o.name, o.via ?? null, o.firstSeenAt, o.lastSeenAt],
         );
       }
     });

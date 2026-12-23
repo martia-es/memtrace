@@ -1,0 +1,75 @@
+{
+  "description": "tool spans name the MCP server or the other agent they call; a local tool names neither (ADR-053)",
+  "init": {
+    "serviceName": "conf-agent"
+  },
+  "actions": [
+    {
+      "op": "step",
+      "name": "forecast",
+      "type": "tool",
+      "actions": [
+        {
+          "op": "annotate",
+          "attributes": {
+            "memtrace.mcp_server": "weather-mcp"
+          }
+        }
+      ]
+    },
+    {
+      "op": "step",
+      "name": "local_time",
+      "type": "tool",
+      "actions": []
+    },
+    {
+      "op": "step",
+      "name": "ask_billing",
+      "type": "tool",
+      "actions": [
+        {
+          "op": "annotate",
+          "attributes": {
+            "memtrace.peer_agent": "billing"
+          }
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "spans": [
+      {
+        "name": "forecast",
+        "parent": null,
+        "attributes": {
+          "memtrace.mcp_server": "weather-mcp"
+        },
+        "absent": [
+          "memtrace.peer_agent"
+        ]
+      },
+      {
+        "name": "local_time",
+        "parent": null,
+        "attributes": {
+          "memtrace.step_type": "tool"
+        },
+        "absent": [
+          "memtrace.mcp_server",
+          "memtrace.peer_agent"
+        ]
+      },
+      {
+        "name": "ask_billing",
+        "parent": null,
+        "attributes": {
+          "memtrace.peer_agent": "billing"
+        },
+        "absent": [
+          "memtrace.mcp_server"
+        ]
+      }
+    ]
+  }
+}

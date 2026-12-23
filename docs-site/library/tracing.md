@@ -115,13 +115,22 @@ Token counts feed the dashboard's token metrics. Messages are stored only when [
 
 A tool served by an MCP server looks like any other tool in a span. To let MemTrace know which server it came from, the span carries `memtrace.mcp_server`; the assistant's *Connections* tab then lists the server and its usage.
 
-With Pydantic AI it is automatic: `enable_pydantic_ai_instrumentation()` names the server after the toolset's `id` (or, without one, the name the server announces). Give your toolsets an `id` (`MCPToolset` in Pydantic AI 2.x):
+It is automatic, with nothing to change in your code, in these cases:
+
+| Framework | What names the server |
+|---|---|
+| Pydantic AI | The toolset's `id` (or, without one, the name the server announces) |
+| OpenAI Agents SDK (Python and TypeScript) | The server's name |
+| LangChain / LangGraph with `langchain-mcp-adapters` (Python) | The server's key in `MultiServerMCPClient` |
+| LangChain.js / LangGraph.js with `@langchain/mcp-adapters` | The server's key in `MultiServerMCPClient` (not with `loadMcpTools`) |
+
+In Python, `import memtrace` before you load the MCP tools. With Pydantic AI, give your toolsets an `id`:
 
 ```python
 MCPToolset("https://weather.example/mcp", id="weather-mcp")
 ```
 
-With any other framework, or a tool you wrap yourself, set it on the step:
+With any other setup, or a tool you wrap yourself, set it on the step:
 
 ```python
 @trace_step(
@@ -130,6 +139,24 @@ With any other framework, or a tool you wrap yourself, set it on the step:
     attributes={"memtrace.mcp_server": "weather-mcp"},
 )
 def get_forecast(city: str) -> str: ...
+```
+
+Only the name is recorded, never the server's URL or credentials.
+
+## Calls to other agents
+
+A span that calls another agent carries `memtrace.peer_agent` with its name, and the *Connections* tab lists it.
+
+| Automatic | How |
+|---|---|
+| Sub-agents in the same process | Pydantic AI (an agent run inside another), LangChain / LangGraph with the MemTrace callback handler (`create_agent(name=…)`), OpenAI Agents SDK (agents as tools and handoffs) |
+| Remote agents over A2A | `a2a-sdk` (Python, after `init_tracer()`) and `@a2a-js/sdk` (TypeScript, after `initTracer()`): one span per message, named from the agent card |
+
+Sub-agents are **not** detected with `enable_langchain_instrumentation()` alone; use the callback handler. For any other remote call, set it yourself:
+
+```python
+with trace_step_context("ask billing", step_type="agent", attributes={"memtrace.peer_agent": "billing"}):
+    ...
 ```
 
 ## Custom step trees (fine-grained, non-LLM steps)

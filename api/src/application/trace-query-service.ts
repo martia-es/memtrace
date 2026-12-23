@@ -1,3 +1,4 @@
+import type { ConnectionSpans } from "@/domain/assistant-registry";
 import type { ConversationMetricFilter, ConversationSort, SearchScope } from "@/domain/conversation-filter";
 import type { ConversationCursor, ConversationListItem, ConversationSummary } from "@/domain/conversation";
 import { ConversationNotFoundError, SandboxNotFoundError, TraceNotFoundError, ValidationError } from "@/domain/errors";
@@ -250,6 +251,10 @@ export class TraceQueryService {
     if (unique.length === 0) return new Map();
     const stats = await this.repository.getTraceStatsForTraces(scope, unique);
     return new Map([...stats].map(([traceId, s]) => [traceId, telemetryOf(s)]));
+  }
+
+  async getConnectionSpans(scope: TenantScope, from: Date, to: Date): Promise<ConnectionSpans[]> {
+    return this.repository.getConnectionSpans({ scope, fromMs: from.getTime(), toMs: to.getTime() });
   }
 
   async getOverview(input: { from?: Date; to?: Date; scope: TenantScope; stored?: boolean }): Promise<MetricsOverview & { fromMs: number; toMs: number }> {

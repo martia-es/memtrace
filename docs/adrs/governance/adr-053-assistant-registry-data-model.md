@@ -81,13 +81,12 @@ A Kubernetes **CronJob** (`k8s/82-health-probe.yaml`, every minute) runs `worker
 
 **SSRF** (found and fixed by tests while building it): the address check runs in the socket's own `lookup`, so a DNS that changes its answer between checking and connecting cannot bypass it; but Node never calls `lookup` for an IP literal, so a URL like `http://169.254.169.254/` skipped the guard — literals are now checked before opening the socket. Redirects are not followed (a 3xx is a failure) and the body is discarded. Private, loopback, CGNAT, multicast and reserved ranges are refused unless `HEALTH_PROBE_ALLOW_PRIVATE_NETWORKS=true` (set in the local cluster, where assistants run on the developer's machine); link-local and the cloud metadata address are never allowed. A per-organization allow-list is left for later.
 
-**Observed tools** are synced by the same CronJob every 10 minutes (`syncAllObservedConnections`: one ClickHouse overview per active experiment, new tools stored as `pending`; the worker therefore also gets read-only ClickHouse credentials). Without it a card said *0 tools* for an agent that clearly had them until someone pressed *Find tools in traces*. `--sync` forces a pass (`kubectl create job --from=cronjob/health-probe`, overriding the command). Known imprecision: the overview has no timestamps, so `first_seen_at` / `last_seen_at` are the time of the sync that saw calls in the 7-day window, not of the span itself.
+**Observed tools** are synced by the same CronJob every 10 minutes (`syncAllObservedConnections`: one ClickHouse overview per active experiment, new tools stored as `pending`; the worker therefore also gets read-only ClickHouse credentials). Without it a card said *0 tools* for an agent that clearly had them until someone pressed *Find tools in traces*. `--sync` forces a pass (`kubectl create job --from=cronjob/health-probe`, overriding the command). Since 2026-12-23 the sync reads its own query over the spans (§9), so `first_seen_at` / `last_seen_at` are the time of the spans.
 
 **Check now** (`POST …/deployments/:id/health/check`, `assistant:manage` or `governance:manage`) runs the same probe from the API, and returns the stored state untouched if the deployment was checked less than 10 s ago, so the button cannot be used to hammer an assistant. Verified end to end in the local cluster: a reachable `/health` became `up` (200 in 10 ms), an unresolvable host became `down` after two passes, and the metadata address was refused with the private-network flag on.
 
 ### 7. Not decided here
 
-- The periodic sync of observed connections, and measuring MCP servers and agents from spans (see the findings below).
 - Access synchronization with the identity provider beyond the `source` column, notifications on status change, per-organization probe allow-lists, and invitations to organization roles other than `org_admin`.
 
 ### 8. Findings: what spans say about MCP servers and agents (2026-10-05)
@@ -99,6 +98,14 @@ Looked at the real spans in ClickHouse (one service, 46 spans from the weather a
 - **Agents.** `gen_ai.agent.name` is on every span and is the assistant's *own* name; a second, different name only appears if another agent runs inside the trace. In Pydantic AI's agent-as-a-tool pattern that shows up as an `invoke_agent` span with a different `gen_ai.agent.name` under an `execute_tool` span, so peers called in-process can be derived from the span tree. A remote agent over the network leaves no trace of its own: only the tool span of the call.
 
 Consequence: the sync cannot name MCP servers or remote agents from what is emitted now. The SDK has to stamp it (`memtrace.mcp_server` on the tool span of an MCP toolset, `memtrace.peer_agent` on calls to another agent), and then the sync reads those attributes next to the tool name.
+
+### 9. Naming MCP servers and remote agents (2026-12-23)
+
+- **Contract.** Two attributes, each holding only a name, never a URL or credentials: `memtrace.mcp_server` (the MCP server that served a tool) and `memtrace.peer_agent` (the other agent a span calls). Both SDKs stamp them where the framework allows it without user code (MCP toolsets and adapters, in-process sub-agents, handoffs, A2A clients); elsewhere the user sets the attribute. Wrapping third-party code is optional: without the library, nothing happens.
+- **Identity of a remote agent** is the name it declares (A2A agent card, agent `name`). It is not linked to a catalog experiment automatically: two agents can share a name, so whoever reviews the connection picks `peer_experiment_id`.
+- **Drift** stays "seen and still `pending`". Declared and never seen is not drift.
+- **Sync** groups the spans of the last 7 days by tool, MCP server and peer agent, with calls, errors and first/last span time. No migration: `assistant_connections` already had `kind: agent`.
+- **Not covered**: sub-agents with only LangChain's automatic instrumentation, and `loadMcpTools` in LangChain.js.
 
 ## Consequences
 

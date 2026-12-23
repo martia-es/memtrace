@@ -21,6 +21,7 @@ function mcpServer(raw: unknown): string | undefined {
 export class MemTraceTracingProcessor implements TracingProcessor {
   private readonly runs = new Map<string, string>(); // Agents SDK trace / span id -> MemTrace run id
   private readonly sessions = new Map<string, string | undefined>(); // trace id -> groupId (the conversation)
+  private inTool = new Set<string>(); // span ids of tool calls and everything under them
 
   private common(traceId: string): Attributes {
     return { [sc.MEMTRACE_FRAMEWORK]: FRAMEWORK, [sc.GEN_AI_CONVERSATION_ID]: this.sessions.get(traceId) };
@@ -48,6 +49,9 @@ export class MemTraceTracingProcessor implements TracingProcessor {
     try {
       const [name, type, attrs] = this.describe(span.spanData);
       const parent = span.parentId ? this.runs.get(span.parentId) : this.runs.get(span.traceId);
+      const insideTool = !!span.parentId && this.inTool.has(span.parentId);
+      if (insideTool || span.spanData.type === "function") this.inTool.add(span.spanId);
+      if (insideTool && span.spanData.type === "agent") attrs[sc.MEMTRACE_PEER_AGENT] = span.spanData.name; // an agent used as a tool
       this.runs.set(span.spanId, startRun(name, type, { parentRunId: parent, attributes: { ...this.common(span.traceId), ...attrs } }));
     } catch { /* ignore */ }
   }
@@ -56,13 +60,14 @@ export class MemTraceTracingProcessor implements TracingProcessor {
     try {
       const run = this.runs.get(span.spanId);
       this.runs.delete(span.spanId);
+      this.inTool.delete(span.spanId);
       if (!run) return;
       const error = span.error ? new Error(span.error.message || "error") : undefined;
       endRun(run, { error, attributes: this.onEnd(span.spanData) });
     } catch { /* ignore */ }
   }
 
-  async shutdown(): Promise<void> { this.runs.clear(); this.sessions.clear(); }
+  async shutdown(): Promise<void> { this.runs.clear(); this.sessions.clear(); this.inTool.clear(); }
   async forceFlush(): Promise<void> {}
 
   // ----- mapping -----
@@ -80,7 +85,7 @@ export class MemTraceTracingProcessor implements TracingProcessor {
       case "generation": return [data.model ? `openai: ${data.model}` : "openai", "llm", {}];
       case "response": return ["openai", "llm", {}];
       case "handoff":
-        return [`handoff: ${data.from_agent} -> ${data.to_agent}`, "chain", { [sc.MEMTRACE_METADATA]: capture({ from_agent: data.from_agent, to_agent: data.to_agent }) }];
+        return [`handoff: ${data.from_agent} -> ${data.to_agent}`, "chain", { [sc.MEMTRACE_PEER_AGENT]: data.to_agent || undefined, [sc.MEMTRACE_METADATA]: capture({ from_agent: data.from_agent, to_agent: data.to_agent }) }];
       case "guardrail": return [`guardrail: ${data.name}`, "chain", {}];
       case "mcp_tools": return [`mcp list tools: ${data.server}`, "tool", { [sc.MEMTRACE_MCP_SERVER]: data.server || undefined }];
       default: return [data.name || data.type, "chain", {}];

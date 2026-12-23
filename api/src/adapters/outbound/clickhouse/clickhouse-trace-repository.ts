@@ -1,3 +1,4 @@
+import type { ConnectionSpans } from "@/domain/assistant-registry";
 import { NO_SIGNAL_MS, type SandboxSort, type SandboxState } from "@/domain/sandbox";
 import type { ClickHouseClient } from "@clickhouse/client";
 import { DEDUPED_READS } from "./client";
@@ -1320,6 +1321,28 @@ export class ClickHouseTraceRepository implements TraceRepository {
       result.set(traceId, { spans, truncated: group.length > maxSpansPerTrace });
     }
     return result;
+  }
+
+  async getConnectionSpans(q: TimeRange & { scope: TenantScope }): Promise<ConnectionSpans[]> {
+    const { clause, params } = ClickHouseTraceRepository.range(q.fromMs, q.toMs);
+    const peer = "SpanAttributes['memtrace.peer_agent']";
+    const rows = await this.rows(
+      `SELECT if(${OP} = 'execute_tool', ${TOOL_NAME}, '') AS tool, McpServer AS mcpServer, ${peer} AS peerAgent,
+              count() AS calls, countIf(StatusCode = ${ERROR}) AS errors,
+              toUnixTimestamp64Milli(min(Timestamp)) AS firstMs, toUnixTimestamp64Milli(max(Timestamp)) AS lastMs
+         FROM ${this.spans} WHERE ${clause} AND ${TENANT_SQL} AND (${OP} = 'execute_tool' OR McpServer != '' OR ${peer} != '')
+        GROUP BY tool, mcpServer, peerAgent ORDER BY calls DESC LIMIT 500`,
+      { ...params, ...tenantParams(q.scope) },
+    );
+    return rows.map((r) => ({
+      tool: r.tool ? String(r.tool) : null,
+      mcpServer: r.mcpServer ? String(r.mcpServer) : null,
+      peerAgent: r.peerAgent ? String(r.peerAgent) : null,
+      calls: num(r.calls),
+      errors: num(r.errors),
+      firstSeenAt: new Date(num(r.firstMs)),
+      lastSeenAt: new Date(num(r.lastMs)),
+    }));
   }
 
   async getOverview(q: MetricsQuery): Promise<MetricsOverview> {

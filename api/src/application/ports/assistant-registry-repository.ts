@@ -59,7 +59,7 @@ export interface AssistantRegistryRepository {
   undeclareConnection(experimentId: string, connectionId: string): Promise<boolean>;
   decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null): Promise<Connection | null>;
   /** Registra lo visto en trazas: crea lo nuevo como `pending` y actualiza `first_seen_at` / `last_seen_at`. */
-  recordObservedConnections(experimentId: string, observed: ObservedConnection[], seenAt: Date): Promise<void>;
+  recordObservedConnections(experimentId: string, observed: ObservedConnection[]): Promise<void>;
 
   /** null si el despliegue no es de ese experimento. */
   listGrants(experimentId: string, deploymentId: string): Promise<AccessGrant[] | null>;

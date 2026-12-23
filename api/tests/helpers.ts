@@ -215,6 +215,10 @@ export class FakeTraceRepository implements TraceRepository {
     this.lastErrorQueries.push(query);
     return this.errorGroups;
   }
+  async getConnectionSpans(_query: TimeRange & { scope: TenantScope }) {
+    this.check();
+    return [];
+  }
   async getMemPatterns(_query: TimeRange & { scope: TenantScope }) {
     this.check();
     return this.memPatterns;
