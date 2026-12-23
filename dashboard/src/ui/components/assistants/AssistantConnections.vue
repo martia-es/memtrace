@@ -143,8 +143,8 @@ const sync = () =>
           <div class="top">
             <span class="icon"><q-icon :name="KIND_ICON[c.kind]" size="18px" /></span>
             <div class="id">
-              <span class="name">{{ c.name }}<span v-if="c.kind === 'agent' && !c.peerExperimentId" class="outside">{{ t("assistantConnections.not_in_catalog") }}</span></span>
-              <span class="muted">{{ kindLabel(c.kind) }}<template v-if="c.kind === 'tool'"> · {{ c.via ?? t("assistantConnections.local_function") }}</template></span>
+              <span class="name">{{ c.name }}</span>
+              <span class="muted">{{ kindLabel(c.kind) }}<template v-if="c.kind === 'tool'"> · {{ c.via ?? t("assistantConnections.local_function") }}</template><span v-if="c.kind === 'agent' && !c.peerExperimentId" class="outside">{{ t("assistantConnections.not_in_catalog") }}</span></span>
             </div>
             <StatusChip :tone="STATUS[c.status].tone" :label="STATUS[c.status].label" />
           </div>
