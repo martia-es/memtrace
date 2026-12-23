@@ -6,7 +6,6 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { conversation, FakeIdentityApi, FakeTraceApi, summary } from "../fakes";
-import { chooseOption, optionLabels } from "./select";
 
 const A = "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901";
 const B = "b".repeat(40);
@@ -37,22 +36,44 @@ describe("filters, sort, scope and columns of the conversation list", () => {
     return a;
   };
 
-  it("adds a latency filter typed in seconds, sends it in milliseconds and shows it as a chip", async () => {
+  it("sets a latency minimum typed in seconds and sends it in milliseconds", async () => {
     const a = api();
     const { wrapper, router } = await mountList(a, "/conversations");
-    await wrapper.get("[data-testid=filters-toggle]").trigger("click");
-    await wrapper.get("[data-testid=filter-value]").setValue("5");
-    await wrapper.get("[data-testid=filter-add]").trigger("click");
+    const min = wrapper.get("[data-testid=range-latency-min]");
+    await min.setValue("5");
+    await min.trigger("change");
     await flushPromises();
-    expect(router.currentRoute.value.query.mf).toBe("latency:gt:5000");
-    expect(a.conversationCalls.at(-1)).toMatchObject({ filters: "latency:gt:5000" });
-    expect(wrapper.get("[data-testid=filter-chip]").text()).toBe("Latency > 5 s ✕");
+    expect(router.currentRoute.value.query.mf).toBe("latency:gte:5000");
+    expect(a.conversationCalls.at(-1)).toMatchObject({ filters: "latency:gte:5000" });
+    expect(wrapper.find("[data-testid=filter-chip]").exists()).toBe(false);
+  });
+
+  it("filters by errors and Reset clears every filter", async () => {
+    const a = api();
+    const { wrapper, router } = await mountList(a, "/conversations?mf=latency:gte:5000&q=refund");
+    await wrapper.get("[data-testid=facet-errors]").setValue(true);
+    await flushPromises();
+    expect(a.conversationCalls.at(-1)).toMatchObject({ hasErrors: true, filters: "latency:gte:5000" });
+    await wrapper.get("[data-testid=reset-filters]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({});
+  });
+
+  it("hides the filter panel and remembers it", async () => {
+    localStorage.removeItem("mt.conversations.filters");
+    const hidden = (w: Awaited<ReturnType<typeof mountList>>["wrapper"]) => (w.get("[data-testid=filters-panel]").attributes("style") ?? "").includes("display: none");
+    const first = await mountList(api(), "/conversations");
+    expect(hidden(first.wrapper)).toBe(false);
+    await first.wrapper.get("[data-testid=filters-toggle]").trigger("click");
+    expect(hidden(first.wrapper)).toBe(true);
+    expect(hidden((await mountList(api(), "/conversations")).wrapper)).toBe(true);
+    localStorage.removeItem("mt.conversations.filters");
   });
 
   it("removes a filter with its chip", async () => {
     const a = api();
-    const { wrapper, router } = await mountList(a, "/conversations?mf=tokens:gte:1000");
-    expect(wrapper.get("[data-testid=filter-chip]").text()).toBe("Tokens ≥ 1000 ✕");
+    const { wrapper, router } = await mountList(a, "/conversations?mf=tokens:gt:1000");
+    expect(wrapper.get("[data-testid=filter-chip]").text()).toBe("Tokens > 1000 ✕");
     await wrapper.get("[data-testid=filter-chip]").trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.query.mf).toBeUndefined();
@@ -76,7 +97,9 @@ describe("filters, sort, scope and columns of the conversation list", () => {
   it("searches only in the chosen scope", async () => {
     const a = api();
     const { wrapper, router } = await mountList(a, "/conversations?q=refund");
-    await chooseOption(wrapper.element, "[data-testid=search-scope]", "Output");
+    await wrapper.get("[data-testid=search-scope]").trigger("click");
+    await flushPromises();
+    (document.body.querySelector("[data-testid=scope-output]") as HTMLElement).click();
     await flushPromises();
     expect(router.currentRoute.value.query.in).toBe("output");
     expect(a.conversationCalls.at(-1)).toMatchObject({ text: "refund", searchIn: "output" });

@@ -146,16 +146,17 @@ describe("ConversationsPage", () => {
     expect(bad!.findAll("td")[5]!.text()).not.toBe("–");
   });
 
-  it("puts the summary in one Stats line and keeps the harness and version filters behind the Filters button", async () => {
+  it("puts the summary in one Stats line and shows the filter panel until it is hidden", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     api.conversationPages = [{ items: [conversation({ conversationId: "conv-1" })], nextCursor: null }];
     const { wrapper } = await setup(ConversationsPage, api, "/conversations?range=24h");
     expect(wrapper.find('[data-testid="stats"]').text()).toContain("Stats");
     const hidden = () => (wrapper.find('[data-testid="filters-panel"]').attributes("style") ?? "").includes("display: none");
-    expect(hidden()).toBe(true);
-    await wrapper.find('[data-testid="filters-toggle"]').trigger("click");
     expect(hidden()).toBe(false);
+    await wrapper.find('[data-testid="filters-toggle"]').trigger("click");
+    expect(hidden()).toBe(true);
+    localStorage.removeItem("mt.conversations.filters");
   });
 
   it("shows the assistant's last answer in Last output, not a generated sentence", async () => {
@@ -215,23 +216,20 @@ describe("ConversationsPage", () => {
     expect(api.listCalls).toHaveLength(1);
   });
 
-  it("applies the quick views (errors and slow) as filters in the URL", async () => {
+  it("applies the status checkboxes (errors and slow) as filters in the URL", async () => {
     const api = new FakeTraceApi();
     api.overview = overview();
     const { wrapper, router } = await setup(ConversationsPage, api, "/conversations?group=flat");
-    const tab = (label: string) => wrapper.findAll('[role="tab"]').find((t) => t.text().includes(label))!;
-    expect(tab("All").attributes("aria-selected")).toBe("true");
 
-    await tab("With errors").trigger("click");
+    await wrapper.find('[data-testid="facet-errors"]').setValue(true);
     await flushPromises();
     expect(router.currentRoute.value.query.hasErrors).toBe("1");
     expect(api.listCalls.at(-1)).toMatchObject({ hasErrors: true });
 
-    await tab("Slow").trigger("click");
+    await wrapper.find('[data-testid="facet-slow"]').setValue(true);
     await flushPromises();
-    expect(router.currentRoute.value.query.hasErrors).toBeUndefined();
     expect(router.currentRoute.value.query.min).toBe("5000");
-    expect(api.listCalls.at(-1)).toMatchObject({ minDurationMs: 5000 });
+    expect(api.listCalls.at(-1)).toMatchObject({ hasErrors: true, minDurationMs: 5000 });
   });
 
   it("explains an empty range and offers wider ones, with the connect guide folded", async () => {
