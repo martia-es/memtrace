@@ -1,6 +1,6 @@
 # ADR-092: Security Headers and Ingest Rate Limits
 
-* **Status**: Accepted — implemented (2026-10-10). TLS itself and a general API rate limit are still open
+* **Status**: Accepted — implemented (2026-10-10). General API rate limit added 2026-12-23; TLS in ADR-090
 * **Date**: 2026-10-10
 * **Deciders**: MemTrace Core Team
 * **Parent**: [ADR-087](adr-087-multi-tenant-security-baseline.md)
@@ -36,6 +36,17 @@ Details that matter:
 - The origin is the **last** hop of `X-Forwarded-For`, which our nginx appends; anything to its left is written by the client, so inventing addresses does not evade the block.
 - Fixed window, in memory of each replica: with N replicas the effective limit is N times higher and a restart clears it. It protects against abuse and misconfiguration, it is not a billing quota. Memory is bounded (10 000 keys, oldest evicted).
 
+### Rate limits at the query API (2026-12-23)
+
+| Counted | Default per minute |
+|---|---|
+| Person (session) or agent API key | 600 |
+| Organization | 3000 |
+| Export, agent chat, playground (per person) | 20 |
+| Sessionless routes, per IP | 60 |
+
+The check lives in the shared authentication functions (`auth-context.ts`), not route by route; `tests/http/api-rate-limit.test.ts` fails if a route outside the health checks has none. An organization is only charged after the caller is known to belong to it, so nobody can use up another tenant's quota. Routes with their own credential (API key, SCIM, webhook, MCP token) count only rejected attempts per IP, so a busy identity provider or CI is not throttled. Counters are in Redis (`INCR` on a one-minute window), shared by replicas; if Redis does not answer, each replica counts in memory: rejecting instead would turn a cache outage into an API outage. Limits are the same for every organization and set by environment variables; per-organization quotas were left out.
+
 ## Verification
 
 - `tests/security-headers.test.ts`: every nginx `location` includes the snippet, the Dockerfiles ship it, the policy has no remote origin and no `unsafe` script source, and the API sets its headers.
@@ -45,7 +56,7 @@ Details that matter:
 ## Not done
 
 - Only the login screen was checked in a browser. Authenticated screens (charts, the chat panel) could still hit the CSP; the browser console shows violations immediately, and `Content-Security-Policy-Report-Only` is the way to try a stricter policy.
-- No general rate limit on the rest of the API, and none on login (delegated to Google/Microsoft).
+- No per-organization quotas, and no `429` retry in the SDK.
 - nginx itself was not started (no nginx binary or Docker in the build environment); the headers were served by a script that reads the same snippet.
 
 ## Consequences

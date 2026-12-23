@@ -22,6 +22,14 @@ publicUrl: http://localhost:8080
 # Peticiones por minuto y por token que admite /api/mcp (ADR-110); pasado el límite responde 429
 mcpRateLimitPerMinute: 120
 
+# Límites por minuto del resto de la API (ADR-092); pasado el límite responde 429
+apiRateLimits:
+  perCaller: 600            # por persona o API key
+  perOrganization: 3000     # suma de su gente y sus claves
+  expensive: 20             # exportar, chat con el agente y playground, por persona
+  anonymous: 60             # rutas sin sesión, por IP
+  trustedProxyHops: ""      # proxies delante de la API; vacío = 2 con ingress, 1 sin él. Súmale los que pongas delante
+
 imagePullPolicy: IfNotPresent   # con tag fijo no se vuelven a descargar; si usas `latest`, pon Always (ver `images`)
 
 # Imágenes. Las de MemTrace (`ghcr.io/martia-es/memtrace/*`) las publica el workflow `publish-images.yml` al crear un tag de versión.

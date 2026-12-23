@@ -1,3 +1,4 @@
+import { limitExpensive } from "@/adapters/inbound/http/rate-limit";
 import { requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { getExport, getIdentity } from "@/dependency-container";
@@ -16,6 +17,8 @@ export async function GET(request: Request, context: { params: Promise<{ experim
     const { experimentId } = await context.params;
     const access = await requirePermission(experimentId, "data:export");
     if (access instanceof Response) return access;
+    const limited = await limitExpensive(access.user.id);
+    if (limited) return limited;
     const experiment = await getIdentity().identityRepository.getExperiment(experimentId);
     if (!experiment) return problem(404, "Not Found", "Experiment not found");
 

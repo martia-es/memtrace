@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, context: { params: Promise<{ organizationId: string; level: string }> }) {
   return identityGuard(async () => {
     const { organizationId, level } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
     if (!(await getIdentity().authorizationService.canInOrganization(user.id, organizationId, "retention:manage"))) {
       return problem(403, "Forbidden", "Missing permission: retention:manage");

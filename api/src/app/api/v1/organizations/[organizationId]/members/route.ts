@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: { params: Promise<{ organizationId: string }> }) {
   return identityGuard(async () => {
     const { organizationId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     const { identityRepository, authorizationService } = getIdentity();
@@ -35,7 +35,7 @@ export async function GET(_request: Request, context: { params: Promise<{ organi
 export async function POST(request: Request, context: { params: Promise<{ organizationId: string }> }) {
   return identityGuard(async () => {
     const { organizationId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     const { identityRepository, authorizationService, emailSender } = getIdentity();

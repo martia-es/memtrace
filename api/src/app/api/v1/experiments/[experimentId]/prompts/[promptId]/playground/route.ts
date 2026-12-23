@@ -1,3 +1,4 @@
+import { limitExpensive } from "@/adapters/inbound/http/rate-limit";
 import { requirePermission } from "@/adapters/inbound/http/auth-context";
 import type { PromptPlaygroundResponse } from "@/adapters/inbound/http/contract";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
@@ -19,6 +20,8 @@ export async function POST(request: Request, context: { params: Promise<{ experi
     const { experimentId, promptId } = await context.params;
     const ctx = await requirePermission(experimentId, "experiment:read");
     if (ctx instanceof Response) return ctx;
+    const limited = await limitExpensive(ctx.user.id);
+    if (limited) return limited;
     if (!ctx.permissions.includes("prompt:write")) return problem(403, "Forbidden", "Missing permission: prompt:write");
 
     const prompt = await getPrompts().get(promptId);

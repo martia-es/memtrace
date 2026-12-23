@@ -1,3 +1,4 @@
+import { countRejected, limitOrganization, rejectedTooOften } from "./rate-limit";
 import { getExternalAccess } from "@/dependency-container";
 import { scimError } from "@/domain/scim";
 
@@ -37,9 +38,16 @@ export async function scimBody(request: Request): Promise<Record<string, unknown
 /** Autentica con el token de portador de SCIM (ADR-052): cada token pertenece a una organización y solo ve la suya. */
 export async function scimGuard(request: Request, run: (ctx: ScimContext) => Promise<Response>): Promise<Response> {
   try {
+    const blocked = await rejectedTooOften(request);
+    if (blocked) return blocked;
     const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
     const organizationId = bearer ? await getExternalAccess().externalRepository.resolveScimToken(bearer) : null;
-    if (!organizationId) return scimProblem(401, "Invalid or missing bearer token");
+    if (!organizationId) {
+      await countRejected(request);
+      return scimProblem(401, "Invalid or missing bearer token");
+    }
+    const limited = await limitOrganization(organizationId);
+    if (limited) return limited;
     return await run({ organizationId, baseUrl: `${new URL(request.url).origin}/api/scim/v2` });
   } catch (error) {
     if (error instanceof BadScimRequest) return scimProblem(400, error.message, "invalidSyntax");

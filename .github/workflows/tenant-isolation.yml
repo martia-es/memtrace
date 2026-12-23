@@ -1,0 +1,63 @@
+name: Tenant isolation
+
+# ADR-088: no read may return another tenant's data. Runs tests/integration/tenant-isolation.test.ts against a
+# throwaway ClickHouse (same version as k8s/ and the chart) with the repository's migrations applied.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "api/**"
+      - "migrations/clickhouse/**"
+      - ".github/workflows/tenant-isolation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "migrations/clickhouse/**"
+      - ".github/workflows/tenant-isolation.yml"
+
+permissions:
+  contents: read
+
+env:
+  CLICKHOUSE_PASSWORD: ci-only
+
+jobs:
+  isolation:
+    name: No read crosses tenants
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Start a throwaway ClickHouse
+        run: |
+          docker run -d --name clickhouse -p 8123:8123 --ulimit nofile=262144:262144 \
+            -e CLICKHOUSE_PASSWORD -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 \
+            clickhouse/clickhouse-server:24.3-alpine
+          for _ in $(seq 60); do
+            docker exec clickhouse clickhouse-client --password "$CLICKHOUSE_PASSWORD" --query "SELECT 1" && exit 0
+            sleep 2
+          done
+          docker logs clickhouse
+          exit 1
+      - name: Apply the migrations
+        run: |
+          ch() { docker exec -i clickhouse clickhouse-client --password "$CLICKHOUSE_PASSWORD" "$@"; }
+          ch --query "CREATE DATABASE IF NOT EXISTS memtrace"
+          for f in migrations/clickhouse/*.sql; do
+            echo "applying $f"
+            ch --multiquery < "$f"
+          done
+      - name: Install dependencies
+        working-directory: api
+        run: npm ci
+      - name: Run the isolation test
+        working-directory: api
+        env:
+          CLICKHOUSE_INTEGRATION: "1"
+        run: npx vitest run tests/integration/tenant-isolation.test.ts

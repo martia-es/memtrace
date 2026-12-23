@@ -24,6 +24,7 @@ vi.mock("@/adapters/inbound/http/auth-context", () => ({
 }));
 
 vi.mock("@/dependency-container", () => ({
+  getApiRateLimit: () => ({ hit: async () => null, blocked: async () => null }),
   getIdentity: () => ({
     authorizationService: { canInOrganization: async (_u: string, _o: string, p: string) => state.orgPermissions.includes(p) },
     identityRepository: { getExperiment: async () => ({ id: "exp1", organizationId: "org1", name: "Weather", serviceName: "weather" }) },

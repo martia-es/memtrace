@@ -13,7 +13,7 @@ type Context = { params: Promise<{ experimentId: string; folderId: string }> };
 export async function PATCH(request: Request, context: Context) {
   return identityGuard(async () => {
     const { experimentId, folderId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     const { authorizationService, identityRepository } = getIdentity();
@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: Context) {
 export async function DELETE(_request: Request, context: Context) {
   return identityGuard(async () => {
     const { experimentId, folderId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     const { authorizationService, identityRepository } = getIdentity();
