@@ -97,7 +97,7 @@ export function validateRepoConfig(repo: RepoConfig): void {
     errors.url = "Must be an https URL without credentials, query or fragment";
   } else if (detectRepoProvider(repo.url) !== repo.provider) {
     errors.url = `The host does not match the provider (${repo.provider})`;
-  } else if (repo.provider === "gitlab" && !parseGitlabRepo(repo.url)) {
+  } else if (url.hostname.toLowerCase() === "gitlab.com" && !parseGitlabRepo(repo.url)) {
     errors.url = "Must look like https://gitlab.com/group/name";
   }
   if (repo.deployWorkflow !== null && (repo.deployWorkflow.trim() === "" || repo.deployWorkflow.length > 200 || /[\s]/.test(repo.deployWorkflow))) {
