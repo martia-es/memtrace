@@ -1,6 +1,6 @@
 ---
 id: T-20261223-sandboxes-scale
-status: in_progress
+status: verification
 phase: Dashboard UX
 review: human
 files:
@@ -53,13 +53,13 @@ Sandbox            Task     Harness   State     Commands  Denied  Last signal
 - Componentes martia de `dashboard/src/ui/components/`; sin gradientes. El sidebar no se toca (tiene su propia tarea).
 
 ## Acceptance criteria
-- [ ] Una sola pantalla: tabla a todo el ancho, sin columna lateral ni panel
-- [ ] Pestañas por estado con contadores, buscador por id o tarea y páginas de 50
-- [ ] Al pulsar una fila se despliega debajo la consola oscura; al pulsarla otra vez se cierra
-- [ ] La consola permite buscar en la salida, ver solo errores y denegados, copiar y abrir la conversación
-- [ ] Sin scroll horizontal
-- [ ] docs-site actualizado
-- [ ] Pasan typecheck, tests y build de `dashboard`, y queda desplegado
+- [x] Una sola pantalla: tabla a todo el ancho, sin columna lateral ni panel | evidence: Marta lo revisó en http://localhost:8080 («Todo ok»)
+- [x] Pestañas por estado con contadores, buscador por id o tarea y páginas de 50 | evidence: sandboxes.test.ts y harness.test.ts (ClickHouse desechable)
+- [x] Al pulsar una fila se despliega debajo la consola oscura; al pulsarla otra vez se cierra | evidence: sandboxes.test.ts (abre y cierra la consola)
+- [x] La consola permite buscar en la salida, ver solo errores y denegados, copiar y abrir la conversación | evidence: sandboxes.test.ts (buscar, solo errores); copiar y abrir conversación revisados solo en código
+- [x] Sin scroll horizontal | evidence: Marta lo revisó en el navegador («Todo ok»)
+- [x] docs-site actualizado | evidence: docs-site/platform/dashboard.md y api.md
+- [x] Pasan typecheck, tests y build de `dashboard`, y queda desplegado | evidence: dashboard 1210 tests y build OK; api 1508; desplegado con make api dashboard
 
 ## Assumptions
 - [ ] Solo hay una fila abierta a la vez y al entrar no hay ninguna abierta (la URL `?sandbox=` sí la abre)
@@ -68,7 +68,7 @@ Sandbox            Task     Harness   State     Commands  Denied  Last signal
 - [ ] La respuesta incluye `harnesses` para que el selector no dependa de la página
 
 ## Next step
-Esperar la aprobación de la definición nueva; después rehacer `SandboxesPage.vue`.
+Fusionada en main. Faltan la confirmación de supuestos y la aceptación de Marta.
 
 ## History
 - 2026-12-23 creada en `.worktrees/sandboxes-scale`, rama `feat/sandboxes-scale`.
