@@ -45,6 +45,7 @@
   --mt-radius-xs: 4px;
   --mt-radius-sm: 6px;
   --mt-radius-lg: 8px;
+  --mt-radius: var(--mt-radius-lg);
 
   --q-primary: #00857f;
   --q-positive: #16a34a;
