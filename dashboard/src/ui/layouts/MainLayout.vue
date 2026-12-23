@@ -9,6 +9,7 @@ import { useTraceApi } from "../composables/useTraceApi";
 import { applyOrganizationTheme } from "../composables/useOrganizationTheme";
 import { setKnownThemes } from "../composables/useAssistantDisplay";
 import { CURRENT_EXPERIMENT } from "@/dependency-container";
+import { experimentSwitchTarget } from "../experiment-switch";
 import ExperimentSelect from "../components/ExperimentSelect.vue";
 import { hasPermission } from "../composables/usePermissions";
 import UserMenu from "../components/UserMenu.vue";
@@ -133,9 +134,9 @@ watch(currentExperiment, (experiment) => applyOrganizationTheme(experiment?.orga
 
 // en /admin no hay :experimentId en la ruta, pero Conversations/Metrics necesitan uno para su link:
 // se cae al último usado (o al primero disponible) para no perder el contexto al volver.
-const navExperimentId = computed(
-  () => currentExperimentId.value ?? localStorage.getItem("memtrace:lastExperimentId") ?? experimentOptions.value[0]?.id ?? null,
-);
+const lastExperimentId = ref(localStorage.getItem("memtrace:lastExperimentId"));
+watch(currentExperimentId, (id) => { if (id) lastExperimentId.value = id; }, { immediate: true });
+const navExperimentId = computed(() => currentExperimentId.value ?? lastExperimentId.value ?? experimentOptions.value[0]?.id ?? null);
 
 // la API de seguridad pide `assistant:manage` o `governance:read` (ADR-103): quien no los tiene no ve la entrada
 const navCanSeeSecurity = computed(() => {
@@ -172,7 +173,13 @@ function switchExperiment(experimentId: string | null) {
   if (!experimentId) return;
   // el rango se conserva al cambiar de experimento; el servicio es de cada uno
   const { service: _service, ...query } = shared.value;
-  void router.push({ name: "overview", params: { experimentId }, query });
+  const experiment = experimentOptions.value.find((e) => e.id === experimentId);
+  const canSeeSecurity = hasPermission(experiment, "assistant:manage") || hasPermission(experiment, "governance:read");
+  const target = experimentSwitchTarget(route, experimentId, { query, canSeeSecurity });
+  if (target) return void router.push(target);
+  // página sin experimento (Assistants, Model pricing): solo cambia el del menú
+  lastExperimentId.value = experimentId;
+  localStorage.setItem("memtrace:lastExperimentId", experimentId);
 }
 </script>
 
