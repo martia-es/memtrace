@@ -54,11 +54,11 @@ describe("AssistantRegistryService (ADR-053)", () => {
 
     expect(await service.syncObservedConnections("e1", "svc")).toEqual({ observed: 5 });
     expect(recordObservedConnections).toHaveBeenCalledWith("e1", [
-      { kind: "mcp_server", name: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(3) },
-      { kind: "tool", name: "get_forecast", via: "weather-mcp", firstSeenAt: at(2), lastSeenAt: at(3) },
-      { kind: "tool", name: "get_alerts", via: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(2) },
-      { kind: "tool", name: "ask_billing", firstSeenAt: at(1), lastSeenAt: at(1) },
-      { kind: "agent", name: "billing", firstSeenAt: at(1), lastSeenAt: at(4) },
+      { kind: "mcp_server", name: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(3), calls: expect.any(Number) },
+      { kind: "tool", name: "get_forecast", via: "weather-mcp", firstSeenAt: at(2), lastSeenAt: at(3), calls: expect.any(Number) },
+      { kind: "tool", name: "get_alerts", via: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(2), calls: expect.any(Number) },
+      { kind: "tool", name: "ask_billing", firstSeenAt: at(1), lastSeenAt: at(1), calls: expect.any(Number) },
+      { kind: "agent", name: "billing", firstSeenAt: at(1), lastSeenAt: at(4), calls: expect.any(Number) },
     ]);
   });
 

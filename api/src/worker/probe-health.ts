@@ -7,6 +7,9 @@ import { ClickHouseTraceRepository } from "@/adapters/outbound/clickhouse/clickh
 import { configFromEnv as clickhouseConfigFromEnv, createReadOnlyClient } from "@/adapters/outbound/clickhouse/client";
 import { PostgresAssistantRegistryRepository } from "@/adapters/outbound/postgres/postgres-assistant-registry-repository";
 import { configFromEnv, createPool } from "@/adapters/outbound/postgres/client";
+import { NoopEmailSender, ResendEmailSender } from "@/adapters/outbound/email/resend-email-sender";
+import { PostgresAlertRepository } from "@/adapters/outbound/postgres/postgres-alert-repository";
+import { DriftNotifier } from "@/application/drift-notifier";
 import { HttpHealthProber } from "@/adapters/outbound/http/http-health-prober";
 import { AssistantRegistryService } from "@/application/assistant-registry-service";
 import { runHealthProbes, shouldSyncObserved } from "@/application/health-probe-runner";
@@ -18,7 +21,8 @@ async function main() {
     // las tools observadas salen de las trazas (ClickHouse), igual que en la API
     const clickhouse = clickhouseConfigFromEnv();
     const traces = new TraceQueryService(new ClickHouseTraceRepository(createReadOnlyClient(clickhouse), clickhouse.database, clickhouse.maxConcurrentQueries));
-    const registry = new AssistantRegistryService(new PostgresAssistantRegistryRepository(pool), {
+    const repository = new PostgresAssistantRegistryRepository(pool);
+    const registry = new AssistantRegistryService(repository, {
       toolUsage: async (scope, from, to) => (await traces.getOverview({ scope, from, to })).byTool,
       connectionSpans: (scope, from, to) => traces.getConnectionSpans(scope, from, to),
     });
@@ -37,6 +41,12 @@ async function main() {
     if (process.argv.includes("--sync") || shouldSyncObserved(new Date())) {
       const sync = await registry.syncAllObservedConnections();
       console.log(`[observed-sync] experiments=${sync.experiments} tools=${sync.observed} failed=${sync.failed}`);
+
+      const resendApiKey = process.env.RESEND_API_KEY;
+      const email = resendApiKey ? new ResendEmailSender(resendApiKey, process.env.EMAIL_FROM ?? "MemTrace <invites@memtrace.local>") : new NoopEmailSender();
+      const appUrl = process.env.APP_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
+      const drift = await new DriftNotifier(repository, new PostgresAlertRepository(pool), email, appUrl).run();
+      if (drift.experiments > 0 || drift.failed > 0) console.log(`[drift] experiments=${drift.experiments} emails=${drift.emailed} failed=${drift.failed}`);
     }
   } finally {
     await pool.end();

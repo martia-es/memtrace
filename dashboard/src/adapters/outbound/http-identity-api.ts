@@ -1,5 +1,5 @@
 import type { ReportLayout } from "@/domain/report-layout";
-import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto, EvaluatorTargetDto } from "@contract";
+import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, PendingConnectionsResponse, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto, EvaluatorTargetDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
 import type {
   AccessTokenDto,
@@ -121,6 +121,10 @@ export class HttpIdentityApi implements IdentityApi {
 
   listNotifications(signal?: AbortSignal): Promise<NotificationsDto> {
     return this.get("/notifications", signal);
+  }
+
+  listPendingConnections(signal?: AbortSignal): Promise<PendingConnectionsResponse> {
+    return this.get("/connections/pending", signal);
   }
 
   async markNotificationsRead(signal?: AbortSignal): Promise<void> {

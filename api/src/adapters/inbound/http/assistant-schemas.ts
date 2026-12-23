@@ -89,7 +89,10 @@ export const declareConnectionBody = z.object({
 export const decideConnectionBody = z.object({
   status: z.enum(["pending", "approved", "blocked"]),
   note: nullableText(1000).default(null),
+  peerExperimentId: z.string().uuid().nullable().optional(),
 });
+
+export const driftRecipientsBody = z.object({ recipients: z.array(z.string().max(300)).max(50) });
 
 export const addGrantBody = z.object({
   subjectType: z.enum(["user", "group", "everyone"]),

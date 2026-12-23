@@ -43,6 +43,7 @@ export const toConnectionDto = (c: ConnectionWithUsage): ConnectionDto => ({
   decidedBy: c.decidedBy,
   decidedAt: c.decidedAt,
   note: c.note,
+  evidenceTraceId: c.evidenceTraceId ?? null,
   usage: c.usage,
 });
 export const toDeployRunDto = (r: DeployRun): DeployRunDto => ({

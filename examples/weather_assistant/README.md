@@ -10,7 +10,7 @@ app/
   config.py               # Variables de entorno
   agents/                 # Construcción del agente y dependencias (AssistantDeps)
   guardrails/             # Guardarraíl de entrada (input.py)
-  capabilities/           # Una capability por dominio (base.py, weather.py, uv_pollen.py, air_quality.py, registry.py)
+  capabilities/           # Una capability por dominio (base.py, weather.py, uv_pollen.py, air_quality.py, packing.py, registry.py)
   mcp_servers/            # Servidor MCP de calidad del aire (lo consume capabilities/air_quality.py)
   services/               # Clientes de APIs externas (weather_service.py)
   api/                    # Rutas y schemas HTTP
@@ -77,6 +77,18 @@ AIR_QUALITY_MCP_URL=http://127.0.0.1:8765/mcp uv run uvicorn app.main:app
 ```
 
 Con trazas activas, el span de cada llamada lleva `memtrace.mcp_server=air-quality-mcp` y el servidor aparece en la pestaña *Connections* del asistente. El conjunto de evaluación no incluye esta capability (`ALL_CAPABILITIES`), así que sus cifras no cambian.
+
+## Demo: conexiones sin aprobar (drift)
+
+El asistente en ejecución usa un servidor MCP (`air-quality-mcp`) y otro agente (`packing-advisor`, en `app/capabilities/packing.py`). Para ver cómo MemTrace avisa de ellos:
+
+1. Arranca MemTrace (`make up`) y el asistente con las trazas activas (`WEATHER_ASSISTANT_MEMTRACE_HEADERS`, ver `.env.example`) y `uv run uvicorn app.main:app`.
+2. En http://localhost:8000 pregunta: «¿Cómo está el aire en Madrid?» y «¿Qué meto en la maleta para Bilbao mañana?».
+3. Espera a la sincronización (cada 10 minutos) o pulsa *Find tools in traces* en la ficha del agente.
+4. En MemTrace verás un aviso en la campana por cada conexión sin aprobar (el servidor MCP, el agente y sus tools), y en la ficha, *Open evidence trace*.
+5. Pulsa *Approve* en la tarjeta: su aviso desaparece.
+
+Opcional: en la ficha, *Add recipients* para recibirlo por correo (necesita `RESEND_API_KEY`). MemTrace solo detecta: no bloquea ninguna llamada.
 
 ## Tests
 

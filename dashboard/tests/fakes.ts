@@ -2,7 +2,7 @@ import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type { ReportLayout } from "@/domain/report-layout";
 import { permissionsOf } from "./permissions";
-import type { AgentSecurityDto, AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, MonthCostDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto } from "@contract";
+import type { AgentSecurityDto, AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, MonthCostDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, PendingConnectionsResponse, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto } from "@contract";
 import type {
   AddQueueItemsResponse,
   CostSplitResponse,
@@ -200,10 +200,15 @@ export class FakeIdentityApi implements IdentityApi {
   async listNotifications(): Promise<NotificationsDto> {
     return this.notifications;
   }
+  pendingConnections: PendingConnectionsResponse = { items: [] };
+  async listPendingConnections(): Promise<PendingConnectionsResponse> {
+    return this.pendingConnections;
+  }
   async markNotificationsRead(): Promise<void> {
     this.notificationCalls.push("read");
     this.notifications = { items: this.notifications.items.map((n) => ({ ...n, read: true })), unread: 0 };
     this.openAlerts = { items: this.openAlerts.items.map((a) => ({ ...a, read: true })) };
+    this.pendingConnections = { items: this.pendingConnections.items.map((c) => ({ ...c, read: true })) };
   }
   modelQuality: ModelQualityResponse = { source: { name: "Arena", board: "text", category: "overall", license: "CC BY 4.0", url: "https://arena.ai", publishedAt: null, syncedAt: null }, items: [], counts: { needsReview: 0, pending: 0, inUse: 0 } };
   modelQualityCandidates: ModelQualityCandidatesResponse = { items: [] };
@@ -1057,7 +1062,7 @@ export function assistantCard(overrides: Partial<AssistantCardDto> = {}): Assist
 export function connectionDto(overrides: Partial<ConnectionDto> = {}): ConnectionDto {
   return {
     id: "c1", kind: "tool", name: "get_forecast", via: "weather-mcp", peerExperimentId: null, declared: true, status: "approved",
-    firstSeenAt: "2026-10-01T00:00:00.000Z", lastSeenAt: "2026-10-05T11:59:00.000Z", decidedBy: null, decidedAt: null, note: null, usage: { calls: 120, errors: 3 }, ...overrides,
+    firstSeenAt: "2026-10-01T00:00:00.000Z", lastSeenAt: "2026-10-05T11:59:00.000Z", decidedBy: null, decidedAt: null, note: null, evidenceTraceId: null, usage: { calls: 120, errors: 3 }, ...overrides,
   };
 }
 
@@ -1113,6 +1118,9 @@ export class FakeAssistantApi implements AssistantApi {
   async listConnections(_experimentId: string, range?: { from: string; to: string }) { this.connectionRanges.push(range); return this.connections; }
   async declareConnection(experimentId: string, input: unknown) { this.record("declareConnection", experimentId, input); return connectionDto(); }
   async decideConnection(experimentId: string, id: string, status: string, note: string | null) { this.record("decideConnection", experimentId, id, status, note); return connectionDto({ id, status: status as ConnectionDto["status"] }); }
+  driftRecipients: string[] = [];
+  async getDriftRecipients() { return { recipients: this.driftRecipients }; }
+  async setDriftRecipients(experimentId: string, recipients: string[]) { this.record("setDriftRecipients", experimentId, recipients); this.driftRecipients = recipients; return { recipients }; }
   async undeclareConnection(experimentId: string, id: string) { this.record("undeclareConnection", experimentId, id); }
   async syncConnections(experimentId: string) { this.record("syncConnections", experimentId); return { observed: 2 }; }
 }

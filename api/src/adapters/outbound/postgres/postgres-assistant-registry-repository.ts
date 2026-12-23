@@ -27,6 +27,8 @@ import {
   type NewDeployment,
   type NewGrant,
   type ObservedConnection,
+  type PendingConnection,
+  type DriftToEmail,
   type ProbeResult,
   type ProbeTarget,
   type RepoProvider,
@@ -103,9 +105,11 @@ interface ConnectionRow {
   decided_by: string | null;
   decided_at: Ts | null;
   note: string | null;
+  evidence_trace_id: string | null;
 }
-const CONNECTION_COLUMNS = `id, experiment_id, kind, name, via, peer_experiment_id, declared, status, first_seen_at, last_seen_at, decided_by, decided_at, note`;
+const CONNECTION_COLUMNS = `id, experiment_id, kind, name, via, peer_experiment_id, declared, status, first_seen_at, last_seen_at, decided_by, decided_at, note, evidence_trace_id`;
 const toConnection = (r: ConnectionRow): Connection => ({
+  evidenceTraceId: r.evidence_trace_id,
   id: r.id,
   experimentId: r.experiment_id,
   kind: r.kind,
@@ -518,15 +522,17 @@ export class PostgresAssistantRegistryRepository implements AssistantRegistryRep
     return rows.map(toConnection);
   }
 
+  /** El agente con el que habla debe ser otro experimento de la misma organización (ADR-054). */
+  private async assertPeer(experimentId: string, peerExperimentId: string): Promise<void> {
+    const { rows } = await this.pool.query(
+      `SELECT 1 FROM experiments a JOIN experiments b ON b.organization_id = a.organization_id WHERE a.id = $1 AND b.id = $2 AND a.id <> b.id`,
+      [experimentId, peerExperimentId],
+    );
+    if (rows.length === 0) throw new AssistantInvariantError("The agent it points to must be another experiment of the same organization");
+  }
+
   async declareConnection(experimentId: string, input: DeclaredConnection): Promise<Connection> {
-    if (input.peerExperimentId) {
-      // el agente con el que habla debe ser otro experimento de la misma organización (ADR-054)
-      const { rows } = await this.pool.query(
-        `SELECT 1 FROM experiments a JOIN experiments b ON b.organization_id = a.organization_id WHERE a.id = $1 AND b.id = $2`,
-        [experimentId, input.peerExperimentId],
-      );
-      if (rows.length === 0) throw new AssistantInvariantError("The agent it points to must be an experiment of the same organization");
-    }
+    if (input.peerExperimentId) await this.assertPeer(experimentId, input.peerExperimentId);
     try {
       const { rows } = await this.pool.query<ConnectionRow>(
         `INSERT INTO assistant_connections (experiment_id, kind, name, via, peer_experiment_id, declared) VALUES ($1, $2, $3, $4, $5, true)
@@ -553,12 +559,14 @@ export class PostgresAssistantRegistryRepository implements AssistantRegistryRep
     return (kept.rowCount ?? 0) > 0;
   }
 
-  async decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null): Promise<Connection | null> {
+  async decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null, peerExperimentId: string | null = null): Promise<Connection | null> {
     if (!UUID.test(experimentId) || !UUID.test(connectionId)) return null;
+    if (peerExperimentId) await this.assertPeer(experimentId, peerExperimentId);
     const { rows } = await this.pool.query<ConnectionRow>(
-      `UPDATE assistant_connections SET status = $3, decided_by = $4, decided_at = now(), note = $5, updated_at = now()
+      `UPDATE assistant_connections SET status = $3, decided_by = $4, decided_at = now(), note = $5,
+              peer_experiment_id = CASE WHEN kind = 'agent' THEN COALESCE($6::uuid, peer_experiment_id) ELSE peer_experiment_id END, updated_at = now()
         WHERE experiment_id = $1 AND id = $2 RETURNING ${CONNECTION_COLUMNS}`,
-      [experimentId, connectionId, status, decidedBy, note],
+      [experimentId, connectionId, status, decidedBy, note, peerExperimentId],
     );
     return rows[0] ? toConnection(rows[0]) : null;
   }
@@ -568,15 +576,83 @@ export class PostgresAssistantRegistryRepository implements AssistantRegistryRep
     await this.inTransaction(async (client) => {
       for (const o of observed) {
         await client.query(
-          `INSERT INTO assistant_connections (experiment_id, kind, name, via, first_seen_at, last_seen_at) VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO assistant_connections (experiment_id, kind, name, via, first_seen_at, last_seen_at, evidence_trace_id, observed_calls) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            ON CONFLICT (experiment_id, kind, name) DO UPDATE
               SET first_seen_at = LEAST(assistant_connections.first_seen_at, EXCLUDED.first_seen_at), -- LEAST ignora los NULL
                   last_seen_at = GREATEST(COALESCE(assistant_connections.last_seen_at, EXCLUDED.last_seen_at), EXCLUDED.last_seen_at),
                   via = COALESCE(assistant_connections.via, EXCLUDED.via),
+                  evidence_trace_id = COALESCE(EXCLUDED.evidence_trace_id, assistant_connections.evidence_trace_id),
+                  observed_calls = EXCLUDED.observed_calls,
                   updated_at = now()`,
-          [experimentId, o.kind, o.name, o.via ?? null, o.firstSeenAt, o.lastSeenAt],
+          [experimentId, o.kind, o.name, o.via ?? null, o.firstSeenAt, o.lastSeenAt, o.evidenceTraceId ?? null, o.calls ?? null],
         );
       }
+    });
+  }
+
+  // ── Drift ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+  async listPendingConnections(experimentIds: string[]): Promise<PendingConnection[]> {
+    const ids = experimentIds.filter((id) => UUID.test(id));
+    if (ids.length === 0) return [];
+    const { rows } = await this.pool.query<{ id: string; experiment_id: string; experiment_name: string; kind: ConnectionKind; name: string; observed_calls: string | null; evidence_trace_id: string | null; created_at: Ts }>(
+      `SELECT c.id, c.experiment_id, e.name AS experiment_name, c.kind, c.name, c.observed_calls, c.evidence_trace_id, c.created_at
+         FROM assistant_connections c JOIN experiments e ON e.id = c.experiment_id
+        WHERE c.experiment_id = ANY($1::uuid[]) AND c.status = 'pending' AND c.first_seen_at IS NOT NULL AND e.lifecycle <> 'retired'
+        ORDER BY c.created_at DESC, c.name`,
+      [ids],
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      experimentId: r.experiment_id,
+      experimentName: r.experiment_name,
+      kind: r.kind,
+      name: r.name,
+      calls: r.observed_calls === null ? null : Number(r.observed_calls),
+      evidenceTraceId: r.evidence_trace_id,
+      at: iso(r.created_at),
+    }));
+  }
+
+  async getDriftRecipients(experimentId: string): Promise<string[]> {
+    if (!UUID.test(experimentId)) return [];
+    const { rows } = await this.pool.query<{ recipients: string[] }>(`SELECT recipients FROM assistant_drift_recipients WHERE experiment_id = $1`, [experimentId]);
+    return rows[0]?.recipients ?? [];
+  }
+
+  async setDriftRecipients(experimentId: string, recipients: string[]): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO assistant_drift_recipients (experiment_id, recipients) VALUES ($1, $2)
+       ON CONFLICT (experiment_id) DO UPDATE SET recipients = EXCLUDED.recipients, updated_at = now()`,
+      [experimentId, recipients],
+    );
+  }
+
+  async listDriftToEmail(): Promise<DriftToEmail[]> {
+    const { rows } = await this.pool.query<{ experiment_id: string; organization_id: string; experiment_name: string; recipients: string[]; id: string; kind: ConnectionKind; name: string; evidence_trace_id: string | null }>(
+      `SELECT c.experiment_id, e.organization_id, e.name AS experiment_name, r.recipients, c.id, c.kind, c.name, c.evidence_trace_id
+         FROM assistant_connections c
+         JOIN experiments e ON e.id = c.experiment_id
+         JOIN assistant_drift_recipients r ON r.experiment_id = c.experiment_id
+        WHERE c.status = 'pending' AND c.first_seen_at IS NOT NULL AND c.drift_emailed_at IS NULL AND e.lifecycle <> 'retired' AND cardinality(r.recipients) > 0
+        ORDER BY c.experiment_id, c.kind, c.name`,
+    );
+    const byExperiment = new Map<string, DriftToEmail>();
+    for (const r of rows) {
+      let item = byExperiment.get(r.experiment_id);
+      if (!item) {
+        item = { experimentId: r.experiment_id, organizationId: r.organization_id, experimentName: r.experiment_name, recipients: r.recipients, connections: [] };
+        byExperiment.set(r.experiment_id, item);
+      }
+      item.connections.push({ id: r.id, kind: r.kind, name: r.name, evidenceTraceId: r.evidence_trace_id });
+    }
+    return [...byExperiment.values()];
+  }
+
+  async markDriftEmailed(experimentId: string, connectionIds: string[], emailed: number, at: Date): Promise<void> {
+    await this.inTransaction(async (client) => {
+      await client.query(`UPDATE assistant_connections SET drift_emailed_at = $3 WHERE experiment_id = $1 AND id = ANY($2::uuid[])`, [experimentId, connectionIds, at]);
+      await client.query(`INSERT INTO connection_drift_emails (experiment_id, emailed, at) VALUES ($1, $2, $3)`, [experimentId, emailed, at]);
     });
   }
 

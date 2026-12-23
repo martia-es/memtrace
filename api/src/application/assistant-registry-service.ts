@@ -1,3 +1,4 @@
+import { validateRecipients } from "@/domain/alert";
 import type { AssistantRegistryRepository } from "@/application/ports/assistant-registry-repository";
 import type { ChatClient } from "@/application/ports/chat-client";
 import type { HealthProber } from "@/application/ports/health-prober";
@@ -29,6 +30,7 @@ import {
   type NewDeployment,
   type NewGrant,
   type ObservedConnection,
+  type PendingConnection,
   type ConnectionSpans,
   observedFrom,
   type ProbeResult,
@@ -210,7 +212,7 @@ export class AssistantRegistryService {
     await this.getCard(experimentId);
     const to = this.now();
     const spans = await this.toolUsage.connectionSpans({ experimentId, serviceName }, new Date(to.getTime() - OBSERVATION_WINDOW_DAYS * DAY_MS), to);
-    const seen: ObservedConnection[] = observedFrom(spans).map(({ calls: _calls, errors: _errors, ...connection }) => connection);
+    const seen: ObservedConnection[] = observedFrom(spans).map(({ errors: _errors, ...connection }) => connection);
     await this.repo.recordObservedConnections(experimentId, seen);
     return { observed: seen.length };
   }
@@ -231,6 +233,21 @@ export class AssistantRegistryService {
     return { experiments: experiments.length, observed, failed };
   }
 
+  /** Lo usado y sin decidir en los agentes que la persona puede leer, para la campana. */
+  listPendingConnections(experimentIds: string[]): Promise<PendingConnection[]> {
+    return this.repo.listPendingConnections(experimentIds);
+  }
+
+  getDriftRecipients(experimentId: string): Promise<string[]> {
+    return this.repo.getDriftRecipients(experimentId);
+  }
+
+  async setDriftRecipients(experimentId: string, value: unknown): Promise<string[]> {
+    const recipients = validateRecipients(value);
+    await this.repo.setDriftRecipients(experimentId, recipients);
+    return recipients;
+  }
+
   async declareConnection(experimentId: string, input: DeclaredConnection): Promise<Connection> {
     validateDeclaredConnection(input);
     if (input.peerExperimentId === experimentId) throw new AssistantInvariantError("An assistant cannot be its own peer");
@@ -242,8 +259,9 @@ export class AssistantRegistryService {
     if (!(await this.repo.undeclareConnection(experimentId, connectionId))) throw new AssistantNotFoundError("Connection");
   }
 
-  async decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null): Promise<Connection> {
-    const connection = await this.repo.decideConnection(experimentId, connectionId, status, decidedBy, note);
+  /** `peerExperimentId`: el agente del catálogo con el que se corresponde uno visto en trazas; se indica al decidir. */
+  async decideConnection(experimentId: string, connectionId: string, status: ConnectionStatus, decidedBy: string, note: string | null, peerExperimentId: string | null = null): Promise<Connection> {
+    const connection = await this.repo.decideConnection(experimentId, connectionId, status, decidedBy, note, peerExperimentId);
     if (!connection) throw new AssistantNotFoundError("Connection");
     return connection;
   }

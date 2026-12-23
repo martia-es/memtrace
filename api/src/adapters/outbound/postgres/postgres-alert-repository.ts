@@ -295,7 +295,8 @@ export class PostgresAlertRepository implements AlertRepository {
   async emailsSentSince(organizationId: string, since: Date): Promise<number> {
     const { rows } = await this.pool.query<{ n: string }>(
       `SELECT (COALESCE((SELECT sum(ev.emailed) FROM alert_events ev JOIN experiments e ON e.id = ev.experiment_id WHERE e.organization_id = $1 AND ev.at >= $2), 0)
-             + COALESCE((SELECT sum(b.emailed) FROM budget_notifications b JOIN experiments e ON e.id = b.experiment_id WHERE e.organization_id = $1 AND b.notified_at >= $2), 0))::text AS n`,
+             + COALESCE((SELECT sum(b.emailed) FROM budget_notifications b JOIN experiments e ON e.id = b.experiment_id WHERE e.organization_id = $1 AND b.notified_at >= $2), 0)
+             + COALESCE((SELECT sum(d.emailed) FROM connection_drift_emails d JOIN experiments e ON e.id = d.experiment_id WHERE e.organization_id = $1 AND d.at >= $2), 0))::text AS n`,
       [organizationId, since],
     );
     return Number(rows[0]?.n ?? 0);

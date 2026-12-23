@@ -464,7 +464,7 @@ describe("the alerts page", () => {
 
 describe("the bell", () => {
   async function bell(api: Api) {
-    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: { template: "<div />" } }, { path: "/e/:experimentId/alerts", name: "alerts", component: { template: "<div />" } }] });
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: { template: "<div />" } }, { path: "/e/:experimentId/alerts", name: "alerts", component: { template: "<div />" } }, { path: "/assistants/:expId", name: "assistant", component: { template: "<div />" } }, { path: "/e/:experimentId/traces/:traceId", name: "trace", component: { template: "<div />" } }] });
     await router.push("/");
     await router.isReady();
     mounted = mount(AlertBell, { attachTo: document.body, global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [IDENTITY_API as symbol]: api } } });
@@ -474,6 +474,20 @@ describe("the bell", () => {
   const open = (over: Record<string, unknown> = {}) => ({
     ruleId: "r1", ruleName: "Too many errors", experimentId: "exp-9", experimentName: "Support bot", metric: "error_rate" as const, since: new Date(Date.now() - 5 * 60_000).toISOString(),
     lastValue: 9, threshold: 5, comparator: "above" as const, windowMinutes: 5, recipients: 1, read: false, ...over,
+  });
+
+  it("shows one notice per unapproved connection, with its evidence trace, and counts it as unread", async () => {
+    const api = new Api();
+    api.pendingConnections = { items: [{ id: "c1", experimentId: "exp-9", experimentName: "weather-assistant", kind: "mcp_server", name: "air-quality-mcp", calls: 12, evidenceTraceId: "t-1", at: new Date().toISOString(), read: false }] };
+    const { router } = await bell(api);
+    expect(q("bell-count")!.textContent).toBe("1");
+    (document.body.querySelector("[data-testid='alert-bell'] button") as HTMLElement).click();
+    await flushPromises();
+    expect(q("bell-drift")!.textContent).toContain("Undeclared MCP server");
+    expect(q("bell-drift")!.textContent).toContain("12 calls");
+    (q("bell-drift-trace") as HTMLElement).click();
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("trace");
   });
 
   it("shows nothing but the bell when no alert is firing", async () => {

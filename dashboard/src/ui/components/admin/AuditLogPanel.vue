@@ -35,6 +35,7 @@ const ACTIONS: { value: string; label: string }[] = [
   { value: "alert.delete", get label() { return t("auditLogPanel.deleted_an_alert"); } },
   { value: "budget.update", get label() { return t("auditLogPanel.set_the_cost_budget"); } },
   { value: "budget.delete", get label() { return t("auditLogPanel.removed_the_cost_budget"); } },
+  { value: "drift_recipients.update", get label() { return t("auditLogPanel.changed_drift_recipients"); } },
   { value: "model_match.update", get label() { return t("auditLogPanel.decided_an_arena_match_for_a"); } },
   { value: "approval_exemption.grant", get label() { return t("auditLogPanel.exempted_an_agent_from_an_approval"); } },
   { value: "approval_exemption.revoke", get label() { return t("auditLogPanel.brought_back_an_approval_rule_for"); } },

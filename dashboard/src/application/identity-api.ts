@@ -12,7 +12,7 @@ import type {
   ModelQualityPendingResponse,
   ModelQualityResponse,
   ModelUsageResponse,
-  NotificationsDto,
+  NotificationsDto, PendingConnectionsResponse,
   OpenAlertsDto,
   PartnerClientDto,
   PartnerGrantDto,
@@ -283,6 +283,8 @@ export interface IdentityApi {
   listOpenAlerts(signal?: AbortSignal): Promise<OpenAlertsDto>;
   /** Avisos recientes de la campana (alertas disparadas o resueltas y presupuestos), con cuántos no ha leído esta persona (ADR-094). */
   listNotifications(signal?: AbortSignal): Promise<NotificationsDto>;
+  /** Conexiones usadas y sin aprobar de los agentes que se pueden leer (ADR-053). */
+  listPendingConnections(signal?: AbortSignal): Promise<PendingConnectionsResponse>;
   /** «Marcar todo como leído»: lo que haya ahora deja de contar como nuevo. */
   markNotificationsRead(signal?: AbortSignal): Promise<void>;
 

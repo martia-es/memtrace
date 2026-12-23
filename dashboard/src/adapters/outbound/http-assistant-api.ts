@@ -1,4 +1,4 @@
-import type { CiCredentialDto, RiskInputDto, AccessGrantDto, AgentSecurityDto, AssistantPersonDto, AssistantCardDto, ChatResponseDto, ConnectionDto, ConnectionKindDto, ConnectionStatusDto, DeployPreviewDto, DeployRunDto, DeploymentDto, EnvironmentDto, HealthCheckDto } from "@contract";
+import type { CiCredentialDto, RiskInputDto, AccessGrantDto, AgentSecurityDto, AssistantPersonDto, AssistantCardDto, ChatResponseDto, ConnectionDto, DriftRecipientsDto, ConnectionKindDto, ConnectionStatusDto, DeployPreviewDto, DeployRunDto, DeploymentDto, EnvironmentDto, HealthCheckDto } from "@contract";
 import type { AssistantApi, AssistantPatchInput, DeploymentInput, NewGrantInput } from "@/application/assistant-api";
 import { ApiError } from "@/application/trace-api";
 
@@ -92,8 +92,14 @@ export class HttpAssistantApi implements AssistantApi {
   declareConnection(experimentId: string, input: { kind: ConnectionKindDto; name: string; via?: string | null }, signal?: AbortSignal): Promise<ConnectionDto> {
     return this.request("POST", `${this.assistant(experimentId)}/connections`, input, signal);
   }
-  decideConnection(experimentId: string, connectionId: string, status: ConnectionStatusDto, note: string | null, signal?: AbortSignal): Promise<ConnectionDto> {
-    return this.request("PATCH", `${this.assistant(experimentId)}/connections/${e(connectionId)}`, { status, note }, signal);
+  decideConnection(experimentId: string, connectionId: string, status: ConnectionStatusDto, note: string | null, peerExperimentId?: string | null, signal?: AbortSignal): Promise<ConnectionDto> {
+    return this.request("PATCH", `${this.assistant(experimentId)}/connections/${e(connectionId)}`, { status, note, ...(peerExperimentId ? { peerExperimentId } : {}) }, signal);
+  }
+  getDriftRecipients(experimentId: string, signal?: AbortSignal): Promise<DriftRecipientsDto> {
+    return this.request("GET", `${this.assistant(experimentId)}/connections/recipients`, undefined, signal);
+  }
+  setDriftRecipients(experimentId: string, recipients: string[], signal?: AbortSignal): Promise<DriftRecipientsDto> {
+    return this.request("PUT", `${this.assistant(experimentId)}/connections/recipients`, { recipients }, signal);
   }
   async undeclareConnection(experimentId: string, connectionId: string, signal?: AbortSignal): Promise<void> {
     await this.request("DELETE", `${this.assistant(experimentId)}/connections/${e(connectionId)}`, undefined, signal);

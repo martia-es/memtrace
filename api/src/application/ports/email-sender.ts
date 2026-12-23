@@ -1,5 +1,6 @@
 import type { StepNames } from "@/domain/chart-presentation";
 import type { ReportEmail } from "@/domain/report-email";
+import type { ConnectionKind } from "@/domain/assistant-registry";
 import type { AlertEventKind, AlertMetric, BudgetLevel, Comparator } from "@/domain/alert";
 
 /** Puerto de salida: envío de emails (ADR-014). */
@@ -14,6 +15,17 @@ export interface EmailSender {
   sendAlertEmail(params: AlertEmail): Promise<number>;
   /** Aviso de un presupuesto de coste (ADR-086), también un email por destinatario. */
   sendBudgetEmail(params: BudgetEmail): Promise<number>;
+  /** Conexiones que un agente usa y nadie ha aprobado (ADR-053), un email por destinatario. */
+  sendDriftEmail(params: DriftEmail): Promise<number>;
+}
+
+export interface DriftEmail {
+  to: string[];
+  experimentName: string;
+  /** los nombres salen de las trazas: se escapan antes de ponerlos en HTML */
+  connections: Array<{ kind: ConnectionKind; name: string; traceLink: string | null }>;
+  /** la ficha del agente, donde se aprueban o bloquean */
+  link: string;
 }
 
 export interface AlertEmail {

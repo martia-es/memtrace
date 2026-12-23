@@ -107,6 +107,13 @@ Consequence: the sync cannot name MCP servers or remote agents from what is emit
 - **Sync** groups the spans of the last 7 days by tool, MCP server and peer agent, with calls, errors and first/last span time. No migration: `assistant_connections` already had `kind: agent`.
 - **Not covered**: sub-agents with only LangChain's automatic instrumentation, and `loadMcpTools` in LangChain.js.
 
+### 10. Alerting on drift (2026-12-23)
+
+- **A notice is state, not an event.** The bell reads the pending connections themselves (`GET /api/v1/connections/pending`, filtered by `experiment:read`), so approving or blocking closes the notice with nothing else to keep in sync. It is not an `alert_rules` metric: there is no threshold to configure. "Read" reuses the bell's mark (ADR-094).
+- **Email is optional and once per connection**, to recipients kept per agent (`assistant:manage`, audited). The health CronJob sends it after the sync: one message per agent and pass, inside the organization's daily email cap; nothing is marked as sent when nothing left, so it retries.
+- **Evidence** is the trace of the latest span that names the connection (migration 064, with the call count of the observation window). It is not protected from retention.
+- **Detection only.** Nothing blocks a call, also for a `blocked` connection.
+
 ## Consequences
 
 - **Positive**: one registry, no duplicated metrics, hexagonal split preserved (pure domain rules, a port with a PostgreSQL adapter, routes that only map HTTP).

@@ -143,7 +143,7 @@ const editing = ref(false);
           <h2>{{ t("assistantDetailPage.environments") }}</h2>
           <span class="count">{{ card.data.value.deployments.length }}</span>
         </header>
-        <AssistantEnvironments :card="card.data.value" :can-manage="canManage" :can-govern="canGovern" :can-deploy="canDeploy" :now-ms="nowMs" @changed="card.run()" />
+        <AssistantEnvironments :card="card.data.value" :can-manage="canManage" :can-govern="canGovern" :can-deploy="canDeploy" :now-ms="nowMs" :organization-id="organizationId" @changed="card.run()" />
       </section>
 
       <section ref="connectionsEl" class="section" data-testid="section-connections">
@@ -151,7 +151,7 @@ const editing = ref(false);
           <h2>{{ t("assistantDetailPage.connections") }}</h2>
           <span class="count">{{ card.data.value.connectionCounts.mcpServers + card.data.value.connectionCounts.tools + card.data.value.connectionCounts.agents }}</span>
         </header>
-        <AssistantConnections :card="card.data.value" :can-manage="canManage" :can-govern="canGovern" :now-ms="nowMs" @changed="card.run()" />
+        <AssistantConnections :card="card.data.value" :can-manage="canManage" :can-govern="canGovern" :now-ms="nowMs" :organization-id="organizationId" @changed="card.run()" />
       </section>
     </template>
 
