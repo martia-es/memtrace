@@ -1,6 +1,6 @@
 ---
 id: T-20261223-prod-secrets
-status: verification
+status: done
 phase: Phase 1.96 (security, ADR-087 P1)
 review: human
 files:
@@ -18,6 +18,8 @@ sessions: 5f58af32-d389-475e-84d9-6d82d23b5b3a
 approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 43c66ec52e0b
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Secretos reales en producción
 
@@ -58,12 +60,12 @@ Rotación: comando documentado (script en `scripts/`) que, tras cambiar el secre
 - [x] Documentación (operations, ADR-087, security-pending, roadmap) actualizada | evidence: diff de la rama
 
 ## Assumptions
-- [ ] El paso a producción se marca con `MEMTRACE_REJECT_DEV_SECRETS`, que solo pone el chart; una instalación con `k8s/` no comprueba nada
-- [ ] Solo se rechazan los valores que terminan en `dev-only`; no se mide la fortaleza de otras contraseñas
-- [ ] El rechazo cubre API, ingesta y Jobs de migración; los demás pods dependen de que las migraciones pasen
-- [ ] El script de paridad ignora esa comprobación, que solo existe en Helm
-- [ ] El ejemplo usa AWS Secrets Manager como proveedor
-- [ ] La rotación reinicia ClickHouse y Postgres; las contraseñas de una base externa se cambian en el proveedor
+- [x] El paso a producción se marca con `MEMTRACE_REJECT_DEV_SECRETS`, que solo pone el chart; una instalación con `k8s/` no comprueba nada | confirmed: Marta 2026-12-23
+- [x] Solo se rechazan los valores que terminan en `dev-only`; no se mide la fortaleza de otras contraseñas | confirmed: Marta 2026-12-23
+- [x] El rechazo cubre API, ingesta y Jobs de migración; los demás pods dependen de que las migraciones pasen | confirmed: Marta 2026-12-23
+- [x] El script de paridad ignora esa comprobación, que solo existe en Helm | confirmed: Marta 2026-12-23
+- [x] El ejemplo usa AWS Secrets Manager como proveedor | confirmed: Marta 2026-12-23
+- [x] La rotación reinicia ClickHouse y Postgres; las contraseñas de una base externa se cambian en el proveedor | confirmed: Marta 2026-12-23
 
 ## Next step
 `/confirm` y `/accept` de Marta; después, fusionar (coincide con `feat/api-rate-limits` en `50-api.yaml`, operations, roadmap y security-pending).
