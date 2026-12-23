@@ -1,6 +1,6 @@
 ---
 id: T-20261223-safari-modal-centered
-status: in_progress
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/Modal.vue
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: b67795f849d4
 sessions: 5cc2a3c3-0f79-4f0d-be77-28f37d79ade2
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Los modales de alto fijo salen a la izquierda en Safari
 
@@ -29,12 +31,12 @@ después: :class="{ medium, wide, full, 'fixed-height': fixed }"
 - Se renombra la clase en vez de forzar `position: relative`: quita el choque en origen.
 
 ## Acceptance criteria
-- [ ] Settings y el modal de alertas salen centrados en Safari
-- [ ] Siguen con alto fijo y scroll interno
+- [x] Settings y el modal de alertas salen centrados en Safari | evidence: Marta, tras `make dashboard` y siguiendo el plan de pruebas: «Todo funciona!»
+- [x] Siguen con alto fijo y scroll interno | evidence: Marta, misma prueba: «Todo funciona!»
 - [x] `npm run typecheck` y `npm test` en `dashboard/` pasan | evidence: typecheck limpio; 134 ficheros, 1185 tests; build correcto
 
 ## Assumptions
-- [ ] Safari ignora `place-items` en horizontal al colocar un hijo `position: fixed` del grid y Chrome no; sin reproducir aún en Safari
+- [x] Safari ignora `place-items` en horizontal al colocar un hijo `position: fixed` del grid y Chrome no; sin reproducir aún en Safari | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta comprueba en Safari (⌥⌘R) Settings y el modal de alertas; después `/confirm` y `/accept`.
