@@ -1,6 +1,6 @@
 ---
 id: T-20261223-conversations-infinite-scroll
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/InfiniteScroll.vue
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: cb301f916ac6
 sessions: 7a7ebc8c-9aed-4290-98a1-4d0a3b7242c2
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Load more conversations automatically on scroll
 
@@ -48,6 +50,6 @@ Reaching the end of the list loads the next page. On failure the existing error 
 - [x] No docs-site change: the button is not documented there | confirmed: Marta 2026-12-23
 
 ## Next step
-Waiting for `/accept`, then merge into main.
+Accepted; merged into main.
 
 ## History
