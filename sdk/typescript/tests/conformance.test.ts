@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { InMemorySpanExporter, type ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import { afterEach, describe, expect, it } from "vitest";
-import { flush, initTracer, session, shutdown, user, traceLlmCall, withStep } from "../src/index.js";
+import { annotateCurrent, flush, initTracer, session, shutdown, user, traceLlmCall, withStep } from "../src/index.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "conformance");
 
@@ -60,6 +60,8 @@ function run(actions: Action[]): void {
         run(action.actions ?? []);
         if (action.fail !== undefined) throw new ScenarioFailure(action.fail);
       });
+    } else if (action.op === "annotate") {
+      annotateCurrent(action.attributes as Record<string, string>);
     } else if (action.op === "llm") {
       traceLlmCall(action.provider as string, action.model as string, {
         inputMessages: action.inputMessages as unknown[] | undefined,

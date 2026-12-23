@@ -17,6 +17,7 @@ import memtrace
 from memtrace.adapters.outbound.http.evaluation_api import MemTraceResultsSink
 from memtrace.adapters.outbound.http.prompt_client import HttpPromptClient
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, RunRepeat, Score
+from memtrace.ports.inbound.tracing import get_tracing
 from memtrace.ports.outbound.evaluation import LLMClient
 
 ROOT = Path(__file__).resolve().parents[2] / "conformance"
@@ -57,6 +58,8 @@ def _run_actions(actions: List[Dict[str, Any]]) -> None:
                 _run_actions(action.get("actions", []))
                 if "fail" in action:
                     raise ScenarioFailure(action["fail"])
+        elif op == "annotate":
+            get_tracing().annotate_current(action["attributes"])
         elif op == "llm":
             memtrace.trace_llm_call(
                 action["provider"],

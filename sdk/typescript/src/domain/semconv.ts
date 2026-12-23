@@ -31,6 +31,7 @@ export const sc = {
   MEMTRACE_OUTPUT: "memtrace.output",
   MEMTRACE_SPAN_EXPIRED: "memtrace.span.expired",
   MEMTRACE_MCP_SERVER: "memtrace.mcp_server",
+  MEMTRACE_PEER_AGENT: "memtrace.peer_agent",
   MEMTRACE_RETRIEVER_DOCUMENTS: "memtrace.retriever.documents",
   MEMTRACE_RETRIEVER_CHUNKS: "memtrace.retriever.chunks",
   MEMTRACE_PROMPT_NAME: "memtrace.prompt.name",

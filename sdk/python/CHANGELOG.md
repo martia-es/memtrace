@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Spans name the MCP server of LangChain / LangGraph tools (`langchain-mcp-adapters`) and the other agent they call (`memtrace.peer_agent`): sub-agents, handoffs and `a2a-sdk` messages.
 - Retrieved chunks keep the document `metadata` (only with content capture on), shown in the dashboard.
 
 ### Changed (breaking)

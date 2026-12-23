@@ -1,4 +1,5 @@
 /** Composition root: the only place that wires the tracing adapters to the ports. */
+import { instrumentA2aClient } from "./adapters/inbound/a2a/client.js";
 import { otelSpanPort, type OtelOptions } from "./adapters/outbound/otel/tracing/factory.js";
 import { settings } from "./application/settings.js";
 import { TracingService } from "./application/tracing/service.js";
@@ -18,6 +19,7 @@ registerTracing(tracing);
 
 /** Initializes MemTrace. Idempotent and never throws: a second call returns without changing anything. */
 export function initTracer(options: InitOptions = {}): void {
+  void instrumentA2aClient();
   tracing.start((diagnostics) => {
     const { redact } = options;
     if (redact !== undefined && typeof redact.redact !== "function") throw new TypeError("redact must be a PiiRedactor (see pii.TextRedactor)");
