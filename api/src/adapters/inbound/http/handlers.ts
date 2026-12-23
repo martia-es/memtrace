@@ -154,8 +154,8 @@ export function createHandlers(service: TraceQueryService) {
     /** sandboxes que el harness reportó; el estado es su última señal (no se ve el contenedor) */
     listSandboxes: (request: Request, scope: TenantScope) =>
       guard(async () => {
-        const items = await service.listSandboxes({ ...parseOrThrow(listSandboxesQuery, query(request)), scope });
-        return json({ items: items.map(toSandboxDto) } satisfies SandboxListResponse);
+        const found = await service.listSandboxes({ ...parseOrThrow(listSandboxesQuery, query(request)), scope });
+        return json({ ...found, items: found.items.map(toSandboxDto) } satisfies SandboxListResponse);
       }),
 
     getSandbox: (request: Request, scope: TenantScope, rawId: string) =>

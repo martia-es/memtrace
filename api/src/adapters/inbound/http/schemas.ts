@@ -1,3 +1,4 @@
+import { SANDBOX_SORTS } from "@/domain/sandbox";
 import { z } from "zod";
 import { DATASET_CATEGORIES, RUN_KINDS } from "@/domain/identity";
 import { ValidationError } from "@/domain/errors";
@@ -277,7 +278,16 @@ export const servicesQuery = z.object({ ...timeRangeShape });
 export const revisionsQuery = z.object({ ...timeRangeShape });
 
 /** Sandboxes que el harness reportó en el rango, opcionalmente de un solo harness */
-export const listSandboxesQuery = z.object({ ...timeRangeShape, harness: z.string().min(1).max(100).optional(), limit: z.coerce.number().int().optional() });
+export const listSandboxesQuery = z.object({
+  ...timeRangeShape,
+  harness: z.string().min(1).max(100).optional(),
+  search: z.string().trim().max(200).optional(),
+  state: z.enum(["running", "stopped", "no_signal"]).optional(),
+  denied: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+  sort: z.enum(SANDBOX_SORTS).optional(),
+  page: z.coerce.number().int().min(1).max(100_000).optional(),
+  limit: z.coerce.number().int().optional(),
+});
 
 /** El id del sandbox lo pone el harness (el nombre de su contenedor): solo se acota su longitud */
 export const sandboxIdParam = z.string().min(1).max(200);

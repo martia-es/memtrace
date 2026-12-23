@@ -1,7 +1,9 @@
+import { NO_SIGNAL_MS, type SandboxSort, type SandboxState } from "@/domain/sandbox";
 import type { ClickHouseClient } from "@clickhouse/client";
 import { DEDUPED_READS } from "./client";
 import { RepositoryUnavailableError } from "@/application/errors";
-import type { ConversationListQuery, MemPatterns, RevisionSummary, SandboxListQuery, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
+import type { ConversationListQuery, MemPatterns, RevisionSummary, SandboxListQuery,
+  SandboxPage, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationMetric, ConversationMetricFilter, ConversationSort, FilterOperator, SearchScope } from "@/domain/conversation-filter";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
@@ -73,6 +75,11 @@ const SANDBOX_COLUMNS = `anyIf(Harness, Harness != '') AS harness,
   uniqExactIf(SpanId, ${OP} = 'execute_tool') AS commands, uniqExactIf(SpanId, ${DENIED}) AS denied,
   argMaxIf(${attr("weldon.sandbox.network")}, Timestamp, ${attr("weldon.sandbox.network")} != '') AS network,
   anyIf(${attr("container.image.name")}, ${attr("container.image.name")} != '') AS image`;
+const SANDBOX_ORDER: Record<SandboxSort, string> = {
+  recent: "lastUs DESC, id DESC",
+  commands: "commands DESC, lastUs DESC, id DESC",
+  denied: "denied DESC, lastUs DESC, id DESC",
+};
 const asSandboxEvent = (value: unknown): SandboxEvent | null => (value === "created" || value === "started" || value === "stopped" || value === "kept" ? value : null);
 const toSandboxSummary = (r: Record<string, unknown>): SandboxSummary => ({
   id: String(r.id),
@@ -583,16 +590,38 @@ export class ClickHouseTraceRepository implements TraceRepository {
     return rows.map((r) => ({ revision: String(r.Revision), traces: num(r.traces), lastSeenMs: num(r.lastMs) }));
   }
 
-  async listSandboxes(q: SandboxListQuery): Promise<SandboxSummary[]> {
+  async listSandboxes(q: SandboxListQuery): Promise<SandboxPage> {
     const { clause, params } = ClickHouseTraceRepository.range(q.fromMs, q.toMs);
+    const base = { ...params, ...tenantParams(q.scope) };
+    const where = `SandboxId != '' AND ${TENANT_SQL} AND ${clause}`;
     const harness = q.harness ? " AND Harness = {harness:String}" : "";
-    const rows = await this.rows(
-      `SELECT SandboxId AS id, ${SANDBOX_COLUMNS}
-       FROM ${this.spans} WHERE SandboxId != '' AND ${TENANT_SQL} AND ${clause}${harness}
-       GROUP BY SandboxId ORDER BY lastUs DESC, id DESC LIMIT {limit:UInt32}`,
-      { ...params, ...tenantParams(q.scope), ...(q.harness ? { harness: q.harness } : {}), limit: q.limit },
-    );
-    return rows.map(toSandboxSummary);
+    const matches = [
+      ...(q.search ? ["(positionCaseInsensitiveUTF8(id, {search:String}) > 0 OR positionCaseInsensitiveUTF8(taskId, {search:String}) > 0)"] : []),
+      ...(q.denied ? ["denied > 0"] : []),
+    ];
+    // el estado se calcula igual que en `sandboxState`, para filtrar, contar y paginar en la base
+    const grouped = `SELECT *, multiIf(lastEvent = 'stopped', 'stopped', lastUs < {staleUs:Int64}, 'no_signal', 'running') AS state
+      FROM (SELECT SandboxId AS id, ${SANDBOX_COLUMNS} FROM ${this.spans} WHERE ${where}${harness} GROUP BY SandboxId)
+      ${matches.length ? `WHERE ${matches.join(" AND ")}` : ""}`;
+    const filtered = {
+      ...base, staleUs: (q.nowMs - NO_SIGNAL_MS) * 1000,
+      ...(q.harness ? { harness: q.harness } : {}), ...(q.search ? { search: q.search } : {}),
+    };
+    const [rows, states, harnesses] = await Promise.all([
+      this.rows(
+        `SELECT * FROM (${grouped}) ${q.state ? "WHERE state = {state:String}" : ""}
+         ORDER BY ${SANDBOX_ORDER[q.sort]} LIMIT {limit:UInt32} OFFSET {offset:UInt32}`,
+        { ...filtered, ...(q.state ? { state: q.state } : {}), limit: q.limit, offset: q.offset },
+      ),
+      this.rows(`SELECT state, count() AS total FROM (${grouped}) GROUP BY state`, filtered),
+      this.rows(`SELECT DISTINCT Harness AS harness FROM ${this.spans} WHERE ${where} AND Harness != '' ORDER BY harness`, base),
+    ]);
+    const counts = { all: 0, running: 0, stopped: 0, no_signal: 0 };
+    for (const r of states) {
+      counts[r.state as SandboxState] = num(r.total);
+      counts.all += num(r.total);
+    }
+    return { items: rows.map(toSandboxSummary), counts, harnesses: harnesses.map((r) => String(r.harness)) };
   }
 
   async getSandbox(scope: TenantScope, id: string, range: TimeRange, limit: number) {

@@ -1,12 +1,11 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { Dark, Notify, QLayout, QPageContainer, Quasar } from "quasar";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
 import SandboxesPage from "@/ui/pages/SandboxesPage.vue";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
-import { chooseOption } from "./select";
 
 const sandbox = (id: string, over = {}) => ({
   id, harness: "weldon", taskId: "T-0007", conversationId: "c1", firstSeen: "2026-12-15T10:00:00.000Z", lastSignal: new Date(Date.now() - 60_000).toISOString(),
@@ -27,7 +26,7 @@ async function mountPage(api: FakeTraceApi, path = "/sandboxes") {
 describe("Sandboxes page", () => {
   const api = () => {
     const a = new FakeTraceApi();
-    a.sandboxes = { items: [sandbox("weldon-a-t-0007"), sandbox("weldon-a-t-0006", { state: "stopped", lastEvent: "stopped", denied: 0 }), sandbox("weldon-a-t-0005", { state: "no_signal", lastSignal: new Date(Date.now() - 5 * 3_600_000).toISOString() })] };
+    a.sandboxes = { total: 120, counts: { all: 120, running: 1, stopped: 118, no_signal: 1 }, harnesses: ["weldon"], items: [sandbox("weldon-a-t-0007"), sandbox("weldon-a-t-0006", { state: "stopped", lastEvent: "stopped", denied: 0 }), sandbox("weldon-a-t-0005", { state: "no_signal", lastSignal: new Date(Date.now() - 5 * 3_600_000).toISOString() })] };
     a.sandboxDetail = { ...sandbox("weldon-a-t-0007"), truncated: false, activity: [{ spanId: "s1", traceId: "t1", conversationId: "c1", time: "2026-12-15T10:00:05.000Z", name: "bash", event: null, tool: "bash", denied: false, failed: false, detail: "{\"command\":\"npm test\"}", result: "all passed", durationMs: 1200, exitCode: 0 }, { spanId: "s2", traceId: "t1", conversationId: "c1", time: "2026-12-15T10:00:09.000Z", name: "bash", event: null, tool: "bash", denied: true, failed: false, detail: null, result: null, durationMs: 0, exitCode: null }] };
     return a;
   };
@@ -36,16 +35,45 @@ describe("Sandboxes page", () => {
     const { wrapper } = await mountPage(api());
     const states = wrapper.findAll('[data-testid="sandbox-state"]').map((s) => s.text());
     expect(states).toEqual(["In use", "Stopped", "No signal"]);
-    expect(wrapper.get('[data-testid="state-note"]').text()).toContain("Closed or stopped by the harness");
     await wrapper.get('[data-testid="state-note-toggle"]').trigger("click");
+    expect(wrapper.get('[data-testid="state-note"]').text()).toContain("Closed or stopped by the harness");
     expect(wrapper.get('[data-testid="state-note"]').text()).toContain("does not see the container");
   });
 
-  it("filters by state on the client", async () => {
-    const { wrapper } = await mountPage(api());
-    await chooseOption(wrapper.element, '[data-testid="sandbox-state-filter"]', "Stopped");
+  it("filters by state on the server, with the counts of every sandbox", async () => {
+    const a = api();
+    const { wrapper } = await mountPage(a);
+    const filter = wrapper.get('[data-testid="sandbox-state-filter"]');
+    expect(filter.text()).toContain("118");
+    await filter.findAll("button").find((button) => button.text().startsWith("Stopped"))!.trigger("click");
     await flushPromises();
-    expect(wrapper.findAll('[data-testid="sandbox-row"]')).toHaveLength(1);
+    expect(a.sandboxCalls.at(-1)).toMatchObject({ state: "stopped", page: 1 });
+  });
+
+  it("pages through the sandboxes and searches from the first page", async () => {
+    const a = api();
+    const { wrapper } = await mountPage(a);
+    expect(wrapper.text()).toContain("1–3 of 120");
+    await wrapper.get('[data-testid="page-next"]').trigger("click");
+    await flushPromises();
+    expect(a.sandboxCalls.at(-1)).toMatchObject({ page: 2 });
+    vi.useFakeTimers();
+    await wrapper.get('input[data-testid="sandbox-search"]').setValue("t-0006");
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
+    await flushPromises();
+    expect(a.sandboxCalls.at(-1)).toMatchObject({ search: "t-0006", page: 1 });
+  });
+
+  it("opens the first sandbox and filters its console", async () => {
+    const { wrapper } = await mountPage(api());
+    expect(wrapper.findAll('[data-testid="sandbox-activity"]')).toHaveLength(2);
+    await wrapper.get('input[data-testid="sandbox-find"]').setValue("npm test");
+    expect(wrapper.findAll('[data-testid="sandbox-activity"]')).toHaveLength(1);
+    await wrapper.get('input[data-testid="sandbox-find"]').setValue("");
+    await wrapper.get('[data-testid="sandbox-only-errors"]').trigger("click");
+    expect(wrapper.findAll('[data-testid="sandbox-activity"]')[0]!.text()).toContain("refused");
+    expect(wrapper.findAll('[data-testid="sandbox-activity"]')).toHaveLength(1);
   });
 
   it("shows what was done in the selected sandbox, marking refused commands", async () => {

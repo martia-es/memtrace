@@ -11,6 +11,11 @@ export type SandboxState = "running" | "stopped" | "no_signal";
 
 export const NO_SIGNAL_MS = 30 * 60_000;
 
+export const SANDBOX_SORTS = ["recent", "commands", "denied"] as const;
+export type SandboxSort = (typeof SANDBOX_SORTS)[number];
+/** Cuántos sandboxes hay en cada estado con los filtros aplicados (salvo el de estado). */
+export type SandboxCounts = Record<"all" | SandboxState, number>;
+
 export interface SandboxSummary {
   id: string;
   harness: string | null;

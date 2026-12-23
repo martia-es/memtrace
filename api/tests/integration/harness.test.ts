@@ -89,7 +89,14 @@ describe.skipIf(!enabled)("harness columns and sandboxes (integration)", () => {
   });
 
   it("lists the sandbox with what the harness reported and its activity in order", async () => {
-    const [found] = await repo.listSandboxes({ ...range, scope: sc(SERVICE), limit: 10 });
+    const list = { ...range, scope: sc(SERVICE), sort: "recent" as const, offset: 0, limit: 10, nowMs: Date.now() };
+    const page = await repo.listSandboxes(list);
+    const [found] = page.items;
+    expect(page.counts).toEqual({ all: 1, running: 0, stopped: 1, no_signal: 0 });
+    expect((await repo.listSandboxes({ ...list, search: "t-0007", state: "stopped", denied: true })).items).toHaveLength(1);
+    expect((await repo.listSandboxes({ ...list, search: "nada" })).counts.all).toBe(0);
+    expect((await repo.listSandboxes({ ...list, state: "running" })).items).toEqual([]);
+    expect((await repo.listSandboxes({ ...list, offset: 10 })).items).toEqual([]);
     expect(found).toMatchObject({ id: SBX, harness: SERVICE, taskId: "T-0007", lastEvent: "stopped", commands: 2, denied: 1, image: "weldon-img", conversationId: CONV });
     const detail = await repo.getSandbox(sc(SERVICE), SBX, range, 100);
     expect(detail!.activity.map((a) => a.name)).toEqual(["sandbox created", "bash", "bash", "sandbox stopped"]);

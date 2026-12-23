@@ -125,6 +125,7 @@ describe("raw <button> elements", () => {
     // disparadores de menú o de popover con aspecto propio
     "ExperimentSelect.vue", "SettingsModal.vue", "FilterBar.vue", "FilterPill.vue", "LiveControl.vue", "UserMenu.vue",
     // filas y tarjetas pulsables (la fila entera es el botón)
+    "SandboxesPage.vue",
     "ConversationTree.vue", "ConversationSteps.vue", "ErrorOverviewCard.vue", "SpanTree.vue", "TraceTimeline.vue", "OfflineTrendView.vue", "MetricsPage.vue",
     "CustomChartsPanel.vue", "DatasetsPage.vue", "PromptFixFromFailure.vue", "PromptFragmentPicker.vue", "PromptDetailPage.vue", "PromptVersionList.vue",
     // controles específicos: cabecera ordenable, respuestas con atajo de teclado, filtro quitable, selector de modo del chat, botones de proveedor OAuth, maqueta

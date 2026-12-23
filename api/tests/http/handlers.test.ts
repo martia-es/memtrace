@@ -292,6 +292,15 @@ describe("sandboxes endpoints", () => {
     expect(body.items[0]).toMatchObject({ commands: 4, denied: 1, network: "setup", harness: "weldon" });
   });
 
+  it("passes search, state, denied, sort and page to the repository and returns the total", async () => {
+    const { repo, handlers } = setup();
+    repo.sandboxes = [sandbox("weldon-a-t-0007")];
+    const response = await handlers.listSandboxes(get("/sandboxes?search=t-0007&state=running&denied=true&sort=commands&page=3"), SCOPE);
+    expect(repo.lastSandboxQuery).toMatchObject({ search: "t-0007", state: "running", denied: true, sort: "commands", offset: 100, limit: 50 });
+    expect(await response.json()).toMatchObject({ total: 1, counts: { all: 1 }, harnesses: ["weldon"] });
+    expect((await handlers.listSandboxes(get("/sandboxes?page=0"), SCOPE)).status).toBe(400);
+  });
+
   it("returns a sandbox with its activity, and 404 when there is no signal from it", async () => {
     const { repo, handlers } = setup();
     repo.sandboxes = [sandbox("weldon-a-t-0007")];

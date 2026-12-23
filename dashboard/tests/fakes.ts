@@ -1,3 +1,4 @@
+import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type { ReportLayout } from "@/domain/report-layout";
 import { permissionsOf } from "./permissions";
@@ -808,10 +809,10 @@ export class FakeTraceApi implements TraceApi {
   async listRevisions(_p: RangeParams): Promise<RevisionsResponse> {
     return this.revisions;
   }
-  sandboxes: SandboxListResponse = { items: [] };
+  sandboxes: SandboxListResponse = { items: [], total: 0, counts: { all: 0, running: 0, stopped: 0, no_signal: 0 }, harnesses: [] };
   sandboxDetail: SandboxDetailResponse | null = null;
-  sandboxCalls: (RangeParams & { harness?: string })[] = [];
-  async listSandboxes(p: RangeParams & { harness?: string }): Promise<SandboxListResponse> {
+  sandboxCalls: SandboxListParams[] = [];
+  async listSandboxes(p: SandboxListParams): Promise<SandboxListResponse> {
     this.sandboxCalls.push(p);
     return this.sandboxes;
   }

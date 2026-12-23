@@ -307,6 +307,12 @@ export interface SandboxDto {
 
 export interface SandboxListResponse {
   items: SandboxDto[];
+  /** sandboxes que cumplen todos los filtros, en todas las páginas */
+  total: number;
+  /** por estado, con los demás filtros aplicados */
+  counts: { all: number; running: number; stopped: number; no_signal: number };
+  /** harnesses con sandboxes en el rango */
+  harnesses: string[];
 }
 
 export interface SandboxActivityDto {

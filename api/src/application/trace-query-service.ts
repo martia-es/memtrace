@@ -24,7 +24,7 @@ import { telemetryOf, type ItemTelemetry } from "@/domain/evaluation";
 import type { TenantScope } from "@/domain/tenant";
 import type { RevisionSummary, TraceRepository } from "./ports/trace-repository";
 import { ttlSecondsFor, type ReadCache } from "./read-cache";
-import { type SandboxActivity, type SandboxItem, sandboxState } from "@/domain/sandbox";
+import { type SandboxActivity, type SandboxItem, type SandboxSort, type SandboxState, sandboxState } from "@/domain/sandbox";
 
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
@@ -292,10 +292,15 @@ export class TraceQueryService {
   }
 
   /** Sandboxes que el harness reportó en el rango, con el estado según su última señal (MemTrace no ve el contenedor). */
-  async listSandboxes(input: { from?: Date; to?: Date; scope: TenantScope; harness?: string; limit?: number }): Promise<SandboxItem[]> {
+  async listSandboxes(input: { from?: Date; to?: Date; scope: TenantScope; harness?: string; search?: string; state?: SandboxState; denied?: boolean; sort?: SandboxSort; page?: number; limit?: number }) {
     const now = this.now();
-    const found = await this.repository.listSandboxes({ ...resolveTimeRange(input, now), scope: input.scope, harness: input.harness, limit: this.pageSize(input.limit) });
-    return found.map((s) => ({ ...s, state: sandboxState(s.lastEvent, s.lastSignalUs, now) }));
+    const limit = this.pageSize(input.limit);
+    const found = await this.repository.listSandboxes({
+      ...resolveTimeRange(input, now), scope: input.scope, harness: input.harness, search: input.search, state: input.state, denied: input.denied,
+      sort: input.sort ?? "recent", offset: ((input.page ?? 1) - 1) * limit, limit, nowMs: now,
+    });
+    const items: SandboxItem[] = found.items.map((s) => ({ ...s, state: sandboxState(s.lastEvent, s.lastSignalUs, now) }));
+    return { items, total: found.counts[input.state ?? "all"], counts: found.counts, harnesses: found.harnesses };
   }
 
   async getSandbox(scope: TenantScope, id: string, input: { from?: Date; to?: Date } = {}): Promise<{ sandbox: SandboxItem; activity: SandboxActivity[]; truncated: boolean }> {
