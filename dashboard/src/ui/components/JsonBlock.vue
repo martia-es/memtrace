@@ -41,7 +41,7 @@ async function copy() {
 pre {
   margin: 0;
   padding: 10px 36px 10px 12px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;

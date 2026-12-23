@@ -148,12 +148,12 @@ async function save() {
 }
 .field textarea {
   font-family: var(--mt-mono, monospace);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   resize: vertical;
 }
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   font-weight: 400;
   margin: 0;
 }

@@ -44,11 +44,11 @@ async function copy(label: string, text: string) {
 
 <style scoped>
 .ci { padding: 12px 18px; background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius); }
-summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--mt-accent-text); }
-.hint { margin: 10px 0; font-size: 13px; color: var(--mt-muted); max-width: 72ch; line-height: 1.5; }
+summary { cursor: pointer; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-accent-text); }
+.hint { margin: 10px 0; font-size: var(--mt-fs-md); color: var(--mt-muted); max-width: 72ch; line-height: 1.5; }
 .providers { margin-bottom: 10px; }
 
 .block { margin-top: 8px; }
-.block-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mt-muted); }
-pre { margin: 4px 0 0; padding: 10px 12px; overflow-x: auto; font-family: var(--mt-mono); font-size: 12px; background: var(--mt-bg); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
+.block-head { display: flex; align-items: center; justify-content: space-between; font-size: var(--mt-fs-sm); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mt-muted); }
+pre { margin: 4px 0 0; padding: 10px 12px; overflow-x: auto; font-family: var(--mt-mono); font-size: var(--mt-fs-sm); background: var(--mt-bg); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
 </style>

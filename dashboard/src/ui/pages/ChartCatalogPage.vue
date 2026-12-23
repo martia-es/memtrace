@@ -78,13 +78,13 @@ void load();
 <style scoped>
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 24px 20px; background: var(--mt-bg); }
 .body { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
-.intro { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mt-muted); max-width: 80ch; }
-.muted { font-size: 12px; color: var(--mt-muted); }
-.savebar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 14px; margin: 0 -20px -18px; border-top: 1px solid var(--mt-line); background: var(--mt-card, var(--mt-bg)); font-size: 13px; }
+.intro { margin: 0; font-size: var(--mt-fs-md); line-height: 1.5; color: var(--mt-muted); max-width: 80ch; }
+.muted { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
+.savebar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 10px 14px; margin: 0 -20px -18px; border-top: 1px solid var(--mt-line); background: var(--mt-card, var(--mt-bg)); font-size: var(--mt-fs-md); }
 .savebar span { margin-right: auto; color: var(--mt-muted); }
-.savebar button { height: 32px; padding: 0 14px; border-radius: var(--mt-radius-sm); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.savebar button { height: 32px; padding: 0 14px; border-radius: var(--mt-radius-sm); font: inherit; font-size: var(--mt-fs-md); font-weight: 600; cursor: pointer; }
 .savebar .primary { border: none; background: var(--mt-accent); color: #fff; }
 .savebar .ghost { border: 1px solid var(--mt-line); background: transparent; color: var(--mt-ink); }
 .savebar button:disabled { opacity: 0.5; cursor: default; }
-.search { height: 36px; max-width: 420px; padding: 0 12px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); background: transparent; color: var(--mt-ink); font: inherit; font-size: 13px; }
+.search { height: 36px; max-width: 420px; padding: 0 12px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); background: transparent; color: var(--mt-ink); font: inherit; font-size: var(--mt-fs-md); }
 </style>

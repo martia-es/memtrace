@@ -127,37 +127,37 @@ const visible = computed(() => fragments.value.length > 0);
 <style scoped>
 .graph { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; }
 .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.head h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.head h2 { margin: 0; font-size: var(--mt-fs-lg); font-weight: 800; letter-spacing: -0.01em; }
 .grow { flex: 1; }
-.soft { color: var(--mt-muted); font-size: 12.5px; margin: 0; }
-.key { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mt-muted); }
+.soft { color: var(--mt-muted); font-size: var(--mt-fs-md); margin: 0; }
+.key { display: inline-flex; align-items: center; gap: 7px; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .line { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--mt-accent); }
 .line.late { border-top-color: var(--mt-highlight); }
 .line.none { border-top: 2px dashed var(--mt-muted); }
 .canvas { position: relative; padding: 18px 40px 14px; border: 1px solid var(--mt-line); border-radius: 10px; background: var(--mt-card); display: flex; flex-direction: column; gap: 12px; }
 .cols { order: -1; display: flex; justify-content: space-between; }
-.eyebrow { font-family: var(--mt-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--mt-muted); }
+.eyebrow { font-family: var(--mt-mono); font-size: var(--mt-fs-sm); letter-spacing: 0.08em; color: var(--mt-muted); }
 .flow { display: grid; grid-template-columns: 280px minmax(0, 1fr) 280px; }
 .col { display: flex; flex-direction: column; justify-content: center; gap: 16px; }
 .node { text-decoration: none; height: 72px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 16px; text-align: left; font: inherit; color: inherit; border: 1px solid var(--mt-line); border-radius: 10px; background: var(--mt-card); cursor: pointer; transition: opacity 0.12s ease; }
-.node b { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node b { font-size: var(--mt-fs-md); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .node.prompt { border: 1.5px solid var(--mt-brand); background: var(--mt-accent-tint); }
 .node.unused { border-style: dashed; }
 .node.dim { opacity: 0.35; }
 .node:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
-.sub { font-size: 11.5px; color: var(--mt-muted); }
+.sub { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .mid { position: relative; }
 .mid svg { width: 100%; display: block; overflow: visible; }
 .wire { fill: none; stroke: var(--mt-accent); stroke-width: 2; vector-effect: non-scaling-stroke; transition: opacity 0.12s ease; }
 .wire.late { stroke: var(--mt-highlight); }
 .wire.off, .pill.off { opacity: 0.15; }
-.pill { position: absolute; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 12px; border: 1px solid var(--mt-line); border-radius: 13px; background: var(--mt-card); font-size: 11.5px; white-space: nowrap; transition: opacity 0.12s ease; }
+.pill { position: absolute; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 12px; border: 1px solid var(--mt-line); border-radius: 13px; background: var(--mt-card); font-size: var(--mt-fs-sm); white-space: nowrap; transition: opacity 0.12s ease; }
 .pill.late { border-color: var(--mt-highlight); }
 .pill b { font-family: var(--mt-font, inherit); font-weight: 800; color: var(--mt-highlight-ink); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mt-accent); }
 .dot.late { background: var(--mt-highlight); }
 .hint { align-self: flex-start; }
-.problem { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--mt-err-ink); background: var(--mt-err-bg); border-radius: var(--mt-radius-sm); }
+.problem { margin: 0; padding: 10px 12px; font-size: var(--mt-fs-md); color: var(--mt-err-ink); background: var(--mt-err-bg); border-radius: var(--mt-radius-sm); }
 @media (max-width: 900px) {
   .flow { grid-template-columns: 1fr; height: auto !important; gap: 16px; }
   .mid { display: none; }

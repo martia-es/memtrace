@@ -67,11 +67,11 @@ function toggleGroup(prefix: string) {
   min-width: 0;
 }
 .title {
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 .prefix {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   color: var(--mt-accent-text);
 }

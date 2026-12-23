@@ -184,12 +184,12 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 }
 .query {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .query code {
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-ink);
 }
 .checks {
@@ -227,7 +227,7 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 .cap {
   display: block;
   margin-bottom: 4px;
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -257,7 +257,7 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 .err-text,
 .muted {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

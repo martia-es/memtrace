@@ -77,7 +77,7 @@ async function create() {
 <style scoped>
 .hint {
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 .hint code {
@@ -85,7 +85,7 @@ async function create() {
   background: var(--mt-soft);
   padding: 1px 5px;
   border-radius: var(--mt-radius-sm);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .modal-form {
   display: flex;

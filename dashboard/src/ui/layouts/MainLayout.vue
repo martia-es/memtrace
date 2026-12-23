@@ -320,7 +320,7 @@ function switchExperiment(experimentId: string | null) {
   display: flex;
   height: 100vh;
   min-height: 640px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   background: var(--mt-bg);
 }
 .sidebar {
@@ -360,7 +360,7 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 6px;
   color: inherit;
   text-decoration: none;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.02em;
   flex: 1;
@@ -387,7 +387,7 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 10px;
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
@@ -400,7 +400,7 @@ function switchExperiment(experimentId: string | null) {
   border-radius: var(--mt-radius-xs);
   background: var(--mt-highlight-soft);
   color: var(--mt-highlight-ink);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .sidebar.collapsed .nav-item {
@@ -423,7 +423,7 @@ function switchExperiment(experimentId: string | null) {
 /* título de bloque (Observe / Watch / Improve / Workspace); plegado queda solo la línea separadora */
 .nav-heading {
   margin: 12px 10px 4px;
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -460,7 +460,7 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 10px 0 36px;
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
@@ -506,7 +506,7 @@ function switchExperiment(experimentId: string | null) {
   align-items: center;
 }
 .topbar-title {
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }

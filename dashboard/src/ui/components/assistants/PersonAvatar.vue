@@ -28,7 +28,7 @@ const px = computed(() => `${props.size ?? 24}px`);
   overflow: hidden;
   border: 2px solid var(--mt-card);
   border-radius: 50%;
-  font-size: 9.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   background: var(--mt-accent-soft);
   color: var(--mt-accent-text);

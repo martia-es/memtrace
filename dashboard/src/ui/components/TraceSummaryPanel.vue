@@ -125,7 +125,7 @@ const queueStatus = (q: TraceQueueDto) => (q.itemStatus === "skipped" ? "unrevie
 h2 {
   margin: 0;
   color: var(--mt-muted);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -133,7 +133,7 @@ h2 {
 .empty {
   margin: 0;
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 ul {
   list-style: none;
@@ -148,7 +148,7 @@ li {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .line {
   display: flex;

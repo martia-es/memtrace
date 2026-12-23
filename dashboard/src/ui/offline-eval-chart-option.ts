@@ -1,3 +1,4 @@
+import { FONT } from "./type-scale";
 import type { RunListItemDto } from "@contract";
 import type { EChartsCoreOption } from "echarts/core";
 import { aggregateTone, DEFAULT_TARGET_PASS_RATE, judgeChanged, judgeSignature, type AggregateTone } from "@/domain/evaluation";
@@ -99,7 +100,7 @@ export function offlineEvalChartOption(runs: RunListItemDto[], series: OfflineSe
     backgroundColor: "transparent",
     textStyle: { color: c.text },
     grid: { left: 6, right: 56, top: 32, bottom: 6, containLabel: true },
-    legend: { top: 0, textStyle: { color: c.text, fontSize: 11 } },
+    legend: { top: 0, textStyle: { color: c.text, fontSize: FONT.sm } },
     tooltip: {
       trigger: "axis",
       valueFormatter: (v: unknown) => (typeof v === "number" ? fmt(v) : "–"),
@@ -107,13 +108,13 @@ export function offlineEvalChartOption(runs: RunListItemDto[], series: OfflineSe
     xAxis: {
       type: "category",
       data: runs.map(offlineRunLabel),
-      axisLabel: { color: c.muted, fontSize: 11, hideOverlap: true },
+      axisLabel: { color: c.muted, fontSize: FONT.sm, hideOverlap: true },
       axisLine: { lineStyle: { color: c.grid } },
     },
     yAxis: {
       type: "value",
       ...(isRate ? { min: 0, max: 1 } : {}),
-      axisLabel: { color: c.muted, fontSize: 11, formatter: (v: number) => (isRate ? `${Math.round(v * 100)} %` : String(v)) },
+      axisLabel: { color: c.muted, fontSize: FONT.sm, formatter: (v: number) => (isRate ? `${Math.round(v * 100)} %` : String(v)) },
       splitLine: { lineStyle: { color: c.grid, type: "dashed" } },
     },
     series: series.map((s, i) => {
@@ -128,7 +129,7 @@ export function offlineEvalChartOption(runs: RunListItemDto[], series: OfflineSe
       lineStyle: { width: 2.5, color: c.series[i % c.series.length] },
       itemStyle: { color: c.series[i % c.series.length] },
       ...(drawTarget
-        ? { markLine: { silent: true, symbol: "none", label: { color: c.muted, fontSize: 10, position: "insideEndTop", formatter: t("offline-eval-chart-option.percent_target", { percent: pct(target) }) }, lineStyle: { color: c.ok, type: "dashed", opacity: 0.6 }, data: [{ yAxis: target }] } }
+        ? { markLine: { silent: true, symbol: "none", label: { color: c.muted, fontSize: FONT.sm, position: "insideEndTop", formatter: t("offline-eval-chart-option.percent_target", { percent: pct(target) }) }, lineStyle: { color: c.ok, type: "dashed", opacity: 0.6 }, data: [{ yAxis: target }] } }
         : {}),
       // un rombo en el color de peligro marca dónde cambió el juez (ADR-043)
       data: s.values.map((value, idx) => (s.judgeChanged[idx] && value !== null ? { value, symbol: "diamond", symbolSize: 13, itemStyle: { color: c.danger } } : value)),
@@ -284,17 +285,17 @@ export function passFailChartOption(summary: EvaluatorSummary[], isDark: boolean
     stack: "items",
     barMaxWidth: 28,
     itemStyle: { color },
-    label: { show: true, color: "#fff", fontSize: 11, fontWeight: 600, formatter: (p: { value: number }) => (p.value > 0 ? String(p.value) : "") },
+    label: { show: true, color: "#fff", fontSize: FONT.sm, fontWeight: 600, formatter: (p: { value: number }) => (p.value > 0 ? String(p.value) : "") },
     data: rated.map(pick),
   });
   return {
     backgroundColor: "transparent",
     textStyle: { color: c.text },
     grid: { left: 6, right: 16, top: 32, bottom: 6, containLabel: true },
-    legend: { top: 0, textStyle: { color: c.text, fontSize: 11 } },
+    legend: { top: 0, textStyle: { color: c.text, fontSize: FONT.sm } },
     tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-    xAxis: { type: "value", minInterval: 1, axisLabel: { color: c.muted, fontSize: 11 }, splitLine: { lineStyle: { color: c.grid, type: "dashed" } } },
-    yAxis: { type: "category", inverse: true, data: rated.map((s) => s.name), axisLabel: { color: c.text, fontSize: 12 }, axisLine: { lineStyle: { color: c.grid } } },
+    xAxis: { type: "value", minInterval: 1, axisLabel: { color: c.muted, fontSize: FONT.sm }, splitLine: { lineStyle: { color: c.grid, type: "dashed" } } },
+    yAxis: { type: "category", inverse: true, data: rated.map((s) => s.name), axisLabel: { color: c.text, fontSize: FONT.sm }, axisLine: { lineStyle: { color: c.grid } } },
     series: [bar(t("offline-eval-chart-option.passed"), c.ok, (s) => s.passed ?? 0), bar(t("offline-eval-chart-option.failed"), c.danger, (s) => s.failed ?? 0)],
   };
 }

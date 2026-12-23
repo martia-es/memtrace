@@ -78,6 +78,6 @@ async function save() {
 
 <style scoped>
 .form { display: flex; flex-direction: column; gap: 14px; }
-.intro, .note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--mt-muted); }
-.general { margin: 0; font-size: 13px; font-weight: 600; color: var(--mt-err-ink); }
+.intro, .note { margin: 0; font-size: var(--mt-fs-sm); line-height: 1.5; color: var(--mt-muted); }
+.general { margin: 0; font-size: var(--mt-fs-md); font-weight: 600; color: var(--mt-err-ink); }
 </style>

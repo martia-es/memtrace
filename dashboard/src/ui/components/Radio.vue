@@ -33,7 +33,7 @@ const inputAttrs = computed(() => {
 </template>
 
 <style scoped>
-.mt-radio { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--mt-ink); cursor: pointer; }
+.mt-radio { display: inline-flex; align-items: center; gap: 8px; font-size: var(--mt-fs-md); font-weight: 600; color: var(--mt-ink); cursor: pointer; }
 .mt-radio.is-disabled { opacity: 0.5; cursor: not-allowed; }
 .dot { margin: 0; width: 16px; height: 16px; flex: none; accent-color: var(--mt-accent); cursor: pointer; }
 .dot:disabled { cursor: not-allowed; }

@@ -218,7 +218,7 @@ async function run() {
 }
 .small {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .warn {
   margin: 0;
@@ -246,7 +246,7 @@ async function run() {
   min-height: 44px;
   padding: 0 16px;
   border-bottom: 1px solid var(--mt-line);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .panel > .body {
   display: flex;
@@ -284,7 +284,7 @@ async function run() {
   border-radius: 4px;
   background: var(--mt-soft);
   color: var(--mt-muted);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   letter-spacing: 0.04em;
 }
 
@@ -300,7 +300,7 @@ async function run() {
   border-radius: 4px;
   background: var(--mt-soft);
   color: var(--mt-muted);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
 }
 .trace-id {
   width: min(260px, 100%);
@@ -326,7 +326,7 @@ async function run() {
   white-space: pre-wrap;
   word-break: break-word;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: var(--mt-fs-md);
   line-height: 1.6;
 }
 .before pre {
@@ -338,7 +338,7 @@ async function run() {
 .link {
   margin-left: auto;
   color: var(--mt-accent-text);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .mt-pill.bad {

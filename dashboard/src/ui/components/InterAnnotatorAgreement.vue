@@ -44,7 +44,7 @@ function value(m: (typeof metrics.value)[number]): number | null {
 .muted {
   margin: 0;
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .hint {
   margin-top: 6px;
@@ -65,10 +65,10 @@ function value(m: (typeof metrics.value)[number]): number | null {
   padding: 6px 10px;
   border-radius: var(--mt-radius-lg);
   background: var(--mt-soft);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .value {
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 700;
 }
 .value.positive {
@@ -82,7 +82,7 @@ function value(m: (typeof metrics.value)[number]): number | null {
 }
 .warn {
   color: var(--mt-warn-ink, inherit);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
 }
 </style>

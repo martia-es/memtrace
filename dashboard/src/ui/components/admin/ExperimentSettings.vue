@@ -169,10 +169,10 @@ const MEMBER_ROLE_OPTIONS = [
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .summary-label {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -200,11 +200,11 @@ const MEMBER_ROLE_OPTIONS = [
 }
 .mono {
   font-family: var(--mt-mono);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .adm-section-title {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;

@@ -164,7 +164,7 @@ const tabs = computed(() => [
   min-width: 0;
 }
 .name {
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -199,7 +199,7 @@ const tabs = computed(() => [
   align-self: flex-start;
 }
 .count {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   padding: 1px 7px;
   border-radius: var(--mt-radius-sm);
   background: var(--mt-line);
@@ -210,7 +210,7 @@ const tabs = computed(() => [
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 20px;
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .kv-row {
   display: grid;
@@ -234,7 +234,7 @@ const tabs = computed(() => [
   display: flex;
   flex-direction: column;
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .ev {
   display: grid;
@@ -251,7 +251,7 @@ const tabs = computed(() => [
 }
 .empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-family: var(--mt-sans);
 }
 @media (max-width: 1100px) {

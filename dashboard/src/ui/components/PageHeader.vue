@@ -40,7 +40,7 @@ const ancestors = computed(() => props.crumbs.slice(0, -1).filter((c) => c.label
 }
 .crumb {
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   text-decoration: none;
 }
@@ -54,7 +54,7 @@ h1 {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }

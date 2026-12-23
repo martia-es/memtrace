@@ -122,12 +122,12 @@ async function copyCall(i: number, name: string, args: Record<string, unknown>) 
   color: var(--accent);
 }
 .role {
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   color: var(--mt-ink);
 }
 .tag {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-faint);
 }
 .copy-btn { margin-left: auto; }
@@ -142,14 +142,14 @@ async function copyCall(i: number, name: string, args: Record<string, unknown>) 
 }
 .text {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--mt-fs-md);
   line-height: 1.65;
   color: var(--mt-ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .text.mono {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.55;
 }
 .role-system .text {
@@ -176,7 +176,7 @@ async function copyCall(i: number, name: string, args: Record<string, unknown>) 
   color: var(--mt-accent);
 }
 .fn {
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   color: var(--mt-ink);
 }
@@ -185,7 +185,7 @@ async function copyCall(i: number, name: string, args: Record<string, unknown>) 
   border-radius: var(--mt-radius-xs);
   border: 1px solid var(--mt-line);
   background: var(--mt-soft-2);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   overflow-wrap: anywhere;
 }
@@ -197,7 +197,7 @@ async function copyCall(i: number, name: string, args: Record<string, unknown>) 
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.5;
 }
 .arg {

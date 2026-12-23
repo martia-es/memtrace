@@ -176,7 +176,7 @@ select {
 }
 .detail {
   font-family: var(--mt-mono);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 </style>

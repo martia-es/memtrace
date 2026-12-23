@@ -42,12 +42,12 @@ const to = (p: PromptRefDto) => ({ name: "prompts", params: { experimentId: Stri
   text-decoration: none;
   white-space: nowrap;
   font-family: var(--mt-font-mono, monospace);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .prompt-chip:hover {
   text-decoration: underline;
 }
 .more {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 </style>

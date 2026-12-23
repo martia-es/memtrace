@@ -186,7 +186,7 @@ function sourceSuffix(s: ScoreDto): string | null {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
 }
 .artifact a {
@@ -225,7 +225,7 @@ function sourceSuffix(s: ScoreDto): string | null {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   table-layout: fixed;
 }
 .items th:nth-child(1),
@@ -243,7 +243,7 @@ function sourceSuffix(s: ScoreDto): string | null {
 
 .idx {
   color: var(--mt-faint);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   text-align: right;
   padding-right: 4px;
 }
@@ -280,13 +280,13 @@ function sourceSuffix(s: ScoreDto): string | null {
 }
 .source {
   opacity: 0.75;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
 }
 .trace-id {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .items td { vertical-align: top; }
 </style>

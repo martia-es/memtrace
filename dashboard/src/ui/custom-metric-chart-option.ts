@@ -1,3 +1,4 @@
+import { FONT } from "./type-scale";
 import type { CustomMetricDefinitionDto, CustomMetricPointDto } from "@contract";
 import type { EChartsCoreOption } from "echarts/core";
 import { chartColors } from "./chart-theme";
@@ -60,10 +61,10 @@ export function customMetricChartOption(
       grid: { left: 6, right: 6, top: 28, bottom: 6, containLabel: true },
       // sin esto la leyenda usa los colores de ECharts y no casa con las líneas
       color: [...colors],
-      legend: { top: 0, textStyle: { color: c.text, fontSize: 11 } },
+      legend: { top: 0, textStyle: { color: c.text, fontSize: FONT.sm } },
       tooltip: { trigger: "axis", valueFormatter: fmt },
-      xAxis: { type: "category", data: xData, axisLabel: { color: c.muted, fontSize: 11 }, axisLine: { lineStyle: { color: c.grid } } },
-      yAxis: { type: "value", axisLabel: { color: c.muted, fontSize: 11, formatter: fmt }, splitLine: { lineStyle: { color: c.grid, type: "dashed" } } },
+      xAxis: { type: "category", data: xData, axisLabel: { color: c.muted, fontSize: FONT.sm }, axisLine: { lineStyle: { color: c.grid } } },
+      yAxis: { type: "value", axisLabel: { color: c.muted, fontSize: FONT.sm, formatter: fmt }, splitLine: { lineStyle: { color: c.grid, type: "dashed" } } },
       series: labels.map((label, i) => ({
         name: label,
         type: "line",
@@ -82,14 +83,14 @@ export function customMetricChartOption(
       textStyle: { color: c.text },
       tooltip: { trigger: "item", valueFormatter: fmt },
       ...(report && isAdditive(metric)
-        ? { title: { text: fmt(result.points.reduce((sum, p) => sum + p.value, 0)), left: "center", top: "middle", textStyle: { color: c.text, fontSize: 24, fontWeight: 800 } } }
+        ? { title: { text: fmt(result.points.reduce((sum, p) => sum + p.value, 0)), left: "center", top: "middle", textStyle: { color: c.text, fontSize: FONT.xl, fontWeight: 800 } } }
         : {}),
       series: [
         {
           type: "pie",
           radius: report ? ["58%", "86%"] : ["40%", "70%"],
           data: result.points.map((p, i) => ({ name: p.label, value: p.value, itemStyle: { color: colors[i % colors.length] } })),
-          label: report ? { show: false } : { color: c.text, fontSize: 12, fontWeight: 600 },
+          label: report ? { show: false } : { color: c.text, fontSize: FONT.sm, fontWeight: 600 },
         },
       ],
     };
@@ -101,8 +102,8 @@ export function customMetricChartOption(
     textStyle: { color: c.text },
     grid: { left: 6, right: 6, top: 16, bottom: 6, containLabel: true },
     tooltip: { trigger: "axis", valueFormatter: fmt },
-    xAxis: { type: "category", data: result.points.map((p) => p.label), axisLabel: { color: c.muted, fontSize: 11 }, axisLine: { lineStyle: { color: c.grid } } },
-    yAxis: { type: "value", axisLabel: { color: c.muted, fontSize: 11, formatter: fmt }, splitLine: { lineStyle: { color: c.grid, type: "dashed" } } },
+    xAxis: { type: "category", data: result.points.map((p) => p.label), axisLabel: { color: c.muted, fontSize: FONT.sm }, axisLine: { lineStyle: { color: c.grid } } },
+    yAxis: { type: "value", axisLabel: { color: c.muted, fontSize: FONT.sm, formatter: fmt }, splitLine: { lineStyle: { color: c.grid, type: "dashed" } } },
     series: [
       {
         type: "bar",

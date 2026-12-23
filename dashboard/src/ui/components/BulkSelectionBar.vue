@@ -36,6 +36,6 @@ defineEmits<{ compare: []; dataset: []; queue: []; clear: [] }>();
 }
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 </style>

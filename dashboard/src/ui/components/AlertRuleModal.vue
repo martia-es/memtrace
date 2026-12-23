@@ -224,8 +224,8 @@ async function save() {
 .form > .half { grid-column: auto; }
 .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
 .with-unit { display: inline-flex; align-items: center; gap: 8px; }
-.unit { font-size: 13px; color: var(--mt-muted); }
-.empty { margin: 0; font-size: 12px; color: var(--mt-muted); }
-.note { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--mt-soft); font-size: 12px; line-height: 1.45; color: var(--mt-muted); }
-.general { margin: 0; font-size: 13px; font-weight: 600; color: var(--mt-err-ink); }
+.unit { font-size: var(--mt-fs-md); color: var(--mt-muted); }
+.empty { margin: 0; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
+.note { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--mt-soft); font-size: var(--mt-fs-sm); line-height: 1.45; color: var(--mt-muted); }
+.general { margin: 0; font-size: var(--mt-fs-md); font-weight: 600; color: var(--mt-err-ink); }
 </style>

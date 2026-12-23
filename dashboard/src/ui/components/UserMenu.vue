@@ -154,7 +154,7 @@ function openPhoto() {
   min-width: 0;
 }
 .user-name {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   color: var(--mt-text);
   white-space: nowrap;
@@ -162,18 +162,18 @@ function openPhoto() {
   text-overflow: ellipsis;
 }
 .user-email {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .lang-toggle .lang-name { flex: 1; }
-.lang-toggle .lang-current { color: var(--mt-muted); font-size: 12px; }
+.lang-toggle .lang-current { color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 .lang-toggle .lang-chevron { color: var(--mt-muted); transition: transform 0.15s ease; }
 .lang-toggle .lang-chevron.open { transform: rotate(90deg); }
 .lang-list { padding-left: 14px; }
-.lang-flag { font-size: 16px; line-height: 1; }
+.lang-flag { font-size: var(--mt-fs-lg); line-height: 1; }
 </style>
 
 <style>
@@ -196,7 +196,7 @@ function openPhoto() {
   gap: 1px;
 }
 .user-menu-popover .user-name {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   color: var(--mt-ink);
   white-space: nowrap;
@@ -204,7 +204,7 @@ function openPhoto() {
   text-overflow: ellipsis;
 }
 .user-menu-popover .user-email {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   white-space: nowrap;
   overflow: hidden;

@@ -157,13 +157,13 @@ header {
 }
 h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 h3 {
   margin: 8px 0 4px;
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -171,7 +171,7 @@ h3 {
 .muted {
   margin: 0;
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .muted.warn {
   color: var(--mt-warn-ink, var(--mt-muted));
@@ -196,7 +196,7 @@ h3 {
   border-radius: var(--mt-radius-lg);
   background: var(--mt-warn-bg, rgba(245, 158, 11, 0.12));
   color: var(--mt-warn-ink, inherit);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .stats {
   display: flex;
@@ -212,12 +212,12 @@ h3 {
   background: var(--mt-card, #fff);
 }
 .stat .value {
-  font-size: 20px;
+  font-size: var(--mt-fs-xl);
   font-weight: 700;
 }
 .stat .label {
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .stat.positive .value {
   color: var(--mt-ok-ink, inherit);
@@ -230,7 +230,7 @@ h3 {
 }
 .confusion {
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   width: max-content;
 }
 .confusion caption {
@@ -238,7 +238,7 @@ h3 {
   text-align: left;
   padding-bottom: 4px;
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .confusion th,
 .confusion td {
@@ -264,7 +264,7 @@ h3 {
   display: flex;
   gap: 10px;
   align-items: baseline;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .link {
   padding: 0;

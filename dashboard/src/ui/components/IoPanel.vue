@@ -107,7 +107,7 @@ async function copy() {
 }
 h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -135,7 +135,7 @@ h2 {
   border-radius: var(--mt-radius-sm);
   background: var(--mt-soft-2);
   border: 1px solid var(--mt-line-2);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

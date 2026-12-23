@@ -133,7 +133,7 @@ const summary = computed(() => {
   gap: 10px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--mt-line-2);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
   flex-shrink: 0;
 }
@@ -229,11 +229,11 @@ const summary = computed(() => {
   outline-offset: 2px;
 }
 .bar-n {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
 }
 .strip-hint {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .turn {
@@ -251,12 +251,12 @@ const summary = computed(() => {
 }
 .turn-title {
   font-weight: 800;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   min-width: 0;
   flex: 1 1 100%;
 }
 .run-time {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   margin-left: auto;
 }
 .run-pills {

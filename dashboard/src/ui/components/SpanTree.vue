@@ -178,7 +178,7 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   margin: 0 12px;
   color: var(--mt-muted);
   font-family: var(--mt-mono);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   line-height: 20px;
 }
 .axis-label {
@@ -279,13 +279,13 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
 }
 .name {
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .dur {
   flex: none;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .label.err .name,
@@ -303,7 +303,7 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   padding: 12px 12px 0;
   border-top: 1px solid var(--mt-line-2);
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .legend-item {
   display: flex;
@@ -321,7 +321,7 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
   box-sizing: border-box;
   pointer-events: none;
   box-shadow: var(--mt-shadow);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .tip-head {
   display: flex;
@@ -331,7 +331,7 @@ defineExpose({ collapseAll: () => (collapsed.value = new Set(parentIds(props.roo
 }
 .tip-name {
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .tip-kind {
   margin-left: auto;

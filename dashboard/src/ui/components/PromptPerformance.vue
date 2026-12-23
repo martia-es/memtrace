@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FONT } from "../type-scale";
 import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import type { EChartsCoreOption } from "echarts/core";
@@ -77,8 +78,8 @@ const trendOption = computed<EChartsCoreOption>(() => {
     grid: { left: 6, right: 12, top: 30, bottom: 6, containLabel: true },
     legend: { top: 0, right: 0, textStyle: { color: c.muted } },
     tooltip: { trigger: "axis", confine: true, valueFormatter: (v: number | null) => (v === null || v === undefined ? "–" : `${v}%`) },
-    xAxis: { type: "category", data: days.map((d) => d.day.slice(5, 10)), axisTick: { show: false }, axisLine: { lineStyle: { color: c.grid } }, axisLabel: { color: c.muted, fontSize: 11 } },
-    yAxis: { type: "value", min: 0, axisLabel: { color: c.muted, fontSize: 11, formatter: "{value}%" }, splitLine: { lineStyle: { color: c.grid } } },
+    xAxis: { type: "category", data: days.map((d) => d.day.slice(5, 10)), axisTick: { show: false }, axisLine: { lineStyle: { color: c.grid } }, axisLabel: { color: c.muted, fontSize: FONT.sm } },
+    yAxis: { type: "value", min: 0, axisLabel: { color: c.muted, fontSize: FONT.sm, formatter: "{value}%" }, splitLine: { lineStyle: { color: c.grid } } },
     series: [line(`v${props.selected}`, days, c.danger), ...(base.value ? [line(`v${base.value.version}`, base.value.days, c.muted)] : [])],
   };
 });
@@ -155,17 +156,17 @@ const tracesLink = computed(() => ({
 .performance { display: flex; flex-direction: column; gap: 12px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .title { flex: 1; min-width: 0; }
-.title h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.title h3 { margin: 0; font-size: var(--mt-fs-read); font-weight: 800; }
 .muted { color: var(--mt-muted); }
-.small { margin: 0; font-size: 12.5px; }
+.small { margin: 0; font-size: var(--mt-fs-md); }
 .mono { font-family: var(--mt-mono); }
-.eyebrow { font-family: var(--mt-mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--mt-faint); }
+.eyebrow { font-family: var(--mt-mono); font-size: var(--mt-fs-sm); letter-spacing: 0.08em; color: var(--mt-faint); }
 .bar-select { flex: none; width: 140px; }
 .warn-banner { padding: 10px 14px; border-radius: var(--mt-radius-lg); background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .tile { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--mt-line); border-radius: 10px; background: var(--mt-card); }
 .tile-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.tile-value strong { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+.tile-value strong { font-size: var(--mt-fs-kpi); font-weight: 800; letter-spacing: -0.03em; }
 .tile .mt-pill { align-self: flex-start; }
 .direction.better { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
 .direction.worse { background: var(--mt-err-bg); color: var(--mt-err-ink); }

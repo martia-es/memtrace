@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   line-height: 1.4;
 }
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .grow {
@@ -406,14 +406,14 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 .k {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--mt-muted);
 }
 .sub {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .stats {
@@ -432,7 +432,7 @@ onBeforeUnmount(() => {
   color: var(--mt-bad);
 }
 .v {
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   color: var(--mt-ink);
 }
@@ -441,7 +441,7 @@ onBeforeUnmount(() => {
 }
 .used { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .commit { display: inline-flex; align-items: center; gap: 6px; }
-.notice { margin: 0; padding: 8px 18px; font-size: 13px; }
+.notice { margin: 0; padding: 8px 18px; font-size: var(--mt-fs-md); }
 .notice.warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); font-weight: 600; }
 .notice.bad { color: var(--mt-bad); }
 .extras { border-bottom: 1px solid var(--mt-line); }

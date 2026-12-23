@@ -57,7 +57,7 @@ watch(() => props.conversationIds, () => void trees.run());
 }
 .group h4 {
   margin: 0 0 4px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .row {
@@ -67,12 +67,12 @@ watch(() => props.conversationIds, () => void trees.run());
 }
 .warn {
   color: var(--mt-danger, #b42318);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 </style>

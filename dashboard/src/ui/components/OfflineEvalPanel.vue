@@ -125,6 +125,6 @@ function openCompare(ids: [string, string]) {
 .filters { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .filter { min-width: min(220px, 100%); }
 .filter.wide { min-width: min(300px, 100%); }
-.context { margin: 0; color: var(--mt-muted); font-size: 12.5px; }
+.context { margin: 0; color: var(--mt-muted); font-size: var(--mt-fs-md); }
 .context strong { color: var(--mt-ink); }
 </style>

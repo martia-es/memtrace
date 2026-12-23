@@ -211,7 +211,7 @@ async function inviteOrgAdmin({ email }: { email: string }) {
 }
 .adm-section-title {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -279,13 +279,13 @@ async function inviteOrgAdmin({ email }: { email: string }) {
   min-width: 0;
 }
 .exp-title {
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 700;
   color: var(--mt-ink);
   overflow-wrap: anywhere;
 }
 .exp-meta {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   overflow-wrap: anywhere;
 }
@@ -295,7 +295,7 @@ async function inviteOrgAdmin({ email }: { email: string }) {
   justify-content: space-between;
 }
 .exp-open {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   color: var(--mt-accent);
 }

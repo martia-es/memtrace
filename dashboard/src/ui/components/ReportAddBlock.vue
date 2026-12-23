@@ -25,5 +25,5 @@ const KINDS = ["chart", "kpi", "text"] as const;
 <style scoped>
 .add-block { width: 100%; justify-content: center; border-style: dashed; }
 .name { min-width: 48px; font-weight: 700; }
-.hint { font-size: 11.5px; color: var(--mt-muted); }
+.hint { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 </style>

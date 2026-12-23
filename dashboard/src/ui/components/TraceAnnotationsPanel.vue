@@ -219,7 +219,7 @@ const scopeOf = (annotation: AnnotationDto) => (annotation.spanId ? `span ${shor
 }
 .hint {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 .span-name {
@@ -248,7 +248,7 @@ const scopeOf = (annotation: AnnotationDto) => (annotation.spanId ? `span ${shor
 }
 .config-name {
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .mine-pill,
 .source-pill {
@@ -256,7 +256,7 @@ const scopeOf = (annotation: AnnotationDto) => (annotation.spanId ? `span ${shor
   border-radius: 999px;
   background: var(--mt-card);
   color: var(--mt-muted);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
 }
 .controls {
@@ -274,7 +274,7 @@ const scopeOf = (annotation: AnnotationDto) => (annotation.spanId ? `span ${shor
 .list h3 {
   margin: 0 0 6px;
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -295,7 +295,7 @@ const scopeOf = (annotation: AnnotationDto) => (annotation.spanId ? `span ${shor
   padding: 6px 10px;
   border-radius: var(--mt-radius-lg);
   background: var(--mt-soft);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .row-name {
   font-weight: 600;
@@ -320,7 +320,7 @@ const scopeOf = (annotation: AnnotationDto) => (annotation.spanId ? `span ${shor
   border-radius: 999px;
   background: var(--mt-soft);
   color: var(--mt-ink);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   text-decoration: none;
 }

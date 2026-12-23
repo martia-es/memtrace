@@ -193,3 +193,18 @@ Una persona se pinta siempre con `components/assistants/PersonAvatar.vue` (foto,
 ## Live refresh (ADR-109)
 
 The top-bar `LiveControl` has two modes, **Live** and **Paused**, and no interval. A page that reloads data calls `useLiveRefresh(callback, { isBusy, minIntervalMs })`: it runs when the API announces new data (one SSE connection per tab, opened by `MainLayout`), at most every 5 s by default, and every 30 s while the connection is down. Never add a timer of your own.
+
+## Tamaño de letra
+
+Seis pasos, definidos en `styles/app.css`. No escribas `font-size` en px (lo impide `tests/type-scale.test.ts`).
+
+| Variable | px | Uso |
+|---|---|---|
+| `--mt-fs-sm` | 12 | Chips, cabeceras de tabla, fechas, ejes |
+| `--mt-fs-md` | 14 | Texto normal, menús, botones, formularios |
+| `--mt-fs-read` | 15 | Chat, prompts, respuestas |
+| `--mt-fs-lg` | 16 | Títulos de tarjeta, panel y modal |
+| `--mt-fs-xl` | 20 | Título de página |
+| `--mt-fs-kpi` | 28 | Cifras |
+
+En ECharts usa `FONT` de `ui/type-scale.ts`. Los tamaños de la librería martia se llevan a la escala en `styles/martia-type.css`.

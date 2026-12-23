@@ -52,7 +52,7 @@ function startResize(event: PointerEvent) {
 .resizer { position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; cursor: col-resize; touch-action: none; }
 .resizer:hover, .resizer:focus-visible { background: var(--mt-accent); outline: none; }
 .head { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid var(--mt-line); }
-.head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.01em; color: var(--mt-ink); }
+.head h2 { margin: 0; font-size: var(--mt-fs-lg); font-weight: 800; letter-spacing: -0.01em; color: var(--mt-ink); }
 .body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px; display: flex; flex-direction: column; }
 .body > :deep(*) { flex-shrink: 0; }
 </style>

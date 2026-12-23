@@ -94,7 +94,7 @@ const pick = (id: string) => {
   border-radius: var(--mt-radius-sm);
   background: var(--mt-accent);
   color: var(--mt-accent-ink);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
 }
 .exp-text {
@@ -105,14 +105,14 @@ const pick = (id: string) => {
   flex: 1;
 }
 .exp-label {
-  font-size: 10px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--mt-faint);
 }
 .exp-name {
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   color: var(--mt-ink);
   white-space: nowrap;
@@ -145,7 +145,7 @@ const pick = (id: string) => {
   background: var(--mt-soft);
   color: var(--mt-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .exp-popover .exp-search input:focus {
   outline: none;
@@ -188,7 +188,7 @@ const pick = (id: string) => {
   border-radius: var(--mt-radius-sm);
   background: var(--mt-accent-soft);
   color: var(--mt-accent-text);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
 }
 .exp-popover .exp-text {
@@ -198,7 +198,7 @@ const pick = (id: string) => {
   flex: 1;
 }
 .exp-popover .exp-name {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   color: var(--mt-ink);
   white-space: nowrap;
@@ -206,7 +206,7 @@ const pick = (id: string) => {
   text-overflow: ellipsis;
 }
 .exp-popover .exp-service {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -219,7 +219,7 @@ const pick = (id: string) => {
 .exp-popover .exp-empty {
   padding: 12px 8px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 </style>

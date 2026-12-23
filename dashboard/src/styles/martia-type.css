@@ -1,0 +1,112 @@
+/* Tamaños de @martia_es/css llevados a la escala del dashboard (tests/type-scale.test.ts comprueba que no falte ninguno). */
+body .martia-btn { font-size: var(--mt-fs-md); }
+body .martia-btn--sm { font-size: var(--mt-fs-md); }
+body .martia-btn--lg { font-size: var(--mt-fs-read); }
+body .martia-spinner { font-size: var(--mt-fs-md); }
+body .martia-field__label { font-size: var(--mt-fs-md); }
+body .martia-field__help { font-size: var(--mt-fs-md); }
+body .martia-field__error { font-size: var(--mt-fs-md); }
+body .martia-field__ok { font-size: var(--mt-fs-md); }
+body .martia-input, body .martia-select, body .martia-textarea { font-size: var(--mt-fs-md); }
+body .martia-input--sm, body .martia-select--sm { font-size: var(--mt-fs-md); }
+body .martia-input--lg, body .martia-select--lg { font-size: var(--mt-fs-read); }
+body .martia-option__title { font-size: var(--mt-fs-md); }
+body .martia-option__desc { font-size: var(--mt-fs-md); }
+body .martia-seg__item { font-size: var(--mt-fs-md); }
+body .martia-seg--sm .martia-seg__item { font-size: var(--mt-fs-md); }
+body .martia-drop__title { font-size: var(--mt-fs-read); }
+body .martia-drop__hint { font-size: var(--mt-fs-md); }
+body .martia-drop__file { font-size: var(--mt-fs-md); }
+body .martia-drop__file b { font-size: var(--mt-fs-md); }
+body .martia-badge { font-size: var(--mt-fs-md); }
+body .martia-badge--sm { font-size: var(--mt-fs-sm); }
+body .martia-badge--lg { font-size: var(--mt-fs-md); }
+body .martia-stat__label { font-size: var(--mt-fs-md); }
+body .martia-stat__value { font-size: var(--mt-fs-kpi); }
+body .martia-stat__delta { font-size: var(--mt-fs-sm); }
+body .martia-avatar { font-size: var(--mt-fs-sm); }
+body .martia-avatar--sm { font-size: var(--mt-fs-sm); }
+body .martia-avatar--lg { font-size: var(--mt-fs-read); }
+body .martia-table { font-size: var(--mt-fs-md); }
+body .martia-table th { font-size: var(--mt-fs-md); }
+body .martia-table__sub { font-size: var(--mt-fs-md); }
+body .martia-table__bulk { font-size: var(--mt-fs-md); }
+body .martia-table__foot { font-size: var(--mt-fs-md); }
+body .martia-filter { font-size: var(--mt-fs-md); }
+body .martia-code__title { font-size: var(--mt-fs-md); }
+body .martia-code__lang { font-size: var(--mt-fs-sm); }
+body .martia-code__body { font-size: var(--mt-fs-md); }
+body .martia-copy { font-size: var(--mt-fs-md); }
+body .martia-diff__file { font-size: var(--mt-fs-md); }
+body .martia-diff__line { font-size: var(--mt-fs-md); }
+body .martia-change__path { font-size: var(--mt-fs-md); }
+body .martia-change__desc { font-size: var(--mt-fs-md); }
+body .martia-banner__title { font-size: var(--mt-fs-read); }
+body .martia-banner__body { font-size: var(--mt-fs-md); }
+body .martia-link-btn { font-size: var(--mt-fs-md); }
+body .martia-progress__head { font-size: var(--mt-fs-md); }
+body .martia-toast__title { font-size: var(--mt-fs-read); }
+body .martia-toast__body { font-size: var(--mt-fs-md); }
+body .martia-modal__title { font-size: var(--mt-fs-lg); }
+body .martia-modal__body { font-size: var(--mt-fs-md); }
+body .martia-tip__bubble { font-size: var(--mt-fs-md); }
+body .martia-empty__title { font-size: var(--mt-fs-lg); }
+body .martia-empty__body { font-size: var(--mt-fs-md); }
+body .martia-tab { font-size: var(--mt-fs-md); }
+body .martia-tabs--sm .martia-tab { font-size: var(--mt-fs-md); }
+body .martia-tab__count { font-size: var(--mt-fs-sm); }
+body .martia-menu__item { font-size: var(--mt-fs-md); }
+body .martia-menu__hint { font-size: var(--mt-fs-sm); }
+body .martia-menu__group { font-size: var(--mt-fs-sm); }
+body .martia-acc__head { font-size: var(--mt-fs-read); }
+body .martia-acc__panel { font-size: var(--mt-fs-md); }
+body .martia-step__dot { font-size: var(--mt-fs-md); }
+body .martia-step__label { font-size: var(--mt-fs-md); }
+body .martia-page { font-size: var(--mt-fs-md); }
+body .martia-pages__status { font-size: var(--mt-fs-md); }
+body .martia-crumb__link { font-size: var(--mt-fs-md); }
+body .martia-crumb__current { font-size: var(--mt-fs-md); }
+body .martia-sidebar__brand { font-size: var(--mt-fs-lg); }
+body .martia-sidebar__logo { font-size: var(--mt-fs-lg); }
+body .martia-nav__item { font-size: var(--mt-fs-md); }
+body .martia-nav__count { font-size: var(--mt-fs-sm); }
+body .martia-nav__sub { font-size: var(--mt-fs-md); }
+body .martia-nav__group { font-size: var(--mt-fs-sm); }
+body .martia-sidebar__foot { font-size: var(--mt-fs-md); }
+body .martia-tree__axis { font-size: var(--mt-fs-sm); }
+body .martia-tree__tick { font-size: var(--mt-fs-sm); }
+body .martia-tree__label { font-size: var(--mt-fs-md); }
+body .martia-tree__sub { font-size: var(--mt-fs-sm); }
+body .martia-tree__dur { font-size: var(--mt-fs-md); }
+body .martia-legend__item { font-size: var(--mt-fs-md); }
+body .martia-inspector__name { font-size: var(--mt-fs-md); }
+body .martia-kv { font-size: var(--mt-fs-md); }
+body .martia-kv dd { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-btn { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-btn--sm { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-badge { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-badge--sm { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-field__label { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-field__help { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-field__error { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-input, body .martia-compact .martia-select { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-input--sm, body .martia-compact .martia-select--sm { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-textarea { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-seg__item { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-seg--sm .martia-seg__item { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-seg__count { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-tabs--bar .martia-tab { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-filter { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-table { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-table th { font-size: var(--mt-fs-sm); }
+body .martia-compact .martia-menu__item { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-empty__title { font-size: var(--mt-fs-read); }
+body .martia-compact .martia-empty__body { font-size: var(--mt-fs-md); }
+body .martia-compact .martia-modal__title { font-size: var(--mt-fs-lg); }
+body .martia-compact .martia-modal__body { font-size: var(--mt-fs-md); }
+body .martia-sm--sm .martia-sm__trigger { font-size: var(--mt-fs-sm); }
+body .martia-sm__menu .martia-menu__item { font-size: var(--mt-fs-md); }
+body .martia-sm__loading { font-size: var(--mt-fs-md); }
+body .martia-sm__empty { font-size: var(--mt-fs-md); }
+body .martia-sidebar--soft .martia-nav__item { font-size: var(--mt-fs-md); }
+body .martia-sidebar--soft .martia-nav__group { font-size: var(--mt-fs-sm); }

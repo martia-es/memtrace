@@ -92,9 +92,9 @@ async function save() {
 .levels { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; }
 .levels legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
 .option { padding: 9px 12px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
-.option small { color: var(--mt-muted); font-size: 12px; }
-.warn { margin: 0; font-size: 12px; color: var(--mt-warn-ink); }
-.hint { margin: 0; font-size: 12px; color: var(--mt-muted); line-height: 1.5; }
-.field-error { font-size: 12px; color: var(--mt-err-ink); }
+.option small { color: var(--mt-muted); font-size: var(--mt-fs-sm); }
+.warn { margin: 0; font-size: var(--mt-fs-sm); color: var(--mt-warn-ink); }
+.hint { margin: 0; font-size: var(--mt-fs-sm); color: var(--mt-muted); line-height: 1.5; }
+.field-error { font-size: var(--mt-fs-sm); color: var(--mt-err-ink); }
 .actions { display: flex; justify-content: flex-end; }
 </style>

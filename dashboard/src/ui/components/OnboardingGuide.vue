@@ -335,13 +335,13 @@ const guide = computed(() => {
   margin-bottom: 4px;
 }
 .intro-title {
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 700;
   color: var(--mt-ink);
   letter-spacing: -0.01em;
 }
 .intro-sub {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 
 .pickers {
@@ -357,7 +357,7 @@ const guide = computed(() => {
   gap: 8px;
 }
 .picker-label {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   color: var(--mt-faint);
   text-transform: uppercase;
@@ -378,7 +378,7 @@ const guide = computed(() => {
   gap: 8px;
 }
 .step-label {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   color: var(--mt-ink);
 }
@@ -392,7 +392,7 @@ const guide = computed(() => {
 
 .key-warning {
   margin: -2px 0 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-warn-ink);
 }
 
@@ -410,7 +410,7 @@ const guide = computed(() => {
   background: transparent;
   padding: 0;
   font-family: var(--mt-mono);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.6;
   color: var(--mt-ink);
   white-space: pre;
