@@ -29,6 +29,11 @@ deploy:
     # build with GIT_SHA=$SHA and deploy to $ENVIRONMENT
 ```
 
+Two settings of gitlab.com can stop the pipeline before it starts:
+
+- **Pipeline variables** are not allowed by default in new projects: in *Settings → CI/CD → Variables*, set *Minimum role to use pipeline variables* to the role of the token (Maintainer).
+- New accounts must **verify their identity** before any pipeline runs.
+
 ## 3. The token and the webhook
 
 1. Create an access token with the `api` scope. Prefer a **project** access token (Premium); a personal one works but reaches all your projects. Give it an expiry date.
@@ -45,6 +50,8 @@ Turn on **Check the evaluation of every commit**: MemTrace publishes the commit 
 | What you see | Why |
 |---|---|
 | "GitLab rejected the access token" | It expired or was revoked: save a new one |
+| `Insufficient permissions to set pipeline variables` | Allow pipeline variables (step 2) |
+| `Identity verification is required in order to run CI jobs` | Verify your account in gitlab.com |
 | "The repository changed after the GitLab token was saved" | Save the token again |
 | A deployment stays on *Deploying* | The webhook did not arrive: check the URL, the secret and the *Recent events* of the webhook |
 | GitLab gets `401` | The secret token is not the one MemTrace showed when the token was saved |
