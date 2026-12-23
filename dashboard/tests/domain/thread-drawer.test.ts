@@ -5,17 +5,12 @@ import { node, traceDetail } from "../fakes";
 const base = { threadCount: 1, canTechnical: true };
 
 describe("drawerMode", () => {
-  it("one thread: technical·full by default, and the detail is chosen", () => {
-    expect(drawerMode(base)).toMatchObject({ view: "technical", detail: "full", detailLocked: false, multi: false });
-    expect(drawerMode({ ...base, detail: "summary" }).detail).toBe("summary");
+  it("one thread: technical by default", () => {
+    expect(drawerMode(base)).toMatchObject({ view: "technical", multi: false });
   });
 
-  it("business defaults to the summary", () => {
-    expect(drawerMode({ ...base, view: "business" })).toMatchObject({ view: "business", detail: "summary" });
-  });
-
-  it("several threads: whole conversation, the detail is locked on full", () => {
-    expect(drawerMode({ ...base, threadCount: 3, view: "business", detail: "summary" })).toMatchObject({ multi: true, detailLocked: true, detail: "full" });
+  it("several threads: the view is still chosen", () => {
+    expect(drawerMode({ ...base, threadCount: 3, view: "business" })).toMatchObject({ view: "business", multi: true });
   });
 
   it("people who cannot read the technical trace only get business", () => {
@@ -27,7 +22,7 @@ describe("drawerMode", () => {
   });
 
   it("ignores invalid values from the URL", () => {
-    expect(drawerMode({ ...base, view: "nope", detail: "nope" })).toMatchObject({ view: "technical", detail: "full" });
+    expect(drawerMode({ ...base, view: "nope" })).toMatchObject({ view: "technical" });
   });
 });
 
@@ -60,10 +55,9 @@ describe("defaultOpenTurn", () => {
 });
 
 describe("businessThread", () => {
-  it("summary keeps only what was said and drops the steps", () => {
-    const roots = [node({ spanId: "r" })];
-    const { turns, steps } = businessThread(roots, "summary");
+  it("keeps what was said when there are no steps", () => {
+    const { turns, steps } = businessThread([node({ spanId: "r" })]);
     expect(steps).toEqual([]);
-    expect(turns.every((t) => t.kind === "user" || t.kind === "message" || t.kind === "answer")).toBe(true);
+    expect(turns.every((t) => t.kind !== "action")).toBe(true);
   });
 });

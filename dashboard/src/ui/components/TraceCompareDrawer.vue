@@ -11,7 +11,6 @@ import Button from "./Button.vue";
 import Card from "./Card.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import LoadingState from "./LoadingState.vue";
-import SegmentedControl from "./SegmentedControl.vue";
 import SpanInspector from "./SpanInspector.vue";
 import SpanTree from "./SpanTree.vue";
 import { PhDatabase, PhPencilSimple, PhX } from "@phosphor-icons/vue";
@@ -34,19 +33,11 @@ const traces = computed(() => {
   return d && d[0].traceId === props.ids[0] && d[1].traceId === props.ids[1] ? d : null;
 });
 
-const detail = ref<"summary" | "full">("full");
-const detailOptions = computed(() => [
-  { value: "full", label: t("threadDrawer.full"), testid: "compare-full" },
-  { value: "summary", label: t("threadDrawer.summary"), testid: "compare-summary" },
-]);
-const rootsOf = (trace: TraceDetailResponse) => (detail.value === "full" ? trace.roots : trace.roots.map((root) => ({ ...root, children: [] })));
-
 const picked = ref<Record<string, string>>({});
 const select = (traceId: string, spanId: string) => (picked.value = { ...picked.value, [traceId]: spanId });
 function selectedNode(trace: TraceDetailResponse) {
-  const roots = rootsOf(trace);
   const chosen = picked.value[trace.traceId];
-  const spanId = (chosen && findNode(roots, chosen) ? chosen : null) ?? defaultSelection([{ ...trace, roots }])?.spanId;
+  const spanId = (chosen && findNode(trace.roots, chosen) ? chosen : null) ?? defaultSelection([trace])?.spanId;
   return spanId ? findNode(trace.roots, spanId) : null;
 }
 
@@ -96,7 +87,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
         <span class="title">{{ t("traceCompare.title") }}</span>
         <span class="id mono">{{ shortId(ids[0]) }} ↔ {{ shortId(ids[1]) }}</span>
         <span class="grow" />
-        <SegmentedControl size="sm" :aria-label="t('threadDrawer.detail')" :options="detailOptions" :model-value="detail" @update:model-value="detail = $event as 'summary' | 'full'" />
         <Button size="sm" data-testid="compare-swap" @click="emit('swap')">{{ t("traceCompare.swap") }}</Button>
         <Button variant="icon" size="sm" :aria-label="t('threadDrawer.close')" data-testid="compare-close" @click="emit('close')"><PhX :size="18" aria-hidden="true" /></Button>
       </header>
@@ -120,7 +110,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
             </div>
           </dl>
           <Card as="div" padding="sm" block class="tree">
-            <SpanTree :roots="rootsOf(c.trace)" :total-ms="c.trace.durationMs" :selected-id="selectedNode(c.trace)?.spanId ?? null" :tags="c.tags" @select="(spanId: string) => select(c.trace.traceId, spanId)" />
+            <SpanTree :roots="c.trace.roots" :total-ms="c.trace.durationMs" :selected-id="selectedNode(c.trace)?.spanId ?? null" :tags="c.tags" @select="(spanId: string) => select(c.trace.traceId, spanId)" />
           </Card>
           <SpanInspector v-if="selectedNode(c.trace)" :node="selectedNode(c.trace)!" :empty-hint="t('threadDrawer.span_has_no_content')" />
         </section>

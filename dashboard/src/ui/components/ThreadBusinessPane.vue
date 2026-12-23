@@ -3,7 +3,7 @@ import { computed } from "vue";
 import type { TraceDetailResponse } from "@contract";
 import { formatCostUsd, formatDateTime, formatDuration } from "@/domain/format";
 import type { Turn } from "@/domain/review-thread";
-import { businessThread, type DrawerDetail } from "@/domain/thread-drawer";
+import { businessThread } from "@/domain/thread-drawer";
 import ConversationSteps from "./ConversationSteps.vue";
 import ConversationThread from "./ConversationThread.vue";
 import Card from "./Card.vue";
@@ -14,7 +14,7 @@ import { t } from "../i18n";
  * Vista de negocio del panel: la conversación leída como un chat, sin ids ni JSON. Con un solo thread es ese chat; con
  * varios, todos seguidos y separados por una cabecera. En «Full» añade cómo se construyó cada respuesta.
  */
-const props = defineProps<{ turns: TraceDetailResponse[]; detail: DrawerDetail; multi: boolean; replies?: Record<string, string> }>();
+const props = defineProps<{ turns: TraceDetailResponse[]; multi: boolean; replies?: Record<string, string> }>();
 
 // si los spans no traen el texto de la respuesta, se usa el de la transcripción de esa traza
 const withReply = (turns: Turn[], traceId: string): Turn[] => {
@@ -26,7 +26,7 @@ const withReply = (turns: Turn[], traceId: string): Turn[] => {
 };
 const threads = computed(() =>
   props.turns.map((turn, i) => {
-    const b = businessThread(turn.roots, props.detail);
+    const b = businessThread(turn.roots);
     return { turn, n: i + 1, steps: b.steps, turns: withReply(b.turns, turn.traceId) };
   }),
 );
