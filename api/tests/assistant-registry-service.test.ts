@@ -1,3 +1,4 @@
+import type { ConnectionSpans } from "@/domain/assistant-registry";
 import { describe, expect, it, vi } from "vitest";
 import { AssistantRegistryService } from "@/application/assistant-registry-service";
 import type { AssistantRegistryRepository } from "@/application/ports/assistant-registry-repository";
@@ -11,9 +12,10 @@ const connection = (o: Partial<Connection>): Connection => ({
   firstSeenAt: null, lastSeenAt: null, decidedBy: null, decidedAt: null, note: null, ...o,
 });
 
-function build(repo: Partial<Record<keyof AssistantRegistryRepository, unknown>>, usage: Array<{ tool: string; calls: number; errors: number; mcpServer?: string | null }> = []) {
+function build(repo: Partial<Record<keyof AssistantRegistryRepository, unknown>>, usage: Array<{ tool: string; calls: number; errors: number; mcpServer?: string | null }> = [], spans: ConnectionSpans[] = []) {
   const toolUsage = vi.fn(async () => usage);
-  return { service: new AssistantRegistryService(repo as unknown as AssistantRegistryRepository, { toolUsage }, () => NOW), toolUsage };
+  const connectionSpans = vi.fn(async () => spans);
+  return { service: new AssistantRegistryService(repo as unknown as AssistantRegistryRepository, { toolUsage, connectionSpans }, () => NOW), toolUsage, connectionSpans };
 }
 
 describe("AssistantRegistryService (ADR-053)", () => {
@@ -38,17 +40,37 @@ describe("AssistantRegistryService (ADR-053)", () => {
     await expect(service.listConnections("e1", "weather-assistant", { from: to, to: from })).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("syncs only tools that were actually called", async () => {
+  const at = (day: number) => new Date(Date.UTC(2026, 9, day));
+  const group = (over: Partial<ConnectionSpans>): ConnectionSpans => ({ tool: null, mcpServer: null, peerAgent: null, calls: 1, errors: 0, firstSeenAt: at(1), lastSeenAt: at(1), ...over });
+
+  it("syncs tools, MCP servers and peer agents with the time of their spans", async () => {
     const recordObservedConnections = vi.fn(async () => {});
-    const { service } = build({ getCard: async () => ({}) as AssistantCard, recordObservedConnections }, [
-      { tool: "get_forecast", calls: 5, errors: 0 },
-      { tool: "idle_tool", calls: 0, errors: 0 },
+    const { service } = build({ getCard: async () => ({}) as AssistantCard, recordObservedConnections }, [], [
+      group({ tool: "get_forecast", mcpServer: "weather-mcp", firstSeenAt: at(2), lastSeenAt: at(3) }),
+      group({ tool: "get_alerts", mcpServer: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(2) }),
+      group({ tool: "ask_billing", peerAgent: "billing" }),
+      group({ peerAgent: "billing", firstSeenAt: at(4), lastSeenAt: at(4) }),
     ]);
-    expect(await service.syncObservedConnections("e1", "svc")).toEqual({ observed: 1 });
-    expect(recordObservedConnections).toHaveBeenCalledWith("e1", [{ kind: "tool", name: "get_forecast" }], NOW);
+
+    expect(await service.syncObservedConnections("e1", "svc")).toEqual({ observed: 5 });
+    expect(recordObservedConnections).toHaveBeenCalledWith("e1", [
+      { kind: "mcp_server", name: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(3) },
+      { kind: "tool", name: "get_forecast", via: "weather-mcp", firstSeenAt: at(2), lastSeenAt: at(3) },
+      { kind: "tool", name: "get_alerts", via: "weather-mcp", firstSeenAt: at(1), lastSeenAt: at(2) },
+      { kind: "tool", name: "ask_billing", firstSeenAt: at(1), lastSeenAt: at(1) },
+      { kind: "agent", name: "billing", firstSeenAt: at(1), lastSeenAt: at(4) },
+    ]);
   });
 
-  it("sums the calls of an MCP server's tools and leaves agents unmeasured", async () => {
+  it("adds calls and errors to agent connections", async () => {
+    const { service } = build({ listConnections: async () => [connection({ kind: "agent", name: "billing" })] }, [], [
+      group({ peerAgent: "billing", calls: 3, errors: 1 }),
+      group({ tool: "ask_billing", peerAgent: "billing", calls: 2 }),
+    ]);
+    expect((await service.listConnections("e1", "svc"))[0]!.usage).toEqual({ calls: 5, errors: 1 });
+  });
+
+  it("sums the calls of an MCP server's tools and counts an agent with no calls as zero", async () => {
     const { service } = build(
       { listConnections: async () => [connection({ id: "c1", kind: "mcp_server", name: "weather-mcp" }), connection({ id: "c2", kind: "mcp_server", name: "idle-mcp" }), connection({ id: "c3", kind: "agent", name: "peer" })] },
       [
@@ -58,28 +80,7 @@ describe("AssistantRegistryService (ADR-053)", () => {
       ],
     );
     const items = await service.listConnections("e1", "svc");
-    expect(items.map((c) => c.usage)).toEqual([{ calls: 15, errors: 1 }, { calls: 0, errors: 0 }, null]);
-  });
-
-  it("syncs the MCP servers seen in traces, and links their tools to them", async () => {
-    const recordObservedConnections = vi.fn(async () => {});
-    const { service } = build({ getCard: async () => ({}) as AssistantCard, recordObservedConnections }, [
-      { tool: "get_forecast", calls: 5, errors: 0, mcpServer: "weather-mcp" },
-      { tool: "get_alerts", calls: 2, errors: 0, mcpServer: "weather-mcp" },
-      { tool: "local_tool", calls: 1, errors: 0, mcpServer: null },
-      { tool: "idle_mcp_tool", calls: 0, errors: 0, mcpServer: "idle-mcp" },
-    ]);
-    expect(await service.syncObservedConnections("e1", "svc")).toEqual({ observed: 4 });
-    expect(recordObservedConnections).toHaveBeenCalledWith(
-      "e1",
-      [
-        { kind: "mcp_server", name: "weather-mcp" },
-        { kind: "tool", name: "get_forecast", via: "weather-mcp" },
-        { kind: "tool", name: "get_alerts", via: "weather-mcp" },
-        { kind: "tool", name: "local_tool" },
-      ],
-      NOW,
-    );
+    expect(items.map((c) => c.usage)).toEqual([{ calls: 15, errors: 1 }, { calls: 0, errors: 0 }, { calls: 0, errors: 0 }]);
   });
 
   it("refuses to sync or declare for an experiment that does not exist", async () => {

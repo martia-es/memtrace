@@ -402,6 +402,46 @@ export interface ObservedConnection {
   kind: ConnectionKind;
   name: string;
   via?: string | null;
+  /** hora del primer y del último span que la nombra */
+  firstSeenAt: Date;
+  lastSeenAt: Date;
+}
+
+/** Spans que nombran una tool, su servidor MCP o el agente al que llaman, agrupados por los tres (ADR-053). */
+export interface ConnectionSpans {
+  /** null si el span no es la ejecución de una tool */
+  tool: string | null;
+  mcpServer: string | null;
+  peerAgent: string | null;
+  calls: number;
+  errors: number;
+  firstSeenAt: Date;
+  lastSeenAt: Date;
+}
+
+/** Junta los grupos de spans en una conexión por tipo y nombre. */
+export function observedFrom(spans: ConnectionSpans[]): Array<ObservedConnection & { calls: number; errors: number }> {
+  const found = new Map<string, ObservedConnection & { calls: number; errors: number }>();
+  const add = (kind: ConnectionKind, name: string | null, s: ConnectionSpans, via?: string | null) => {
+    if (!name) return;
+    const key = `${kind}:${name}`;
+    const seen = found.get(key);
+    if (!seen) {
+      found.set(key, { kind, name, ...(via ? { via } : {}), calls: s.calls, errors: s.errors, firstSeenAt: s.firstSeenAt, lastSeenAt: s.lastSeenAt });
+      return;
+    }
+    seen.calls += s.calls;
+    seen.errors += s.errors;
+    if (!seen.via && via) seen.via = via;
+    if (s.firstSeenAt < seen.firstSeenAt) seen.firstSeenAt = s.firstSeenAt;
+    if (s.lastSeenAt > seen.lastSeenAt) seen.lastSeenAt = s.lastSeenAt;
+  };
+  for (const s of spans) {
+    add("mcp_server", s.mcpServer, s);
+    add("tool", s.tool, s, s.mcpServer);
+    add("agent", s.peerAgent, s);
+  }
+  return [...found.values()];
 }
 
 /** Una conexión con su uso observado (ClickHouse). `null` donde todavía no se mide (agentes). */

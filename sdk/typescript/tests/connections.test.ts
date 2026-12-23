@@ -5,6 +5,7 @@ import { z } from "zod";
 import { patchA2aClient } from "../src/adapters/inbound/a2a/client.js";
 import { MemTraceCallbackHandler } from "../src/adapters/inbound/langchain/callback.js";
 import { patchMcpClient } from "../src/adapters/inbound/langchain/mcp.js";
+import { MemTraceTracingProcessor } from "../src/adapters/inbound/openaiAgents/processor.js";
 import { flush, initTracer, shutdown } from "../src/index.js";
 
 const SERVER = "memtrace.mcp_server";
@@ -60,5 +61,23 @@ describe("connections", () => {
 
     expect(events).toEqual([1, 2]);
     expect(exporter.getFinishedSpans().map((s) => s.attributes[PEER])).toEqual(["billing-remote", "billing-remote"]);
+  });
+
+  it("names OpenAI agents used as tools and handoffs", async () => {
+    const processor = new MemTraceTracingProcessor();
+    const make = (spanId: string, parentId: string | null, spanData: any) => ({ traceId: "t", spanId, parentId, spanData, error: null }) as any;
+    const root = make("a", null, { type: "agent", name: "support" });
+    const call = make("b", "a", { type: "function", name: "ask_billing", input: "", output: "" });
+    const sub = make("c", "b", { type: "agent", name: "billing" });
+    const handoff = make("d", "a", { type: "handoff", from_agent: "support", to_agent: "refunds" });
+    for (const s of [root, call, sub]) await processor.onSpanStart(s);
+    for (const s of [sub, call]) await processor.onSpanEnd(s);
+    await processor.onSpanStart(handoff);
+    await processor.onSpanEnd(handoff);
+    await processor.onSpanEnd(root);
+
+    expect((await span("billing")).attributes[PEER]).toBe("billing");
+    expect((await span("handoff: support -> refunds")).attributes[PEER]).toBe("refunds");
+    expect((await span("support")).attributes[PEER]).toBeUndefined();
   });
 });

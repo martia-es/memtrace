@@ -10,7 +10,7 @@ const ok: ProbeResult = { httpStatus: 200, latencyMs: 40, error: null };
 const target = (id: string): ProbeTarget => ({ deploymentId: id, url: `https://${id}.acme.test/health`, status: "up", statusSince: null, consecutiveFailures: 0 });
 
 function build(repo: Partial<Record<keyof AssistantRegistryRepository, unknown>>, now = new Date("2026-10-05T12:00:00Z")) {
-  return new AssistantRegistryService(repo as unknown as AssistantRegistryRepository, { toolUsage: async () => [] }, () => now);
+  return new AssistantRegistryService(repo as unknown as AssistantRegistryRepository, { toolUsage: async () => [], connectionSpans: async () => [] }, () => now);
 }
 
 describe("health probe runner (ADR-053)", () => {
@@ -103,9 +103,11 @@ describe("observed connections sync (ADR-053)", () => {
         recordObservedConnections: async (experimentId: string, observed: unknown[]) => void seen.push(`${experimentId}:${observed.length}`),
       } as unknown as AssistantRegistryRepository,
       {
-        toolUsage: async ({ serviceName }) => {
+        toolUsage: async () => [],
+        connectionSpans: async ({ serviceName }) => {
           if (serviceName === "svc-2") throw new Error("clickhouse down");
-          return [{ tool: "get_weather", calls: 8, errors: 0 }, { tool: "idle", calls: 0, errors: 0 }];
+          const at = new Date("2026-10-05T11:00:00Z");
+          return [{ tool: "get_weather", mcpServer: null, peerAgent: null, calls: 8, errors: 0, firstSeenAt: at, lastSeenAt: at }];
         },
       },
       () => new Date("2026-10-05T12:00:00Z"),

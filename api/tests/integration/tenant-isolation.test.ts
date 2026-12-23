@@ -204,4 +204,22 @@ describe.skipIf(!enabled)("tenant isolation in ClickHouse (ADR-088)", () => {
       expect(rowsB.feedback).toEqual([]);
     });
   });
+
+  it("connection spans (MCP servers and peer agents) stay in their tenant, with the time of the spans", async () => {
+    await admin.insert({
+      table: `${config.database}.otel_traces`,
+      format: "JSONEachRow",
+      clickhouse_settings: { date_time_input_format: "best_effort" },
+      values: [
+        row(A, randomBytes(16).toString("hex"), "mcp-A", { "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "forecast", "memtrace.mcp_server": "mcp-of-a" }),
+        row(A, randomBytes(16).toString("hex"), "peer-A", { "memtrace.peer_agent": "billing-of-a" }, "ERROR"),
+      ],
+    });
+    const of = async (scope: TenantScope) => traces.getConnectionSpans({ scope, ...range });
+    const a = await of(A);
+    expect(a.find((s) => s.mcpServer === "mcp-of-a")).toMatchObject({ tool: "forecast", calls: 1, errors: 0 });
+    expect(a.find((s) => s.peerAgent === "billing-of-a")).toMatchObject({ tool: null, calls: 1, errors: 1 });
+    expect(a.find((s) => s.peerAgent === "billing-of-a")!.firstSeenAt.getTime()).toBe(T0);
+    expect((await of(B)).filter((s) => s.mcpServer || s.peerAgent)).toEqual([]);
+  });
 });

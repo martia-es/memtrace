@@ -387,6 +387,7 @@ export function getAssistantRegistry(): AssistantRegistryService {
     const traces = getTraceQueryService();
     globalForContainer.__memtraceAssistantRegistry = new AssistantRegistryService(new PostgresAssistantRegistryRepository(getPostgresPool()), {
       toolUsage: async (scope, from, to) => (await traces.getOverview({ scope, from, to })).byTool,
+      connectionSpans: (scope, from, to) => traces.getConnectionSpans(scope, from, to),
     });
   }
   return globalForContainer.__memtraceAssistantRegistry;

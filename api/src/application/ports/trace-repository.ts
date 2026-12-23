@@ -1,3 +1,4 @@
+import type { ConnectionSpans } from "@/domain/assistant-registry";
 import type { ConversationMetricFilter, ConversationSort, SearchScope } from "@/domain/conversation-filter";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
@@ -150,6 +151,8 @@ export interface TraceRepository {
   getTraceStatsForTraces(scope: TenantScope, traceIds: string[]): Promise<Map<string, TraceStats>>;
   /** serie temporal *dispersa* (solo buckets con datos); el servicio la rellena */
   getOverview(query: MetricsQuery): Promise<MetricsOverview>;
+  /** Tools, servidores MCP y agentes nombrados por los spans del rango (ADR-053). */
+  getConnectionSpans(query: TimeRange & { scope: TenantScope }): Promise<ConnectionSpans[]>;
   listServices(range: TimeRange, scopes: TenantScope[]): Promise<string[]>;
   /** Versiones del código (commits) vistas en el rango, la más reciente primero, con cuántas trazas generó cada una (ADR-065). */
   listRevisions(range: TimeRange & { scope: TenantScope }): Promise<RevisionSummary[]>;

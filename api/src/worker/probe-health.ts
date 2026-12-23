@@ -20,6 +20,7 @@ async function main() {
     const traces = new TraceQueryService(new ClickHouseTraceRepository(createReadOnlyClient(clickhouse), clickhouse.database, clickhouse.maxConcurrentQueries));
     const registry = new AssistantRegistryService(new PostgresAssistantRegistryRepository(pool), {
       toolUsage: async (scope, from, to) => (await traces.getOverview({ scope, from, to })).byTool,
+      connectionSpans: (scope, from, to) => traces.getConnectionSpans(scope, from, to),
     });
     const prober = new HttpHealthProber({
       timeoutMs: Number(process.env.HEALTH_PROBE_TIMEOUT_MS ?? 5000),

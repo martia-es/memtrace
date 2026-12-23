@@ -29,6 +29,8 @@ import {
   type NewDeployment,
   type NewGrant,
   type ObservedConnection,
+  type ConnectionSpans,
+  observedFrom,
   type ProbeResult,
   type ProbeTarget,
 } from "@/domain/assistant-registry";
@@ -37,6 +39,8 @@ import { AssistantForbiddenError, AssistantInvariantError, AssistantNotFoundErro
 
 /** Uso de tools observado en trazas (ClickHouse). Puerto propio para no acoplar el registro al repositorio de trazas. */
 export interface ToolUsageSource {
+  /** tools, servidores MCP y agentes nombrados por los spans del rango */
+  connectionSpans(scope: { experimentId: string; serviceName: string }, from: Date, to: Date): Promise<ConnectionSpans[]>;
   toolUsage(scope: { experimentId: string; serviceName: string }, from: Date, to: Date): Promise<Array<{ tool: string; calls: number; errors: number; mcpServer?: string | null }>>;
 }
 
@@ -171,7 +175,7 @@ export class AssistantRegistryService {
 
   // ── Conexiones ──────────────────────────────────────────────────────────────────────────────────────────────
 
-  /** Conexiones registradas con el uso observado en `range` (por defecto los últimos 7 días): tools y servidores MCP (la suma de sus tools). Agentes aún sin medir (`usage: null`). */
+  /** Conexiones registradas con el uso observado en `range` (por defecto los últimos 7 días): tools y servidores MCP (la suma de sus tools). Los agentes, la suma de los spans que los llaman. */
   async listConnections(experimentId: string, serviceName: string, range: { from?: Date; to?: Date } = {}): Promise<ConnectionWithUsage[]> {
     const to = range.to ?? this.now();
     const from = range.from ?? new Date(to.getTime() - OBSERVATION_WINDOW_DAYS * DAY_MS);
@@ -180,6 +184,9 @@ export class AssistantRegistryService {
       this.repo.listConnections(experimentId),
       this.toolUsage.toolUsage({ experimentId, serviceName }, from, to),
     ]);
+    // solo se consulta si hay agentes: el resto sale de las métricas agregadas
+    const peers = connections.some((c) => c.kind === "agent") ? observedFrom(await this.toolUsage.connectionSpans({ experimentId, serviceName }, from, to)) : [];
+    const byAgent = new Map(peers.filter((p) => p.kind === "agent").map((p) => [p.name, p]));
     const byTool = new Map(usage.map((u) => [u.tool, u]));
     const byServer = new Map<string, { calls: number; errors: number }>();
     for (const u of usage) {
@@ -193,22 +200,18 @@ export class AssistantRegistryService {
         return { ...c, usage: { calls: u?.calls ?? 0, errors: u?.errors ?? 0 } };
       }
       if (c.kind === "mcp_server") return { ...c, usage: byServer.get(c.name) ?? { calls: 0, errors: 0 } };
-      return { ...c, usage: null };
+      const peer = byAgent.get(c.name);
+      return { ...c, usage: { calls: peer?.calls ?? 0, errors: peer?.errors ?? 0 } };
     });
   }
 
-  /** Registra en el catálogo las tools y los servidores MCP vistos en trazas (nuevos como `pending`). Idempotente; lo llama también un job periódico. */
+  /** Registra en el catálogo las tools, los servidores MCP y los agentes vistos en trazas (nuevos como `pending`). Idempotente; lo llama también un job periódico. */
   async syncObservedConnections(experimentId: string, serviceName: string): Promise<{ observed: number }> {
     await this.getCard(experimentId);
     const to = this.now();
-    const usage = await this.toolUsage.toolUsage({ experimentId, serviceName }, new Date(to.getTime() - OBSERVATION_WINDOW_DAYS * DAY_MS), to);
-    const called = usage.filter((u) => u.calls > 0);
-    const servers = [...new Set(called.flatMap((u) => (u.mcpServer ? [u.mcpServer] : [])))];
-    const seen: ObservedConnection[] = [
-      ...servers.map((name) => ({ kind: "mcp_server" as const, name })),
-      ...called.map((u) => ({ kind: "tool" as const, name: u.tool, ...(u.mcpServer ? { via: u.mcpServer } : {}) })),
-    ];
-    await this.repo.recordObservedConnections(experimentId, seen, to);
+    const spans = await this.toolUsage.connectionSpans({ experimentId, serviceName }, new Date(to.getTime() - OBSERVATION_WINDOW_DAYS * DAY_MS), to);
+    const seen: ObservedConnection[] = observedFrom(spans).map(({ calls: _calls, errors: _errors, ...connection }) => connection);
+    await this.repo.recordObservedConnections(experimentId, seen);
     return { observed: seen.length };
   }
 
