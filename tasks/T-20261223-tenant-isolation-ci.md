@@ -1,6 +1,6 @@
 ---
 id: T-20261223-tenant-isolation-ci
-status: verification
+status: done
 phase: Phase 1.96 (security, ADR-087 P1)
 review: human
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 257904f7f24c
 sessions: 7c6483e7-c34f-4c01-8e40-a64e93d3df63
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Run the tenant isolation test in CI
 
@@ -43,8 +45,8 @@ The job fails if any read returns another tenant's data.
 - [x] `python3 scripts/check-md-links.py` passes | evidence: 289 files, no broken links
 
 ## Assumptions
-- [ ] The test connects with the `default` ClickHouse user (as today), not the least-privilege ones
-- [ ] Making the check mandatory to merge is a GitHub branch rule and stays out
+- [x] The test connects with the `default` ClickHouse user (as today), not the least-privilege ones | confirmed: Marta 2026-12-23
+- [x] Making the check mandatory to merge is a GitHub branch rule and stays out | confirmed: Marta 2026-12-23
 
 ## Next step
 PR 89 open. Waiting for `/confirm` and `/accept`, then merge.
