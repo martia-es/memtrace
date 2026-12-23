@@ -8,7 +8,7 @@ const emit = defineEmits<{ close: [] }>();
 <template>
   <Teleport to="body">
     <div class="modal-backdrop martia-modal-backdrop" @click.self="emit('close')" @keydown.esc="emit('close')">
-      <div class="modal-card martia-modal martia-modal--plain" :class="{ medium, wide, full, fixed }" role="dialog" aria-modal="true" :aria-label="title">
+      <div class="modal-card martia-modal martia-modal--plain" :class="{ medium, wide, full, 'fixed-height': fixed }" role="dialog" aria-modal="true" :aria-label="title">
         <div class="modal-header martia-modal__head">
           <h2 class="martia-modal__title">{{ title }}</h2>
           <Button variant="icon" class="modal-close" :aria-label="t('modal.close')" @click="emit('close')">
@@ -35,8 +35,8 @@ const emit = defineEmits<{ close: [] }>();
 .modal-card.wide { --w: 1100px; }
 .modal-card.full { --w: 1500px; height: calc(100vh - 40px); }
 .modal-card.full .modal-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.modal-card.fixed { height: min(780px, calc(100vh - 40px)); overflow: hidden; }
-.modal-card.fixed .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.modal-card.fixed-height { height: min(780px, calc(100vh - 40px)); overflow: hidden; }
+.modal-card.fixed-height .modal-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .modal-header { align-items: center; justify-content: space-between; }
 .modal-close { flex-shrink: 0; }
 </style>
