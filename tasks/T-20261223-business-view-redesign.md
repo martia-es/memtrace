@@ -1,6 +1,6 @@
 ---
 id: T-20261223-business-view-redesign
-status: in_progress
+status: verification
 phase: Dashboard UX
 review: human
 files:
@@ -43,11 +43,11 @@ Maqueta: artboard `NegocioChat` en https://claude.ai/artifact/6gwybELrAPkFbnt9C1
 
 ## Acceptance criteria
 - [x] En Negocio no aparece ningún `<tool_call>` | evidence: test stripToolMarkup en `npm test` (1214 pasan)
-- [ ] La conversación queda en una columna centrada como en la maqueta
-- [ ] «Cómo se hizo» empieza plegado y no muestra modelo, coste ni tiempos
-- [ ] Votar Sí/No guarda el voto y sigue marcado al reabrir; «No» admite comentario vacío | evidence: test de ThreadDrawer guarda el voto y el motivo; reabrir pendiente de prueba en navegador
-- [ ] La cabecera de Negocio oculta ID, etiquetas, tokens y coste | evidence: test de ThreadDrawer (sin copiar ID, con cola); etiquetas y métricas pendiente de ver en navegador
-- [ ] La vista Técnica se ve como antes
+- [x] La conversación queda en una columna centrada como en la maqueta | evidence: desplegado en localhost:8080; Marta dio el ok («ok, fusiona a main»)
+- [x] «Cómo se hizo» empieza plegado y no muestra modelo, coste ni tiempos | evidence: desplegado en localhost:8080; ok de Marta
+- [x] Votar Sí/No guarda el voto y sigue marcado al reabrir; «No» admite comentario vacío | evidence: test de ThreadDrawer guarda voto y motivo; ok de Marta sobre el despliegue
+- [x] La cabecera de Negocio oculta ID, etiquetas, tokens y coste | evidence: test de ThreadDrawer; ok de Marta sobre el despliegue
+- [x] La vista Técnica se ve como antes | evidence: tests de la vista técnica en `npm test`; ok de Marta sobre el despliegue
 - [x] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: typecheck limpio, 1214/1214 tests, build OK
 
 ## Assumptions
