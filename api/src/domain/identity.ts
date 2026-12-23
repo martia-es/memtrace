@@ -23,6 +23,8 @@ export type FontPreset = "system" | "serif" | "humanist";
 /** Formas de ver el asistente (ADR-063): burbuja flotante, panel lateral o pantalla completa en una pestaña nueva. */
 export type AssistantDisplayMode = "bubble" | "dock" | "fullscreen";
 export const ASSISTANT_DISPLAY_MODES: readonly AssistantDisplayMode[] = ["bubble", "dock", "fullscreen"];
+export type ChartPreset = "accessible" | "sober";
+
 export interface OrganizationTheme {
   accentColor: string | null;
   radiusPreset: RadiusPreset | null;
@@ -35,7 +37,15 @@ export interface OrganizationTheme {
   /** modo por defecto y modos permitidos; null = burbuja y todos los modos */
   assistantDefaultMode: AssistantDisplayMode | null;
   assistantAllowedModes: AssistantDisplayMode[] | null;
+  /** saludo del chat vacío; null = el texto de MemTrace */
+  welcomeMessage: string | null;
+  /** paleta cerrada de las series de las gráficas; null = la Mediterránea */
+  chartPreset: ChartPreset | null;
+  /** solo lectura: lo fija la subida del avatar, nunca el PATCH del tema */
+  assistantAvatarUrl: string | null;
 }
+
+export type OrganizationThemeInput = Omit<OrganizationTheme, "assistantAvatarUrl">;
 
 export interface Organization {
   id: string;

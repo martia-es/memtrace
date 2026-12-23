@@ -51,6 +51,8 @@ export const organizationThemeBody = z
     assistantName: z.string().trim().max(40).nullable().default(null),
     assistantDefaultMode: displayMode.nullable().default(null),
     assistantAllowedModes: z.array(displayMode).min(1).nullable().default(null),
+    welcomeMessage: z.string().trim().max(200).nullable().default(null),
+    chartPreset: z.enum(["accessible", "sober"]).nullable().default(null),
   })
   .refine((t) => !t.assistantDefaultMode || !t.assistantAllowedModes || t.assistantAllowedModes.includes(t.assistantDefaultMode), {
     message: "The default assistant mode must be one of the allowed modes",
@@ -97,3 +99,7 @@ export const modelMatchBody = z.discriminatedUnion("decision", [
   z.object({ decision: z.literal("reject"), arenaNames: z.array(arenaName).min(1).max(50) }),
   z.object({ decision: z.literal("no_equivalent") }),
 ]);
+
+export const userPreferencesBody = z.object({
+  assistantMode: displayMode.nullable(),
+});

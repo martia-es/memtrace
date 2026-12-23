@@ -1,4 +1,5 @@
 import type { OrganizationThemeDto } from "@/application/identity-api";
+import { setChartPreset } from "../chart-theme";
 
 type RadiusPreset = NonNullable<OrganizationThemeDto["radiusPreset"]>;
 type FontPreset = NonNullable<OrganizationThemeDto["fontPreset"]>;
@@ -63,6 +64,7 @@ const THEME_VARS = [
  * claro/oscuro sin duplicar lógica (ADR-017).
  */
 export function applyOrganizationTheme(theme: OrganizationThemeDto | null): void {
+  setChartPreset(theme?.chartPreset ?? null);
   const root = document.documentElement.style;
   const vars = themeCssVars(theme);
   for (const name of THEME_VARS) {

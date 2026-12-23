@@ -49,6 +49,22 @@ export class HttpIdentityApi implements IdentityApi {
     if (!response.ok) throw await toApiError(response);
   }
 
+  async setAssistantMode(assistantMode: CurrentUser["assistantMode"], signal?: AbortSignal): Promise<void> {
+    const response = await this.fetchFn(`${this.baseUrl}/me/preferences`, { method: "PUT", body: JSON.stringify({ assistantMode: assistantMode ?? null }), headers: { "Content-Type": "application/json", Accept: "application/json" }, signal });
+    if (!response.ok) throw await toApiError(response);
+  }
+
+  async uploadAssistantAvatar(organizationId: string, image: Blob, signal?: AbortSignal): Promise<{ image: string }> {
+    const response = await this.fetchFn(`${this.baseUrl}/organizations/${encodeURIComponent(organizationId)}/assistant-avatar`, { method: "PUT", body: image, headers: { "Content-Type": image.type, Accept: "application/json" }, signal });
+    if (!response.ok) throw await toApiError(response);
+    return (await response.json()) as { image: string };
+  }
+
+  async removeAssistantAvatar(organizationId: string, signal?: AbortSignal): Promise<void> {
+    const response = await this.fetchFn(`${this.baseUrl}/organizations/${encodeURIComponent(organizationId)}/assistant-avatar`, { method: "DELETE", signal });
+    if (!response.ok) throw await toApiError(response);
+  }
+
   async listOrganizations(signal?: AbortSignal): Promise<OrganizationDto[]> {
     const { items } = await this.get<{ items: OrganizationDto[] }>("/organizations", signal);
     return items;

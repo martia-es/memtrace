@@ -2,16 +2,20 @@
 import { computed } from "vue";
 import { allowedModes, MODE_LABELS, type AssistantDisplayMode, type AssistantDisplayTheme } from "@/domain/assistant-display";
 import { setUserMode } from "../composables/useAssistantDisplay";
+import { useIdentityApi } from "../composables/useIdentityApi";
 import { t } from "../i18n";
 
 /** Selector de modo en la cabecera del chat: solo ofrece los que la organización permite. */
 const props = defineProps<{ theme: AssistantDisplayTheme | null; current: AssistantDisplayMode }>();
 const emit = defineEmits<{ select: [mode: AssistantDisplayMode] }>();
+const identityApi = useIdentityApi();
 const modes = computed(() => allowedModes(props.theme));
 
 function pick(mode: AssistantDisplayMode) {
   if (mode === props.current) return;
   setUserMode(mode);
+  // si no se puede guardar, la elección vale igual mientras dure la pestaña
+  identityApi.setAssistantMode(mode).catch((error) => console.warn("Could not save the assistant view:", error));
   emit("select", mode);
 }
 </script>

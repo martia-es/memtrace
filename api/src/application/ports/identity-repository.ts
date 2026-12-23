@@ -22,7 +22,7 @@ import type {
   MetricReportWithLayout,
   Organization,
   OrganizationSummary,
-  OrganizationTheme,
+  OrganizationTheme, OrganizationThemeInput,
   PendingInvitation,
   PendingInvitationTarget,
   User,
@@ -55,7 +55,7 @@ export interface IdentityRepository {
   addOrgAdmin(organizationId: string, userId: string): Promise<void>;
   listOrgMembers(organizationId: string): Promise<Member[]>;
   /** Reemplaza el tema visual de la organización (ADR-019). Requiere ser org_admin (comprobado por el caller). */
-  updateOrganizationTheme(organizationId: string, theme: OrganizationTheme): Promise<Organization>;
+  updateOrganizationTheme(organizationId: string, theme: OrganizationThemeInput): Promise<Organization>;
 
   /** Crea el experimento, que es también la ficha del agente (ADR-054): descripción, dueño y equipo. */
   createExperiment(organizationId: string, name: string, serviceName: string, profile?: Partial<AgentProfile>): Promise<Experiment>;

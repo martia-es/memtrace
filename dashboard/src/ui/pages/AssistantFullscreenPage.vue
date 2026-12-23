@@ -3,6 +3,7 @@ import { computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { parseFullscreenQuery } from "@/domain/assistant-display";
 import AssistantChat from "../components/AssistantChat.vue";
+import PersonAvatar from "../components/assistants/PersonAvatar.vue";
 import { setKnownThemes, useAssistantDisplay } from "../composables/useAssistantDisplay";
 import { useChatDock } from "../composables/useChatDock";
 import { useIdentityApi } from "../composables/useIdentityApi";
@@ -34,7 +35,8 @@ onMounted(async () => {
     <p v-if="!target" class="missing">{{ t("assistantFullscreenPage.open_the_assistant_from_its_card") }}</p>
     <template v-else>
       <header class="bar">
-        <span class="dot" aria-hidden="true" />
+        <PersonAvatar v-if="display.theme.value?.assistantAvatarUrl" :name="displayName" email="" :image="display.theme.value.assistantAvatarUrl" :size="28" />
+        <span v-else class="dot" aria-hidden="true" />
         <b>{{ displayName }}</b>
         <span class="env">{{ target.environmentLabel }}</span>
         <span class="grow" />

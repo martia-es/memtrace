@@ -22,3 +22,7 @@ export function sniffAvatarMime(bytes: Uint8Array): AvatarMime | null {
 export function uploadedAvatarUrl(userId: string, version: number): string {
   return `/api/v1/users/${userId}/avatar?v=${version}`;
 }
+
+export function assistantAvatarUrl(organizationId: string, version: number): string {
+  return `/api/v1/organizations/${organizationId}/assistant-avatar?v=${version}`;
+}
