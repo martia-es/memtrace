@@ -33,6 +33,8 @@ en tema claro y oscuro. Las celdas del cuerpo no cambian.
 - none
 
 ## Next step
-Aplicar el CSS tras la aprobación.
+CSS aplicado, fusionado a main (e36a157) y desplegado. `npm test`: 1147 passed. `typecheck` y `vite build`
+fallan en local (typecheck: falta `read-excel-file` en node_modules, ajeno a este cambio); la imagen Docker compila.
+Falta la comprobación visual de Marta (Chrome no estaba conectado).
 
 ## History
