@@ -1,6 +1,6 @@
 ---
 id: T-20261223-conversation-tree-revision
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - api/src/adapters/outbound/clickhouse/clickhouse-trace-repository.ts
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: bbb17dd5724b
 sessions: b5322ff1-c970-4444-8c93-e4fa3c0f48fc
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # El panel de conversación no muestra el commit
 
