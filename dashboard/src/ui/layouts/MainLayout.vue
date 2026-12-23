@@ -67,7 +67,8 @@ const NAV: readonly NavGroup[] = [
     icon: "M4 20V10M10 20V4M16 20v-8M22 20H2",
     children: [
       { name: "overview-patterns", label: "nav.patterns", sections: ["patterns"] },
-      { name: "overview-reports", label: "nav.reports", sections: ["reports", "catalog"] },
+      { name: "overview-reports", label: "nav.reports", sections: ["reports"] },
+      { name: "overview-catalog", label: "nav.dataCatalog", sections: ["catalog"] },
     ],
   },
   { id: "monitoring", label: "nav.alertsBudget", heading: "nav.watch", icon: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0", children: [{ name: "alerts", label: "nav.alertsBudget", sections: ["alerts"] }] },

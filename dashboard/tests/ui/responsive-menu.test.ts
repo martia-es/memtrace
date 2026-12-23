@@ -30,6 +30,7 @@ async function openLayout(compact: boolean, identity: FakeIdentityApi = new Fake
       { path: "/start", name: "start", meta: { title: "Start", framed: true }, component: { template: "<div />" } },
       ...["conversations", "sandboxes", "overview-patterns", "overview-reports", "alerts", "security", "annotation-queues", "prompts", "datasets", "runs", "trends"].map((name) => ({ path: `/e/:experimentId/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
       ...["assistants", "model-pricing"].map((name) => ({ path: `/${name}`, name, meta: { section: name, title: name, framed: true }, component: { template: "<div />" } })),
+      { path: "/e/:experimentId/overview-catalog", name: "overview-catalog", meta: { section: "catalog", title: "Data catalog", framed: true }, component: { template: "<div />" } },
       { path: "/", name: "home", component: { template: "<div />" } },
       { path: "/e/:experimentId/overview", name: "overview", meta: { section: "overview", title: "Overview", framed: true }, component: { template: "<div />" } },
       { path: "/e/:experimentId/other", name: "other", meta: { section: "other", title: "Other", framed: true }, component: { template: "<div />" } },
@@ -101,5 +102,18 @@ describe("menú en vista compacta", () => {
     await router.push("/e/exp-1/datasets");
     await flushPromises();
     expect(nav().querySelector("[aria-label='Evaluations']")?.textContent).not.toContain("Red team");
+  });
+
+  it("Data catalog cuelga de Analytics y queda marcado al abrirlo", async () => {
+    class TechnicalIdentity extends FakeIdentityApi {
+      async listExperiments(): ReturnType<FakeIdentityApi["listExperiments"]> {
+        return [{ id: "exp-1", organizationId: "org-1", name: "exp", serviceName: "svc", myRole: "technical", permissions: permissionsOf("technical"), organizationTheme: EMPTY_THEME }] as Awaited<ReturnType<FakeIdentityApi["listExperiments"]>>;
+      }
+    }
+    const router = await openLayout(false, new TechnicalIdentity());
+    await router.push("/e/exp-1/overview-catalog");
+    await flushPromises();
+    const current = document.body.querySelector("nav [aria-current='page']");
+    expect(current?.textContent?.trim()).toBe("Data catalog");
   });
 });
