@@ -44,6 +44,18 @@ spec:
         # Peticiones por minuto y por token en /api/mcp (ADR-110); pasado el límite responde 429
         - name: MCP_RATE_LIMIT_PER_MINUTE
           value: {{ .Values.mcpRateLimitPerMinute | quote }}
+        # Límites del resto de la API (ADR-092), contados en Redis; al pasarse responde 429
+        - name: API_RATE_LIMIT_PER_MINUTE
+          value: {{ .Values.apiRateLimits.perCaller | quote }}
+        - name: API_ORG_RATE_LIMIT_PER_MINUTE
+          value: {{ .Values.apiRateLimits.perOrganization | quote }}
+        - name: API_EXPENSIVE_RATE_LIMIT_PER_MINUTE
+          value: {{ .Values.apiRateLimits.expensive | quote }}
+        - name: API_ANONYMOUS_RATE_LIMIT_PER_MINUTE
+          value: {{ .Values.apiRateLimits.anonymous | quote }}
+        # proxies de confianza delante de la API: el nginx del dashboard y, si lo hay, el Ingress
+        - name: API_TRUSTED_PROXY_HOPS
+          value: {{ .Values.apiRateLimits.trustedProxyHops | default (ternary 2 1 .Values.ingress.enabled) | quote }}
         # Escrituras de evaluación con un usuario que solo puede INSERT en esas tablas (ADR-045)
         - name: CLICKHOUSE_WRITE_USER
           value: api_writer

@@ -41,6 +41,18 @@ spec:
         # Peticiones por minuto y por token en /api/mcp (ADR-110); pasado el límite responde 429
         - name: MCP_RATE_LIMIT_PER_MINUTE
           value: "120"
+        # Límites del resto de la API (ADR-092), contados en Redis; al pasarse responde 429
+        - name: API_RATE_LIMIT_PER_MINUTE
+          value: "600"
+        - name: API_ORG_RATE_LIMIT_PER_MINUTE
+          value: "3000"
+        - name: API_EXPENSIVE_RATE_LIMIT_PER_MINUTE
+          value: "20"
+        - name: API_ANONYMOUS_RATE_LIMIT_PER_MINUTE
+          value: "60"
+        # proxies de confianza delante de la API (el nginx del dashboard): de ahí sale la IP real
+        - name: API_TRUSTED_PROXY_HOPS
+          value: "1"
         # Escrituras de evaluación con un usuario que solo puede INSERT en esas tablas (ADR-045)
         - name: CLICKHOUSE_WRITE_USER
           value: api_writer

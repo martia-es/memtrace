@@ -15,7 +15,7 @@ const sessions: DemoSessionRepository & { calls: number } = {
 };
 const state = { demo: null as DemoLoginService | null };
 
-vi.mock("@/dependency-container", () => ({ getDemoLogin: () => state.demo }));
+vi.mock("@/dependency-container", () => ({ getDemoLogin: () => state.demo, getApiRateLimit: () => ({ hit: async () => null, blocked: async () => null }) }));
 
 const route = await import("@/app/api/v1/demo/login/route");
 
@@ -27,7 +27,7 @@ beforeEach(() => {
 describe("demo login route", () => {
   it("is off by default: GET says so and POST answers 404 without opening a session", async () => {
     expect(await (await route.GET()).json()).toEqual({ enabled: false });
-    const res = await route.POST();
+    const res = await route.POST(new Request("http://x/api/v1/demo/login", { method: "POST" }));
     expect(res.status).toBe(404);
     expect(res.headers.get("Set-Cookie")).toBeNull();
     expect(sessions.calls).toBe(0);
@@ -36,7 +36,7 @@ describe("demo login route", () => {
   it("when on, GET says enabled and POST sets an HttpOnly session cookie", async () => {
     state.demo = new DemoLoginService(sessions);
     expect(await (await route.GET()).json()).toEqual({ enabled: true });
-    const res = await route.POST();
+    const res = await route.POST(new Request("http://x/api/v1/demo/login", { method: "POST" }));
     expect(res.status).toBe(200);
     const cookie = res.headers.get("Set-Cookie")!;
     expect(cookie).toMatch(/^authjs\.session-token=[A-Za-z0-9_-]{40,}; Path=\/; HttpOnly; SameSite=Lax; Expires=/);
@@ -45,7 +45,7 @@ describe("demo login route", () => {
 
   it("answers 503 with a hint when the demo user was never seeded", async () => {
     state.demo = new DemoLoginService({ createSession: async () => false });
-    const res = await route.POST();
+    const res = await route.POST(new Request("http://x/api/v1/demo/login", { method: "POST" }));
     expect(res.status).toBe(503);
     expect(res.headers.get("Set-Cookie")).toBeNull();
   });

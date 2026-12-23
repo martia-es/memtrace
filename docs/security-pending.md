@@ -26,7 +26,6 @@ El agente debe enviar OTLP por HTTP a la pasarela: el Collector ya no acepta gRP
 
 | Pendiente | Detalle | Prioridad |
 |---|---|---|
-| Límites de uso en el resto de la API | Solo la ingesta tiene límites (en memoria por réplica). Faltan lectura, exportación, asistentes y cuotas por tenant compartidas | P1 |
 | Rutas que no pasan por `requirePermission` | Las que llaman a `authorizationService.can()` directamente no registran `partner.access` | P1 |
 | Test de aislamiento en CI | `tenant-isolation.test.ts` necesita ClickHouse real; hoy se ejecuta a mano con `CLICKHOUSE_INTEGRATION=1` | P1 |
 | Lecturas del personal del cliente, logins y cambios de identidad externa | No se auditan | P2 |

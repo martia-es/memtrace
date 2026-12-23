@@ -23,7 +23,7 @@ export async function POST(_request: Request, context: { params: Promise<{ exper
   const access = await requireKeyAccess(experimentId);
   if (access instanceof Response) return access;
   const { apiKey, plaintext } = await getIdentity().identityRepository.createApiKey(experimentId, access.userId);
-  const actor = await requireUser();
+  const actor = await requireUser(await context.params);
   if (!(actor instanceof Response)) await auditExperiment(actor, experimentId, "apikey.create", { type: "api_key", id: apiKey.id }, "best-effort", { keyPrefix: apiKey.keyPrefix });
   return json({ ...apiKey, plaintext }, 201);
 }

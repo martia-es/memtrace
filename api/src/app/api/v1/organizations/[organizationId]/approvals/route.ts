@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, context: { params: Promise<{ organizationId: string }> }) {
   return identityGuard(async () => {
     const { organizationId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
     const experimentId = new URL(request.url).searchParams.get("experimentId") ?? undefined;
     const items = await getApprovals().inbox(organizationId, user.id, experimentId);

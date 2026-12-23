@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function PATCH(request: Request, context: { params: Promise<{ experimentId: string; configId: string }> }) {
   return identityGuard(async () => {
     const { experimentId, configId } = await context.params;
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
 
     if (!(await getIdentity().authorizationService.can(user.id, experimentId, "scoreconfig:manage"))) {

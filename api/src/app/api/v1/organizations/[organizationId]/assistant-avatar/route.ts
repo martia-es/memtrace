@@ -11,7 +11,7 @@ type Context = { params: Promise<{ organizationId: string }> };
 /** Avatar del asistente (R6). Lo ve quien ve la organización o alguno de sus experimentos. */
 export async function GET(_request: Request, context: Context) {
   return identityGuard(async () => {
-    const user = await requireUser();
+    const user = await requireUser(await context.params);
     if (user instanceof Response) return user;
     const { organizationId } = await context.params;
     const { identityRepository } = getIdentity();
@@ -27,7 +27,7 @@ export async function GET(_request: Request, context: Context) {
 }
 
 async function requireOrgAdmin(context: Context): Promise<string | Response> {
-  const user = await requireUser();
+  const user = await requireUser(await context.params);
   if (user instanceof Response) return user;
   const { organizationId } = await context.params;
   if (!(await getIdentity().authorizationService.canManageOrganization(user.id, organizationId))) {

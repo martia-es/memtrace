@@ -123,6 +123,10 @@ The chart also runs a small Redis (no disk) that the API uses as a shared cache:
 
 They are on by default and need a network plugin that enforces them (Calico, Cilium). Set `networkPolicy.ingressNamespace` to the namespace of your ingress controller and `networkPolicy.internalCidrs` to your cluster's pod and service ranges, so the API cannot reach them. The `ingest` service talks only to Postgres (to check API keys) and to the Collector.
 
+## API rate limits
+
+The query API limits requests per person or API key, per organization and per IP (values in `apiRateLimits`, see [the API reference](/platform/api#rate-limits)). The counters live in Redis, so all API replicas share them; if Redis is down each replica counts on its own. The client IP is read from `X-Forwarded-For`: if you put proxies or a load balancer in front, set `apiRateLimits.trustedProxyHops` to the total number of proxies, or everyone will share one anonymous limit.
+
 ## Encryption
 
 **In transit.** With `ingress.enabled: true` the chart requires `ingress.tls.secretName` (a certificate Secret, for example issued by [cert-manager](https://cert-manager.io/)); the install fails without it. If TLS ends in front of the Ingress (a cloud load balancer), set `ingress.tls.allowInsecure: true` and make sure it sends `X-Forwarded-Proto: https`. The dashboard and docs send `Strict-Transport-Security` on requests that arrived over HTTPS. Traffic between pods inside the cluster is not encrypted.

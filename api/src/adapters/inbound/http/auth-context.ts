@@ -7,10 +7,12 @@ import type { Prompt } from "@/domain/prompt";
 import type { TenantScope } from "@/domain/tenant";
 import { problem } from "./problem";
 import { mcpCaller } from "./mcp-caller";
+import { countRejected, limitApiKey, limitOrganization, limitUser, rejectedTooOften } from "./rate-limit";
 
 /** Resuelve el usuario de dominio (tabla `users`) a partir de la sesión de Auth.js, o un 401. */
-export async function requireUser(): Promise<User | Response> {
+export async function requireUser(target: RateTarget = {}): Promise<User | Response> {
   // Una llamada del MCP ya viene autenticada por su token personal (ADR-110): ejecuta como esa persona, con sus permisos.
+  // Su límite por token lo pone `/api/mcp`.
   const mcpUser = mcpCaller.getStore();
   if (mcpUser) return mcpUser;
   const session = await auth();
@@ -20,7 +22,29 @@ export async function requireUser(): Promise<User | Response> {
   const { identityRepository } = getIdentity();
   const user = await identityRepository.getUserByEmail(email);
   if (!user) return problem(401, "Unauthorized", "Login required");
-  return user;
+  const limited = target.uncounted ? null : ((await limitUser(user.id)) ?? (await limitTargetOrganization(user.id, target)));
+  return limited ?? user;
+}
+
+/** Qué organización toca una ruta que comprueba el permiso por su cuenta, para sumarle la petición. */
+export interface RateTarget {
+  organizationId?: string;
+  experimentId?: string;
+  /** ya se contó esta petición en una llamada anterior */
+  uncounted?: boolean;
+}
+
+/** Solo cuenta si la persona tiene algo que ver con la organización: si no, podría agotar la cuota de otra. */
+async function limitTargetOrganization(userId: string, target: RateTarget): Promise<Response | null> {
+  if (!target.organizationId && !target.experimentId) return null;
+  const { identityRepository, authorizationService } = getIdentity();
+  if (target.experimentId) {
+    if (!(await authorizationService.resolveExperimentAccess(userId, target.experimentId))) return null;
+    const experiment = await identityRepository.getExperiment(target.experimentId);
+    return experiment ? limitOrganization(experiment.organizationId) : null;
+  }
+  const member = (await identityRepository.listOrganizationsForUser(userId)).some((o) => o.id === target.organizationId);
+  return member ? limitOrganization(target.organizationId!) : null;
 }
 
 /** Sesión + permiso sobre el experimento (ADR-052): `ctx` o una `Response` de error lista para devolver desde la route. */
@@ -52,6 +76,8 @@ export async function requirePermission(experimentId: string, permission: Permis
   if (access === null) return problem(403, "Forbidden", "No access to this experiment");
   if (!access.permissions.includes(permission)) return problem(403, "Forbidden", `Missing permission: ${permission}`);
   // una consultora entrando en los datos de un cliente deja rastro que el cliente puede leer (ADR-091, ADR-093)
+  const limited = await limitOrganization(experiment.organizationId);
+  if (limited) return limited;
   if (access.viaPartner) await auditExperiment(user, experimentId, "partner.access", { type: "experiment", id: experimentId }, "view");
   return { user, scope: { experimentId: experiment.id, serviceName: experiment.serviceName }, serviceName: experiment.serviceName, organizationId: experiment.organizationId, role: access.role, permissions: access.permissions };
 }
@@ -63,7 +89,7 @@ export async function requireOrgAdmin(organizationId: string): Promise<User | Re
   if (!(await getIdentity().authorizationService.canManageOrganization(user.id, organizationId))) {
     return problem(403, "Forbidden", "Missing permission: org:manage");
   }
-  return user;
+  return (await limitOrganization(organizationId)) ?? user;
 }
 
 /** Lectura del dashboard (`experiment:read`); devuelve solo lo que necesitan las rutas de consulta. */
@@ -86,9 +112,17 @@ export async function requireExperimentAccess(experimentId: string, request: Req
   const { identityRepository } = getIdentity();
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (bearer) {
+    const blocked = await rejectedTooOften(request);
+    if (blocked) return blocked;
     const access = await identityRepository.resolveApiKey(bearer);
-    if (!access) return problem(401, "Unauthorized", "Invalid or revoked API key");
+    if (!access) {
+      await countRejected(request);
+      return problem(401, "Unauthorized", "Invalid or revoked API key");
+    }
     if (access.experimentId !== experimentId) return problem(403, "Forbidden", "API key does not belong to this experiment");
+    const experiment = await identityRepository.getExperiment(experimentId);
+    const limited = (await limitApiKey(bearer)) ?? (experiment ? await limitOrganization(experiment.organizationId) : null);
+    if (limited) return limited;
     return { serviceName: access.serviceName, scope: { experimentId: access.experimentId, serviceName: access.serviceName }, createdByUserId: access.createdByUserId };
   }
 
@@ -113,6 +147,8 @@ export async function requireAnyPermission(experimentId: string, permissions: Pe
   const access = await authorizationService.resolveExperimentAccess(user.id, experimentId);
   if (access === null) return problem(403, "Forbidden", "No access to this experiment");
   if (!permissions.some((p) => access.permissions.includes(p))) return problem(403, "Forbidden", `Missing permission: ${permissions.join(" or ")}`);
+  const limited = await limitOrganization(experiment.organizationId);
+  if (limited) return limited;
   if (access.viaPartner) await auditExperiment(user, experimentId, "partner.access", { type: "experiment", id: experimentId }, "view");
   return { user, scope: { experimentId: experiment.id, serviceName: experiment.serviceName }, serviceName: experiment.serviceName, organizationId: experiment.organizationId, role: access.role, permissions: access.permissions };
 }
@@ -124,7 +160,7 @@ export async function requireOrganizationPermission(organizationId: string, perm
   if (!(await getIdentity().authorizationService.canInOrganization(user.id, organizationId, permission))) {
     return problem(403, "Forbidden", `Missing permission: ${permission}`);
   }
-  return user;
+  return (await limitOrganization(organizationId)) ?? user;
 }
 
 /**
@@ -146,6 +182,8 @@ export async function requirePromptPermission(promptId: string, permission: Perm
   if (user instanceof Response) return user;
   const prompt = await getPrompts().get(promptId);
   if (!(await canOnPrompt(user.id, prompt, permission))) return problem(403, "Forbidden", `Missing permission: ${permission}`);
+  const limited = await limitOrganization(prompt.organizationId);
+  if (limited) return limited;
   const canPromote = permission === "prompt:promote" || (await canOnPrompt(user.id, prompt, "prompt:promote"));
   return { user, prompt, canPromote };
 }
