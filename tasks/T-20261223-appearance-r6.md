@@ -1,6 +1,6 @@
 ---
 id: T-20261223-appearance-r6
-status: in_progress
+status: verification
 phase: R6 (docs/backlog.md)
 review: human
 files:
@@ -58,11 +58,11 @@ Postgres (`062_appearance.sql`): tablas `organization_assistant_avatars` y `user
 - Sin ADR: amplía ADR-063, documentado en `docs/ui-conventions.md`.
 
 ## Acceptance criteria
-- [ ] Un org_admin elige un tema predefinido, lo guarda y sigue tras recargar
-- [ ] La paleta elegida cambia las series de las gráficas en claro y oscuro; error/ok no cambian
-- [ ] El avatar y la bienvenida se ven en el chat; quien no es org_admin recibe 403 al cambiarlos
-- [ ] La vista elegida en Preferencias se mantiene en otro navegador y respeta las permitidas por la organización
-- [ ] Typecheck, tests y build de api y dashboard en verde; migración probada en una base aislada
+- [ ] Un org_admin elige un tema predefinido, lo guarda y sigue tras recargar (falta probar en el navegador)
+- [ ] La paleta elegida cambia las series de las gráficas en claro y oscuro; error/ok no cambian (cubierto por `dashboard/tests/chart-presets.test.ts`; falta verlo en el navegador)
+- [ ] El avatar y la bienvenida se ven en el chat; quien no es org_admin recibe 403 al cambiarlos (falta probar en la app)
+- [ ] La vista elegida en Preferencias se mantiene en otro navegador y respeta las permitidas por la organización (guardado cubierto por `api/tests/integration/appearance.test.ts`; falta probar en el navegador)
+- [x] Typecheck, tests y build de api y dashboard en verde; migración probada en una base aislada | evidence: api `npm test` 1495 passed, dashboard 1179 passed, builds y typecheck sin errores; todas las migraciones aplicadas en un Postgres desechable y `appearance.test.ts` 2 passed; paridad Helm OK; desplegado en kind (`make migrate-postgres api dashboard`)
 
 ## Assumptions
 - [ ] El selector de vista de la cabecera del chat guarda también en la cuenta
@@ -71,7 +71,7 @@ Postgres (`062_appearance.sql`): tablas `organization_assistant_avatars` y `user
 - [ ] Textos nuevos en inglés y español
 
 ## Next step
-Tras `/approve`: registrar la migración, commit, desplegar y probar en el navegador.
+Marta valida en la app (la extensión de Chrome no estaba conectada); después `/confirm`, `/accept` y fusión a main.
 
 ## History
 - 2026-12-23: la migración también debe registrarse en `kustomization.yaml` y copiarse al chart de Helm (lo exige un test).
