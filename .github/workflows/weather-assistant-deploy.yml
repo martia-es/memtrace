@@ -24,7 +24,7 @@ jobs:
           ref: ${{ inputs.sha }}
 
       - name: Build the image with the commit baked in
-        run: docker build -f weather_assistant/Dockerfile --build-arg GIT_SHA=${{ inputs.sha }} -t weather-assistant:${{ inputs.sha }} .
+        run: docker build -f examples/weather_assistant/Dockerfile --build-arg GIT_SHA=${{ inputs.sha }} -t weather-assistant:${{ inputs.sha }} .
 
       # PENDIENTE: el destino de despliegue aún no está decidido (k3d local o nube). Hasta que lo esté, este paso FALLA a
       # propósito: si terminara en verde, MemTrace marcaría como «Deployed» algo que nadie desplegó.

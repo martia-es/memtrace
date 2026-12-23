@@ -7,7 +7,7 @@ Dos workers de **Mem**, ninguno llama a un LLM ni a Internet:
 | `mem.main` | 2.0 *Observar* | Un **episodio por traza** en `mem_episodes` | Cada 10 min | `mem` (ligera) |
 | `mem.discovery_main` | 2.1 *Descubrir* | **Reglas que explican los fallos recurrentes** de cada agente, en `mem_findings` | Diario, 04:20 | `mem-discovery` (≈2 GB: scikit-learn, torch en CPU y el modelo de embeddings) |
 
-El resto de esta sección describe los episodios; el descubrimiento está más abajo. Diseño: [phase_2_design.md](../../docs/archive/phase_2_design.md); validación previa con datos sintéticos: [spikes/mem](../../spikes/mem/README.md).
+El resto de esta sección describe los episodios; el descubrimiento está más abajo. Diseño: [phase_2_design.md](../../docs/archive/phase_2_design.md); validación previa con datos sintéticos: `spikes/mem` en el repositorio privado `memtrace-research`.
 
 ## Qué guarda un episodio
 
@@ -57,7 +57,7 @@ Los objetivos se agrupan por significado con un modelo de embeddings multilingü
 
 ### Cómo se validó
 
-Con los datos sintéticos del spike ([spikes/mem](../../spikes/mem/README.md)), cuyos fallos están sembrados con frecuencia conocida: `PYTHONPATH=../../analytics/mem uv run python check_production.py` (desde `spikes/mem`).
+Con los datos sintéticos del spike (`spikes/mem`, en `memtrace-research`), cuyos fallos están sembrados con frecuencia conocida: `PYTHONPATH=<ruta a MemTrace>/analytics/mem uv run python check_production.py` (desde `spikes/mem`).
 
 | Fallo sembrado | Recall | Pureza |
 |---|---|---|
@@ -100,7 +100,7 @@ uv run --extra test python -m pytest                              # episodio y d
 make images                                                       # construye las dos imágenes y las carga en kind
 ```
 
-> **Validación en varias semillas.** El resultado de arriba es de la semilla 7. Con cinco semillas (7, 11, 13, 17, 19; `docs/research/mem-paper/`) la regla de generalización producía en 2 de 5 una regla casi universal; se corrigió en la versión 2 del descubrimiento. Sigue habiendo ruido residual dependiente de la semilla (reglas amplias de lift bajo): recall del ruido F6 entre 0,12 y 0,46.
+> **Validación en varias semillas.** El resultado de arriba es de la semilla 7. Con cinco semillas (7, 11, 13, 17, 19; `research/mem-paper/` en `memtrace-research`) la regla de generalización producía en 2 de 5 una regla casi universal; se corrigió en la versión 2 del descubrimiento. Sigue habiendo ruido residual dependiente de la semilla (reglas amplias de lift bajo): recall del ruido F6 entre 0,12 y 0,46.
 
 ## Resultado del episodio
 

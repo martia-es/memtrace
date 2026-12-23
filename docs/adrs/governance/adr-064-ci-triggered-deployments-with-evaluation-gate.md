@@ -104,16 +104,16 @@ The deploy gate says whether a commit has a passing evaluation. Phase 3 shows th
 
 ### Reference implementation: the weather assistant
 
-`weather_assistant/` is the first agent wired end to end, so the whole flow is exercised with a real app (ADR-047):
+`examples/weather_assistant/` is the first agent wired end to end, so the whole flow is exercised with a real app (ADR-047):
 
 - `Dockerfile` with `ARG GIT_SHA` / `ENV GIT_SHA` (ADR-065), so its traces carry the commit.
-- CI workflow on push/PR, filtered to `weather_assistant/**`, that runs `evals/run_eval.py` with `GITHUB_SHA` so each run is tagged with the commit it evaluated.
+- CI workflow on push/PR, filtered to `examples/weather_assistant/**`, that runs `evals/run_eval.py` with `GITHUB_SHA` so each run is tagged with the commit it evaluated.
 - Deploy workflow with `workflow_dispatch` inputs `sha` and `environment`: checks out that SHA, builds with `--build-arg GIT_SHA=<sha>` and deploys to the chosen environment.
 - Registered in MemTrace with `repo_url`, `deploy_workflow` and `deploy_ref` per environment (`dev` → `develop`, `pro` → `main`); `/health` and `trace_id` in the chat reply already exist.
-- The repo is a monorepo, so the workflows must run from `weather_assistant/` and must not fire for changes elsewhere.
+- The repo is a monorepo, so the workflows must run from `examples/weather_assistant/` and must not fire for changes elsewhere.
 - Open decision: where the demo deploys to (local k3d or a cloud target).
 
-**Done (2.5)**: `weather_assistant/Dockerfile` (build verified; `GIT_SHA` reaches the SDK inside the image), `weather-assistant-eval.yml` (tests + evaluation of the commit, uploaded to MemTrace) and `weather-assistant-deploy.yml` (dispatch inputs `sha`, `environment`, `deploy_id`, `run-name` with the marker, build with the commit baked in). The final push-and-rollout step **fails on purpose** until the target is chosen, so MemTrace never reports "Deployed" for something nobody deployed. The root `.dockerignore` no longer excludes `sdk/` because this image needs it.
+**Done (2.5)**: `examples/weather_assistant/Dockerfile` (build verified; `GIT_SHA` reaches the SDK inside the image), `weather-assistant-eval.yml` (tests + evaluation of the commit, uploaded to MemTrace) and `weather-assistant-deploy.yml` (dispatch inputs `sha`, `environment`, `deploy_id`, `run-name` with the marker, build with the commit baked in). The final push-and-rollout step **fails on purpose** until the target is chosen, so MemTrace never reports "Deployed" for something nobody deployed. The root `.dockerignore` no longer excludes `sdk/` because this image needs it.
 
 ## Consequences
 

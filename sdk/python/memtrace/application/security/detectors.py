@@ -1,4 +1,4 @@
-"""Deterministic detectors backed by existing libraries (see ADR-103 and spikes/redteam).
+"""Deterministic detectors backed by existing libraries (see ADR-103 and spikes/redteam in memtrace-research).
 
 None of them calls the network or an LLM. The libraries are imported lazily, so importing
 `memtrace.security` costs nothing until a detector runs; they come with the `security` extra.

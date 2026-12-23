@@ -122,9 +122,9 @@ The project includes an interactive `Makefile` to manage the lifecycle easily:
 
 | Command | Description |
 | :--- | :--- |
-| **`make up`** | Brings the whole environment up in 1 step (cluster, deployment, migrations, ports and the weather assistant at http://localhost:8000, which is relaunched to re-read `.env`). |
-| **`make rag`** | Starts the FAQ RAG assistant (second example agent, [`rag_assistant/`](rag_assistant/README.md)) at http://localhost:8001. `make up` already launches it in the background (`make rag-restart` re-reads `.env`). |
-| **`make weather-stop`** | Stops the weather assistant launched in the background (`make down` also stops it). |
+| **`make up`** | Brings the whole environment up in 1 step (cluster, deployment, migrations, ports and the two example agents, which are relaunched to re-read `.env`). |
+| **`make assistants`** | Starts (or restarts) the two example agents in the background: weather at http://localhost:8000 and [FAQ RAG](examples/rag_assistant/README.md) at http://localhost:8001. `make up` already runs it. |
+| **`make assistants-stop`** | Stops them (`make down` also does). |
 | **`make status`** | Shows the state of the Pods, PVCs (volumes) and migration Jobs. |
 | **`make query`** | Runs a test query on ClickHouse showing the recorded traces and spans. |
 | **`make forward`** | Restarts port forwarding in the foreground if needed. |
@@ -208,7 +208,7 @@ MemTrace/
 ├── dashboard/                  # Dashboard (Vite + Vue 3 + Quasar): consumes only the API
 ├── analytics/                  # Python jobs: model pricing, model quality and Mem
 ├── docs-site/                  # Public site docs.memtraces.ai (VitePress): library + platform; independent of the dashboard
-├── examples/                   # Examples of instrumented agents
+├── examples/                   # Example agents (weather, FAQ RAG) and short scripts
 ├── migrations/                 # Versioned SQL migrations
 │   ├── clickhouse/              # Traces schema (columnar)
 │   │   └── 001_init_traces.sql

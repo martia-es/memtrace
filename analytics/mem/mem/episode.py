@@ -1,7 +1,7 @@
 """Episodio por traza: pasos ordenados, paso decisivo y resultado multi-señal (Fase 2.0, Observar).
 
 Lógica pura, sin ClickHouse ni red: recibe las filas de una traza y devuelve una fila de `mem_episodes`.
-Portada del spike `spikes/mem/episodes.py`, ya contra el esquema real de `otel_traces`
+Portada del spike `spikes/mem/episodes.py` (repo memtrace-research), ya contra el esquema real de `otel_traces`
 (`gen_ai.operation.name`, `gen_ai.tool.*`, `StatusCode`) en lugar de los datos sintéticos.
 
 El resultado NO es una etiqueta de verdad: es una estimación a partir de varias señales débiles. Por eso guarda

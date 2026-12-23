@@ -1,12 +1,13 @@
 .env
 # Secretos reales (OAuth client secrets, etc.) para el Secret generado por kustomize (ADR-013). Nunca commitear.
 k8s/secrets/*.env
-weather_assistant/uvicorn.log
+examples/weather_assistant/uvicorn.log
 
 # credenciales por experimento para ejemplos
 examples/.env.*
+examples/scripts/.env.*
 scripts/entra-groups-check.env
-rag_assistant/uvicorn.log
+examples/rag_assistant/uvicorn.log
 
 # Caché de Python del generador de carga
 load-testing/__pycache__/
@@ -25,3 +26,7 @@ tasks/KANBAN.md
 # Bytecode de Python
 __pycache__/
 *.pyc
+
+# Generados
+*.egg-info/
+.DS_Store

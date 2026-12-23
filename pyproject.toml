@@ -19,7 +19,7 @@ dependencies = [
     "opentelemetry-instrumentation-langchain>=0.62.3",
     "pydantic-ai-slim[google]>=1.0.0",
     "langchain-anthropic>=1.7.4",
-    # PII anonymization (memtrace.pii, examples/03): Presidio + spaCy models. The models are
+    # PII anonymization (memtrace.pii, examples/scripts/03): Presidio + spaCy models. The models are
     # direct wheels because `python -m spacy download` needs pip, which uv environments lack.
     "presidio-analyzer>=2.2.35",
     "presidio-anonymizer>=2.2.35",

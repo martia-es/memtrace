@@ -116,7 +116,7 @@ These were removed in the documentation cleanup because they described features,
 | 043 | Record Judge Identity (Model and Rubric Fingerprint) on Scores | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |
 | 045 | Evaluation Follow-ups: Retrieval Metrics, Stored Run Summaries, Retention, and a Write-only ClickHouse User | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |
 | 046 | Admin Area as Hierarchical, Step-by-Step Navigation | [docs/ui-conventions.md](../ui-conventions.md) |
-| 047 | Arquitectura del asistente del tiempo (Pydantic AI + FastAPI + UI estática) | `weather_assistant/README.md` |
+| 047 | Arquitectura del asistente del tiempo (Pydantic AI + FastAPI + UI estática) | `examples/weather_assistant/README.md` |
 | 049 | Conversation Title and Cost, and Low-Rated Traces for "Needs attention" | Code and `docs-site/platform/api.md` |
 | 050 | Queue Results and Curation for Technical Roles | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |
 | 051 | Explicit Reviewers per Annotation Queue | Code, `docs-site/library/evaluation.md`, `docs-site/platform/evaluation.md` and `docs-site/platform/annotations.md` |

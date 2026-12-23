@@ -1,6 +1,6 @@
 """Descubrimiento (Fase 2.1): reglas que explican los fallos recurrentes de un agente, con significación estadística.
 
-Lógica pura sobre un DataFrame de episodios; no sabe de ClickHouse. Portada del spike `spikes/mem/discover.py`:
+Lógica pura sobre un DataFrame de episodios; no sabe de ClickHouse. Portada del spike `spikes/mem/discover.py` (repo memtrace-research):
 
 1. Rasgos generados solos para cualquier agente: contexto (atributos con pocos valores, modelo, versión de prompt, grupo
    de objetivo) y conducta (cuántas veces se llama a cada paso, qué paso va antes que cuál, repeticiones, argumentos vacíos).
@@ -41,7 +41,7 @@ class Config:
         200  # por debajo no hay muestra para que un test estadístico signifique algo
     )
     tree_depth: int = 3
-    # Mitigaciones del ruido residual, evaluadas en docs/research/mem-paper. Solo `family_correction` está activa: las otras
+    # Mitigaciones del ruido residual, evaluadas en memtrace-research (research/mem-paper). Solo `family_correction` está activa: las otras
     # dos (apagadas) bajaron el recall en semillas no vistas (tope de soporte) o rechazarían patrones silenciosos legítimos.
     family_correction: bool = True  # Bonferroni sobre todos los candidatos probados en la pasada, no solo sobre los de la ronda
     max_support_share: float = 1.0  # una regla que cubre más de esta fracción de todos los episodios se rechaza

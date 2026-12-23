@@ -49,7 +49,7 @@ Reading every query showed the problem was wider than the ADR first described:
 - Every repository method takes the scope and emits `ServiceName = … AND ExperimentId = …` (`tenant-sql.ts`). `ServiceName` stays first so the primary key still prunes parts. Sub-queries (`hasErrors`, text, prompt filters) carry the predicate as well.
 - HTTP handlers receive the scope from the route; the `service` query parameter is gone from the schemas and `withServiceFilter` was deleted.
 - Cross-experiment endpoints (`/services`, `/experiments/usage`) receive the list of experiments the user can read and group by `ExperimentId`.
-- Backfill (`worker/backfill-experiment-id.ts`, `make backfill-experiment-id`): assigns old rows only when the service name belongs to one experiment; ambiguous services are reported and left hidden. Tables with the id in the key are copied and the original deleted (a key column cannot be updated); the job is idempotent.
+- Backfill (`worker/backfill-experiment-id.ts`, Job `backfill-experiment-id`): assigns old rows only when the service name belongs to one experiment; ambiguous services are reported and left hidden. Tables with the id in the key are copied and the original deleted (a key column cannot be updated); the job is idempotent.
 - The retention purge ([ADR-084](../storage/adr-084-data-protection-retention-masking-audit-and-export.md)) and the data export take a `TenantScope` too: an experiment is purged by `ServiceName` and `ExperimentId`, so two organizations with the same service name keep their own period.
 - `tests/tenant-scope-guard.test.ts` fails the build if a repository method touches the store without the tenant predicate (verified by removing one).
 
@@ -72,4 +72,4 @@ Originally planned checks:
 - **Positive**: isolation no longer depends on naming; a missing filter fails loudly; renaming a service no longer orphans history.
 - **Negative**: migration of every tenant table and of local data; larger sorting keys; the SDK and Collector contract (`service.name`) is unchanged but is no longer the identity of the tenant.
 - **Decided**: `ServiceName` stays in the key and in the predicate; it is what lets ClickHouse prune parts.
-- **Rollout**: rows written before the migration are invisible until `make backfill-experiment-id` runs. Agents keep sending traces through the gateway (ADR-089); a Collector reachable directly would write rows with no experiment, which nobody can read (ADR-090 closes that path).
+- **Rollout**: rows written before the migration are invisible until the `backfill-experiment-id` Job runs. Agents keep sending traces through the gateway (ADR-089); a Collector reachable directly would write rows with no experiment, which nobody can read (ADR-090 closes that path).

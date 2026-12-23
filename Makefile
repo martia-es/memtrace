@@ -16,7 +16,7 @@ MEM_IMAGE ?= localhost/memtrace/mem:dev
 MEM_DISCOVERY_IMAGE ?= localhost/memtrace/mem-discovery:dev
 
 .DEFAULT_GOAL := help
-.PHONY: demo demo-down demo-reset load-seed load-read load-clean load-ingest help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics dedupe dedupe-cleanup compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate backfill-experiment-id netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs weather weather-bg weather-stop weather-restart rag rag-bg rag-stop rag-restart
+.PHONY: demo demo-down demo-reset load-seed load-read load-clean load-ingest help check up images dashboard api ingest monitoring monitoring-down prune kafka-topics compact metrics-server keda autoscaling autoscaling-down status forward logs query migrate netpol-check migrate-postgres pricing-sync quality-sync down reset db-reset dev-data docs assistants assistants-stop rollup backup restore-test load-gate
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -59,16 +59,15 @@ up: check ## Levanta todo en 1 solo comando (clúster, despliegue, migraciones y
 	@nohup kubectl port-forward svc/postgres 5432:5432 -n $(NS) >/dev/null 2>&1 &
 	@nohup kubectl port-forward svc/docs 8081:8080 -n $(NS) >/dev/null 2>&1 &
 	@nohup kubectl port-forward svc/api 3001:3001 -n $(NS) >/dev/null 2>&1 &
-	@$(MAKE) --no-print-directory weather-bg
-	@$(MAKE) --no-print-directory rag-bg
+	@$(MAKE) --no-print-directory assistants
 	@echo ""
 	@echo "✨ ¡Todo listo en 1 solo comando!"
 	@echo "  • Dashboard:         http://localhost:8080"
 	@echo "  • Documentación:     http://localhost:8081"
 	@echo "  • API (SDK/ejemplos): http://localhost:3001"
 	@echo "  • UI de ClickHouse:  http://localhost:8123/play (Usuario: default | Pass: memtrace-dev-only)"
-	@echo "  • Asistente del tiempo: http://localhost:8000 (logs: weather_assistant/uvicorn.log)"
-	@echo "  • Asistente RAG de FAQs: http://localhost:8001 (logs: rag_assistant/uvicorn.log)"
+	@echo "  • Asistente del tiempo: http://localhost:8000 (logs: examples/weather_assistant/uvicorn.log)"
+	@echo "  • Asistente RAG de FAQs: http://localhost:8001 (logs: examples/rag_assistant/uvicorn.log)"
 	@echo "  • OTel Collector:    solo accesible desde el servicio ingest (ingesta: http://localhost:8080/api/v1/ingest)"
 	@echo "  • Postgres:          localhost:5432 (Usuario: memtrace | DB: memtrace_identity | Pass: memtrace-dev-only)"
 	@echo ""
@@ -193,32 +192,10 @@ rollup: ## Calcula ahora los totales por hora de Overview y Errores (ADR-106) si
 	kubectl wait --for=condition=complete job/rollup-overview-manual -n $(NS) --timeout=3600s
 	kubectl logs job/rollup-overview-manual -n $(NS)
 
-dedupe: ## Relanza el Job que cambia otel_traces a su versión sin duplicados (ADR-099); es idempotente
-	kubectl delete job dedupe-otel-traces -n $(NS) --ignore-not-found
-	kubectl apply -f k8s/88-dedupe-otel-traces.yaml
-	kubectl wait --for=condition=complete job/dedupe-otel-traces -n $(NS) --timeout=3600s
-	kubectl logs job/dedupe-otel-traces -n $(NS) --tail=20
-
-dedupe-cleanup: ## Borra la tabla antigua otel_traces_pre_dedup (ocupa disco) una vez comprobado el cambio (pide confirmación)
-	@read -p "Borra la copia de otel_traces anterior al cambio de motor (ADR-099). ¿Seguro? [y/N] " ans; \
-	if [ "$$ans" = "y" ] || [ "$$ans" = "Y" ]; then \
-		pw=$$(kubectl get secret clickhouse-credentials -n $(NS) -o jsonpath='{.data.password}' | base64 -d); \
-		ch="kubectl exec statefulset/clickhouse -n $(NS) -c clickhouse -- clickhouse-client --password $$pw"; \
-		done=$$($$ch --query "SELECT count() FROM memtrace.schema_migrations WHERE version = 'dedupe-otel-traces'"); \
-		[ "$$done" = "1" ] || { echo "El cambio aún no está verificado: ejecuta antes make dedupe"; exit 1; }; \
-		$$ch --query "DROP TABLE IF EXISTS memtrace.otel_traces_pre_dedup SYNC" && echo "Tabla antigua borrada"; \
-	else echo "Cancelado"; fi
-
 migrate: ## Relanza las migraciones de ClickHouse
 	kubectl delete job clickhouse-migrate kafka-topics dedupe-otel-traces -n $(NS) --ignore-not-found
 	kubectl apply -k .
 	kubectl wait --for=condition=complete job/clickhouse-migrate -n $(NS) --timeout=300s
-
-backfill-experiment-id: ## Asigna el experimento a las filas de ClickHouse anteriores a la migración 013 (ADR-088)
-	kubectl delete job backfill-experiment-id -n $(NS) --ignore-not-found
-	kubectl apply -k .
-	kubectl wait --for=condition=complete job/backfill-experiment-id -n $(NS) --timeout=600s
-	kubectl logs job/backfill-experiment-id -n $(NS)
 
 migrate-postgres: ## Relanza las migraciones de Postgres (necesario tras añadir un archivo en migrations/postgres/)
 	kubectl delete job postgres-migrate -n $(NS) --ignore-not-found
@@ -257,7 +234,7 @@ demo-down: ## Stops the Compose demo and keeps its data
 demo-reset: ## Stops the Compose demo and DELETES its data
 	$(DEMO_COMPOSE) down -v
 
-down: weather-stop ## Para el clúster conservando los datos (reanuda con 'make up')
+down: assistants-stop ## Para el clúster conservando los datos (reanuda con 'make up')
 	@pkill -f "kubectl port-forward" 2>/dev/null || true
 	docker stop $(CLUSTER)-control-plane 2>/dev/null || true
 
@@ -319,7 +296,7 @@ dev-data: ## Genera trazas de ejemplo (agente simulado) para probar el dashboard
 	@test -n "$$MEMTRACE_API_KEY" || { echo "Falta MEMTRACE_API_KEY: crea una API key en Admin → experimento → API keys y expórtala (el Collector ya no es accesible sin la pasarela, ADR-090)"; exit 1; }
 	MEMTRACE_OTLP_PROTOCOL=http/protobuf MEMTRACE_OTLP_ENDPOINT=http://localhost:8080/api/v1/ingest \
 	MEMTRACE_OTLP_HEADERS="authorization=Bearer $$MEMTRACE_API_KEY" \
-	MEMTRACE_CAPTURE_CONTENT=true MEMTRACE_BATCH_SCHEDULE_DELAY_MS=500 $(PYTHON) examples/02_multi_step_agent.py
+	MEMTRACE_CAPTURE_CONTENT=true MEMTRACE_BATCH_SCHEDULE_DELAY_MS=500 $(PYTHON) examples/scripts/02_multi_step_agent.py
 
 netpol-check: ## Comprueba si el CNI del clúster aplica las NetworkPolicy (un pod ajeno no debe llegar al Collector)
 	@kubectl run netpol-probe -n $(NS) --rm -i --restart=Never --labels=app=intruder --image=curlimages/curl:8.8.0 --command -- \
@@ -328,55 +305,18 @@ netpol-check: ## Comprueba si el CNI del clúster aplica las NetworkPolicy (un p
 	elif grep -q "respuesta=401" /tmp/netpol-probe.out; then echo "AVISO: el pod ajeno LLEGÓ al Collector. Tu CNI no aplica NetworkPolicy (kindnet): solo te protege el token del Collector. Usa Calico o Cilium (ver ADR-090)"; \
 	else echo "Resultado inesperado: revisa /tmp/netpol-probe.out"; fi
 
-weather: ## Arranca el asistente del tiempo (API + UI en http://localhost:8000). Ctrl+C para parar
-	@command -v uv >/dev/null 2>&1 || { echo "Falta 'uv': instálalo antes de continuar"; exit 1; }
-	cd weather_assistant && uv sync --all-groups && uv run uvicorn app.main:app --reload --port 8000
+# Cada asistente relee su .env (y el de la raíz como respaldo) solo al arrancar: repetir el comando los reinicia.
+# Para que el RAG enlace trazas y prompt hacen falta, de su experimento: RAG_ASSISTANT_MEMTRACE_HEADERS,
+# RAG_ASSISTANT_MEMTRACE_API_URL (con su id) y RAG_ASSISTANT_MEMTRACE_API_KEY
+assistants: assistants-stop ## Arranca (o reinicia) en segundo plano los asistentes de ejemplo: tiempo (:8000) y RAG (:8001)
+	@command -v uv >/dev/null 2>&1 || { echo "Falta 'uv': omito los asistentes"; exit 0; }; \
+	for var in RAG_ASSISTANT_MEMTRACE_HEADERS RAG_ASSISTANT_MEMTRACE_API_URL RAG_ASSISTANT_MEMTRACE_API_KEY; do \
+		grep -qs "^$$var=." examples/rag_assistant/.env .env || echo "Aviso: falta $$var en .env: el RAG no enlazará sus trazas o su prompt"; \
+	done; \
+	(cd examples/weather_assistant && uv sync --all-groups >/dev/null && \
+		(nohup uv run uvicorn app.main:app --reload --port 8000 >uvicorn.log 2>&1 &)); \
+	(cd examples/rag_assistant && uv sync --all-groups >/dev/null && \
+		(MEMTRACE_ENVIRONMENT=$${MEMTRACE_ENVIRONMENT:-dev} nohup uv run uvicorn app.main:app --reload --port 8001 >uvicorn.log 2>&1 &))
 
-weather-stop: ## Para el asistente del tiempo lanzado en segundo plano
-	@pkill -f "uvicorn app.main:app --reload --port 8000" 2>/dev/null || true
-
-# Relanza el asistente en segundo plano: el proceso nuevo relee el .env (la API key de MemTrace se lee solo al arrancar)
-weather-bg: weather-stop ## Arranca el asistente del tiempo en segundo plano (lo usa make up)
-	@command -v uv >/dev/null 2>&1 || { echo "Falta 'uv': omito el asistente del tiempo"; exit 0; }
-	@cd weather_assistant && uv sync --all-groups >/dev/null && \
-		(nohup uv run uvicorn app.main:app --reload --port 8000 >uvicorn.log 2>&1 &)
-
-weather-restart: weather-bg ## Reinicia el asistente del tiempo (relee el .env: API key, id del experimento y prompt solo se leen al arrancar)
-	@sleep 4
-	@echo "Asistente reiniciado: http://localhost:8000 (logs: weather_assistant/uvicorn.log)"
-	@curl -s -m 5 http://localhost:8000/api/prompt && echo || echo "Aún arrancando: revisa weather_assistant/uvicorn.log"
-
-rag: ## Arranca el asistente RAG de FAQs (API + UI en http://localhost:8001). Ctrl+C para parar
-	@command -v uv >/dev/null 2>&1 || { echo "Falta 'uv': instálalo antes de continuar"; exit 1; }
-	cd rag_assistant && uv sync --all-groups && uv run uvicorn app.main:app --reload --port 8001
-
-rag-stop: ## Para el asistente RAG lanzado en segundo plano
-	@pkill -f "uvicorn app.main:app --reload --port 8001" 2>/dev/null || true
-
-# Lee rag_assistant/.env (y el .env de la raíz como respaldo) solo al arrancar. Para que cada traza lleve su prompt hacen falta, de ese experimento (el del RAG):
-# RAG_ASSISTANT_MEMTRACE_HEADERS, RAG_ASSISTANT_MEMTRACE_API_URL (con su id) y RAG_ASSISTANT_MEMTRACE_API_KEY
-rag-bg: rag-stop ## Arranca el asistente RAG en segundo plano enlazado a MemTrace: trazas + prompt del registro (lo usa make up)
-	@command -v uv >/dev/null 2>&1 || { echo "Falta 'uv': omito el asistente RAG"; exit 0; }
-	@for var in RAG_ASSISTANT_MEMTRACE_HEADERS RAG_ASSISTANT_MEMTRACE_API_URL RAG_ASSISTANT_MEMTRACE_API_KEY; do \
-		grep -qs "^$$var=." rag_assistant/.env .env || echo "Aviso: falta $$var en .env: el RAG no enlazará $$( [ $$var = RAG_ASSISTANT_MEMTRACE_HEADERS ] && echo las trazas || echo el prompt )"; \
-	done
-	@cd rag_assistant && uv sync --all-groups >/dev/null && \
-		(MEMTRACE_ENVIRONMENT=$${MEMTRACE_ENVIRONMENT:-dev} nohup uv run uvicorn app.main:app --reload --port 8001 >uvicorn.log 2>&1 &)
-
-rag-restart: rag-bg ## Reinicia el asistente RAG (relee el .env) y muestra qué prompt usa
-	@sleep 6
-	@echo "Asistente RAG reiniciado: http://localhost:8001 (logs: rag_assistant/uvicorn.log)"
-	@curl -s -m 5 http://localhost:8001/api/prompt && echo || echo "Aún arrancando: revisa rag_assistant/uvicorn.log"
-
-diagrams:
-	cd docs/architecture && env -u GEMINI_API_KEY npx likec4@1.59.2 serve
-
-NGROK_DOMAIN ?= data-unsealed-resigned.ngrok-free.dev
-
-tunel: ## Expone la API (puerto 3001) en un dominio público fijo de ngrok: lo necesita el webhook de la GitHub App (ADR-064)
-	@command -v ngrok >/dev/null 2>&1 || { echo "Falta 'ngrok': brew install ngrok"; exit 1; }
-	@echo "Webhook URL de la GitHub App: https://$(NGROK_DOMAIN)/api/v1/webhooks/github"
-	ngrok http --url=$(NGROK_DOMAIN) 3001
-
-npm-publish:
-	npm publish --access public --provenance=false
+assistants-stop: ## Para los asistentes de ejemplo
+	@pkill -f "uvicorn app.main:app --reload --port 800[01]" 2>/dev/null || true

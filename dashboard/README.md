@@ -11,7 +11,7 @@ npm install
 npm run dev        # http://localhost:5173  (el proxy /api → http://localhost:3001)
 ```
 
-Para generar datos de prueba: `MEMTRACE_CAPTURE_CONTENT=true python examples/02_multi_step_agent.py`.
+Para generar datos de prueba: `MEMTRACE_CAPTURE_CONTENT=true python examples/scripts/02_multi_step_agent.py`.
 
 | Pantalla | |
 |---|---|

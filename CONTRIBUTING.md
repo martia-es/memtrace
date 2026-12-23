@@ -33,7 +33,7 @@ make down      # stop it
 | `migrations/` | Versioned SQL for ClickHouse and Postgres |
 | `k8s/`, `deploy/helm/` | Kustomize (development) and Helm (production). They must stay in sync |
 | `docs/`, `docs-site/` | Internal docs and public docs |
-| `weather_assistant/`, `rag_assistant/`, `examples/` | Example agents |
+| `examples/` | Example agents and scripts |
 
 Architecture rules that every change must respect (the full vision is in [`docs/roadmap.md`](docs/roadmap.md)):
 
