@@ -1,6 +1,6 @@
 ---
 id: T-20261223-radius-token
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/styles/app.css
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: ec3bc044f190
 sessions: cd5892c9-e193-41b3-99c5-5f94f668beee
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Bordes redondeados en las cajas con esquinas cuadradas
 
