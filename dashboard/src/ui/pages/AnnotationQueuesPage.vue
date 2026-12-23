@@ -354,7 +354,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 }
 .hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .muted {
   color: var(--mt-muted);
@@ -375,14 +375,14 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   gap: 4px;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   letter-spacing: 0.08em;
   opacity: 0.8;
 }
 .inbox h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--mt-fs-kpi);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -397,7 +397,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   border-radius: var(--mt-radius-xs);
   background: var(--mt-highlight-soft);
   color: var(--mt-highlight-ink);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   width: fit-content;
 }
@@ -422,7 +422,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   background: var(--mt-soft);
   border-bottom: 1px solid var(--mt-line);
   color: var(--mt-muted);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -445,7 +445,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 .desc {
   overflow: hidden;
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -463,7 +463,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   border-radius: var(--mt-radius-xs);
   background: var(--mt-accent-tint);
   color: var(--mt-accent-text);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .progress-cell {
@@ -474,7 +474,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 .progress-top {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .done-count,
 .state {
@@ -513,7 +513,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   color: var(--mt-accent-ink);
   border: 2px solid var(--mt-card);
   margin-left: -6px;
-  font-size: 10px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   box-sizing: border-box;
 }
@@ -527,7 +527,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 }
 .name {
   font-weight: 800;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
 }
 .actions {
   display: flex;
@@ -559,7 +559,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 .footnote {
   max-width: 760px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.5;
 }
 .modal-form {
@@ -571,7 +571,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .rubric {
   border: 1px solid var(--mt-line);
@@ -584,12 +584,12 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
 .rubric legend {
   padding: 0 6px;
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .rubric-row {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 
 

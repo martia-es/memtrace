@@ -33,7 +33,7 @@ const chip = computed(() => {
   gap: 6px;
 }
 .inner-errors {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   color: var(--mt-err-ink);
 }

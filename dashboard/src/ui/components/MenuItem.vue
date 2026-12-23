@@ -9,6 +9,6 @@ withDefaults(defineProps<{ active?: boolean; danger?: boolean; disabled?: boolea
 </template>
 
 <style scoped>
-.mt-menu-item { box-sizing: border-box; text-decoration: none; text-align: left; font: inherit; font-size: 13px; }
+.mt-menu-item { box-sizing: border-box; text-decoration: none; text-align: left; font: inherit; font-size: var(--mt-fs-md); }
 .mt-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

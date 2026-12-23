@@ -652,7 +652,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 }
 .panel-header h3 {
   margin: 0 0 4px;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 700;
   color: var(--mt-ink);
   letter-spacing: -0.01em;
@@ -664,7 +664,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 }
 .panel-hint {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
 }
 .field {
@@ -674,14 +674,14 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   gap: 6px;
 }
 .field label {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 
@@ -719,7 +719,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 .result-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .result-table th,
 .result-table td {
@@ -730,7 +730,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 .result-table th {
   color: var(--mt-muted);
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
@@ -743,12 +743,12 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   gap: 8px;
 }
 .error-text {
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-err-ink);
   margin: 0;
 }
 .number-tile.small {
-  font-size: 28px;
+  font-size: var(--mt-fs-kpi);
   padding: 4px;
 }
 .saved-section {
@@ -764,14 +764,14 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 }
 .saved-section-head h4 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   color: var(--mt-ink);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .saved-section-head .panel-count {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   color: var(--mt-muted);
 }
@@ -800,7 +800,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   justify-content: space-between;
 }
 .saved-head .name {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   color: var(--mt-ink);
 }
@@ -810,7 +810,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
 .chip-pencil { opacity: 0.45; }
 .chip-wrap:hover .chip-pencil, .chip-pencil:focus-visible { opacity: 1; }
 .chip-wrap.renamed :deep(.mt-chip) { border-style: dashed; }
-.chip-edit input { height: 30px; padding: 0 10px; border: 1px solid var(--mt-accent); border-radius: 999px; background: transparent; color: var(--mt-ink); font: inherit; font-size: 13px; }
+.chip-edit input { height: 30px; padding: 0 10px; border: 1px solid var(--mt-accent); border-radius: 999px; background: transparent; color: var(--mt-ink); font: inherit; font-size: var(--mt-fs-md); }
 .cc-grid {
   display: grid;
   grid-template-columns: 380px minmax(0, 1fr);
@@ -835,7 +835,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   gap: 10px;
 }
 .cc-title {
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 800;
   color: var(--mt-ink);
 }
@@ -853,7 +853,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   background: var(--mt-line-2);
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -919,11 +919,11 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   border-color: var(--mt-muted);
 }
 .q-text {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 .q-basis {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .pill-row {
@@ -1004,7 +1004,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   gap: 10px;
 }
 .headline-value {
-  font-size: 32px;
+  font-size: var(--mt-fs-kpi);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1013,7 +1013,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   align-self: center;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   background: var(--mt-soft);
   color: var(--mt-muted);
@@ -1034,7 +1034,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   border-radius: var(--mt-radius-sm, 8px);
   background: var(--mt-warn-bg, #fef3c7);
   color: var(--mt-warn-ink, #92400e);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .preview-foot {
   margin-top: auto;

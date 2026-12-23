@@ -1,8 +1,8 @@
 .modal-form { display: flex; flex-direction: column; gap: 12px; }
 
-.field-error { font-size: 12px; color: var(--mt-err-ink); font-weight: 600; }
-.hint { margin: 0; font-size: 12px; color: var(--mt-muted); }
-.check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.field-error { font-size: var(--mt-fs-sm); color: var(--mt-err-ink); font-weight: 600; }
+.hint { margin: 0; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
+.check { display: flex; align-items: center; gap: 8px; font-size: var(--mt-fs-md); font-weight: 600; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .spacer { flex: 1; }

@@ -109,8 +109,8 @@ function onKey(event: KeyboardEvent) {
 .chat { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: var(--mt-sans); }
 .msgs { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow-y: auto; }
 .empty p { margin: 0; white-space: pre-line; }
-.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: auto 0; text-align: center; font-size: 13px; color: var(--mt-muted); }
-.msg { max-width: 85%; padding: 8px 11px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: calc(var(--mt-radius-lg) + 4px); }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: auto 0; text-align: center; font-size: var(--mt-fs-md); color: var(--mt-muted); }
+.msg { max-width: 85%; padding: 8px 11px; font-size: var(--mt-fs-md); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: calc(var(--mt-radius-lg) + 4px); }
 .msg.user { align-self: flex-end; color: var(--mt-accent-ink); background: var(--mt-accent); border-bottom-right-radius: var(--mt-radius-xs); }
 .msg.agent { align-self: flex-start; color: var(--mt-ink); background: color-mix(in srgb, var(--mt-accent) 9%, var(--mt-card)); border-bottom-left-radius: var(--mt-radius-xs); }
 .msg.error { align-self: flex-start; color: var(--mt-err-ink); border: 1px solid var(--mt-err); }
@@ -121,11 +121,11 @@ function onKey(event: KeyboardEvent) {
 .vote.on { color: var(--mt-accent-text); background: var(--mt-accent-soft); border-color: var(--mt-accent); }
 
 .compose { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border-top: 1px solid var(--mt-line); }
-.compose textarea { flex: 1; box-sizing: border-box; min-height: 34px; max-height: 110px; padding: 7px 10px; font: inherit; font-size: 13px; color: var(--mt-ink); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); resize: none; field-sizing: content; }
+.compose textarea { flex: 1; box-sizing: border-box; min-height: 34px; max-height: 110px; padding: 7px 10px; font: inherit; font-size: var(--mt-fs-md); color: var(--mt-ink); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); resize: none; field-sizing: content; }
 .compose textarea:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 1px; }
 
 
 .large .msgs { padding: 24px max(16px, 14%); }
-.large .msg, .large .compose textarea { font-size: 14px; }
+.large .msg, .large .compose textarea { font-size: var(--mt-fs-md); }
 .large .compose { padding: 12px max(16px, 14%) 20px; }
 </style>

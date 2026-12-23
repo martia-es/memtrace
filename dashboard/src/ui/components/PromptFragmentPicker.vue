@@ -152,7 +152,7 @@ const tagsOf = (f: PromptSummaryDto) => sortEnvironments(Object.keys(f.tags)).ma
 }
 .soft {
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .pad,
 .pad-sm {
@@ -206,7 +206,7 @@ const tagsOf = (f: PromptSummaryDto) => sortEnvironments(Object.keys(f.tags)).ma
 }
 .eyebrow {
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   letter-spacing: 0.08em;
   color: var(--mt-faint);
 }
@@ -229,7 +229,7 @@ const tagsOf = (f: PromptSummaryDto) => sortEnvironments(Object.keys(f.tags)).ma
   max-height: 140px;
   overflow: auto;
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.55;
   color: var(--mt-muted);
   white-space: pre-wrap;
@@ -258,7 +258,7 @@ const tagsOf = (f: PromptSummaryDto) => sortEnvironments(Object.keys(f.tags)).ma
   border: 1px solid var(--mt-line);
   border-radius: 4px;
   background: var(--mt-card);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   overflow-wrap: anywhere;
 }
 

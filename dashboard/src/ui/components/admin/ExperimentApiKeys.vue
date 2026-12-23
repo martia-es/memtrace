@@ -127,7 +127,7 @@ function copy(text: string) {
 }
 .revealed-title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 .dismiss {

@@ -63,11 +63,11 @@ function onModeSelected(mode: AssistantDisplayMode) {
 .backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.45); }
 .bar { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 12px; background: color-mix(in srgb, var(--mt-accent) 7%, var(--mt-card)); border-bottom: 1px solid var(--mt-line); }
 .dock.min .bar { border-bottom: none; }
-.title { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 4px 0; font: inherit; font-size: 13px; color: var(--mt-ink); background: none; border: none; cursor: pointer; text-align: left; }
+.title { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 4px 0; font: inherit; font-size: var(--mt-fs-md); color: var(--mt-ink); background: none; border: none; cursor: pointer; text-align: left; }
 .dock.panel .title { cursor: default; }
 .title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mt-accent); }
-.env { flex: none; font-family: var(--mt-mono); font-size: 11px; color: var(--mt-muted); }
+.env { flex: none; font-family: var(--mt-mono); font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 
 
 .title:focus-visible, .icon:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }

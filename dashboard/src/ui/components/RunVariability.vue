@@ -104,16 +104,16 @@ const SNIPPET = `run_experiment(
 <style scoped>
 .variability { display: flex; flex-direction: column; gap: 16px; min-width: 0; font-family: var(--mt-sans); }
 .card { flex-shrink: 0; gap: 10px; }
-h3 { margin: 0 0 4px; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+h3 { margin: 0 0 4px; font-size: var(--mt-fs-md); font-weight: 700; letter-spacing: -0.01em; }
 h3 .hint { font-weight: 400; margin-left: 8px; }
-.hint { margin: 0; font-size: 12.5px; color: var(--mt-muted); }
-.hint code { font-family: var(--mt-mono); font-size: 12px; background: var(--mt-soft); padding: 1px 5px; border-radius: var(--mt-radius-sm); }
+.hint { margin: 0; font-size: var(--mt-fs-md); color: var(--mt-muted); }
+.hint code { font-family: var(--mt-mono); font-size: var(--mt-fs-sm); background: var(--mt-soft); padding: 1px 5px; border-radius: var(--mt-radius-sm); }
 .layout-fixed { table-layout: fixed; }
 .layout-fixed .preview { max-width: none; }
 .num { text-align: right; }
-.mono { font-family: var(--mt-mono); font-size: 12.5px; }
+.mono { font-family: var(--mt-mono); font-size: var(--mt-fs-md); }
 .ev-col { width: 140px; }
 .out-col { width: 200px; }
 .chip { margin-right: 4px; min-width: 26px; justify-content: center; }
-.snippet { margin: 0; padding: 12px 14px; border-radius: var(--mt-radius-sm); background: var(--mt-ink); color: var(--mt-card); font-family: var(--mt-mono); font-size: 12px; line-height: 1.6; overflow-x: auto; }
+.snippet { margin: 0; padding: 12px 14px; border-radius: var(--mt-radius-sm); background: var(--mt-ink); color: var(--mt-card); font-family: var(--mt-mono); font-size: var(--mt-fs-sm); line-height: 1.6; overflow-x: auto; }
 </style>

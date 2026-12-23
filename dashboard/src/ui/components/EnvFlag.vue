@@ -15,7 +15,7 @@ defineProps<{ env: string }>();
   padding: 0 7px;
   border-radius: var(--mt-radius-xs);
   font-family: var(--mt-mono);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 500;
   letter-spacing: 0.04em;
   white-space: nowrap;

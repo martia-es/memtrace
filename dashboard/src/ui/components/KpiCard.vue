@@ -31,7 +31,7 @@ defineProps<{ label: string; value: string; hint?: string; tone?: "default" | "p
 }
 .label {
   color: var(--mt-accent);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 900;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -54,7 +54,7 @@ defineProps<{ label: string; value: string; hint?: string; tone?: "default" | "p
 }
 .hint {
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.35;
 }
 </style>

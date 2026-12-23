@@ -508,7 +508,7 @@ const widerRanges = computed(() => {
   background: var(--mt-accent-soft);
   color: var(--mt-accent-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   cursor: pointer;
 }
 .page {
@@ -540,17 +540,17 @@ const widerRanges = computed(() => {
   flex-wrap: wrap;
   gap: 2px 14px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .stats-title {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
 }
 .stat b {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 800;
   color: var(--mt-ink);
 }
@@ -631,7 +631,7 @@ th.col-input {
   text-align: right;
 }
 .mono {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 400;
 }
 .item {

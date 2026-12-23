@@ -111,9 +111,9 @@ const empty = computed(() => !loading.value && !failed.value && results.value.le
 .picker { position: relative; }
 .chosen, .options li { display: flex; align-items: center; gap: 10px; }
 .chosen { padding: 4px 8px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); background: var(--mt-card); }
-.who { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 13px; line-height: 1.25; }
-.who small { color: var(--mt-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-.link { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 700; color: var(--mt-accent-text); cursor: pointer; }
+.who { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: var(--mt-fs-md); line-height: 1.25; }
+.who small { color: var(--mt-muted); font-size: var(--mt-fs-sm); overflow: hidden; text-overflow: ellipsis; }
+.link { background: none; border: 0; padding: 0; font: inherit; font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-accent-text); cursor: pointer; }
 /* en el flujo, no flotando: el modal crece con la lista en vez de recortarla */
 .options {
   margin: 6px 0 0; padding: 4px; list-style: none;
@@ -122,5 +122,5 @@ const empty = computed(() => !loading.value && !failed.value && results.value.le
 }
 .options li { padding: 6px 8px; border-radius: var(--mt-radius-sm); cursor: pointer; }
 .options li.active { background: var(--mt-accent-soft); }
-.options li.note { cursor: default; color: var(--mt-muted); font-size: 12px; }
+.options li.note { cursor: default; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 </style>

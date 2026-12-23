@@ -152,7 +152,7 @@ async function setArchived(config: ScoreConfigDto, archived: boolean) {
 }
 .hint {
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 .hint code {
@@ -160,7 +160,7 @@ async function setArchived(config: ScoreConfigDto, archived: boolean) {
   background: var(--mt-soft);
   padding: 1px 5px;
   border-radius: var(--mt-radius-sm);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .config-list {
   list-style: none;
@@ -190,12 +190,12 @@ async function setArchived(config: ScoreConfigDto, archived: boolean) {
 }
 .config-name {
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .config-scale,
 .config-desc {
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -205,7 +205,7 @@ async function setArchived(config: ScoreConfigDto, archived: boolean) {
   border-radius: 999px;
   background: var(--mt-soft);
   color: var(--mt-muted);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
 }
 .archived-pill {

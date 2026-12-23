@@ -513,7 +513,7 @@ async function confirmDelete() {
 }
 .hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .muted {
   color: var(--mt-muted);
@@ -611,11 +611,11 @@ async function confirmDelete() {
   padding: 1px 6px;
   border-radius: 4px;
   background: var(--mt-soft);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-ink);
 }
 .file-meta {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .file-actions {
   position: absolute;
@@ -649,7 +649,7 @@ async function confirmDelete() {
   background: var(--mt-card);
   color: var(--mt-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   cursor: pointer;
 }
 .folder:hover {
@@ -687,12 +687,12 @@ async function confirmDelete() {
   background: var(--mt-soft-2);
   color: var(--mt-accent);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   text-align: center;
   cursor: pointer;
 }
 .file.drop strong {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .file.drop:disabled {
   cursor: progress;
@@ -732,7 +732,7 @@ async function confirmDelete() {
   border-radius: var(--mt-radius-lg);
   background: color-mix(in srgb, var(--mt-card) 88%, transparent);
   color: var(--mt-accent);
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 800;
   pointer-events: none;
 }

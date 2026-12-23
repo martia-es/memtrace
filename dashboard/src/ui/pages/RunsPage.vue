@@ -255,7 +255,7 @@ function openRun(run: RunListItemDto) {
 }
 .insight h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 800;
 }
 .delta-row {
@@ -275,20 +275,20 @@ function openRun(run: RunListItemDto) {
 }
 .faint {
   color: var(--mt-faint);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .center {
   text-align: center;
 }
 .hint {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .muted {
   color: var(--mt-muted);
 }
 .small {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .table-card {
   flex: 1;
@@ -345,7 +345,7 @@ function openRun(run: RunListItemDto) {
 }
 .compare-sub {
   opacity: 0.75;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .compare-actions {
   margin-left: auto;

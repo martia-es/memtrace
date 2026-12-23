@@ -54,7 +54,7 @@ const mark = (kind: DiffCell["kind"]) => (kind === "add" ? "+" : kind === "del" 
 <style scoped>
 .muted {
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .card { overflow: hidden; }
 .head {
@@ -63,11 +63,11 @@ const mark = (kind: DiffCell["kind"]) => (kind === "add" ? "+" : kind === "del" 
   gap: 10px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--mt-line);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .summary {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .diff {
   display: grid;
@@ -79,7 +79,7 @@ const mark = (kind: DiffCell["kind"]) => (kind === "add" ? "+" : kind === "del" 
   background: var(--mt-soft-2);
   border-bottom: 1px solid var(--mt-line);
   font-family: var(--mt-mono, "JetBrains Mono", monospace);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -101,14 +101,14 @@ const mark = (kind: DiffCell["kind"]) => (kind === "add" ? "+" : kind === "del" 
   padding-right: 8px;
   text-align: right;
   font-family: var(--mt-mono, "JetBrains Mono", monospace);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-faint);
 }
 .mark {
   flex: none;
   width: 16px;
   font-family: var(--mt-mono, "JetBrains Mono", monospace);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 .line {
@@ -117,7 +117,7 @@ const mark = (kind: DiffCell["kind"]) => (kind === "add" ? "+" : kind === "del" 
   margin: 0;
   padding-right: 12px;
   font-family: var(--mt-mono, "JetBrains Mono", monospace);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   white-space: pre-wrap;
   word-break: break-word;
 }

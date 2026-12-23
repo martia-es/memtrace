@@ -31,20 +31,20 @@ const blocks = computed(() => parseMarkdown(props.source, { breaks: props.breaks
 </template>
 
 <style scoped>
-.markdown { font-size: 13px; line-height: 1.55; color: var(--mt-ink); }
+.markdown { font-size: var(--mt-fs-md); line-height: 1.55; color: var(--mt-ink); }
 .markdown > * { margin: 0 0 8px; }
 .markdown > :last-child { margin-bottom: 0; }
 .markdown h4, .markdown h5, .markdown h6 { font-weight: 700; line-height: 1.3; }
-.markdown h4 { font-size: 16px; }
-.markdown h5 { font-size: 14px; }
-.markdown h6 { font-size: 13px; }
+.markdown h4 { font-size: var(--mt-fs-lg); }
+.markdown h5 { font-size: var(--mt-fs-md); }
+.markdown h6 { font-size: var(--mt-fs-md); }
 .markdown ul, .markdown ol { padding-left: 20px; }
-.markdown code { font-family: var(--mt-mono, ui-monospace, monospace); font-size: 12px; background: var(--mt-soft); border-radius: 4px; padding: 1px 4px; }
+.markdown code { font-family: var(--mt-mono, ui-monospace, monospace); font-size: var(--mt-fs-sm); background: var(--mt-soft); border-radius: 4px; padding: 1px 4px; }
 .markdown pre { background: var(--mt-soft); border: 1px solid var(--mt-line); border-radius: var(--mt-radius); padding: 8px 10px; overflow-x: auto; white-space: pre; }
 .markdown pre code { background: none; padding: 0; }
 .markdown blockquote { border-left: 3px solid var(--mt-line); padding-left: 10px; color: var(--mt-muted, var(--mt-ink)); }
 .markdown .table-scroll { overflow-x: auto; }
-.markdown table { border-collapse: collapse; font-size: 12.5px; }
+.markdown table { border-collapse: collapse; font-size: var(--mt-fs-md); }
 .markdown th, .markdown td { border: 1px solid var(--mt-line); padding: 4px 8px; text-align: left; }
 .markdown th { background: var(--mt-soft); font-weight: 700; }
 </style>

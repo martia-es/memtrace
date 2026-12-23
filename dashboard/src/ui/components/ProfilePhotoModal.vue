@@ -61,5 +61,5 @@ function picked() {
 <style scoped>
 .photo { display: flex; align-items: center; gap: 20px; }
 .photo p { margin: 0; color: var(--mt-muted); line-height: 1.5; }
-.photo-note { margin: 12px 0 0; color: var(--mt-muted); font-size: 12px; }
+.photo-note { margin: 12px 0 0; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 </style>

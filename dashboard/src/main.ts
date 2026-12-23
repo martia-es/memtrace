@@ -6,6 +6,7 @@ import "quasar/dist/quasar.css";
 import "@martia_es/css/components.css";
 import "./styles/app.css";
 import "./styles/martia-bridge.css";
+import "./styles/martia-type.css";
 import { Dark, Notify, Quasar } from "quasar";
 import { createApp } from "vue";
 import App from "./App.vue";

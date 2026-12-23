@@ -270,7 +270,7 @@ async function promote() {
   padding: 8px 12px;
   border-radius: var(--mt-radius-sm);
   background: var(--mt-soft);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .toolbar {
   display: flex;
@@ -283,16 +283,16 @@ async function promote() {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 4px 0 0;
 }
 .note {
   margin: 2px 0 0;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .scroll {
   max-height: 420px;
@@ -325,7 +325,7 @@ td.disagree {
 }
 .conversation h3 {
   margin: 0 0 8px;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .conversation :deep(.preview) {
   flex: 1;
@@ -349,7 +349,7 @@ td.disagree {
 }
 h4 {
   margin: 0 0 4px;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .plain {
   list-style: none;
@@ -385,7 +385,7 @@ select {
   background: var(--mt-card);
   color: var(--mt-ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 
 .push { margin-left: auto; }

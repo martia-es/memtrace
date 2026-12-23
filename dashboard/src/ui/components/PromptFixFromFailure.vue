@@ -251,7 +251,7 @@ async function save() {
 }
 .small {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .warn {
   margin: 0;
@@ -312,7 +312,7 @@ async function save() {
   border: 1.5px solid var(--mt-line);
   border-radius: 50%;
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
 }
 .steps li.now {
   color: var(--mt-ink);
@@ -355,7 +355,7 @@ async function save() {
   border-radius: 4px;
   background: var(--mt-soft-2);
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
 }
 .reason.error {
@@ -364,7 +364,7 @@ async function save() {
 }
 .case-answer {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -413,7 +413,7 @@ async function save() {
 }
 .case-error {
   color: var(--mt-highlight-ink);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -423,7 +423,7 @@ async function save() {
   align-items: center;
   gap: 10px;
   flex: none;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .paste {
   display: flex;
@@ -480,13 +480,13 @@ async function save() {
   border-radius: 4px;
   background: var(--mt-highlight-soft);
   color: var(--mt-highlight-ink);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .used {
   padding: 10px 16px;
   background: var(--mt-soft-2);
   border-top: 1px solid var(--mt-line-2);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .editor header {
@@ -530,7 +530,7 @@ async function save() {
 }
 .eyebrow {
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   letter-spacing: 0.08em;
   color: var(--mt-faint);
 }

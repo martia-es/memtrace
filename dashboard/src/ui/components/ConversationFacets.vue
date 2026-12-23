@@ -110,10 +110,10 @@ const removeFilter = (filter: MetricFilter) => emit("update:filters", props.filt
 <style scoped>
 .facets { width: 232px; flex-shrink: 0; display: flex; flex-direction: column; gap: 18px; padding: 14px; box-sizing: border-box; overflow: auto; min-height: 0; }
 fieldset { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
-legend { padding: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--mt-muted); }
+legend { padding: 0 0 6px; font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-muted); }
 .facets :deep(.mt-check) { display: flex; font-weight: 500; }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.count { margin-left: auto; font-size: 12px; color: var(--mt-muted); }
+.count { margin-left: auto; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .range { display: flex; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 899px) { .facets { width: 100%; max-height: 40vh; } }

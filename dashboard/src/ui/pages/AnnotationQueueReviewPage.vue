@@ -346,7 +346,7 @@ const progress = computed(() => {
 }
 .head h1 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 800;
 }
 .progress-wrap {
@@ -373,7 +373,7 @@ const progress = computed(() => {
 
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 .cols {
@@ -408,7 +408,7 @@ const progress = computed(() => {
   padding: 10px 20px;
   border-top: 1px solid var(--mt-line);
   background: var(--mt-card);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .main-foot a {
@@ -420,7 +420,7 @@ const progress = computed(() => {
 }
 .section-title {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -434,13 +434,13 @@ const progress = computed(() => {
   border-radius: var(--mt-radius-sm);
   border: 1px dashed var(--mt-line);
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .gone {
   margin: 0;
   padding: 24px;
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .rubric {
   overflow: auto;
@@ -460,7 +460,7 @@ const progress = computed(() => {
   border-radius: var(--mt-radius-sm);
   background: var(--mt-accent-tint);
   color: var(--mt-accent-text);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   line-height: 1.45;
   white-space: pre-wrap;
 }
@@ -487,7 +487,7 @@ const progress = computed(() => {
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 800;
 }
 .answered {
@@ -506,12 +506,12 @@ const progress = computed(() => {
 .answered-note {
   margin: 0 0 0 24px;
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   line-height: 1.45;
 }
 .req {
   color: var(--mt-err-ink);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .done {
@@ -520,7 +520,7 @@ const progress = computed(() => {
 .help {
   margin: 0;
   white-space: pre-wrap;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
 }
 .choices {
@@ -538,7 +538,7 @@ const progress = computed(() => {
   background: var(--mt-card);
   color: var(--mt-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 800;
   cursor: pointer;
   display: flex;
@@ -557,7 +557,7 @@ const progress = computed(() => {
 }
 kbd {
   font-family: var(--mt-mono);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 500;
   opacity: 0.6;
 }

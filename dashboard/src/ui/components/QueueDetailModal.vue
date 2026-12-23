@@ -234,14 +234,14 @@ const label = (item: QueueItemDto) => (item.targetType === "trace" ? t("queueDet
 h3 {
   margin: 0 0 6px;
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 4px 0 0;
 }
 .instructions {
@@ -249,7 +249,7 @@ h3 {
   padding: 10px 12px;
   border-radius: var(--mt-radius-lg);
   background: var(--mt-soft);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   white-space: pre-wrap;
 }
 .bar {
@@ -284,7 +284,7 @@ h3 {
   padding: 6px 10px;
   border-radius: var(--mt-radius-lg);
   background: var(--mt-soft);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .items {
   max-height: 260px;

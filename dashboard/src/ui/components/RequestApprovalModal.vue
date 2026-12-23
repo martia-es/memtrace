@@ -93,16 +93,16 @@ async function send() {
 
 <style scoped>
 .ask { display: flex; flex-direction: column; gap: 14px; min-width: min(520px, 80vw); }
-.eyebrow { font-size: 11px; letter-spacing: 0.06em; color: var(--mt-muted); }
-.rule { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--mt-line); font-size: 14px; }
+.eyebrow { font-size: var(--mt-fs-sm); letter-spacing: 0.06em; color: var(--mt-muted); }
+.rule { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--mt-line); font-size: var(--mt-fs-md); }
 .rule p { margin: 0; }
-.muted { color: var(--mt-muted); font-size: 12px; }
+.muted { color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 
 .people { border: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-legend { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-.person { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.problem { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--mt-err-ink); background: var(--mt-err-bg); border-radius: var(--mt-radius-sm); }
+legend { font-size: var(--mt-fs-md); font-weight: 700; margin-bottom: 4px; }
+.person { display: flex; align-items: center; gap: 8px; font-size: var(--mt-fs-md); }
+.problem { margin: 0; padding: 10px 12px; font-size: var(--mt-fs-md); color: var(--mt-err-ink); background: var(--mt-err-bg); border-radius: var(--mt-radius-sm); }
 .actions { display: flex; justify-content: flex-end; gap: 10px; }
-.ghost { height: 36px; padding: 0 16px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: transparent; color: var(--mt-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ghost { height: 36px; padding: 0 16px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: transparent; color: var(--mt-ink); font: inherit; font-size: var(--mt-fs-md); font-weight: 600; cursor: pointer; }
 
 </style>

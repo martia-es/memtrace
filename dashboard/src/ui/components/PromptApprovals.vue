@@ -134,10 +134,10 @@ const who = (r: ApprovalRequestDto, id: string | null) => (id ? (r.people[id] ??
 
 <style scoped>
 .approvals { display: flex; flex-direction: column; gap: 20px; }
-h3 { margin: 0 0 8px; font-size: 14px; }
-.muted { color: var(--mt-muted); font-size: 12px; margin: 0; }
+h3 { margin: 0 0 8px; font-size: var(--mt-fs-md); }
+.muted { color: var(--mt-muted); font-size: var(--mt-fs-sm); margin: 0; }
 .list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.card { font-size: 13px; }
+.card { font-size: var(--mt-fs-md); }
 header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .note { margin: 0; color: var(--mt-ink); }
 .progress, .decisions { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; }
@@ -149,7 +149,7 @@ header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .decide, .more { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .decide > :first-child { flex: 1; min-width: min(200px, 100%); }
 select { height: 32px; padding: 0 8px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-xs); background: transparent; color: var(--mt-ink); font: inherit; }
-.ghost { height: 32px; padding: 0 14px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: transparent; color: var(--mt-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ghost { height: 32px; padding: 0 14px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: transparent; color: var(--mt-ink); font: inherit; font-size: var(--mt-fs-md); font-weight: 600; cursor: pointer; }
 
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

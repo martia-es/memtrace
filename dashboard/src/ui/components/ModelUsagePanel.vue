@@ -131,7 +131,7 @@ const comparison = computed(() => {
 <style scoped>
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .usage-card { overflow-x: auto; flex: none; }
-.sub { margin: 0; color: var(--mt-muted); font-size: 12px; }
+.sub { margin: 0; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 .spend { display: flex; align-items: center; gap: 10px; }
 .amount { min-width: 56px; }
 .bar { display: block; width: 130px; height: 8px; border-radius: 4px; background: var(--mt-soft); overflow: hidden; }

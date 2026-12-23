@@ -74,7 +74,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   margin: 0;
   padding: 10px 14px;
   line-height: 1.55;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   overflow-wrap: anywhere;
   color: var(--mt-ink);
   border: 1px solid var(--mt-line);
@@ -106,7 +106,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   color: var(--mt-accent-text);
 }
 .who {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -121,7 +121,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   border: 1px dashed var(--mt-line);
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .data {
   max-width: 82%;
@@ -129,7 +129,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   border: 1px solid var(--mt-line);
   border-radius: var(--mt-radius-sm);
   background: var(--mt-card);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
 }
 .data summary {
@@ -149,7 +149,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   align-items: center;
   gap: 2px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-accent-text);
 }
 .data .when-open,
@@ -178,7 +178,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   background: var(--mt-soft);
   color: var(--mt-ink);
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .chat {
   gap: 14px;
@@ -188,7 +188,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
 }
 .chat .turn .bubble {
   padding: 14px 20px;
-  font-size: 15.5px;
+  font-size: var(--mt-fs-read);
   line-height: 1.65;
   border-radius: 4px 18px 18px 18px;
 }

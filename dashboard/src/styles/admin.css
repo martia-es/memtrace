@@ -18,20 +18,20 @@
 }
 .adm-title {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--mt-fs-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .adm-sub {
   margin: 4px 0 0;
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   max-width: 640px;
 }
 .adm-hint {
   margin: 0;
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .adm-hint code,
 .adm-code {
@@ -39,7 +39,7 @@
   background: var(--mt-soft);
   padding: 1px 5px;
   border-radius: var(--mt-radius-sm);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .adm-card {
   background: var(--mt-card);
@@ -48,7 +48,7 @@
 }
 .adm-section-title {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -107,14 +107,14 @@ a.adm-item:hover {
   flex-direction: column;
 }
 .adm-item-title {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .adm-item-meta {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -124,7 +124,7 @@ a.adm-item:hover {
   padding: 28px 16px;
   text-align: center;
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   border: 1px dashed var(--mt-line-2);
   border-radius: var(--mt-radius-lg);
 }
@@ -139,13 +139,13 @@ a.adm-item:hover {
   border-radius: 50%;
   background: var(--mt-soft);
   color: var(--mt-accent);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .adm-avatar.big {
   width: 40px;
   height: 40px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .adm-avatar.pending {
   background: var(--mt-warn-bg);
@@ -164,7 +164,7 @@ a.adm-item:hover {
 .adm-snippet pre {
   margin: 0;
   font-family: var(--mt-mono);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;
@@ -175,7 +175,7 @@ a.adm-item:hover {
   right: 8px;
   height: 26px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   background: var(--mt-card);
   color: var(--mt-muted);
   border: none;
@@ -207,12 +207,12 @@ a.adm-item:hover {
   border-radius: 50%;
   background: var(--mt-soft);
   color: var(--mt-ink);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .adm-step-title {
   margin: 4px 0 2px;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 .adm-step-body {

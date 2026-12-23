@@ -158,7 +158,7 @@ async function insert(snippet: string) {
 }
 .soft {
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 
 .rendered {
@@ -170,7 +170,7 @@ async function insert(snippet: string) {
   overflow: auto;
 }
 .md {
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -182,14 +182,14 @@ async function insert(snippet: string) {
   line-height: 1.3;
 }
 .md :deep(h1) {
-  font-size: 20px;
+  font-size: var(--mt-fs-xl);
 }
 .md :deep(h2) {
-  font-size: 17px;
+  font-size: var(--mt-fs-lg);
 }
 .md :deep(h3),
 .md :deep(h4) {
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
 }
 .md :deep(p),
 .md :deep(ul),
@@ -212,7 +212,7 @@ async function insert(snippet: string) {
   border-radius: 3px;
   background: var(--mt-soft);
   font-family: var(--mt-mono);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .md :deep(pre) {
   padding: 10px 12px;
@@ -230,7 +230,7 @@ async function insert(snippet: string) {
   background: var(--mt-highlight-soft);
   color: var(--mt-highlight-ink);
   font-family: var(--mt-mono);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .embedded {
   margin: 6px 0 12px;
@@ -243,7 +243,7 @@ async function insert(snippet: string) {
   display: block;
   margin-bottom: 6px;
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   letter-spacing: 0.06em;
   color: var(--mt-accent-text);
 }

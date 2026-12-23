@@ -86,5 +86,5 @@ async function saveReason() {
 .no.on { background: var(--mt-err-bg); border-color: var(--mt-err); }
 .reason { display: flex; gap: 8px; }
 .grow { flex: 1; }
-.problem { margin: 0; font-size: 12.5px; color: var(--mt-err-ink); text-align: center; }
+.problem { margin: 0; font-size: var(--mt-fs-md); color: var(--mt-err-ink); text-align: center; }
 </style>

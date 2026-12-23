@@ -38,7 +38,7 @@ const roleTone = (role: string) => (role === "human" || role === "user" ? "info"
   border: 1px solid var(--wf-line);
   border-radius: var(--mt-radius-sm);
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .role-pill {
   margin-bottom: 4px;

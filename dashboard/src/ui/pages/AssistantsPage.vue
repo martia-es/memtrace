@@ -170,20 +170,20 @@ const route = useRoute();
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 24px 24px; background: var(--mt-bg); }
 .actions { display: flex; align-items: center; gap: 10px; }
 .org-select { min-width: 180px; }
-.primary { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; text-decoration: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--mt-accent-ink); background: var(--mt-accent); border: none; border-radius: var(--mt-radius-sm); cursor: pointer; }
+.primary { display: inline-flex; align-items: center; height: 32px; padding: 0 14px; text-decoration: none; font: inherit; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-accent-ink); background: var(--mt-accent); border: none; border-radius: var(--mt-radius-sm); cursor: pointer; }
 .primary:focus-visible { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
 .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 28px; padding: 10px 18px; }
 .stat { display: flex; align-items: baseline; gap: 8px; }
-.stat b { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
-.stat span { font-size: 12px; font-weight: 600; color: var(--mt-muted); }
+.stat b { font-size: var(--mt-fs-kpi); font-weight: 800; letter-spacing: -0.03em; }
+.stat span { font-size: var(--mt-fs-sm); font-weight: 600; color: var(--mt-muted); }
 .stat.ok b { color: var(--mt-ok-ink); }
 .stat.err b { color: var(--mt-err-ink); }
 .stat.warn b { color: var(--mt-warn-ink); }
 .grow { flex: 1; }
-.hint { font-size: 12px; color: var(--mt-faint); }
+.hint { font-size: var(--mt-fs-sm); color: var(--mt-faint); }
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .search { width: 280px; }
-.toggle { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; font-size: 13px; font-weight: 600; color: var(--mt-muted); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
+.toggle { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; font-size: var(--mt-fs-md); font-weight: 600; color: var(--mt-muted); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; align-items: stretch; }
 
 /* vista compacta (<900px): ver docs/ui-conventions.md */

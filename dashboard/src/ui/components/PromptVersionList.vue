@@ -95,7 +95,7 @@ const groups = computed(() => groupByMonth(visible.value));
 }
 .soft {
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   margin: 0;
 }
 .grow {
@@ -103,7 +103,7 @@ const groups = computed(() => groupByMonth(visible.value));
 }
 .eyebrow {
   font-family: var(--mt-mono);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   letter-spacing: 0.08em;
   color: var(--mt-faint);
 }
@@ -118,7 +118,7 @@ const groups = computed(() => groupByMonth(visible.value));
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
 }
 .pinned {
   flex: none;
@@ -220,31 +220,31 @@ const groups = computed(() => groupByMonth(visible.value));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .version-author {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-text-soft, inherit);
   opacity: 0.75;
 }
 .version-date {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-faint);
 }
 .version.active .version-date {
   color: var(--mt-muted);
 }
 .running {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   color: var(--mt-ok-ink);
 }
 .behind {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   color: var(--mt-warn-ink);
 }

@@ -100,7 +100,7 @@ const toggle = (id: string) => {
   align-items: center;
   gap: 12px;
   margin: 0 0 16px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .when::before,

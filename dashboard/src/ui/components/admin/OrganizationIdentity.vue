@@ -283,7 +283,7 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
 }
 .sub {
   margin: 18px 0 6px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
 }
 .form {
@@ -298,11 +298,11 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
   gap: 4px;
 }
 .label {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
 }
 .where {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
   margin-top: 4px;
 }
@@ -325,7 +325,7 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
   padding: 8px 10px;
   border-radius: var(--mt-radius-sm);
   background: var(--mt-soft);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .optional {
   margin-left: 6px;

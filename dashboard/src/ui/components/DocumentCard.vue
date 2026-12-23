@@ -50,7 +50,7 @@ onBeforeUnmount(() => observer?.disconnect());
 
 <style scoped>
 .doc {
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .head {
   display: flex;
@@ -74,7 +74,7 @@ onBeforeUnmount(() => observer?.disconnect());
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .bar {
   width: 80px;

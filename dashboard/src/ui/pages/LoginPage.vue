@@ -169,13 +169,13 @@ async function signIn(provider: "google" | "microsoft") {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--mt-ink);
 }
 .showcase-title {
-  font-size: 36px;
+  font-size: var(--mt-fs-kpi);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -183,7 +183,7 @@ async function signIn(provider: "google" | "microsoft") {
   color: var(--mt-ink);
 }
 .showcase-sub {
-  font-size: 15px;
+  font-size: var(--mt-fs-read);
   font-weight: 500;
   color: var(--mt-muted);
   margin: 0;
@@ -197,7 +197,7 @@ async function signIn(provider: "google" | "microsoft") {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 500;
   color: var(--mt-muted);
 }
@@ -239,14 +239,14 @@ async function signIn(provider: "google" | "microsoft") {
   gap: 2px;
 }
 .mockup-kpi-label {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--mt-muted);
 }
 .mockup-kpi-value {
   font-family: var(--mt-mono);
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 700;
   color: var(--mt-ink);
 }
@@ -257,13 +257,13 @@ async function signIn(provider: "google" | "microsoft") {
   height: 40px;
   padding: 0 10px;
   border-top: 1px solid var(--mt-line-2);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .mockup-pill {
   display: inline-block;
   padding: 2px 8px;
   border-radius: var(--mt-radius-xs);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -288,7 +288,7 @@ async function signIn(provider: "google" | "microsoft") {
   flex-shrink: 0;
   color: var(--mt-muted);
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
 }
 
 .login-panel {
@@ -310,7 +310,7 @@ async function signIn(provider: "google" | "microsoft") {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 20px;
+  font-size: var(--mt-fs-xl);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--mt-ink);
@@ -320,7 +320,7 @@ async function signIn(provider: "google" | "microsoft") {
   display: none;
 }
 .welcome {
-  font-size: 20px;
+  font-size: var(--mt-fs-xl);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--mt-ink);
@@ -328,7 +328,7 @@ async function signIn(provider: "google" | "microsoft") {
 }
 .hint {
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 500;
   margin: 0 0 12px;
 }
@@ -343,7 +343,7 @@ async function signIn(provider: "google" | "microsoft") {
   background: var(--mt-card);
   color: var(--mt-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease;
