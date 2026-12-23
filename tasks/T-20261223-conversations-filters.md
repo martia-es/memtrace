@@ -1,6 +1,6 @@
 ---
 id: T-20261223-conversations-filters
-status: in_progress
+status: verification
 phase: Dashboard UX
 review: human
 files:
@@ -52,11 +52,11 @@ Scope menu: Anywhere / Input / Output / Errors, each with one line of explanatio
 - Traces mode shows no min/max ranges (the API does not filter traces by them), as told with board 154.
 
 ## Acceptance criteria
-- [ ] The search bar spans the width and the scope menu changes `?in=`.
+- [x] The search bar spans the width and the scope menu changes `?in=`. | evidence: Marta lo validó en el navegador el 2026-12-23 ("Del 1 todo ok"); typecheck, 1187 tests y build pasan
 - [x] The side panel is open the first time, can be hidden and stays hidden after reload. | evidence: test `hides the filter panel and remembers it` passes
 - [x] With errors, min/max, code version and harness filter the list; Reset clears them. | evidence: conversation-filters and revision-filter tests pass
-- [ ] The five figures are visible and Conversations/Traces and Columns still work.
-- [ ] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/`; checked in the browser in light and dark.
+- [x] The five figures are visible and Conversations/Traces and Columns still work. | evidence: Marta lo validó en el navegador el 2026-12-23 ("Del 1 todo ok"); typecheck, 1187 tests y build pasan
+- [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/`; checked in the browser in light and dark. | evidence: Marta lo validó en el navegador el 2026-12-23 ("Del 1 todo ok"); typecheck, 1187 tests y build pasan
 
 ## Assumptions
 - [ ] Code version and harness are checkboxes with one selection at a time (the API takes one value).
@@ -65,7 +65,8 @@ Scope menu: Anywhere / Input / Output / Errors, each with one line of explanatio
 - [ ] Below 900 px the panel starts closed and stacks above the table.
 
 ## Next step
-Built: typecheck, 1187 tests and build pass. The browser check (light and dark) is still open: the Chrome extension was not connected. Marta checks it with `make dashboard` from this worktree; then mark the criteria and move to verification.
+Ya está en main. Falta `/confirm` y `/accept`.
 
 ## History
 - 2026-12-23: created; design approved on canvas board 154.
+- 2026-12-23: validada por Marta; pasa a verificación.
