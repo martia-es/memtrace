@@ -9,11 +9,9 @@ interface Props {
   modelValue: string | null;
   options: ExperimentDto[];
   loading?: boolean;
-  /** versión de una línea para la barra superior */
-  bar?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), { loading: false, bar: false });
+const props = withDefaults(defineProps<Props>(), { loading: false });
 const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
 
 const query = ref("");
@@ -32,10 +30,10 @@ const pick = (id: string) => {
 </script>
 
 <template>
-  <button type="button" class="exp-trigger" :class="{ bar }" :title="current?.name" aria-haspopup="listbox" data-testid="experiment-switcher">
+  <button type="button" class="exp-trigger" :title="current?.name" aria-haspopup="listbox" data-testid="experiment-switcher">
     <span class="exp-avatar" aria-hidden="true">{{ initials(current?.name ?? "MT") }}</span>
     <span class="exp-text">
-      <span v-if="!bar" class="exp-label">{{ t("experiment.experiment") }}</span>
+      <span class="exp-label">{{ t("experiment.experiment") }}</span>
       <span class="exp-name">{{ current?.name ?? (loading ? t("experiment.loading") : t("experiment.select")) }}</span>
     </span>
     <svg class="exp-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -85,23 +83,6 @@ const pick = (id: string) => {
   border-color: var(--mt-accent);
   box-shadow: 0 0 0 3px var(--mt-accent-soft);
   outline: none;
-}
-.exp-trigger.bar {
-  width: auto;
-  max-width: 260px;
-  height: 32px;
-  gap: 8px;
-  padding: 0 8px;
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-card);
-}
-.exp-trigger.bar > .exp-avatar {
-  width: 18px;
-  height: 18px;
-  font-size: 9px;
-}
-.exp-trigger.bar .exp-name {
-  font-size: 13px;
 }
 .exp-avatar {
   display: flex;

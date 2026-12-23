@@ -4,22 +4,20 @@ The dashboard organizes what your agents did as a hierarchy: **conversations →
 
 ## Navigation
 
-The sidebar groups its entries by what you want to do, separated by a line, with **Organization** and **Settings** at the bottom:
+The sidebar groups its entries by what you want to do, under three small headings, plus **Workspace** and **Settings** at the bottom:
 
-| Group | Entry | What it is for |
+| Heading | Entry | What it is for |
 |---|---|---|
-| Observe | **Overview** | How the assistant is doing right now, and what needs attention |
+| **Observe** | **Overview** | How the assistant is doing right now, and what needs attention |
 | | **Conversations** | Browse and read what your assistants did |
-| | **Sandboxes** | The sandboxes your agents run in |
 | | **Analytics** | Dig deeper: **Patterns** and **Reports** |
-| Improve | **Review** | Your inbox of conversations waiting for a human review |
+| **Watch** | **Alerts & budget** | Rules that warn you, the monthly cost budget and what has fired |
+| **Improve** | **Review** | Your inbox of conversations waiting for a human review |
 | | **Prompts** | Versions of your prompts and where each one runs |
 | | **Evaluations** | **Datasets**, their **Runs** and the **Quality trends** |
-| Watch | **Alerts & budget** | Rules that warn you, the monthly cost budget and what has fired |
-| | **Security monitor** | Detections and blocked calls of the agent in production |
-| **Organization** | **Assistants**, **Model pricing** | Catalog of assistants and price and quality score per model, see [Model pricing and quality](/platform/model-pricing) |
+| **Workspace** | **Assistants**, **Model pricing** | Catalog of assistants and price and quality score per model, see [Model pricing and quality](/platform/model-pricing) |
 
-The **experiment** selector in the top bar switches between the agents you have access to (on narrow screens it is inside the menu). The button next to the logo folds the sidebar down to icons. The badge next to **Review** is the number of items waiting for review.
+The **experiment** selector at the top of the sidebar switches between the agents you have access to. The badge next to **Review** is the number of items waiting for review.
 
 **Settings** replaces the sidebar with the sections of your organization instead of opening tabs: **Experiments** and **Members** (Workspace), **Approvals** and **Data protection** (Governance), and **Partners**, **Identity** and **Appearance** (Organization). Only an `org_admin` sees all of them; everyone else sees **Experiments**. The sidebar slides in with an **Organization settings** label above the organization name so you can tell you've left the normal menu; **Back to app** at the top returns you to it.
 

@@ -54,10 +54,11 @@ function openPhoto() {
 
 <template>
   <div v-if="me.data.value" class="user-menu" :class="{ collapsed }">
-    <button type="button" class="user-trigger" :title="collapsed ? (me.data.value.name ?? me.data.value.email) : me.data.value.email">
-      <PersonAvatar class="avatar" :name="me.data.value.name" :email="me.data.value.email" :image="me.data.value.image" :size="20" />
+    <button type="button" class="user-trigger" :title="collapsed ? (me.data.value.name ?? me.data.value.email) : undefined">
+      <PersonAvatar class="avatar" :name="me.data.value.name" :email="me.data.value.email" :image="me.data.value.image" :size="32" />
       <span v-if="!collapsed" class="user-info">
         <span class="user-name">{{ me.data.value.name ?? me.data.value.email }}</span>
+        <span class="user-email">{{ me.data.value.email }}</span>
       </span>
       <Menu auto-close anchor="top left" self="bottom left" :offset="[0, 8]" class="user-menu-popover">
         <div class="menu-header">
@@ -130,11 +131,10 @@ function openPhoto() {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 32px;
-  padding: 0 8px;
+  padding: 8px;
   border: none;
   background: transparent;
-  border-radius: var(--mt-radius-sm);
+  border-radius: var(--mt-radius-lg);
   cursor: pointer;
   text-align: left;
   font: inherit;
@@ -146,7 +146,7 @@ function openPhoto() {
 }
 .collapsed .user-trigger {
   justify-content: center;
-  padding: 0;
+  padding: 8px 0;
 }
 .user-info {
   display: flex;
