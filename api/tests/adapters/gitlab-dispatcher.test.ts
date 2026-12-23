@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parsePipelineEvent } from "@/adapters/inbound/http/gitlab-webhook";
 import { GitlabDispatcher } from "@/adapters/outbound/gitlab/gitlab-dispatcher";
+import { validateRepoConfig } from "@/domain/assistant-registry";
 import { parseGitlabRepo, statusFromPipeline } from "@/domain/deploy";
 import { AssistantUpstreamError, CiUnavailableError } from "@/domain/errors";
 
@@ -53,6 +54,7 @@ describe("GitlabDispatcher (ADR-064)", () => {
     expect(parseGitlabRepo("https://evil.gitlab.com.attacker.io/a/b")).toBeNull();
     expect(parseGitlabRepo("https://sub.gitlab.com/a/b")).toBeNull();
     expect(parseGitlabRepo("https://gitlab.com/acme")).toBeNull();
+    expect(() => validateRepoConfig({ url: "https://gitlab.com/acme/weather,", provider: "gitlab", deployWorkflow: null, prGate: false })).toThrow(/Invalid repository/);
   });
 
   it("reads pipeline events and maps their status", () => {
