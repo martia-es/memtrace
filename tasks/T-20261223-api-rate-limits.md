@@ -1,6 +1,6 @@
 ---
 id: T-20261223-api-rate-limits
-status: verification
+status: done
 phase: Phase 1.96 (security, ADR-087 P1)
 review: human
 files:
@@ -18,6 +18,8 @@ sessions: 5f58af32-d389-475e-84d9-6d82d23b5b3a
 approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 8d89d09714ae
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Límites de uso en la API de consulta
 
@@ -63,12 +65,12 @@ Código: un puerto de contador en `application/`, un adaptador Redis y el de mem
 - [x] Documentación (api, operations, ADR-092, security-pending, roadmap) actualizada | evidence: diff de la rama
 
 ## Assumptions
-- [ ] En API key, SCIM, webhooks y token MCP el tope por IP cuenta solo las credenciales rechazadas, para no frenar a un CI o a un proveedor de identidad
-- [ ] En el login (Auth.js) cuentan los POST y la vuelta del proveedor, no la consulta de sesión
-- [ ] El tope anónimo es 60 por minuto y también cubre el catálogo público de precios
-- [ ] La IP sale de `X-Forwarded-For`: un proxy de confianza en local y dos en Helm con Ingress
-- [ ] Las rutas MCP no suman al tope por persona (ya tienen el suyo por token), sí al de la organización
-- [ ] Las primeras peticiones tras arrancar, antes de conectar con Redis, se cuentan en memoria y dejan un aviso en el log
+- [x] En API key, SCIM, webhooks y token MCP el tope por IP cuenta solo las credenciales rechazadas, para no frenar a un CI o a un proveedor de identidad | confirmed: Marta 2026-12-23
+- [x] En el login (Auth.js) cuentan los POST y la vuelta del proveedor, no la consulta de sesión | confirmed: Marta 2026-12-23
+- [x] El tope anónimo es 60 por minuto y también cubre el catálogo público de precios | confirmed: Marta 2026-12-23
+- [x] La IP sale de `X-Forwarded-For`: un proxy de confianza en local y dos en Helm con Ingress | confirmed: Marta 2026-12-23
+- [x] Las rutas MCP no suman al tope por persona (ya tienen el suyo por token), sí al de la organización | confirmed: Marta 2026-12-23
+- [x] Las primeras peticiones tras arrancar, antes de conectar con Redis, se cuentan en memoria y dejan un aviso en el log | confirmed: Marta 2026-12-23
 
 ## Next step
 Fusionada a main con el ok de Marta. Falta `/confirm` y `/accept`.
