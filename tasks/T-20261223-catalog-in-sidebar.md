@@ -1,6 +1,6 @@
 ---
 id: T-20261223-catalog-in-sidebar
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/layouts/MainLayout.vue
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: acef51fb5746
 sessions: aba1b9b2-eb15-45b6-b024-5492640bfddf
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Catálogo de datos en el menú lateral
 
@@ -40,8 +42,8 @@ Migas de la página del catálogo: `Analítica / Catálogo de datos`.
 - [x] `npm run typecheck`, `npm test` y `npm run build` del dashboard pasan | evidence: typecheck sin errores, 1215/1215 pruebas, build correcto
 
 ## Assumptions
-- [ ] Las migas del catálogo dejan de pasar por «Informes»
-- [ ] La entrada la ve cualquiera que vea Informes (sin `catalog:manage` la página es de solo lectura)
+- [x] Las migas del catálogo dejan de pasar por «Informes» | confirmed: Marta 2026-12-23
+- [x] La entrada la ve cualquiera que vea Informes (sin `catalog:manage` la página es de solo lectura) | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta da `/confirm` y `/accept`; después, fusión a main.
