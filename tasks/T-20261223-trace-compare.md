@@ -1,6 +1,6 @@
 ---
 id: T-20261223-trace-compare
-status: verification
+status: done
 phase: backlog
 review: human
 files:
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: c4281c25f549
 sessions: 73aa96f8-7b21-42d6-a662-a7cb749d44ed
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Comparar dos trazas lado a lado (M2)
 
@@ -53,12 +55,12 @@ Como la propuesta del artifact:
 - [x] docs-site explica cómo comparar y el backlog marca M2 como hecho | evidence: `git diff` de docs-site/platform/dashboard.md y docs/backlog.md; check-md-links OK
 
 ## Assumptions
-- [ ] Dos pasos son pareja si tienen el mismo tipo y nombre, emparejados por orden de aparición
-- [ ] A es la traza más antigua al abrir
-- [ ] Por debajo de 900 px las dos columnas se apilan
-- [ ] Los spans muestran la diferencia en número (+1), no en porcentaje, y sin color
-- [ ] Con 2 trazas marcadas, «Compare» es el botón principal y «Add to dataset» pasa a secundario
-- [ ] El detalle Full / Summary no se guarda en la URL
+- [x] Dos pasos son pareja si tienen el mismo tipo y nombre, emparejados por orden de aparición | confirmed: Marta 2026-12-23
+- [x] A es la traza más antigua al abrir | confirmed: Marta 2026-12-23
+- [x] Por debajo de 900 px las dos columnas se apilan | confirmed: Marta 2026-12-23
+- [x] Los spans muestran la diferencia en número (+1), no en porcentaje, y sin color | confirmed: Marta 2026-12-23
+- [x] Con 2 trazas marcadas, «Compare» es el botón principal y «Add to dataset» pasa a secundario | confirmed: Marta 2026-12-23
+- [x] El detalle Full / Summary no se guarda en la URL | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta prueba la comparación en el navegador; después `/confirm`, `/accept` y fusión a main.
