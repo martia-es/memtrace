@@ -635,6 +635,8 @@ th.sortable:hover { color: var(--mt-text); }
 }
 th.col-turns,
 th.col-input {
+  /* mismo fondo que `.martia-table th`: el de las celdas fijas lo pisaría */
+  background: color-mix(in srgb, var(--martia-chip) 70%, var(--martia-card));
   z-index: 2;
 }
 .item:hover .col-turns,
