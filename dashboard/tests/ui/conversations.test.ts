@@ -71,7 +71,7 @@ describe("ThreadDrawer", () => {
     return api;
   };
 
-  it("one thread: opens on Technical·Full with the span tree and lets you pick the detail", async () => {
+  it("one thread: opens on Technical·Full with the full span tree and no detail selector", async () => {
     const api = oneThread();
     const { router } = await mountDrawer(api, "/e/exp-1/conversations?open=conv-1", { kind: "conversation", id: "conv-1" });
     expect(api.conversationTreeCalls[0]).toMatchObject({ id: "conv-1" });
@@ -79,9 +79,7 @@ describe("ThreadDrawer", () => {
     expect(body().textContent).not.toContain("Do I need an umbrella?"); // the header no longer repeats the user message
     expect(body().textContent).toContain("get_forecast");
     expect(body().textContent).toContain("child-span");
-    await click("detail-summary");
-    expect(router.currentRoute.value.query.detail).toBe("summary");
-    expect(body().textContent).not.toContain("child-span"); // Summary lists the threads, not their spans
+    expect(q("detail-summary")).toBeNull();
   });
 
   it("one thread: switches to Business, which hides 'Add to dataset'", async () => {
@@ -94,9 +92,8 @@ describe("ThreadDrawer", () => {
     expect(q("drawer-annotate")).not.toBeNull();
   });
 
-  it("several threads: shows the whole conversation with the detail locked, and the view is still chosen", async () => {
+  it("several threads: shows the whole conversation and the view is still chosen", async () => {
     await mountDrawer(manyThreads(), "/e/exp-1/conversations?open=conv-1&detail=summary", { kind: "conversation", id: "conv-1" });
-    expect(q("detail-summary")).toBeNull();
     expect(q("detail-summary")).toBeNull();
     expect(q("thread-technical")).not.toBeNull();
     expect(q("thread-1")).toBeNull(); // the chat only lives in the Business view

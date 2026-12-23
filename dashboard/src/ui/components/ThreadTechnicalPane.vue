@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type { TraceDetailResponse } from "@contract";
-import { defaultSelection, type DrawerDetail } from "@/domain/thread-drawer";
+import { defaultSelection } from "@/domain/thread-drawer";
 import { findNode } from "@/domain/waterfall";
 import { clampSplit, DEFAULT_SPLIT, KEY_STEP_PX, moveSplit, parseSplit } from "@/domain/pane-split";
 import ConversationTree from "./ConversationTree.vue";
@@ -11,20 +11,18 @@ import Card from "./Card.vue";
 import { t } from "../i18n";
 
 /**
- * Vista técnica del panel, a dos columnas como el resto de inspectores: a la izquierda los threads (con sus spans en
- * «Full», solo los threads en «Summary») y a la derecha el elemento elegido. Con varios threads, mientras no se elija
+ * Vista técnica del panel, a dos columnas como el resto de inspectores: a la izquierda los threads con sus spans
+ * y a la derecha el elemento elegido. Con varios threads, mientras no se elija
  * un span a la derecha está la conversación completa.
  */
-const props = defineProps<{ turns: TraceDetailResponse[]; detail: DrawerDetail; multi: boolean }>();
+const props = defineProps<{ turns: TraceDetailResponse[]; multi: boolean }>();
 
-// «Summary»: solo la raíz de cada thread; «Full»: todo su árbol de spans
-const shownTurns = computed(() => (props.detail === "full" ? props.turns : props.turns.map((turn) => ({ ...turn, roots: turn.roots.map((root) => ({ ...root, children: [] })) }))));
 const selected = ref<{ traceId: string; spanId: string } | null>(null);
-const valid = (s: typeof selected.value) => Boolean(s && shownTurns.value.some((turn) => turn.traceId === s.traceId && findNode(turn.roots, s.spanId)));
+const valid = (s: typeof selected.value) => Boolean(s && props.turns.some((turn) => turn.traceId === s.traceId && findNode(turn.roots, s.spanId)));
 watch(
-  [() => props.turns, () => props.detail],
+  () => props.turns,
   () => {
-    if (!valid(selected.value)) selected.value = defaultSelection(shownTurns.value);
+    if (!valid(selected.value)) selected.value = defaultSelection(props.turns);
   },
   { immediate: true },
 );
@@ -76,7 +74,7 @@ onBeforeUnmount(stopDrag);
 <template>
   <div ref="paneEl" class="pane" :class="{ dragging }" :style="{ '--split': shownSplit }" data-testid="thread-technical">
     <Card as="section" padding="none" block class="left" :aria-label="t('threadDrawer.threads')">
-      <ConversationTree :turns="shownTurns" :selected-trace-id="selected?.traceId ?? null" :selected-span-id="selected?.spanId ?? null" @select="select" />
+      <ConversationTree :turns="turns" :selected-trace-id="selected?.traceId ?? null" :selected-span-id="selected?.spanId ?? null" @select="select" />
     </Card>
     <div
       class="divider"

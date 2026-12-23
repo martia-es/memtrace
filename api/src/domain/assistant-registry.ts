@@ -1,3 +1,4 @@
+import { parseGitlabRepo } from "./deploy";
 import { ValidationError } from "./errors";
 import type { RiskClassification } from "./risk";
 
@@ -96,6 +97,8 @@ export function validateRepoConfig(repo: RepoConfig): void {
     errors.url = "Must be an https URL without credentials, query or fragment";
   } else if (detectRepoProvider(repo.url) !== repo.provider) {
     errors.url = `The host does not match the provider (${repo.provider})`;
+  } else if (url.hostname.toLowerCase() === "gitlab.com" && !parseGitlabRepo(repo.url)) {
+    errors.url = "Must look like https://gitlab.com/group/name";
   }
   if (repo.deployWorkflow !== null && (repo.deployWorkflow.trim() === "" || repo.deployWorkflow.length > 200 || /[\s]/.test(repo.deployWorkflow))) {
     errors.deployWorkflow = "Must be a workflow file name or pipeline id without spaces";

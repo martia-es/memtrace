@@ -230,7 +230,7 @@ watch(
   { immediate: true },
 );
 watch(selected, (s) => {
-  if ((s?.id ?? null) !== openId.value) void router.replace({ query: { ...route.query, open: s?.id, view: s ? route.query.view : undefined, detail: s ? route.query.detail : undefined } });
+  if ((s?.id ?? null) !== openId.value) void router.replace({ query: { ...route.query, open: s?.id, view: s ? route.query.view : undefined } });
 });
 watch([grouped, f.rangeSig, f.service, f.hasErrors, f.minDurationMs, f.text, f.revision, f.harness, f.prompt, f.promptVersion, mfSig], () => (selected.value = null));
 

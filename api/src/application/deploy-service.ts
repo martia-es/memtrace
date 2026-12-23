@@ -3,7 +3,7 @@ import type { DeployGateService } from "@/application/deploy-gate-service";
 import type { CiDispatcher } from "@/application/ports/ci-dispatcher";
 import type { DeployRunRepository } from "@/application/ports/deploy-run-repository";
 import type { DeploymentSummary } from "@/domain/assistant-registry";
-import { deployMarker, deployRunIdFromTitle, missingDeploySetup, statusFromWorkflowRun, validateBypassReason, type DeployRun } from "@/domain/deploy";
+import { deployMarker, deployRunIdFromTitle, missingDeploySetup, statusFromPipeline, statusFromWorkflowRun, validateBypassReason, type DeployRun } from "@/domain/deploy";
 import type { GateResult } from "@/domain/deploy-gate";
 import { AssistantInvariantError, AssistantNotFoundError, AssistantUpstreamError, CiUnavailableError, DeployBlockedError } from "@/domain/errors";
 
@@ -39,7 +39,7 @@ export class DeployService {
   async preview(experimentId: string, deploymentId: string): Promise<DeployPreview> {
     const { repo, deployment } = await this.context(experimentId, deploymentId);
     const ref = deployment.deployRef!;
-    const sha = await this.dispatcher.resolveRef(repo, ref);
+    const sha = await this.dispatcher.resolveRef({ ...repo, experimentId }, ref);
     return { ref, sha, environment: deployment.environment.key, gate: await this.gate.check(experimentId, sha) };
   }
 
@@ -52,7 +52,7 @@ export class DeployService {
     if (await this.runs.hasActive(deploymentId)) throw new AssistantInvariantError("There is already a deployment in progress for this environment");
 
     const ref = deployment.deployRef!;
-    const sha = await this.dispatcher.resolveRef(repo, ref);
+    const sha = await this.dispatcher.resolveRef({ ...repo, experimentId }, ref);
     const gate = await this.gate.check(experimentId, sha);
 
     let bypassReason: string | null = null;
@@ -73,8 +73,8 @@ export class DeployService {
       bypassReason,
     });
     try {
-      const { runUrl } = await this.dispatcher.dispatch(repo, { ref, sha, environment: deployment.environment.key, marker: deployMarker(run.id) });
-      return (await this.runs.setStatus(run.id, "running", { providerRunUrl: runUrl })) ?? run;
+      const { runUrl, runId } = await this.dispatcher.dispatch({ ...repo, experimentId }, { ref, sha, environment: deployment.environment.key, marker: deployMarker(run.id) });
+      return (await this.runs.setStatus(run.id, "running", { providerRunUrl: runUrl, providerRunId: runId ?? null })) ?? run;
     } catch (error) {
       const message = error instanceof Error ? error.message : "dispatch failed";
       await this.runs.setStatus(run.id, "failed", { error: message });
@@ -97,6 +97,17 @@ export class DeployService {
     return this.runs.setStatus(id, status, {
       providerRunUrl: event.htmlUrl,
       error: status === "failed" ? `The workflow finished with "${event.conclusion ?? "failure"}"` : null,
+    });
+  }
+
+  /** Resultado que avisa GitLab (webhook de pipeline). Ignora los pipelines que no lanzó este agente desde MemTrace. */
+  async applyPipelineEvent(experimentId: string, event: { id: string; status: string; htmlUrl: string | null }): Promise<DeployRun | null> {
+    const found = await this.runs.findByProviderRun(experimentId, event.id);
+    if (!found) return null;
+    const status = statusFromPipeline(event.status);
+    return this.runs.setStatus(found.id, status, {
+      providerRunUrl: event.htmlUrl,
+      error: status === "failed" ? "The pipeline failed" : null,
     });
   }
 }

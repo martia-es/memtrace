@@ -155,7 +155,7 @@ const editing = ref(false);
       </section>
     </template>
 
-    <EditAssistantModal v-if="editing && card.data.value" :card="card.data.value" @close="editing = false" @saved="card.run()" />
+    <EditAssistantModal v-if="editing && card.data.value" :card="card.data.value" :can-govern="canGovern" @close="editing = false" @saved="card.run()" />
   </div>
 </template>
 

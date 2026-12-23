@@ -1,4 +1,4 @@
-import type { RiskInputDto,
+import type { CiCredentialDto, RiskInputDto,
   AccessGrantDto,
   AgentSecurityDto,
   AssistantPersonDto,
@@ -69,6 +69,10 @@ export interface AssistantApi {
   previewDeploy(experimentId: string, deploymentId: string, signal?: AbortSignal): Promise<DeployPreviewDto>;
   /** Dispara el CI del repo del agente. `bypassReason` solo para saltarse el gate (exige permiso de gobernanza). */
   deploy(experimentId: string, deploymentId: string, bypassReason: string | null, signal?: AbortSignal): Promise<DeployRunDto>;
+  /** Token de GitLab del agente (ADR-064): nunca se lee; al guardarlo llega, una vez, el secreto del webhook. */
+  getCiCredential(experimentId: string, signal?: AbortSignal): Promise<CiCredentialDto>;
+  saveCiCredential(experimentId: string, token: string, signal?: AbortSignal): Promise<CiCredentialDto & { webhookSecret: string }>;
+  deleteCiCredential(experimentId: string, signal?: AbortSignal): Promise<void>;
   listDeploys(experimentId: string, deploymentId: string, signal?: AbortSignal): Promise<DeployRunDto[]>;
   /** Postura de seguridad del agente (ADR-103): detecciones de los detectores del SDK y runs de red team de los últimos `days` días. */
   getSecurity(experimentId: string, days: number, signal?: AbortSignal): Promise<AgentSecurityDto>;

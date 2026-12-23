@@ -6,7 +6,7 @@ import { AssistantUpstreamError, CiUnavailableError } from "@/domain/errors";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 const SHA = "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901";
-const repo = { url: "https://github.com/acme/weather", provider: "github" as const, deployWorkflow: "deploy.yml", prGate: false };
+const repo = { experimentId: "e1", url: "https://github.com/acme/weather", provider: "github" as const, deployWorkflow: "deploy.yml", prGate: false };
 
 function fakeGithub(overrides: Record<string, () => Response> = {}) {
   const calls: Array<{ url: string; method: string; auth: string | null; body: unknown }> = [];

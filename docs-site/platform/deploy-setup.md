@@ -100,7 +100,7 @@ Things to know:
 - Evaluations made with uncommitted changes, or with no commit, publish nothing.
 - If the agent asks for several runs per commit, the check stays red until enough of them pass.
 - Publishing is best effort: if GitHub cannot be reached, the evaluation upload still succeeds and the next run publishes again.
-- Only GitHub is supported.
+- This page covers GitHub; for gitlab.com see [Deploy with GitLab](./deploy-gitlab).
 
 ## Check that it works
 

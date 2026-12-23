@@ -37,3 +37,13 @@ kubectl -n memtrace create secret generic github-app-credentials \
   --from-file=GITHUB_APP_PRIVATE_KEY=./memtrace-app.private-key.pem \
   --from-literal=GITHUB_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 ```
+
+## Clave de cifrado de tokens (opcional, ADR-064)
+
+Para desplegar con GitLab, la API cifra el token de cada agente con `MEMTRACE_SECRETS_KEY`. Como la clave de la GitHub App, se
+crea a mano y no se guarda en el repo. Si se pierde o se cambia, hay que volver a guardar los tokens.
+
+```
+kubectl -n memtrace create secret generic api-secrets-key --from-literal=MEMTRACE_SECRETS_KEY="$(openssl rand -base64 32)"
+kubectl -n memtrace rollout restart deployment/api
+```

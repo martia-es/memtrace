@@ -27,7 +27,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 
 | # | Estado | Tema | Pendiente | Prioridad |
 |---|---|---|---|---|
-| R1 | [ ] | Despliegues (ADR-064) | GitLab/Bitbucket, aprobaciones en PRO, promoción entre entornos, botón de rollback, alerta de desviación | M |
+| R1 | [ ] | Despliegues (ADR-064) | Bitbucket y GitLab en servidor propio (gitlab.com hecho), aprobaciones en PRO, promoción entre entornos, botón de rollback, alerta de desviación | M |
 | R2 | [ ] | Aprobaciones (ADR-076) | Aviso por email a aprobadores, aprobadores por grupo/rol del IdP, reasignar, delegación | M |
 | R3 | [~] | Registro de agentes | Hecho: agentes y servidores MCP observados desde los spans (ADR-053 §9). Falta la alerta de drift y la demo; sub-agentes con solo la auto-instrumentación de LangChain y `loadMcpTools` en LangChain.js | B |
 | R4 | [ ] | Prompts — evidencia (ADR-069) | Anotaciones humanas, cohortes de tráfico (la serie temporal de errores por versión ya está en la pestaña Performance del prompt) | M |

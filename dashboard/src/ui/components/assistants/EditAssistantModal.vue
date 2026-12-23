@@ -18,8 +18,9 @@ import Modal from "../Modal.vue";
 import Button from "../Button.vue";
 import Checkbox from "../Checkbox.vue";
 import FormField from "../FormField.vue";
+import GitlabAccess from "./GitlabAccess.vue";
 
-const props = defineProps<{ card: AssistantCardDto }>();
+const props = defineProps<{ card: AssistantCardDto; canGovern?: boolean }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 
 const api = useAssistantApi();
@@ -51,7 +52,7 @@ async function save() {
       description: form.description.trim(),
       lifecycle: form.lifecycle,
       chat: path === "" ? null : { path, requestField: form.requestField.trim(), responseField: form.responseField.trim(), sessionField: form.sessionField.trim() || null, traceIdField: form.traceIdField.trim() || null },
-      repo: repoUrl === "" ? null : { url: repoUrl, provider: form.repoProvider, deployWorkflow: form.deployWorkflow.trim() || null, prGate: form.prGate && form.repoProvider === "github" },
+      repo: repoUrl === "" ? null : { url: repoUrl, provider: form.repoProvider, deployWorkflow: form.repoProvider === "gitlab" ? null : form.deployWorkflow.trim() || null, prGate: form.prGate && form.repoProvider !== "bitbucket" },
     });
     emit("saved");
     emit("close");
@@ -104,11 +105,15 @@ const LIFECYCLE_OPTIONS: { label: string; value: "active" | "retired" }[] = [
             <span v-if="fieldErrors.url" class="field-error">{{ fieldErrors.url }}</span>
           </FormField>
         </div>
-        <FormField :label="t('editAssistantModal.deploy_workflow_optional')" v-if="form.repoUrl.trim() !== ''">
+        <FormField :label="t('editAssistantModal.deploy_workflow_optional')" v-if="form.repoUrl.trim() !== '' && form.repoProvider !== 'gitlab'">
           <TextInput v-model="form.deployWorkflow" :invalid="!!fieldErrors.deployWorkflow" placeholder="deploy.yml" data-testid="deploy-workflow" />
           <p class="hint">{{ t("editAssistantModal.the_pipeline_memtrace_will_trigger_to") }}</p>
         </FormField>
-        <FormField :label="t('editAssistantModal.pull_requests')" v-if="form.repoUrl.trim() !== '' && form.repoProvider === 'github'">
+        <template v-if="form.repoProvider === 'gitlab' && form.repoUrl.trim() !== ''">
+          <GitlabAccess v-if="repo?.provider === 'gitlab' && form.repoUrl.trim() === repo.url" :experiment-id="card.experimentId" :can-govern="canGovern === true" />
+          <p v-else class="hint">{{ t("gitlabAccess.save_the_repository_first") }}</p>
+        </template>
+        <FormField :label="t('editAssistantModal.pull_requests')" v-if="form.repoUrl.trim() !== '' && form.repoProvider !== 'bitbucket'">
           <Checkbox v-model="form.prGate" variant="switch" data-testid="pr-gate">{{ t("editAssistantModal.check_the_evaluation_of_every_commit") }}</Checkbox>
           <p class="hint">
             {{ t("editAssistantModal.memtrace_publishes_a") + " " }}<code>memtrace/eval-gate</code>{{ " " + t("editAssistantModal.check_on_the_commit_that_was") }}
