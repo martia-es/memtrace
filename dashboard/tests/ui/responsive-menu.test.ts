@@ -56,6 +56,17 @@ describe("menú en vista compacta", () => {
     expect(q("sidebar")?.classList.contains("compact")).toBe(false);
   });
 
+  it("el selector de experimento va en la barra superior en escritorio y dentro del menú en compacto", async () => {
+    await openLayout(false);
+    expect(q("sidebar")?.querySelector("[data-testid='experiment-switcher']")).toBeNull();
+    expect(document.body.querySelector("header [data-testid='experiment-switcher']")).not.toBeNull();
+    mounted!.unmount();
+    document.body.innerHTML = "";
+    await openLayout(true);
+    expect(q("sidebar")?.querySelector("[data-testid='experiment-switcher']")).not.toBeNull();
+    expect(document.body.querySelector("header [data-testid='experiment-switcher']")).toBeNull();
+  });
+
   it("en compacto el menú está oculto (inert) y la hamburguesa lo abre con fondo atenuado", async () => {
     await openLayout(true);
     expect(q("sidebar")?.classList.contains("compact")).toBe(true);
