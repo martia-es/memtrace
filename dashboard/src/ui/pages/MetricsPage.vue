@@ -549,7 +549,6 @@ function onReportDeleted() {
       <TabPanel :active="activePanel === 'reports'" class="metrics-tab-panel">
         <div class="reports-head">
           <p class="reports-hint">{{ t("metricsPage.a_report_is_a_saved_set") }}</p>
-          <Button size="sm" data-testid="catalog-link" @click="router.push({ name: 'overview-catalog', params: { experimentId } })">{{ t("nav.dataCatalog") }}</Button>
           <Button size="sm" class="add-report-btn mt-new" data-testid="new-report" @click="openCreateReport">{{ t("metricsPage.new_report") }}</Button>
         </div>
         <ErrorBanner v-if="reports.error.value" :error="reports.error.value" @retry="reports.run()" />
