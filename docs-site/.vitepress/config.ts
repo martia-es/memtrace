@@ -37,6 +37,7 @@ export default defineConfig({
             { text: "Prompts", link: "/library/prompts" },
             { text: "Mem: lessons and fixes", link: "/library/mem" },
             { text: "Authentication", link: "/library/authentication" },
+            { text: "Troubleshooting", link: "/library/troubleshooting" },
           ],
         },
       ],
