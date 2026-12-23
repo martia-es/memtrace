@@ -218,7 +218,7 @@ const sync = () =>
 .track { height: 6px; border-radius: 3px; background: var(--mt-bg); }
 .fill { height: 6px; min-width: 2px; border-radius: 3px; background: var(--mt-err); }
 .meta { margin: 0; }
-.evidence { align-self: flex-start; font-size: 12px; font-weight: 800; color: var(--mt-accent-text); text-decoration: none; }
+.evidence { align-self: flex-start; font-size: var(--mt-fs-sm); font-weight: 800; color: var(--mt-accent-text); text-decoration: none; }
 p.muted { margin: 0; }
 .foot { display: flex; align-items: center; gap: 8px; padding-top: 11px; border-top: 1px solid var(--mt-line-2); }
 .add { display: flex; }
