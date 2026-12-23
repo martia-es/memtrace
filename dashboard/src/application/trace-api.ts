@@ -202,6 +202,8 @@ export interface TraceApi {
   /** Votos 👍/👎 de usuario final de la traza y si coinciden con la revisión humana (ADR-062). */
   getTraceFeedback(traceId: string, signal?: AbortSignal): Promise<TraceFeedbackResponse>;
   /** Votos de usuario final de las trazas o conversaciones de una página de lista. */
+  /** 👍/👎 de la persona de la sesión sobre la respuesta (ADR-062); votar otra vez sustituye el voto. */
+  submitTraceFeedback(traceId: string, vote: { rating: 1 | -1; comment?: string | null }, signal?: AbortSignal): Promise<TraceFeedbackResponse>;
   getFeedbackRatings(target: { traceIds: string[] } | { conversationIds: string[] }, signal?: AbortSignal): Promise<FeedbackRatingsResponse>;
   /** Satisfacción, serie diaria, alineación y últimas trazas con 👎 del rango. */
   /** errores del rango en lenguaje de negocio, agrupados por causa (ADR-066) */
