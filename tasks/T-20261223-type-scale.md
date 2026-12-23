@@ -1,6 +1,6 @@
 ---
 id: T-20261223-type-scale
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 33fac5db94f7
 sessions: 0d74fa06-d83c-4daa-8e3c-ebd4a5a5a355
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Escala tipográfica unificada en el dashboard
 
@@ -49,10 +51,10 @@ sessions: 0d74fa06-d83c-4daa-8e3c-ebd4a5a5a355
 - [ ] Revisión en navegador de las pantallas principales sin textos cortados ni desbordes
 
 ## Assumptions
-- [ ] La portada de login conserva su título fluido (`clamp`)
-- [ ] Los iconos dimensionados con `font-size` conservan su tamaño
-- [ ] `docs-site/` no cambia: no afecta al uso de la librería
-- [ ] Redondeo: 10-12 px → 12; 12,5-14 → 14; 16-18 → 16; cifras de 22-36 px → 28; número central del donut 24 → 20
+- [x] La portada de login conserva su título fluido (`clamp`) | confirmed: Marta 2026-12-23
+- [x] Los iconos dimensionados con `font-size` conservan su tamaño | confirmed: Marta 2026-12-23
+- [x] `docs-site/` no cambia: no afecta al uso de la librería | confirmed: Marta 2026-12-23
+- [x] Redondeo: 10-12 px → 12; 12,5-14 → 14; 16-18 → 16; cifras de 22-36 px → 28; número central del donut 24 → 20 | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta revisa en el navegador (la extensión de Chrome no estaba conectada), `/confirm` y `/accept`; después, fusión a main.
