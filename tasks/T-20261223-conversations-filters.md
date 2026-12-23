@@ -1,6 +1,6 @@
 ---
 id: T-20261223-conversations-filters
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: 83a63958c2f7
 sessions: 7e3754aa-c871-4ddd-b5e0-284724c19dce
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # New filter layout for Conversations
 
@@ -59,10 +61,10 @@ Scope menu: Anywhere / Input / Output / Errors, each with one line of explanatio
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/`; checked in the browser in light and dark. | evidence: Marta lo validó en el navegador el 2026-12-23 ("Del 1 todo ok"); typecheck, 1187 tests y build pasan
 
 ## Assumptions
-- [ ] Code version and harness are checkboxes with one selection at a time (the API takes one value).
-- [ ] In Traces mode the "slow (> 5 s)" quick view becomes a checkbox under Status.
-- [ ] Filters that have no field in the panel (error count, `>` or `=` from an old link) stay as removable chips.
-- [ ] Below 900 px the panel starts closed and stacks above the table.
+- [x] Code version and harness are checkboxes with one selection at a time (the API takes one value). | confirmed: Marta 2026-12-23
+- [x] In Traces mode the "slow (> 5 s)" quick view becomes a checkbox under Status. | confirmed: Marta 2026-12-23
+- [x] Filters that have no field in the panel (error count, `>` or `=` from an old link) stay as removable chips. | confirmed: Marta 2026-12-23
+- [x] Below 900 px the panel starts closed and stacks above the table. | confirmed: Marta 2026-12-23
 
 ## Next step
 Ya está en main. Falta `/confirm` y `/accept`.
