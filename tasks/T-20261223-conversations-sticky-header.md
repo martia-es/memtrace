@@ -1,6 +1,6 @@
 ---
 id: T-20261223-conversations-sticky-header
-status: in_progress
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/pages/ConversationsPage.vue
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: b40e41561e49
 sessions: cbed8de4-3073-49e9-8cd2-1a5c55f26bd2
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Las cabeceras fijas de Conversations salen en blanco
 
@@ -26,8 +28,8 @@ en tema claro y oscuro. Las celdas del cuerpo no cambian.
 - Cambio visual sencillo: se fusiona directo a main (CLAUDE.md).
 
 ## Acceptance criteria
-- [ ] Las cabeceras Turns y First input tienen el mismo fondo que Last output
-- [ ] Al hacer scroll horizontal las columnas fijas siguen siendo opacas
+- [x] Las cabeceras Turns y First input tienen el mismo fondo que Last output | evidence: Marta lo comprobó en el dashboard desplegado: "Todo ok"
+- [x] Al hacer scroll horizontal las columnas fijas siguen siendo opacas | evidence: Marta lo comprobó en el dashboard desplegado: "Todo ok"
 
 ## Assumptions
 - none
