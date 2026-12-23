@@ -1,6 +1,6 @@
 ---
 id: T-20261223-empty-states
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: c7d5f4a079b9
 sessions: f4ecb4f0-c043-4ea7-b80b-09d2c66e484c
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Un único formato para los estados vacíos
 
@@ -52,10 +54,10 @@ Pantalla                                Panel (compacto)
 - [x] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: typecheck sin errores, 136 ficheros / 1212 tests, build ✓
 
 ## Assumptions
-- [ ] La guía de conexión queda plegada siempre (hoy se abre sola a partir de 7 días)
-- [ ] Los textos de una línea dentro de formularios, desplegables y ventanas modales no son estados vacíos y no cambian
-- [ ] En Sandboxes, la leyenda, el código y «cómo se sabe el estado» van juntos en un único desplegable; en Prompts, las dos tarjetas de ejemplo quedan plegadas
-- [ ] La pantalla de Alertas sin reglas repite el botón «Nueva alerta» y su título pierde el punto final
+- [x] La guía de conexión queda plegada siempre (hoy se abre sola a partir de 7 días) | confirmed: Marta 2026-12-23
+- [x] Los textos de una línea dentro de formularios, desplegables y ventanas modales no son estados vacíos y no cambian | confirmed: Marta 2026-12-23
+- [x] En Sandboxes, la leyenda, el código y «cómo se sabe el estado» van juntos en un único desplegable; en Prompts, las dos tarjetas de ejemplo quedan plegadas | confirmed: Marta 2026-12-23
+- [x] La pantalla de Alertas sin reglas repite el botón «Nueva alerta» y su título pierde el punto final | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta valida en el navegador (no se pudo comprobar visualmente: extensión de Chrome sin conectar), `/confirm`, `/accept`, y fusión a main.
