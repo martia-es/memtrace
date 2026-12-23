@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessThread, defaultOpenTurn, defaultSelection, drawerMode } from "@/domain/thread-drawer";
+import { stripToolMarkup, businessThread, defaultOpenTurn, defaultSelection, drawerMode } from "@/domain/thread-drawer";
 import { node, traceDetail } from "../fakes";
 
 const base = { threadCount: 1, canTechnical: true };
@@ -59,5 +59,12 @@ describe("businessThread", () => {
     const { turns, steps } = businessThread([node({ spanId: "r" })]);
     expect(steps).toEqual([]);
     expect(turns.every((t) => t.kind !== "action")).toBe(true);
+  });
+});
+
+describe("stripToolMarkup", () => {
+  it("removes tool calls written as text, closed or cut off", () => {
+    expect(stripToolMarkup("Hola\n<tool_call>\n<function=x>\n</tool_call>")).toBe("Hola");
+    expect(stripToolMarkup("Hola <tool_call> <function=x")).toBe("Hola");
   });
 });

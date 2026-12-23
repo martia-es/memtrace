@@ -140,6 +140,10 @@ export class HttpTraceApi implements TraceApi {
     return this.get<TraceFeedbackResponse>(`${this.scopedBase()}/traces/${encodeURIComponent(traceId)}/feedback`, {}, signal);
   }
 
+  submitTraceFeedback(traceId: string, vote: { rating: 1 | -1; comment?: string | null }, signal?: AbortSignal) {
+    return this.post<TraceFeedbackResponse>(`${this.scopedBase()}/traces/${encodeURIComponent(traceId)}/feedback`, vote, signal);
+  }
+
   getFeedbackRatings(target: { traceIds: string[] } | { conversationIds: string[] }, signal?: AbortSignal) {
     const params = "traceIds" in target ? { traceIds: target.traceIds.join(",") } : { conversationIds: target.conversationIds.join(",") };
     return this.get<FeedbackRatingsResponse>(`${this.scopedBase()}/feedback/ratings`, params, signal);

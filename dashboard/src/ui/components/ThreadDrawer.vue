@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { formatCostUsd, formatCount, formatDateTime, formatDuration } from "@/domain/format";
 import { promptsUsedBy } from "@/domain/prompt-playground";
-import { drawerMode, type DrawerView } from "@/domain/thread-drawer";
+import { businessTitle, drawerMode, type DrawerView } from "@/domain/thread-drawer";
 import { useAsync } from "../composables/useAsync";
 import { useFilters } from "../composables/useFilters";
 import { usePermissions } from "../composables/usePermissions";
@@ -16,6 +16,7 @@ import Card from "./Card.vue";
 import CommitLink from "./CommitLink.vue";
 import ErrorBanner from "./ErrorBanner.vue";
 import LoadingState from "./LoadingState.vue";
+import Pill from "./Pill.vue";
 import PromptChips from "./PromptChips.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import ThreadBusinessPane from "./ThreadBusinessPane.vue";
@@ -118,6 +119,17 @@ const subtitle = computed(() => {
   const c = conversation.value;
   if (c) return `${c.serviceNames.join(", ")} · ${formatDateTime(c.startTime)} · ${tp("threadDrawer.threadCount", c.turnCount)}`;
   return single.data.value ? formatDateTime(single.data.value.startTime) : "";
+});
+
+// ---- cabecera de negocio: título legible, sin ids ni métricas ----
+const business = computed(() => mode.value.view === "business");
+const title = computed(() => businessTitle(turns.value) ?? (props.kind === "conversation" ? t("threadDrawer.conversation") : t("threadDrawer.thread")));
+const failed = computed(() => turns.value.some((x) => x.errorCount > 0));
+const friendlySubtitle = computed(() => {
+  const c = conversation.value;
+  const n = tp("threadBusiness.questionCount", c ? c.turnCount : turns.value.length);
+  if (c) return `${c.serviceNames.join(", ")} · ${formatDateTime(c.startTime)} · ${n}`;
+  return single.data.value ? `${formatDateTime(single.data.value.startTime)} · ${n}` : "";
 });
 
 // ---- acciones: actúan sobre el último thread (en una conversación) o sobre la traza ----
@@ -234,10 +246,18 @@ onBeforeUnmount(() => {
       />
 
       <header class="bar">
+        <div v-if="business && ready" class="heading" data-testid="drawer-heading">
+          <h2 class="title" :title="title">{{ title }}</h2>
+          <span class="sub">{{ friendlySubtitle }}</span>
+        </div>
+        <template v-else>
         <span class="label">{{ kind === "conversation" ? t("threadDrawer.conversation") : t("threadDrawer.thread") }}</span>
         <span class="id mono" :title="id">{{ id }}</span>
         <Button variant="link" size="sm" data-testid="drawer-copy-id" @click="copyId"><PhCopy :size="15" aria-hidden="true" />{{ t("threadDrawer.copy_id") }}</Button>
+        </template>
         <span class="grow" />
+        <Pill v-if="business && ready" :tone="failed ? 'error' : 'ok'" data-testid="drawer-status">{{ t(failed ? "threadBusiness.with_errors" : "threadBusiness.no_issues") }}</Pill>
+        <SegmentedControl v-if="business && mode.views.length > 1" size="sm" :aria-label="t('threadDrawer.view')" :options="viewOptions" :model-value="mode.view" @update:model-value="setQuery({ view: $event as string })" />
         <Button variant="primary" size="sm" data-testid="drawer-annotate" :disabled="!actionTraceId" @click="actionTraceId && emit('annotate', actionTraceId)"><PhPencilSimple :size="16" aria-hidden="true" />{{ t("threadDrawer.annotate") }}</Button>
         <Button size="sm" data-testid="drawer-add-to-queue" :disabled="!actionTraceId" @click="actionTraceId && emit('addToQueue', actionTraceId)"><PhListPlus :size="16" aria-hidden="true" />{{ t("threadDrawer.add_to_queue") }}</Button>
         <Button v-if="mode.view === 'technical' && promptsUsed.length" size="sm" data-testid="drawer-replay" :title="t('threadDrawer.replay_hint', { name: promptsUsed[0]!.name, version: promptsUsed[0]!.version })" @click="openPromptFor('try')">{{ t("threadDrawer.try_another_prompt_version") }}</Button>
@@ -249,7 +269,7 @@ onBeforeUnmount(() => {
       <ErrorBanner v-if="error" :error="error" @retry="load" />
       <LoadingState v-else-if="!ready || (loading && !turns.length)" size="lg" fill />
       <template v-else>
-        <div class="controls">
+        <div v-if="!business" class="controls">
           <div v-if="mode.views.length > 1" class="control">
             <span class="k">{{ t("threadDrawer.view") }}</span>
             <SegmentedControl size="sm" :aria-label="t('threadDrawer.view')" :options="viewOptions" :model-value="mode.view" @update:model-value="setQuery({ view: $event as string })" />
@@ -269,7 +289,7 @@ onBeforeUnmount(() => {
         <p v-if="replayProblem" class="notice bad" role="alert" data-testid="replay-problem">{{ replayProblem }}</p>
         <p v-if="truncated" class="notice warn">{{ t("threadDrawer.truncated") }}</p>
         <p v-if="hasOrphans" class="notice warn">{{ inProgress ? t("threadDrawer.in_progress") : t("threadDrawer.orphans") }}</p>
-        <div v-if="actionTraceId" class="extras">
+        <div v-if="actionTraceId && !business" class="extras">
           <TraceFeedbackStrip :trace-id="actionTraceId" :refresh-key="refreshKey" />
         </div>
 
@@ -342,6 +362,20 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 10px 14px 10px 16px;
   border-bottom: 1px solid var(--mt-line);
+}
+.heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
 }
 .label {
   font-weight: 800;

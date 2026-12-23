@@ -1,55 +1,82 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { TraceDetailResponse } from "@contract";
-import { formatCostUsd, formatDateTime, formatDuration } from "@/domain/format";
+import { PhCheck, PhWarningCircle } from "@phosphor-icons/vue";
+import type { ConversationStep } from "@/domain/conversation-steps";
+import { formatDateTime } from "@/domain/format";
 import type { Turn } from "@/domain/review-thread";
-import { businessThread } from "@/domain/thread-drawer";
+import { businessThread, stripToolMarkup } from "@/domain/thread-drawer";
+import { usePermissions } from "../composables/usePermissions";
+import AnswerVote from "./AnswerVote.vue";
+import Button from "./Button.vue";
 import ConversationSteps from "./ConversationSteps.vue";
 import ConversationThread from "./ConversationThread.vue";
-import Card from "./Card.vue";
 import Pill from "./Pill.vue";
 import { t } from "../i18n";
 
 /**
- * Vista de negocio del panel: la conversación leída como un chat, sin ids ni JSON. Con un solo thread es ese chat; con
- * varios, todos seguidos y separados por una cabecera. En «Full» añade cómo se construyó cada respuesta.
+ * Vista de negocio del panel: la conversación como un chat en una columna centrada, sin ids, modelos, costes ni JSON.
+ * Debajo de cada respuesta, en lenguaje llano, qué se hizo (plegado) y el voto de quien la lee.
  */
 const props = defineProps<{ turns: TraceDetailResponse[]; multi: boolean; replies?: Record<string, string> }>();
+const { can } = usePermissions();
 
 // si los spans no traen el texto de la respuesta, se usa el de la transcripción de esa traza
 const withReply = (turns: Turn[], traceId: string): Turn[] => {
-  const reply = props.replies?.[traceId];
+  const reply = stripToolMarkup(props.replies?.[traceId] ?? "");
   if (!reply) return turns;
   const last = turns.length - 1;
   if (turns[last]?.kind === "answer" && !turns[last].text.trim()) return [...turns.slice(0, last), { kind: "answer", text: reply }];
   return turns.some((x) => x.kind === "answer" || x.kind === "message") && turns.at(-1)?.kind !== "user" ? turns : [...turns, { kind: "answer", text: reply }];
 };
+
+// la frase de cada paso; escribir la respuesta se da por hecho
+const chipsOf = (steps: ConversationStep[]) =>
+  steps.flatMap((s) => {
+    if (s.kind === "reply") return s.failed ? [{ id: s.spanId, failed: true, text: t("threadBusiness.reply_failed") }] : [];
+    const text =
+      s.kind === "guardrails"
+        ? t(s.failed ? "threadBusiness.message_blocked" : "threadBusiness.message_checked")
+        : s.kind === "retrieval"
+          ? t("threadBusiness.searched_docs")
+          : t("threadBusiness.used_tool", { name: s.label });
+    return [{ id: s.spanId, failed: s.failed, text }];
+  });
+
 const threads = computed(() =>
-  props.turns.map((turn, i) => {
+  props.turns.map((turn) => {
     const b = businessThread(turn.roots);
-    return { turn, n: i + 1, steps: b.steps, turns: withReply(b.turns, turn.traceId) };
+    const detailed = b.steps.filter((s) => s.kind !== "reply");
+    return { turn, chips: chipsOf(b.steps), steps: detailed, turns: withReply(b.turns, turn.traceId) };
   }),
 );
+
+const shown = ref<Set<string>>(new Set());
+const toggle = (id: string) => {
+  const next = new Set(shown.value);
+  if (!next.delete(id)) next.add(id);
+  shown.value = next;
+};
 </script>
 
 <template>
   <div class="business" data-testid="thread-business">
-    <Card v-for="th in threads" :key="th.turn.traceId" as="section" padding="none" block class="thread" :data-testid="`thread-${th.n}`">
-      <header v-if="multi" class="thread-head">
-        <span class="eyebrow">{{ t("threadDrawer.thread_n", { n: th.n }) }}</span>
-        <span class="muted">{{ formatDateTime(th.turn.startTime) }} · {{ formatDuration(th.turn.durationMs) }}<template v-if="th.turn.totalCostUsd"> · {{ formatCostUsd(th.turn.totalCostUsd) }}</template></span>
-        <Pill :tone="th.turn.status === 'error' ? 'error' : 'ok'">{{ th.turn.status === "error" ? t("threadDrawer.failed") : t("threadDrawer.ok") }}</Pill>
-        <span class="grow" />
-      </header>
-      <div class="body">
+    <div class="column">
+      <section v-for="(th, i) in threads" :key="th.turn.traceId" class="thread" :data-testid="`thread-${i + 1}`">
+        <p v-if="multi" class="when"><span>{{ formatDateTime(th.turn.startTime) }}</span></p>
         <p v-if="!th.turns.length" class="muted">{{ t("threadDrawer.no_content") }}</p>
-        <ConversationThread v-else :turns="th.turns">
-          <template #steps>
-            <ConversationSteps v-if="th.steps.length" :steps="th.steps" :can-open-trace="false" />
-          </template>
+        <ConversationThread v-else :turns="th.turns" chat>
+          <div v-if="th.chips.length" class="made">
+            <Pill v-for="c in th.chips" :key="c.id" :tone="c.failed ? 'error' : 'neutral'" data-testid="made-chip">
+              <component :is="c.failed ? PhWarningCircle : PhCheck" :size="13" aria-hidden="true" />{{ c.text }}
+            </Pill>
+            <Button v-if="th.steps.length" variant="link" size="sm" :aria-expanded="shown.has(th.turn.traceId)" data-testid="made-toggle" @click="toggle(th.turn.traceId)">{{ t(shown.has(th.turn.traceId) ? "threadBusiness.hide_how" : "threadBusiness.show_how") }}</Button>
+          </div>
+          <ConversationSteps v-if="shown.has(th.turn.traceId)" :steps="th.steps" />
+          <AnswerVote v-if="can('annotation:write')" :trace-id="th.turn.traceId" />
         </ConversationThread>
-      </div>
-    </Card>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -58,42 +85,41 @@ const threads = computed(() =>
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 18px;
+  padding: 28px 18px;
   background: var(--mt-bg);
 }
-.thread {
-  box-sizing: border-box;
-  flex-shrink: 0;
+.column {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
 }
-.thread-head {
+.when {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--mt-line);
-  background: var(--mt-bg-raised, var(--mt-bg));
-  white-space: nowrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: var(--mt-muted);
 }
-.eyebrow {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: var(--mt-accent-text);
-}
-.grow {
+.when::before,
+.when::after {
+  content: "";
   flex: 1;
+  height: 1px;
+  background: var(--mt-line);
 }
-.body {
-  padding: 12px 14px;
+.made {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-left: 50px;
 }
 .muted {
   margin: 0;
-  padding: 12px 0;
   text-align: center;
   color: var(--mt-muted);
-  font-size: 12.5px;
 }
 </style>
