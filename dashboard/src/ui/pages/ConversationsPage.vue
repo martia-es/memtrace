@@ -17,6 +17,7 @@ import { olderFirst, parseCompare } from "@/domain/trace-compare";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import AnnotationChip from "../components/AnnotationChip.vue";
 import FeedbackChip from "../components/FeedbackChip.vue";
+import InfiniteScroll from "../components/InfiniteScroll.vue";
 import AddToDatasetModal from "../components/AddToDatasetModal.vue";
 import AddToQueueModal from "../components/AddToQueueModal.vue";
 import BulkSelectionBar from "../components/BulkSelectionBar.vue";
@@ -288,8 +289,7 @@ const openConversation = (conversationId: string) => void router.push({ name: "c
 
 const footer = computed(() => {
   const n = active.value.items.value.length;
-  const count = tp(grouped.value ? "conversationsPage.count.conversation" : "conversationsPage.count.trace", n);
-  return active.value.nextCursor.value ? `${count} · ${t("conversationsPage.more_available")}` : count;
+  return tp(grouped.value ? "conversationsPage.count.conversation" : "conversationsPage.count.trace", n);
 });
 
 // ---- sin resultados: qué filtros lo causan y cómo salir, en vez de un hueco en blanco ----
@@ -448,14 +448,12 @@ const widerRanges = computed(() => {
             <template #help><OnboardingGuide :service-name="currentExperiment?.serviceName ?? ''" :experiment-id="experimentId" /></template>
           </EmptyState>
           <LoadingState v-if="active.loading.value && active.items.value.length === 0" size="md" />
+          <InfiniteScroll v-if="active.nextCursor.value && !active.moreError.value" :busy="active.loading.value || active.moreLoading.value" @more="active.loadMore" />
         </div>
 
         <ErrorBanner v-if="active.moreError.value" :error="active.moreError.value" @retry="active.loadMore" />
         <div class="footer">
           <span class="count">{{ footer }}</span>
-          <Button size="sm" v-if="active.nextCursor.value" :disabled="active.moreLoading.value" @click="active.loadMore">
-            {{ active.moreLoading.value ? t("conversationsPage.loading") : t("conversationsPage.load_more") }}
-          </Button>
         </div>
       </Card>
 
@@ -508,7 +506,7 @@ const widerRanges = computed(() => {
   background: var(--mt-accent-soft);
   color: var(--mt-accent-text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   cursor: pointer;
 }
 .page {
@@ -540,17 +538,17 @@ const widerRanges = computed(() => {
   flex-wrap: wrap;
   gap: 2px 14px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .stats-title {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
 }
 .stat b {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 800;
   color: var(--mt-ink);
 }
@@ -583,6 +581,13 @@ th.sortable:hover { color: var(--mt-text); }
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+.footer {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--mt-line);
+  font-size: var(--mt-fs-sm);
+  color: var(--mt-muted);
 }
 /* una línea por conversación: la tabla es más ancha que la tarjeta y se desplaza dentro de ella */
 .conversations {
@@ -631,7 +636,7 @@ th.col-input {
   text-align: right;
 }
 .mono {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 400;
 }
 .item {

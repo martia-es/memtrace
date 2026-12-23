@@ -47,7 +47,7 @@ function submit() {
 }
 .invite-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 </style>

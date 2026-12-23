@@ -52,5 +52,5 @@ async function save(mode: AssistantDisplayMode | null) {
 
 <style scoped>
 .preferences { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.preferences p { margin: 0; font-size: 12.5px; color: var(--mt-muted); }
+.preferences p { margin: 0; font-size: var(--mt-fs-md); color: var(--mt-muted); }
 </style>

@@ -79,14 +79,14 @@ function saved() {
 .panel { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: var(--mt-accent-tint); border-color: var(--mt-accent-soft); }
 .head { display: flex; align-items: center; gap: 12px; }
 .title { flex: 1; }
-h2 { margin: 0; font-size: 14px; font-weight: 800; }
-p { margin: 2px 0 0; font-size: 12px; color: var(--mt-muted); }
+h2 { margin: 0; font-size: var(--mt-fs-md); font-weight: 800; }
+p { margin: 2px 0 0; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .mono { font-family: var(--mt-mono); font-weight: 500; }
 .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .person { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius); min-width: 0; }
-.badge { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; font-size: 13px; font-weight: 800; background: var(--mt-accent-soft); color: var(--mt-accent-text); }
+.badge { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; font-size: var(--mt-fs-md); font-weight: 800; background: var(--mt-accent-soft); color: var(--mt-accent-text); }
 .badge.everyone { background: var(--mt-highlight-soft); color: var(--mt-highlight-ink); }
 .who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .who b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.muted { font-size: 12px; color: var(--mt-muted); }
+.muted { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 </style>

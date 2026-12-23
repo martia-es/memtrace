@@ -12,7 +12,7 @@ const lines = computed(() => highlight(props.code, props.lang));
 </template>
 
 <style scoped>
-.code-block { margin: 0; font-family: var(--mt-mono); font-size: 12px; line-height: 1.6; color: var(--mt-code-plain); white-space: pre; overflow: auto; }
+.code-block { margin: 0; font-family: var(--mt-mono); font-size: var(--mt-fs-sm); line-height: 1.6; color: var(--mt-code-plain); white-space: pre; overflow: auto; }
 .code-block code { font: inherit; background: none; padding: 0; }
 .tok-keyword { color: var(--mt-code-keyword); font-weight: 500; }
 .tok-builtin { color: var(--mt-code-builtin); }

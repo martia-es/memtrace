@@ -95,7 +95,7 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
   border-radius: var(--mt-radius-lg);
   background: var(--mt-card);
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .head {
   display: flex;
@@ -177,7 +177,7 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
   flex-wrap: wrap;
   gap: 2px 12px;
   padding-top: 8px;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 500;
   color: var(--mt-muted);
 }
@@ -193,7 +193,7 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
   border-radius: 50%;
 }
 .faint {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-faint);
 }
 .detail {
@@ -207,7 +207,7 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
   align-items: center;
   gap: 12px;
   padding-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   color: var(--mt-muted);
 }
@@ -241,7 +241,7 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
 }
 .axis {
   height: 20px;
-  font-size: 10px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-faint);
 }
 .th {
@@ -268,11 +268,11 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
 }
 .row.child .label {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 500;
   color: var(--mt-muted);
 }
@@ -294,7 +294,7 @@ const barColor = (color: string, failed: boolean) => (failed ? "var(--mt-err-ink
   opacity: 0.6;
 }
 .dur {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 400;
   text-align: right;
 }

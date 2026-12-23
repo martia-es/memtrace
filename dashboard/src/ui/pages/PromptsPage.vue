@@ -334,7 +334,7 @@ code {
 }
 .soft {
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 
 /* ---- ayuda del estado vacío ---- */
@@ -358,7 +358,7 @@ code {
 }
 .welcome-card h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -374,14 +374,14 @@ code {
   background: var(--mt-soft);
   color: var(--mt-muted);
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   line-height: 1.55;
   white-space: pre-wrap;
 }
 
 .eyebrow {
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   letter-spacing: 0.08em;
   color: var(--mt-accent);
 }
@@ -487,7 +487,7 @@ code {
   color: var(--mt-muted);
 }
 .kind {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   color: var(--mt-muted);
 }
@@ -498,7 +498,7 @@ code {
   flex-wrap: wrap;
 }
 .name {
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -508,18 +508,18 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .when {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .free-tag {
   padding: 1px 7px;
   border-radius: var(--mt-radius-xs);
   background: var(--mt-soft);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-accent-text);
 }
 .none {
@@ -529,11 +529,11 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .env b {
   font-family: var(--mt-font, inherit);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   color: var(--mt-highlight-ink);
 }
@@ -546,7 +546,7 @@ code {
   gap: 22px;
   padding: 14px 14px 0;
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .legend span {
   display: inline-flex;
@@ -616,13 +616,13 @@ code {
   border-radius: 4px;
   background: var(--mt-highlight-soft);
   color: var(--mt-highlight-ink);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .snippet {
   padding: 6px 8px;
   border-radius: 4px;
   background: var(--mt-card);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   overflow-wrap: anywhere;
 }
 .modal-foot {
@@ -633,7 +633,7 @@ code {
 
 .field-error {
   margin: -6px 0 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-err-ink);
 }
 

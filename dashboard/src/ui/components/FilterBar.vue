@@ -54,7 +54,7 @@ const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefine
   background: transparent;
   color: var(--mt-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -80,7 +80,7 @@ const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefine
   flex-direction: column;
   gap: 4px;
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .menu input {

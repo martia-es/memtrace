@@ -99,10 +99,10 @@ const actionTone = (action: string) => (action === "blocked" ? "error" : action 
 <style scoped>
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 24px 24px; background: var(--mt-bg); }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--mt-ink); }
-h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mt-muted); }
-.cross-link { align-self: flex-start; font-size: 13px; color: var(--mt-accent, var(--mt-ink)); }
+h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 700; color: var(--mt-ink); }
+h3 { margin: 0 0 8px; font-size: var(--mt-fs-sm); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mt-muted); }
+.cross-link { align-self: flex-start; font-size: var(--mt-fs-md); color: var(--mt-accent, var(--mt-ink)); }
 .muted { color: var(--mt-muted); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--mt-fs-md); }
 .tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
 </style>

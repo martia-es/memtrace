@@ -696,6 +696,11 @@ export class FakeTraceApi implements TraceApi {
   async getTraceFeedback(): Promise<TraceFeedbackResponse> {
     return this.feedback;
   }
+  sentFeedback: Array<{ traceId: string; rating: 1 | -1; comment?: string | null }> = [];
+  async submitTraceFeedback(traceId: string, vote: { rating: 1 | -1; comment?: string | null }): Promise<TraceFeedbackResponse> {
+    this.sentFeedback.push({ traceId, ...vote });
+    return this.feedback;
+  }
   async getFeedbackRatings(): Promise<FeedbackRatingsResponse> {
     return { items: this.feedbackRatings };
   }

@@ -141,14 +141,14 @@ const activate = (traceId: string) => (props.selectable ? emit("select", traceId
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--mt-faint);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 400;
 }
 .muted {
   color: var(--mt-muted);
 }
 .mono {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 400;
 }
 .preview {
@@ -162,7 +162,7 @@ const activate = (traceId: string) => (props.selectable ? emit("select", traceId
 }
 .conv-link {
   color: var(--mt-accent-text);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   text-decoration: none;
 }
 .conv-link:hover {

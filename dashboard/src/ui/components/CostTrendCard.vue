@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { FONT } from "../type-scale";
 import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import type { EChartsCoreOption } from "echarts/core";
@@ -68,7 +69,7 @@ const chartOption = computed<EChartsCoreOption>(() => {
     return day === today ? d.spentUsd : d.spentUsd + ((d.projectedUsd - d.spentUsd) * (day - today)) / (d.daysInMonth - today);
   });
   const top = Math.max(d.monthlyUsd ?? 0, d.projectedUsd ?? 0, d.spentUsd) * 1.2;
-  const axis = { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.muted, fontSize: 11 } };
+  const axis = { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: c.muted, fontSize: FONT.sm } };
   const marks = [
     ...(d.monthlyUsd === null ? [] : [{ yAxis: d.monthlyUsd, lineStyle: { color: c.danger, type: "dashed" }, label: { formatter: t("costTrendCard.budget_amount", { amount: usd(d.monthlyUsd) }), position: "insideEndTop", color: c.danger } }]),
     ...(d.projection.length ? [{ xAxis: today - 1, lineStyle: { color: c.muted, type: "dotted" }, label: { formatter: t("costTrendCard.today"), color: c.muted } }] : []),
@@ -80,7 +81,7 @@ const chartOption = computed<EChartsCoreOption>(() => {
       confine: true,
       backgroundColor: $q.dark.isActive ? "#16221a" : "#ffffff",
       borderColor: c.grid,
-      textStyle: { color: c.text, fontSize: 12 },
+      textStyle: { color: c.text, fontSize: FONT.sm },
       formatter: (params: Array<{ dataIndex: number }>) => {
         const i = params[0]!.dataIndex;
         const value = total[i] ?? projected[i];
@@ -171,21 +172,21 @@ const EMPTY: Record<Group, string> = lazyMessages({
 .cost-row { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 12px; }
 @media (max-width: 1100px) { .cost-row { grid-template-columns: minmax(0, 1fr); } }
 .head { display: flex; align-items: center; gap: 12px; }
-.head h2 { margin: 0; font-size: 14px; font-weight: 800; }
-.note { font-size: 11.5px; color: var(--mt-muted); }
+.head h2 { margin: 0; font-size: var(--mt-fs-md); font-weight: 800; }
+.note { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .spacer { flex: 1; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--mt-radius-sm); background: var(--mt-soft-2); }
-.stat .label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--mt-muted); }
-.stat strong { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.stat .label { font-size: var(--mt-fs-sm); font-weight: 700; letter-spacing: 0.04em; color: var(--mt-muted); }
+.stat strong { font-size: var(--mt-fs-xl); font-weight: 800; letter-spacing: -0.02em; }
 .stat strong.none { color: var(--mt-muted); }
-.stat .link { font-size: 12px; }
+.stat .link { font-size: var(--mt-fs-sm); }
 .stat.forecast { background: var(--mt-warn-bg); }
 .stat.forecast .label, .stat.forecast strong { color: var(--mt-warn-ink); }
 .stat.exceeded { background: var(--mt-err-bg); }
 .stat.exceeded .label, .stat.exceeded strong { color: var(--mt-err-ink); }
-.summary { margin: 0; font-size: 12.5px; color: var(--mt-muted); }
-.legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--mt-muted); }
+.summary { margin: 0; font-size: var(--mt-fs-md); color: var(--mt-muted); }
+.legend { display: flex; gap: 14px; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .legend span { display: flex; align-items: center; gap: 5px; }
 .key { display: inline-block; width: 14px; height: 0; border-top: 3px solid; }
 .spent-key { border-color: var(--mt-accent); }
@@ -197,13 +198,13 @@ const EMPTY: Record<Group, string> = lazyMessages({
 .rows { display: flex; flex-direction: column; flex: 1; }
 .item { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--mt-line-2); }
 .line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.name { font: 500 12px var(--mt-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name { font: 500 var(--mt-fs-sm) var(--mt-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name.muted { color: var(--mt-muted); }
-.val { font: 500 12px var(--mt-mono); white-space: nowrap; }
+.val { font: 500 var(--mt-fs-sm) var(--mt-mono); white-space: nowrap; }
 .share { color: var(--mt-muted); font-weight: 400; }
 .track { height: 6px; border-radius: 3px; background: var(--mt-line-2); }
 .fill { height: 6px; border-radius: 3px; background: var(--mt-accent); }
 .fill.other { background: var(--mt-muted); }
-.empty { margin: 0; padding: 12px 0; font-size: 12.5px; color: var(--mt-muted); border-top: 1px solid var(--mt-line-2); }
-.link { font-size: 12px; font-weight: 700; color: var(--mt-accent-text); cursor: pointer; }
+.empty { margin: 0; padding: 12px 0; font-size: var(--mt-fs-md); color: var(--mt-muted); border-top: 1px solid var(--mt-line-2); }
+.link { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-accent-text); cursor: pointer; }
 </style>

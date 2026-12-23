@@ -283,7 +283,7 @@ async function createOrganization() {
   border-radius: var(--mt-radius-xs);
   background: var(--mt-accent);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .st-scope-text {
@@ -294,7 +294,7 @@ async function createOrganization() {
   line-height: 1.25;
 }
 .st-scope-label {
-  font-size: 10px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--mt-muted);
@@ -311,7 +311,7 @@ async function createOrganization() {
 .st-group {
   margin: 14px 0 4px;
   padding: 0 10px;
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -351,7 +351,7 @@ async function createOrganization() {
   border-radius: 9px;
   background: var(--mt-line);
   color: var(--mt-muted);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-align: center;
 }
@@ -363,13 +363,13 @@ async function createOrganization() {
 }
 .st-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--mt-fs-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .st-sub {
   display: block;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .st-indent {

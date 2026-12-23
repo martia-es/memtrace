@@ -128,5 +128,5 @@ const LIFECYCLE_OPTIONS: { label: string; value: "active" | "retired" }[] = [
 <style scoped src="./form.css"></style>
 <style scoped>
 .chat { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); }
-.chat legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: var(--mt-muted); }
+.chat legend { padding: 0 6px; font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-muted); }
 </style>

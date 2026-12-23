@@ -56,9 +56,9 @@ const link = (promptId: string) => ({ name: "prompt", params: { experimentId: St
 .inbox-head { display: flex; align-items: center; gap: 16px; }
 .inbox-icon { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: var(--mt-accent); color: var(--mt-accent-ink); }
 .inbox-body { flex: 1; min-width: 0; }
-h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+h2 { margin: 0; font-size: var(--mt-fs-lg); font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
 .inbox-body p { margin: 2px 0 0; font-weight: 500; }
-.count { padding: 1px 9px; border-radius: 999px; background: var(--mt-accent); color: var(--mt-accent-ink); font-size: 12px; font-weight: 700; }
+.count { padding: 1px 9px; border-radius: 999px; background: var(--mt-accent); color: var(--mt-accent-ink); font-size: var(--mt-fs-sm); font-weight: 700; }
 ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 a {
   display: flex;
@@ -71,10 +71,10 @@ a {
   background: var(--mt-card);
   color: var(--mt-ink);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 a:hover { border-color: var(--mt-accent); }
 .what { display: flex; align-items: baseline; gap: 10px; }
-.muted { flex: 1; min-width: 0; color: var(--mt-muted); font-size: 12px; }
+.muted { flex: 1; min-width: 0; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 .review { font-weight: 700; color: var(--mt-accent-text); white-space: nowrap; }
 </style>

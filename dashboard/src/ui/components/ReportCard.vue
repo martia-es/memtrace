@@ -166,7 +166,7 @@ function kind(b: ReportBlock): ChartKind | "text" {
 }
 
 .preview-empty {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 
@@ -226,7 +226,7 @@ function kind(b: ReportBlock): ChartKind | "text" {
   align-items: center;
   justify-content: center;
   height: 100%;
-  font-size: 18px;
+  font-size: var(--mt-fs-lg);
   font-weight: 700;
 }
 
@@ -259,7 +259,7 @@ function kind(b: ReportBlock): ChartKind | "text" {
   justify-content: space-between;
   gap: 8px;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 </style>

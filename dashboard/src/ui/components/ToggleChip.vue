@@ -14,6 +14,6 @@ withDefaults(defineProps<{ pressed?: boolean; count?: number | string }>(), { pr
 </template>
 
 <style scoped>
-.n { color: var(--mt-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.n { color: var(--mt-muted); font-size: var(--mt-fs-sm); font-variant-numeric: tabular-nums; }
 .on .n { color: inherit; opacity: 0.8; }
 </style>

@@ -142,11 +142,11 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
 <style scoped>
 .summary { display: flex; flex-direction: column; gap: 12px; }
 .bar-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.bar-top h2 { margin: 0; font-size: 15px; font-weight: 800; }
+.bar-top h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 800; }
 .note { flex: 1; }
 .health { padding: 12px 16px; border-radius: var(--mt-radius); }
-.health-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
-.health strong { font-size: 15px; font-weight: 800; }
+.health-text { display: flex; flex-direction: column; gap: 2px; font-size: var(--mt-fs-md); }
+.health strong { font-size: var(--mt-fs-read); font-weight: 800; }
 .health.t-ok { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
 .health.t-warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
 .health.t-error { background: var(--mt-err-bg); color: var(--mt-err-ink); }
@@ -154,32 +154,32 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .kpi { gap: 4px; text-decoration: none; color: inherit; }
 .kpi:hover { border-color: var(--mt-accent); }
-.kpi-label { font-size: 12px; font-weight: 700; color: var(--mt-muted); }
-.kpi-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.kpi-label { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-muted); }
+.kpi-value { font-size: var(--mt-fs-kpi); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .kpi-value.t-error { color: var(--mt-err-ink); }
 .kpi-value.t-warn { color: var(--mt-warn-ink); }
-.kpi-delta { font-size: 12px; font-weight: 700; color: var(--mt-muted); }
+.kpi-delta { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-muted); }
 .kpi-delta.t-ok { color: var(--mt-ok-ink); }
 .kpi-delta.t-error { color: var(--mt-err-ink); }
-.kpi-sub { font-size: 12px; color: var(--mt-muted); }
+.kpi-sub { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
 .panel { gap: 10px; }
 .panel-head { display: flex; align-items: center; gap: 10px; }
-.panel-head h3 { margin: 0; flex: 1; font-size: 14px; font-weight: 800; }
-.muted { color: var(--mt-muted); font-size: 12px; }
+.panel-head h3 { margin: 0; flex: 1; font-size: var(--mt-fs-md); font-weight: 800; }
+.muted { color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 .empty { margin: 0; }
-.link { font-size: 12px; font-weight: 700; color: var(--mt-accent-text); text-decoration: none; }
+.link { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-accent-text); text-decoration: none; }
 .link:hover { text-decoration: underline; }
 .events, .causes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
-.event { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; }
-.when { width: 72px; flex: none; font-size: 11.5px; color: var(--mt-muted); padding-top: 2px; }
+.event { display: flex; align-items: flex-start; gap: 10px; font-size: var(--mt-fs-md); }
+.when { width: 72px; flex: none; font-size: var(--mt-fs-sm); color: var(--mt-muted); padding-top: 2px; }
 .dot { width: 8px; height: 8px; flex: none; margin-top: 5px; border-radius: 50%; background: var(--mt-faint); }
 .dot.t-ok { background: var(--mt-ok); }
 .dot.t-error { background: var(--mt-err); }
 .dot.t-warn { background: var(--mt-warn); }
 .what { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.what small { font-size: 12px; color: var(--mt-muted); }
-.cause-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.what small { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
+.cause-line { display: flex; justify-content: space-between; gap: 12px; font-size: var(--mt-fs-md); }
 .bar { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--mt-bg); }
 .fill { display: block; height: 100%; border-radius: 3px; background: var(--mt-err); }
 </style>

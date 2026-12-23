@@ -257,7 +257,7 @@ const removeAvatar = () => changeAvatar(async () => (await api.removeAssistantAv
   flex-wrap: wrap;
 }
 .field-label {
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
 }
 .color-input {
@@ -279,7 +279,7 @@ const removeAvatar = () => changeAvatar(async () => (await api.removeAssistantAv
 .welcome { width: min(360px, 100%); resize: vertical; }
 .section {
   margin: 4px 0 -6px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -304,14 +304,14 @@ const removeAvatar = () => changeAvatar(async () => (await api.removeAssistantAv
   border: 1px solid var(--mt-line);
   border-radius: var(--mt-radius-lg);
 }
-.preview-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.preview-bar { display: flex; align-items: center; gap: 8px; font-size: var(--mt-fs-md); }
 .preview-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mt-accent); }
-.preview-env { font-family: var(--mt-mono); font-size: 11px; color: var(--mt-muted); }
-.preview-tag { margin-left: auto; padding: 1px 8px; font-size: 11px; font-weight: 700; color: var(--mt-highlight-ink); background: var(--mt-highlight-soft); border-radius: var(--mt-radius-xs); }
-.preview-msg { max-width: 80%; padding: 8px 11px; font-size: 13px; border-radius: calc(var(--mt-radius-lg) + 4px); }
+.preview-env { font-family: var(--mt-mono); font-size: var(--mt-fs-sm); color: var(--mt-muted); }
+.preview-tag { margin-left: auto; padding: 1px 8px; font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-highlight-ink); background: var(--mt-highlight-soft); border-radius: var(--mt-radius-xs); }
+.preview-msg { max-width: 80%; padding: 8px 11px; font-size: var(--mt-fs-md); border-radius: calc(var(--mt-radius-lg) + 4px); }
 .preview-msg.agent { align-self: flex-start; color: var(--mt-ink); background: color-mix(in srgb, var(--mt-accent) 9%, var(--mt-card)); border-bottom-left-radius: var(--mt-radius-xs); }
 .preview-msg.user { align-self: flex-end; color: var(--mt-accent-ink); background: var(--mt-accent); border-bottom-right-radius: var(--mt-radius-xs); }
-.preview-send { align-self: flex-end; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 700; color: var(--mt-accent-ink); background: var(--mt-accent); border: none; border-radius: var(--mt-radius-sm); }
+.preview-send { align-self: flex-end; padding: 6px 14px; font: inherit; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-accent-ink); background: var(--mt-accent); border: none; border-radius: var(--mt-radius-sm); }
 .actions {
   display: flex;
   justify-content: flex-end;

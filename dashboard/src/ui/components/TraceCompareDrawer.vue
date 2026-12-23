@@ -156,7 +156,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .grow {
@@ -193,7 +193,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
   font-weight: 800;
 }
 .date {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .stats {
@@ -208,7 +208,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
   gap: 6px;
 }
 .stat dt {
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .stat dd {

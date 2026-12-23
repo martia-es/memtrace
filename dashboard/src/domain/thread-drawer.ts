@@ -47,12 +47,25 @@ export function defaultSelection(turns: TraceDetailResponse[]): { traceId: strin
 
 export const rootSpan = (turn: TraceDetailResponse): SpanNodeDto | null => turn.roots.find((r) => !r.orphan) ?? turn.roots[0] ?? null;
 
+/** Algunos modelos escriben la llamada a la herramienta como texto: en Negocio no se enseña (el dato no se toca). */
+export const stripToolMarkup = (text: string): string => text.replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g, "").trim();
+
+/** Primer mensaje de la persona: es el título de la conversación en Negocio. */
+export function businessTitle(turns: TraceDetailResponse[]): string | null {
+  const first = turns[0] ? businessThread(turns[0].roots).turns.find((t) => t.kind === "user") : undefined;
+  return first?.kind === "user" ? first.text : null;
+}
+
 /**
  * La conversación de un thread para quien lee en negocio: lo que se dijeron y cómo se construyó la respuesta
  * (guardrails, pasajes, herramientas); las líneas de herramienta que ya cuentan esos pasos se quitan.
  */
 export function businessThread(roots: SpanNodeDto[]): { turns: Turn[]; steps: ConversationStep[] } {
-  const all = conversationTurns(traceThread(roots));
+  const all = conversationTurns(traceThread(roots)).flatMap((turn): Turn[] => {
+    if (turn.kind !== "answer" && turn.kind !== "message") return [turn];
+    const text = stripToolMarkup(turn.text);
+    return text ? [{ kind: turn.kind, text }] : [];
+  });
   const steps = conversationSteps(roots);
   if (!steps.length) return { turns: all, steps };
   const lastUser = all.map((t) => t.kind).lastIndexOf("user");

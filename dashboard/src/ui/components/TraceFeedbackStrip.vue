@@ -48,7 +48,7 @@ const comments = computed(() => votes.value.filter((v) => v.comment));
 </template>
 
 <style scoped>
-.strip { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-left: 4px solid var(--mt-line); font-size: 13px; }
+.strip { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-left: 4px solid var(--mt-line); font-size: var(--mt-fs-md); }
 .strip.ok { border-left-color: var(--mt-ok); }
 .strip.error { border-left-color: var(--mt-err); }
 .strip.warn { border-left-color: var(--mt-warn, #d97706); }
@@ -59,9 +59,9 @@ const comments = computed(() => votes.value.filter((v) => v.comment));
 .strip.warn .verdict { color: var(--mt-warn-ink); }
 .counts { display: inline-flex; gap: 12px; color: var(--mt-muted); }
 .count { display: inline-flex; align-items: center; gap: 4px; }
-.align { padding: 2px 8px; font-size: 11.5px; font-weight: 700; border-radius: var(--mt-radius-xs); background: var(--mt-soft); color: var(--mt-muted); }
+.align { padding: 2px 8px; font-size: var(--mt-fs-sm); font-weight: 700; border-radius: var(--mt-radius-xs); background: var(--mt-soft); color: var(--mt-muted); }
 .align.aligned { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
 .align.misaligned { background: var(--mt-highlight-soft); color: var(--mt-highlight-ink); }
 .comments { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--mt-ink); }
-.when { margin-left: 6px; font-size: 11px; color: var(--mt-faint); }
+.when { margin-left: 6px; font-size: var(--mt-fs-sm); color: var(--mt-faint); }
 </style>

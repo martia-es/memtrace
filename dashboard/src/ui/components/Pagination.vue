@@ -19,7 +19,7 @@ const emit = defineEmits<{ "update:page": [page: number] }>();
 </template>
 
 <style scoped>
-.pager { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; font-size: 12.5px; }
+.pager { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; font-size: var(--mt-fs-md); }
 .controls { display: flex; align-items: center; gap: 10px; }
 .muted { color: var(--mt-muted); }
 .mono { font-family: var(--mt-mono); }

@@ -48,7 +48,7 @@ function onChange(event: Event) {
 </template>
 
 <style scoped>
-.mt-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--mt-ink); cursor: pointer; }
+.mt-check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--mt-fs-md); font-weight: 600; color: var(--mt-ink); cursor: pointer; }
 .mt-check.is-disabled { opacity: 0.5; cursor: not-allowed; }
 .box:focus-visible { outline: none; box-shadow: var(--martia-ring); }
 </style>

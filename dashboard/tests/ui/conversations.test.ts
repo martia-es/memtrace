@@ -120,6 +120,22 @@ describe("ThreadDrawer", () => {
     expect(body().textContent).toContain("Ya he creado el fichero hola.txt");
   });
 
+  it("Business shows a readable header and saves the vote on the answer, with an optional reason", async () => {
+    const api = oneThread((a) => {
+      a.transcript = { conversationId: "conv-1", contentCaptured: true, truncated: false, turns: [{ traceId: T1, startTime: "", model: null, user: "Hola", assistant: "Buenas" }] };
+    });
+    await mountDrawer(api, "/e/exp-1/conversations?open=conv-1&view=business", { kind: "conversation", id: "conv-1" });
+    expect(q("drawer-heading")).not.toBeNull();
+    expect(q("drawer-copy-id")).toBeNull();
+    expect(q("drawer-add-to-queue")).not.toBeNull();
+    await click("vote-no");
+    expect(api.sentFeedback).toEqual([{ traceId: T1, rating: -1, comment: null }]);
+    expect(q("vote-comment")).not.toBeNull();
+    await click("vote-yes");
+    expect(api.sentFeedback.at(-1)).toEqual({ traceId: T1, rating: 1, comment: null });
+    expect(q("vote-comment")).toBeNull();
+  });
+
   it("people who cannot read the technical trace only get Business, without a view selector", async () => {
     await mountDrawer(oneThread(), "/e/exp-1/conversations?open=conv-1&view=technical", { kind: "conversation", id: "conv-1" }, "business");
     expect(q("thread-business")).not.toBeNull();

@@ -1,41 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
 import type { ConversationStep } from "@/domain/conversation-steps";
-import { formatCostUsd, formatCount, formatDuration } from "@/domain/format";
 import Pill from "./Pill.vue";
 import DocumentCard from "./DocumentCard.vue";
-import Button from "./Button.vue";
 import { t, tp } from "../i18n";
 
 /**
- * How a reply was built, step by step and without JSON: guardrails passed, passages retrieved, tools called and the reply
- * written. Retrieval and tool steps (and any step that failed) start open; the rest fold to one line. `canOpenTrace`
- * adds the link from each step to its span in the technical trace.
+ * How a reply was built, step by step, for a business reader: guardrails passed, passages retrieved and tools called,
+ * without model, tokens, cost or timings (those live in the Technical view).
  */
-const props = defineProps<{ steps: ConversationStep[]; canOpenTrace: boolean }>();
-const emit = defineEmits<{ "open-span": [spanId: string] }>();
-
-const startsOpen = (s: ConversationStep) => s.kind === "retrieval" || s.kind === "tool" || s.failed;
-const open = ref<Set<string>>(new Set());
-watch(() => props.steps, (steps) => (open.value = new Set(steps.filter(startsOpen).map((s) => s.spanId))), { immediate: true });
-const toggle = (id: string) => {
-  const next = new Set(open.value);
-  if (!next.delete(id)) next.add(id);
-  open.value = next;
-};
-const openAll = () => (open.value = new Set(props.steps.map((s) => s.spanId)));
-const closeAll = () => (open.value = new Set());
-const allOpen = computed(() => props.steps.every((s) => open.value.has(s.spanId)));
-
-const summary = computed(() => {
-  const passages = props.steps.reduce((n, s) => n + (s.kind === "retrieval" ? s.chunks.length : 0), 0);
-  const tools = props.steps.filter((s) => s.kind === "tool").length;
-  const parts = [`${props.steps.length} ${props.steps.length === 1 ? "step" : "steps"}`];
-  if (passages) parts.push(`${passages} ${passages === 1 ? "passage" : "passages"}`);
-  if (tools) parts.push(tp("conversationSteps.toolCalls", tools));
-  return parts.join(" · ");
-});
-
+defineProps<{ steps: ConversationStep[] }>();
 const ICON: Record<ConversationStep["kind"], string> = { guardrails: "verified_user", retrieval: "search", tool: "build", reply: "auto_awesome" };
 const title = (s: ConversationStep): string => {
   if (s.kind === "guardrails") return s.failed ? t("conversationSteps.blocked_the_message") : t("conversationSteps.checked_the_message");
@@ -44,40 +17,28 @@ const title = (s: ConversationStep): string => {
   return t("conversationSteps.wrote_the_reply");
 };
 const detail = (s: ConversationStep): string => {
-  if (s.kind === "guardrails") return s.failed ? (s.error ?? "") : `${s.checks.map((c) => c.name.toLowerCase()).join(", ")}: all passed`;
   if (s.kind === "retrieval") return s.chunks.length ? tp("conversationSteps.passages", s.chunks.length) : t("conversationSteps.no_passages_saved_for_this_search");
-  if (s.kind === "tool") return s.failed ? (s.error ?? "") : "";
-  return [s.model, s.tokens ? t("conversationSteps.count_tokens", { count: formatCount(s.tokens) }) : null, formatCostUsd(s.costUsd)].filter(Boolean).join(" · ");
+  return s.failed ? (s.error ?? "") : "";
 };
 const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100);
 </script>
 
 <template>
   <section class="steps" :aria-label="t('conversationSteps.how_the_answer_was_built')" data-testid="conversation-steps">
-    <div class="intro">
-      <span class="label">{{ t("conversationSteps.how_the_answer_was_built") }}</span>
-      <span class="summary">{{ summary }}</span>
-      <span class="rule" />
-      <Button variant="link" data-testid="steps-toggle-all" @click="allOpen ? closeAll() : openAll()">{{ allOpen ? t("conversationSteps.collapse_all") : t("conversationSteps.expand_all") }}</Button>
-    </div>
-
     <ol class="list">
       <li v-for="(s, i) in steps" :key="s.spanId" class="step" :class="[`kind-${s.kind}`, { failed: s.failed }]" data-testid="conversation-step">
         <div class="rail">
           <span class="dot"><q-icon :name="s.failed ? 'error_outline' : ICON[s.kind]" size="15px" /></span>
           <span v-if="i < steps.length - 1" class="line" />
         </div>
-        <div class="card" :class="{ open: open.has(s.spanId) }">
-          <button type="button" class="head" :aria-expanded="open.has(s.spanId)" @click="toggle(s.spanId)">
+        <div class="card">
+          <div class="head">
             <span class="title">{{ title(s) }}</span>
-            <code v-if="s.kind === 'tool'" class="fn">{{ s.name }}</code>
             <Pill v-if="s.kind === 'tool'" :tone="s.failed ? 'error' : 'ok'">{{ s.failed ? t("conversationSteps.failed") : t("conversationSteps.ok") }}</Pill>
             <span class="detail" :class="{ err: s.failed }">{{ detail(s) }}</span>
-            <span class="time mono">{{ formatDuration(s.durationMs) }}</span>
-            <q-icon name="expand_more" size="18px" class="chev" />
-          </button>
+          </div>
 
-          <div v-if="open.has(s.spanId)" class="content">
+          <div class="content">
             <template v-if="s.kind === 'guardrails'">
               <ul class="checks">
                 <li v-for="c in s.checks" :key="c.spanId" :class="{ bad: c.failed }"><q-icon :name="c.failed ? 'close' : 'check'" size="14px" />{{ c.name }}</li>
@@ -110,8 +71,6 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
             </template>
 
             <p v-else-if="s.failed" class="err-text">{{ s.error }}</p>
-
-            <Button v-if="canOpenTrace" variant="link" class="to-trace" data-testid="open-in-trace" @click="emit('open-span', s.spanId)">{{ t("conversationSteps.open_in_technical_trace") }}</Button>
           </div>
         </div>
       </li>
@@ -124,28 +83,7 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 900px;
-}
-.intro {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-}
-.label {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mt-muted);
-}
-.summary {
-  color: var(--mt-muted);
-}
-.rule {
-  flex: 1;
-  height: 1px;
-  background: var(--mt-line);
+  padding-left: 50px;
 }
 .list {
   list-style: none;
@@ -206,9 +144,6 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
   background: var(--mt-card);
   overflow: hidden;
 }
-.card.open {
-  border-color: var(--mt-accent-soft);
-}
 .step.failed .card {
   border-color: var(--mt-err);
 }
@@ -224,26 +159,10 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
   background: transparent;
   color: var(--mt-ink);
   font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.head:hover {
-  background: var(--mt-soft-2);
-}
-.head:focus-visible {
-  outline: 2px solid var(--mt-accent);
-  outline-offset: -2px;
 }
 .title {
   font-weight: 700;
   white-space: nowrap;
-}
-.fn {
-  padding: 1px 6px;
-  border-radius: var(--mt-radius-xs);
-  background: var(--mt-soft);
-  font-family: var(--mt-mono);
-  font-size: 11.5px;
 }
 .detail {
   flex: 1;
@@ -256,17 +175,6 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 .detail.err {
   color: var(--mt-err-ink);
 }
-.time {
-  font-size: 11.5px;
-  color: var(--mt-muted);
-}
-.chev {
-  color: var(--mt-faint);
-  transition: transform 0.15s;
-}
-.card.open .chev {
-  transform: rotate(180deg);
-}
 .content {
   padding: 4px 14px 12px;
   display: flex;
@@ -276,12 +184,12 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 }
 .query {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-muted);
 }
 .query code {
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-ink);
 }
 .checks {
@@ -319,7 +227,7 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 .cap {
   display: block;
   margin-bottom: 4px;
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -349,7 +257,7 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 .err-text,
 .muted {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -358,9 +266,6 @@ const pct = (score: number) => Math.round(Math.min(Math.max(score, 0), 1) * 100)
 }
 .err-text {
   color: var(--mt-err-ink);
-}
-.to-trace {
-  align-self: flex-start;
 }
 @media (max-width: 800px) {
   .pair,

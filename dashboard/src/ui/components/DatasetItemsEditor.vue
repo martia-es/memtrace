@@ -397,13 +397,13 @@ defineExpose({ dirty });
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .spacer {
   flex: 1;
 }
 .hint {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .search {
   width: min(260px, 100%);
@@ -421,7 +421,7 @@ defineExpose({ dirty });
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .col-check {
   width: 36px;
@@ -446,7 +446,7 @@ th {
   background: var(--mt-card, #fff);
   border-bottom: 1px solid var(--mt-line);
   color: var(--mt-muted);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -482,7 +482,7 @@ th.col-on {
   border-radius: var(--mt-radius-sm);
   background: var(--mt-card);
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .name-box {
   width: 64px;
@@ -492,7 +492,7 @@ th.col-on {
   justify-content: center;
   border-right: 1px solid var(--mt-line);
   background: var(--mt-soft-2);
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .fx {
   width: 34px;
@@ -519,7 +519,7 @@ th.col-on {
   align-items: center;
   gap: 16px;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .check {
   width: 32px;
@@ -568,7 +568,7 @@ th.col-on {
   flex: none;
   margin-top: 6px;
   font-family: var(--mt-mono);
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
 }
 .chat-cell .cell-input {
   flex: 1;
@@ -600,7 +600,7 @@ th.col-on {
 }
 .last-edit {
   padding-top: 9px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   overflow-wrap: anywhere;
 }
 .meta-line {
@@ -611,7 +611,7 @@ th.col-on {
 }
 .problem-text {
   color: var(--mt-err-ink, #c0392b);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 .row-actions {
   white-space: nowrap;
@@ -635,7 +635,7 @@ th.col-on {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .added {
   color: var(--mt-ok-ink);
@@ -653,7 +653,7 @@ th.col-on {
   gap: 8px;
 }
 .field-label {
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -667,12 +667,12 @@ th.col-on {
   border: 1px solid var(--mt-line);
   background: var(--mt-card);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-ink);
   resize: vertical;
 }
 .audit {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 </style>

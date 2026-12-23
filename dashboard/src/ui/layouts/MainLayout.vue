@@ -67,7 +67,8 @@ const NAV: readonly NavGroup[] = [
     icon: "M4 20V10M10 20V4M16 20v-8M22 20H2",
     children: [
       { name: "overview-patterns", label: "nav.patterns", sections: ["patterns"] },
-      { name: "overview-reports", label: "nav.reports", sections: ["reports", "catalog"] },
+      { name: "overview-reports", label: "nav.reports", sections: ["reports"] },
+      { name: "overview-catalog", label: "nav.dataCatalog", sections: ["catalog"] },
     ],
   },
   { id: "monitoring", label: "nav.alertsBudget", heading: "nav.watch", icon: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0", children: [{ name: "alerts", label: "nav.alertsBudget", sections: ["alerts"] }] },
@@ -319,7 +320,7 @@ function switchExperiment(experimentId: string | null) {
   display: flex;
   height: 100vh;
   min-height: 640px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   background: var(--mt-bg);
 }
 .sidebar {
@@ -359,7 +360,7 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 6px;
   color: inherit;
   text-decoration: none;
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.02em;
   flex: 1;
@@ -386,7 +387,7 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 10px;
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 700;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
@@ -399,7 +400,7 @@ function switchExperiment(experimentId: string | null) {
   border-radius: var(--mt-radius-xs);
   background: var(--mt-highlight-soft);
   color: var(--mt-highlight-ink);
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
 }
 .sidebar.collapsed .nav-item {
@@ -422,7 +423,7 @@ function switchExperiment(experimentId: string | null) {
 /* título de bloque (Observe / Watch / Improve / Workspace); plegado queda solo la línea separadora */
 .nav-heading {
   margin: 12px 10px 4px;
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -459,7 +460,7 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 10px 0 36px;
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
@@ -505,7 +506,7 @@ function switchExperiment(experimentId: string | null) {
   align-items: center;
 }
 .topbar-title {
-  font-size: 16px;
+  font-size: var(--mt-fs-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }

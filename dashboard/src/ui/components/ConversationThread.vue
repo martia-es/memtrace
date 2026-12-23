@@ -9,14 +9,14 @@ import MarkdownText from "./MarkdownText.vue";
  * one-liners and tool data folded away. `answerLabel` names the reply the viewer is looking at, when there is one.
  * The `steps` slot goes right after the user's last message, where the assistant started working on the reply.
  */
-const props = defineProps<{ turns: Turn[]; answerLabel?: string }>();
+const props = defineProps<{ turns: Turn[]; answerLabel?: string; /** look de chat (vista de negocio): burbujas grandes y avatar del asistente, sin rótulos */ chat?: boolean }>();
 const stepsTitle = (turn: Extract<Turn, { kind: "steps" }>): string =>
   turn.actions.length === 1 ? turn.actions[0]! : turn.actions.length ? t("conversationThread.tool_calls", { count: turn.actions.length }) : t("conversationThread.data_retrieved");
 const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user") + 1);
 </script>
 
 <template>
-  <div class="thread" data-testid="thread">
+  <div class="thread" :class="{ chat }" data-testid="thread">
     <template v-for="(turn, i) in turns" :key="i">
       <slot v-if="i === stepsAt" name="steps" />
       <div v-if="turn.kind === 'user'" class="turn user">
@@ -74,7 +74,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   margin: 0;
   padding: 10px 14px;
   line-height: 1.55;
-  font-size: 14px;
+  font-size: var(--mt-fs-md);
   overflow-wrap: anywhere;
   color: var(--mt-ink);
   border: 1px solid var(--mt-line);
@@ -106,7 +106,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   color: var(--mt-accent-text);
 }
 .who {
-  font-size: 10.5px;
+  font-size: var(--mt-fs-sm);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -121,7 +121,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   border: 1px dashed var(--mt-line);
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .data {
   max-width: 82%;
@@ -129,7 +129,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   border: 1px solid var(--mt-line);
   border-radius: var(--mt-radius-sm);
   background: var(--mt-card);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   color: var(--mt-muted);
 }
 .data summary {
@@ -149,7 +149,7 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   align-items: center;
   gap: 2px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   color: var(--mt-accent-text);
 }
 .data .when-open,
@@ -178,6 +178,50 @@ const stepsAt = computed(() => props.turns.map((t) => t.kind).lastIndexOf("user"
   background: var(--mt-soft);
   color: var(--mt-ink);
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
+}
+.chat {
+  gap: 14px;
+}
+.chat .who {
+  display: none;
+}
+.chat .turn .bubble {
+  padding: 14px 20px;
+  font-size: var(--mt-fs-read);
+  line-height: 1.65;
+  border-radius: 4px 18px 18px 18px;
+}
+.chat .turn.user .bubble {
+  background: var(--mt-accent);
+  border-color: var(--mt-accent);
+  color: var(--mt-accent-ink);
+  border-radius: 18px 18px 4px 18px;
+}
+.chat .turn.assistant,
+.chat .turn.answer {
+  position: relative;
+  max-width: 100%;
+  padding-left: 50px;
+}
+.chat .turn.assistant .bubble,
+.chat .turn.answer .bubble {
+  background: var(--mt-card);
+  border-color: var(--mt-line);
+}
+.chat .turn.assistant::before,
+.chat .turn.answer::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mt-accent-soft);
+  color: var(--mt-accent-text);
 }
 </style>

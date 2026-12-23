@@ -21,5 +21,5 @@ const emit = defineEmits<{ close: []; changed: [entries: ChartCatalogEntryDto[]]
 
 <style scoped>
 .wrap { display: flex; flex-direction: column; gap: 16px; min-width: min(720px, 86vw); }
-.intro { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mt-muted); }
+.intro { margin: 0; font-size: var(--mt-fs-md); line-height: 1.5; color: var(--mt-muted); }
 </style>

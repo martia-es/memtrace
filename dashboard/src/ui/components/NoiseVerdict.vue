@@ -20,5 +20,5 @@ const margin = computed(() => marginLabel(props.comparison));
 
 <style scoped>
 .verdict { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-.note { font-size: 11.5px; color: var(--mt-muted); }
+.note { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 </style>

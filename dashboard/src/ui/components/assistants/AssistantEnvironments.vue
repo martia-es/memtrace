@@ -90,13 +90,13 @@ const lastCheck = computed(() => props.card.deployments.map((d) => d.healthCheck
 .envs { display: flex; flex-direction: column; gap: 12px; }
 .bar { display: flex; align-items: center; gap: 10px; }
 .spacer { flex: 1; }
-.muted { font-size: 12px; color: var(--mt-muted); }
+.muted { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 
 .setup { max-width: 520px; margin: 18px auto 0; padding: 14px 18px; text-align: left; background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius); color: var(--mt-ink); }
-.setup h3 { margin: 0 0 8px; font-size: 14px; }
-.setup ol { margin: 0 0 12px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.45; }
-.setup code { font-family: var(--mt-mono); font-size: 12px; }
+.setup h3 { margin: 0 0 8px; font-size: var(--mt-fs-md); }
+.setup ol { margin: 0 0 12px; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: var(--mt-fs-md); line-height: 1.45; }
+.setup code { font-family: var(--mt-mono); font-size: var(--mt-fs-sm); }
 
 
 

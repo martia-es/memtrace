@@ -109,13 +109,13 @@ input {
 .err {
   margin: 0;
   color: var(--mt-danger, #b42318);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .ready {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 /* un enlace de descarga real (clic central, copiar dirección): Button no sirve archivos, así que repite su aspecto principal */
 .download {
@@ -126,7 +126,7 @@ input {
   border-radius: var(--mt-radius-lg);
   background: var(--mt-accent);
   color: var(--mt-accent-ink);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   font-weight: 600;
   text-decoration: none;
 }

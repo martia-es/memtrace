@@ -457,23 +457,23 @@ async function sendEmail() {
 .report-view { display: flex; flex-direction: column; gap: 12px; }
 .report-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .report-title, .tab-tools, .section-head, .report-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.report-title h3 { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.25; color: var(--mt-ink); letter-spacing: -0.02em; }
+.report-title h3 { margin: 0; font-size: var(--mt-fs-kpi); font-weight: 800; line-height: 1.25; color: var(--mt-ink); letter-spacing: -0.02em; }
 .rename-input { width: min(240px, 100%); }
 .title-input { flex: 1; max-width: 420px; }
 .tab-name { width: min(200px, 100%); }
 /* el título de sección se lee como título y solo parece un campo al pasar por él o editarlo */
-.title-input :deep(input) { font-size: 14px; font-weight: 700; border-color: transparent; background: transparent; }
+.title-input :deep(input) { font-size: var(--mt-fs-md); font-weight: 700; border-color: transparent; background: transparent; }
 .title-input :deep(input:hover), .title-input :deep(input:focus) { border-color: var(--mt-line); background: var(--mt-card); }
 .section-head .title-input { margin-right: auto; }
 .report-section.editing { gap: 10px; }
 .add-section { align-self: center; }
 .report-section { display: flex; flex-direction: column; gap: 4px; }
-.section-title { margin: 16px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--mt-line); font-size: 20px; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; color: var(--mt-ink); }
+.section-title { margin: 16px 0 4px; padding-bottom: 8px; border-bottom: 1px solid var(--mt-line); font-size: var(--mt-fs-xl); font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; color: var(--mt-ink); }
 /* el grid añade su margen alrededor: se compensa para alinear los bloques con los títulos */
 .section-grid { margin: 0 -12px; }
 .pick-modes { align-self: flex-start; margin-bottom: 12px; }
 .pick-list { display: flex; flex-direction: column; gap: 8px; }
 .pick-row { display: flex; align-items: center; gap: 8px; }
 .pick-name { flex: 1; }
-.hint { font-size: 11.5px; color: var(--mt-muted); }
+.hint { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 </style>

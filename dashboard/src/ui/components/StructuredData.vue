@@ -46,7 +46,7 @@ const toggle = (key: string) => {
   border-radius: var(--mt-radius-sm);
   background: var(--mt-soft-2);
   padding: 2px 12px;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
 }
 .field {
   display: grid;
@@ -61,7 +61,7 @@ const toggle = (key: string) => {
 .k {
   color: var(--mt-muted);
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -92,7 +92,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--mt-mono);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
 }
 th,
 td {

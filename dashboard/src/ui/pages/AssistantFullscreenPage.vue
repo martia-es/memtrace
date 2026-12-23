@@ -51,7 +51,7 @@ onMounted(async () => {
 .page { display: flex; flex-direction: column; height: 100vh; font-family: var(--mt-sans); color: var(--mt-ink); background: var(--mt-bg); }
 .bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: color-mix(in srgb, var(--mt-accent) 7%, var(--mt-card)); border-bottom: 1px solid var(--mt-line); }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mt-accent); }
-.env { font-family: var(--mt-mono); font-size: 11px; color: var(--mt-muted); }
+.env { font-family: var(--mt-mono); font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .grow { flex: 1; }
 .missing { margin: auto; color: var(--mt-muted); }
 </style>

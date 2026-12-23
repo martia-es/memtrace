@@ -98,10 +98,10 @@ const KIND_TONE = { added: "ok", modified: "warn", removed: "error" } as const;
   flex-wrap: wrap;
   gap: 8px 28px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .meta dt {
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--mt-muted);
@@ -131,7 +131,7 @@ const KIND_TONE = { added: "ok", modified: "warn", removed: "error" } as const;
   gap: 10px;
   padding: 6px 10px;
   background: var(--mt-soft-2);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .diff {
   display: grid;
@@ -139,7 +139,7 @@ const KIND_TONE = { added: "ok", modified: "warn", removed: "error" } as const;
 }
 .side-title {
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: var(--mt-fs-sm);
   font-weight: 600;
   color: var(--mt-muted);
   border-bottom: 1px solid var(--mt-line);
@@ -151,7 +151,7 @@ const KIND_TONE = { added: "ok", modified: "warn", removed: "error" } as const;
   margin: 0;
   padding: 0 10px;
   min-height: 1.5em;
-  font: 12px/1.5 var(--mt-mono);
+  font: var(--mt-fs-sm)/1.5 var(--mt-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -174,10 +174,10 @@ const KIND_TONE = { added: "ok", modified: "warn", removed: "error" } as const;
 }
 .range {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 .unchanged {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 </style>

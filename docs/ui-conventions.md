@@ -48,6 +48,7 @@ Los controles son componentes propios; Quasar queda solo para el armazón de pá
 | `Pill` | Estado y etiquetas: `tone` = `neutral` / `ok` / `error` / `warn` / `info` / `highlight` / `accent`, más `outline`, `mono`, `dot`. `StatusChip` es un `Pill` con punto. |
 | `DataTable` | Cabecera, borde de fila y hover; el contenido (`thead` / `tbody`) lo pone la página. `bare`, `sticky`, `density="sm"`, `nowrap`. |
 | `Card`, `Pagination`, `FormField` | Superficie con borde, paginador y campo con etiqueta, pista y error. Los estilos base usan `:where()` para que una página pueda sobrescribir una propiedad sin subir especificidad. |
+| `InfiniteScroll` | Final de una lista paginada por cursor: pide más (`@more`) al llegar a la vista, con spinner mientras `busy`. Desmóntalo si no queda más o si la carga falló (el `ErrorBanner` permite reintentar). No pongas botones «Cargar más». |
 | `SegmentedControl`, `ToggleChip`, `Disclosure`, `TabPanel`, `TabBar` | Grupos segmentados, filtros, secciones plegables y pestañas de detalle. |
 | `Menu`, `MenuItem`, `Modal`, `LoadingState` | Popover, diálogo (con slot `footer`) y estado de carga centrado de una zona. `Modal` acepta `medium`, `wide` y `full` de ancho, y `fixed` para un alto fijo (cuerpo con scroll y pie siempre visible) cuando el contenido cambia según una opción, como el formulario de alertas. |
 | `Spinner` | Único indicador de carga: el logo animado (trazas que se funden en una barra coral). `size` = `sm` / `md` / `lg`; `tone` = `brand` (colores del logo sobre el fondo, por defecto) o `current` (color del texto, para botones y controles). No dibujes spinners propios; `Button loading` y `Select loading` ya lo usan. |
@@ -79,7 +80,7 @@ El aspecto de `Button`, `Pill`, `Card`, `FormField`, `EmptyState`, `ErrorBanner`
 - «Empieza por una pregunta»: plantillas que son `CustomMetricDefinition` normales, ofrecidas solo si existen los pasos necesarios en el rango. Flujo en tres pasos (qué medir, cómo verlo, guardar) con vista previa en vivo. Los atributos técnicos (`memtrace.*`, `otel.*`, `gen_ai.usage.*`) quedan tras «Show technical details».
 - Objetivos del Overview (M1): errores, latencia y coste llevan una `Pill` con punto (verde `ok`, ámbar `warn` desde el 90 % del límite, roja `error`, gris `neutral` si no hay dato) y una línea «Goal …» que enlaza a Alerts. La lógica vive en `domain/goals.ts`; un objetivo no es un modelo nuevo, es una regla de alerta o el presupuesto (ADR-086).
 - **Spend this month** (M5, `CostTrendCard`): una fila entre Activity y el resto de tarjetas del Summary, con o sin presupuesto, siempre que haya gasto este mes. Sin presupuesto no hay línea ni día de cruce, el estado es `neutral` «No budget set» y el hueco del presupuesto ofrece «Set a budget →» solo con `alert:manage`. Izquierda, gasto acumulado del mes natural (no sigue al rango del Overview) con barras por día, línea de presupuesto discontinua y proyección punteada hasta fin de mes; derecha, «Where it goes» (usuario, versión de prompt o entorno) con el reparto de `getCostSplit` del día 1 a hoy. El estado es una `Pill` (`ok` On track, `warn` Forecast over budget, `error` Exceeded, `neutral` Too early to project) y el KPI de coste pasa a ámbar con «Forecast over» y «projected $X». Toda la lógica vive en `domain/cost-trend.ts` (función pura sobre `BudgetViewDto`); la API añade `monthCost` (gasto del mes, previsión y coste diario) a la vista general de Alerts, sin endpoint nuevo.
-- El catálogo editable ([ADR-078](adrs/ui/adr-078-editable-chart-catalog.md)) es la misma tabla (`ChartCatalogTable`) en tres sitios: modal «Customize names», renombrado en el sitio sobre cada chip de paso y la página **Analytics › Reports › Data catalog**. Editar exige `catalog:manage`; verlo, `experiment:read`.
+- El catálogo editable ([ADR-078](adrs/ui/adr-078-editable-chart-catalog.md)) es la misma tabla (`ChartCatalogTable`) en tres sitios: modal «Customize names», renombrado en el sitio sobre cada chip de paso y la página **Analytics › Data catalog**. Editar exige `catalog:manage`; verlo, `experiment:read`.
 
 ## 5. Prompts: lista y detalle
 
@@ -193,3 +194,18 @@ Una persona se pinta siempre con `components/assistants/PersonAvatar.vue` (foto,
 ## Live refresh (ADR-109)
 
 The top-bar `LiveControl` has two modes, **Live** and **Paused**, and no interval. A page that reloads data calls `useLiveRefresh(callback, { isBusy, minIntervalMs })`: it runs when the API announces new data (one SSE connection per tab, opened by `MainLayout`), at most every 5 s by default, and every 30 s while the connection is down. Never add a timer of your own.
+
+## Tamaño de letra
+
+Seis pasos, definidos en `styles/app.css`. No escribas `font-size` en px (lo impide `tests/type-scale.test.ts`).
+
+| Variable | px | Uso |
+|---|---|---|
+| `--mt-fs-sm` | 12 | Chips, cabeceras de tabla, fechas, ejes |
+| `--mt-fs-md` | 14 | Texto normal, menús, botones, formularios |
+| `--mt-fs-read` | 15 | Chat, prompts, respuestas |
+| `--mt-fs-lg` | 16 | Títulos de tarjeta, panel y modal |
+| `--mt-fs-xl` | 20 | Título de página |
+| `--mt-fs-kpi` | 28 | Cifras |
+
+En ECharts usa `FONT` de `ui/type-scale.ts`. Los tamaños de la librería martia se llevan a la escala en `styles/martia-type.css`.

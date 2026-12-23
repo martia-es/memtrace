@@ -50,9 +50,9 @@ const TURNS = [{ n: 1, steps: [] }, { n: 2, steps: ["llm", "tool", "llm"] }, { n
 .scope-panel .scope-options { display: flex; flex-direction: column; width: 240px; }
 .scope-panel .scope-options .mt-menu-item { height: auto; }
 .scope-panel .option { display: flex; flex-direction: column; gap: 2px; white-space: normal; }
-.scope-panel .option span { font-size: 12px; color: var(--mt-muted); font-weight: 400; }
-.scope-panel .diagram { display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 10px; border-radius: var(--mt-radius-sm); background: var(--mt-bg); font-size: 12px; }
-.scope-panel .diagram strong { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mt-accent-text); }
+.scope-panel .option span { font-size: var(--mt-fs-sm); color: var(--mt-muted); font-weight: 400; }
+.scope-panel .diagram { display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 10px; border-radius: var(--mt-radius-sm); background: var(--mt-bg); font-size: var(--mt-fs-sm); }
+.scope-panel .diagram strong { font-size: var(--mt-fs-sm); letter-spacing: 0.05em; text-transform: uppercase; color: var(--mt-accent-text); }
 .scope-panel .turn { padding: 4px 8px; border: 1px solid var(--mt-accent); border-radius: var(--mt-radius-sm); background: var(--mt-accent-tint); }
 .scope-panel .step { margin-left: 12px; padding-left: 10px; border-left: 1px solid var(--mt-line); color: var(--mt-muted); }
 @media (max-width: 599px) { .scope-panel .diagram { display: none; } }

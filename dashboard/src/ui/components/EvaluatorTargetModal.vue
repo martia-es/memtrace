@@ -60,7 +60,7 @@ function save() {
 </template>
 
 <style scoped>
-.hint { color: var(--mt-muted); font-size: 13px; margin: 0; }
+.hint { color: var(--mt-muted); font-size: var(--mt-fs-md); margin: 0; }
 .modal-form { display: flex; flex-direction: column; gap: 12px; }
 .actions { display: flex; align-items: center; gap: 12px; }
 </style>

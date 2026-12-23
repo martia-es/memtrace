@@ -43,7 +43,7 @@ onBeforeUnmount(() => clearInterval(ticker));
   background: var(--mt-card);
   color: var(--mt-ink);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--mt-fs-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -72,7 +72,7 @@ onBeforeUnmount(() => clearInterval(ticker));
 .status {
   padding: 4px 10px 6px;
   color: var(--mt-muted);
-  font-size: 11.5px;
+  font-size: var(--mt-fs-sm);
   white-space: nowrap;
 }
 .refresh {

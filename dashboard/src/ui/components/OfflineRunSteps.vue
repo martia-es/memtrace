@@ -26,7 +26,7 @@ const emit = defineEmits<{ open: [] }>();
 
 <style scoped>
 .steps { max-width: 560px; margin: 48px auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; border: 1px solid var(--mt-line); border-radius: var(--mt-radius-lg); background: var(--mt-card); }
-h3 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
-ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
-.muted { margin: 0; font-size: 12px; color: var(--mt-muted); }
+h3 { margin: 0; font-size: var(--mt-fs-read); font-weight: 800; letter-spacing: -0.01em; }
+ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: var(--mt-fs-md); line-height: 1.5; }
+.muted { margin: 0; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 </style>

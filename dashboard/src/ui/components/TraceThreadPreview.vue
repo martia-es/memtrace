@@ -45,6 +45,6 @@ const turns = computed(() => conversationTurns(traceThread(trace.data.value?.roo
 .empty {
   margin: 0;
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
 }
 </style>

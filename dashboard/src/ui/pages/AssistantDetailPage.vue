@@ -162,28 +162,28 @@ const editing = ref(false);
 <style scoped>
 .owner { display: inline-flex; align-items: center; gap: 8px; }
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px 24px 24px; background: var(--mt-bg); }
-.ghost { height: 32px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 700; color: var(--mt-accent-text); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); cursor: pointer; }
+.ghost { height: 32px; padding: 0 12px; font: inherit; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-accent-text); background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); cursor: pointer; }
 .intro { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius); }
-.avatar { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 8px; font-weight: 800; font-size: 15px; background: var(--mt-accent-soft); color: var(--mt-accent-text); }
+.avatar { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 8px; font-weight: 800; font-size: var(--mt-fs-read); background: var(--mt-accent-soft); color: var(--mt-accent-text); }
 .intro-main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.desc { margin: 0; font-size: 13px; line-height: 1.5; max-width: 72ch; color: var(--mt-muted); }
+.desc { margin: 0; font-size: var(--mt-fs-md); line-height: 1.5; max-width: 72ch; color: var(--mt-muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.chip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 26px; padding: 2px 10px; border-radius: 14px; background: var(--mt-bg); font-size: 12.5px; }
+.chip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 26px; padding: 2px 10px; border-radius: 14px; background: var(--mt-bg); font-size: var(--mt-fs-md); }
 .chip .k { color: var(--mt-muted); }
 .chip b { font-weight: 700; }
-.mono { font-family: var(--mt-mono); font-weight: 500; font-size: 12px; }
+.mono { font-family: var(--mt-mono); font-weight: 500; font-size: var(--mt-fs-sm); }
 .member { display: inline-flex; align-items: center; gap: 6px; }
-.member small { font-size: 11px; font-weight: 500; color: var(--mt-muted); }
+.member small { font-size: var(--mt-fs-sm); font-weight: 500; color: var(--mt-muted); }
 .member :deep(.business) { background: var(--mt-highlight-soft); color: var(--mt-highlight-ink); }
 .muted { color: var(--mt-muted); font-weight: 500; }
-.traces { font-size: 12px; font-weight: 700; color: var(--mt-accent-text); text-decoration: none; }
+.traces { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-accent-text); text-decoration: none; }
 .traces:hover { text-decoration: underline; }
 .attention { display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-radius: var(--mt-radius); background: var(--mt-warn-bg); color: var(--mt-warn-ink); border: 1px solid color-mix(in srgb, var(--mt-warn) 40%, transparent); font-weight: 600; }
 .attention .items { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.jump { font: inherit; font-size: 12.5px; font-weight: 700; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+.jump { font: inherit; font-size: var(--mt-fs-md); font-weight: 700; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
 .jump:hover { text-decoration: underline; }
 .section { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 12px; }
 .section-head { display: flex; align-items: center; gap: 8px; }
-.section-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
-.count { padding: 0 6px; border-radius: 4px; background: var(--mt-bg); color: var(--mt-muted); font-size: 11px; font-weight: 800; line-height: 18px; border: 1px solid var(--mt-line); }
+.section-head h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 800; }
+.count { padding: 0 6px; border-radius: 4px; background: var(--mt-bg); color: var(--mt-muted); font-size: var(--mt-fs-sm); font-weight: 800; line-height: 18px; border: 1px solid var(--mt-line); }
 </style>

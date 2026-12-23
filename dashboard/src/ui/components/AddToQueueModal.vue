@@ -93,7 +93,7 @@ async function add() {
   padding: 8px 10px;
   border-radius: var(--mt-radius-lg);
   background: var(--mt-soft);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
   cursor: pointer;
 }
 .name {
@@ -107,7 +107,7 @@ async function add() {
   padding: 8px 10px;
   border: 1px solid var(--mt-line);
   border-radius: var(--mt-radius-lg);
-  font-size: 13px;
+  font-size: var(--mt-fs-md);
 }
 .how .size {
   width: 64px;
@@ -123,7 +123,7 @@ async function add() {
 }
 .muted {
   color: var(--mt-muted);
-  font-size: 12.5px;
+  font-size: var(--mt-fs-md);
   margin: 0;
 }
 
