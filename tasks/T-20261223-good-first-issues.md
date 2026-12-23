@@ -1,6 +1,6 @@
 ---
 id: T-20261223-good-first-issues
-status: verification
+status: done
 phase: Trace (documentation and tests)
 files:
   - examples/README.md
@@ -13,6 +13,8 @@ approved_by: Marta
 approved_on: 2026-12-23
 fingerprint: e4542f2db8b4
 sessions: 72217f15-6974-4cc4-a55c-f19a61189246
+accepted_by: Marta
+accepted_on: 2026-12-23
 ---
 # Resolve the open GitHub issues #77-#83
 
@@ -50,9 +52,9 @@ api/tests/domain/markdown.test.ts       #82
 - [x] #83: draft comment shown to Marta | evidence: in the handover message
 
 ## Assumptions
-- [ ] Docs, changelog and tests are written in English, like the rest of the repo
-- [ ] The dates and changes of each TypeScript version come from the git history and npm
-- [ ] The `examples/` commands list the extra packages inferred from each script's imports, without running them
+- [x] Docs, changelog and tests are written in English, like the rest of the repo | confirmed: Marta 2026-12-23
+- [x] The dates and changes of each TypeScript version come from the git history and npm | confirmed: Marta 2026-12-23
+- [x] The `examples/` commands list the extra packages inferred from each script's imports, without running them | confirmed: Marta 2026-12-23
 
 ## Next step
 Marta validates the branch and the #83 comment draft; then `/confirm`, `/accept` and merge.
