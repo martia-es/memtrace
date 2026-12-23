@@ -1,6 +1,6 @@
 ---
 id: T-20261223-api-rate-limits
-status: in_progress
+status: verification
 phase: Phase 1.96 (security, ADR-087 P1)
 review: human
 files:
@@ -58,7 +58,7 @@ Código: un puerto de contador en `application/`, un adaptador Redis y el de mem
 - [x] Dos réplicas comparten el contador a través de Redis | evidence: dos contenedores de la imagen y un Redis, tope 10, peticiones alternadas: 10 pasan y 4 responden 429
 - [x] Con Redis parado la API sigue respondiendo y limita en memoria | evidence: con el Redis desechable parado, 429 a partir de la 11.ª en una réplica y la otra responde
 - [x] Un test falla si una ruta de la API queda sin límite y no está en la lista de excepciones | evidence: "every API route is rate limited"; solo exentas las dos de health
-- [ ] El dashboard se usa con normalidad en kind sin ningún 429
+- [x] El dashboard se usa con normalidad en kind sin ningún 429 | evidence: Marta lo validó el 2026-12-23 ("Del 1 todo ok")
 - [x] `npm run typecheck`, `npm test`, `check-helm-parity.py` y `check-md-links.py` pasan | evidence: 1517 tests pasan (278 omitidos, los de integración), el resto OK
 - [x] Documentación (api, operations, ADR-092, security-pending, roadmap) actualizada | evidence: diff de la rama
 
@@ -71,8 +71,9 @@ Código: un puerto de contador en `application/`, un adaptador Redis y el de mem
 - [ ] Las primeras peticiones tras arrancar, antes de conectar con Redis, se cuentan en memoria y dejan un aviso en el log
 
 ## Next step
-Marta usa el dashboard (la API de esta rama ya está desplegada en kind). Si no ve ningún 429: marcar el criterio, pasar a verification, `/confirm` y `/accept`.
+Fusionada a main con el ok de Marta. Falta `/confirm` y `/accept`.
 
 ## History
 - 2026-12-23: definición.
 - 2026-12-23: construida y probada; falta la comprobación en el navegador.
+- 2026-12-23: validada por Marta; pasa a verificación.
