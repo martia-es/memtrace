@@ -51,14 +51,14 @@ const canSeeAssistants = computed(() => (organizations.data.value ?? []).some((o
 
 const OTLP_ENDPOINT = import.meta.env.VITE_OTLP_ENDPOINT ?? "http://localhost:4318";
 
-// Navegación por intención (ADR-048, ampliado): tres bloques con título (Observe / Watch / Improve) y submenús en vez de
+// Navegación por intención (ADR-048, ampliado): tres bloques separados por una línea (observar / mejorar / vigilar) y submenús en vez de
 // pestañas dentro de cada página (ADR-059). Cada hijo es una ruta con su propia URL; "sections" son los meta.section que lo
-// dejan activo. Un grupo con un solo hijo se pinta como un item plano. "heading" abre un bloque nuevo en ese grupo.
+// dejan activo. Un grupo con un solo hijo se pinta como un item plano. "separated" abre un bloque nuevo en ese grupo.
 interface NavChild { name: string; label: MessageKey; sections: readonly string[] }
-interface NavGroup { id: string; label: MessageKey; icon: string; heading?: MessageKey; children: readonly NavChild[] }
+interface NavGroup { id: string; label: MessageKey; icon: string; separated?: boolean; children: readonly NavChild[] }
 const NAV: readonly NavGroup[] = [
-  { id: "overview", label: "nav.overview", heading: "nav.observe", icon: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", children: [{ name: "overview", label: "nav.overview", sections: ["overview"] }] },
-  { id: "conversations", label: "nav.conversations", icon: "M4 5h16v11H9l-5 4z", children: [{ name: "conversations", label: "nav.conversations", sections: ["conversations"] }] },
+  { id: "overview", label: "nav.overview", icon: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z", children: [{ name: "overview", label: "nav.overview", sections: ["overview"] }] },
+  { id: "conversations", label: "nav.conversations", separated: true, icon: "M4 5h16v11H9l-5 4z", children: [{ name: "conversations", label: "nav.conversations", sections: ["conversations"] }] },
   { id: "sandboxes", label: "nav.sandboxes", icon: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8", children: [{ name: "sandboxes", label: "nav.sandboxes", sections: ["sandboxes"] }] },
   {
     id: "analytics",
@@ -69,12 +69,10 @@ const NAV: readonly NavGroup[] = [
       { name: "overview-reports", label: "nav.reports", sections: ["reports", "catalog"] },
     ],
   },
-  { id: "monitoring", label: "nav.alertsBudget", heading: "nav.watch", icon: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0", children: [{ name: "alerts", label: "nav.alertsBudget", sections: ["alerts"] }] },
-  { id: "security", label: "nav.security", icon: "M12 3l8 3v6c0 4.5-3.2 8.3-8 9-4.8-.7-8-4.5-8-9V6zM9 12l2 2 4-4", children: [{ name: "security", label: "nav.security", sections: ["security"] }] },
   {
     id: "review",
     label: "nav.review",
-    heading: "nav.improve",
+    separated: true,
     icon: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
     children: [{ name: "annotation-queues", label: "nav.review", sections: ["review"] }],
   },
@@ -89,6 +87,8 @@ const NAV: readonly NavGroup[] = [
       { name: "trends", label: "nav.qualityTrends", sections: ["trends"] },
     ],
   },
+  { id: "monitoring", label: "nav.alertsBudget", separated: true, icon: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0", children: [{ name: "alerts", label: "nav.alertsBudget", sections: ["alerts"] }] },
+  { id: "security", label: "nav.security", icon: "M12 3l8 3v6c0 4.5-3.2 8.3-8 9-4.8-.7-8-4.5-8-9V6zM9 12l2 2 4-4", children: [{ name: "security", label: "nav.security", sections: ["security"] }] },
 ];
 const CHEVRON = "M6 9l6 6 6-6";
 // gestión de organizaciones/experimentos/API keys (ADR-013): no cuelga de :experimentId
@@ -125,6 +125,7 @@ const booting = computed(() => !route.name || route.name === "home");
 const currentExperimentId = computed(() => (route.params.experimentId as string | undefined) ?? null);
 const currentExperiment = computed(() => experimentOptions.value.find((e) => e.id === currentExperimentId.value) ?? null);
 provide(CURRENT_EXPERIMENT, currentExperiment);
+const experimentInitials = computed(() => (experimentOptions.value.find((e) => e.id === navExperimentId.value)?.name ?? "MT").slice(0, 2).toUpperCase());
 // una sola conexión SSE por pestaña con el experimento abierto (ADR-109)
 watch(currentExperimentId, (id) => setLiveExperiment(id), { immediate: true });
 
@@ -178,128 +179,137 @@ function switchExperiment(experimentId: string | null) {
 
 <template>
   <div class="shell" :class="{ compact }">
-    <div v-if="compact && menuOpen" class="backdrop" data-testid="menu-backdrop" @click="closeMenu" />
-    <aside id="main-menu" class="sidebar" :class="{ collapsed: isCollapsed, compact, open: menuOpen }" :inert="compact && !menuOpen ? true : undefined" data-testid="sidebar">
-      <div class="sidebar-header">
-        <router-link :to="navExperimentId ? { name: 'overview', params: { experimentId: navExperimentId }, query: shared } : { name: 'start' }" class="brand" aria-label="MemTrace">
-          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-            <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" /><rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" /><rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
-          </svg>
-          <span v-if="!isCollapsed">MemTrace</span>
-        </router-link>
-        <Button v-if="compact" variant="icon" size="sm" class="collapse-btn" :aria-label="t('nav.closeMenu')" data-testid="menu-close" @click="closeMenu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </Button>
-        <Button v-else variant="icon" size="sm" class="collapse-btn" :aria-label="isCollapsed ? t('nav.expandMenu') : t('nav.collapseMenu')" @click="userCollapsed = !userCollapsed">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path :d="isCollapsed ? 'M9 18l6-6-6-6' : 'M15 18l-6-6 6-6'" />
-          </svg>
-        </Button>
+    <header class="topbar">
+      <Button v-if="compact" variant="icon" size="sm" class="menu-btn" :aria-label="t('nav.openMenu')" aria-controls="main-menu" :aria-expanded="menuOpen" data-testid="menu-open" @click="menuOpen = true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </Button>
+      <template v-else>
+        <div class="topbar-brand">
+          <router-link :to="navExperimentId ? { name: 'overview', params: { experimentId: navExperimentId }, query: shared } : { name: 'start' }" class="brand" aria-label="MemTrace">
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+              <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" /><rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" /><rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
+            </svg>
+            <span>MemTrace</span>
+          </router-link>
+          <Button variant="icon" size="sm" class="collapse-btn" :aria-label="isCollapsed ? t('nav.expandMenu') : t('nav.collapseMenu')" @click="userCollapsed = !userCollapsed">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16v16H4zM9 4v16" />
+            </svg>
+          </Button>
+        </div>
+        <ExperimentSelect bar :model-value="navExperimentId" :options="experimentOptions" :loading="experiments.loading.value" @update:model-value="switchExperiment" />
+      </template>
+      <div ref="topbarLeft" class="topbar-left">
+        <span v-if="leftCount === 0" class="topbar-title">{{ routeTitle(route.meta.title) }}</span>
       </div>
-      <ExperimentSelect
-        v-if="!isCollapsed"
-        :model-value="navExperimentId"
-        :options="experimentOptions"
-        :loading="experiments.loading.value"
-        @update:model-value="switchExperiment"
-      />
-      <nav :aria-label="t('nav.main')" class="nav">
-        <template v-if="navExperimentId && navCanRead">
-          <template v-for="g in visibleNav" :key="g.id">
-            <div v-if="g.heading" class="nav-heading" :class="{ collapsed: isCollapsed }" data-testid="nav-heading">
-              <span v-if="!isCollapsed">{{ t(g.heading) }}</span>
-            </div>
-            <router-link
-              :to="navTo(g.children[0]!)"
-              class="nav-item"
-              :class="{ active: isLeaf(g) && groupActive(g), open: !isLeaf(g) && groupActive(g) }"
-              :aria-current="isLeaf(g) && groupActive(g) ? 'page' : undefined"
-              :aria-expanded="isLeaf(g) ? undefined : groupActive(g)"
-              :title="isCollapsed ? t(g.label) : undefined"
-              :data-testid="`nav-${g.id}`"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="g.icon" /></svg>
-              <span v-if="!isCollapsed" class="nav-label">{{ t(g.label) }}</span>
-              <span v-if="!isCollapsed && g.id === 'review' && pendingReviews > 0" class="nav-badge" data-testid="pending-reviews">{{ pendingReviews }}</span>
-              <span v-if="!isCollapsed && g.id === 'prompts' && pendingApprovals > 0" class="nav-badge" data-testid="pending-approvals" :title="t('nav.pendingApprovals', { count: pendingApprovals })">{{ pendingApprovals }}</span>
-              <svg v-if="!isCollapsed && !isLeaf(g)" class="nav-chevron" :class="{ expanded: groupActive(g) }" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="CHEVRON" /></svg>
+      <div ref="topbarRight" class="topbar-right" />
+      <div v-if="currentExperimentId && navCanRead && route.meta.timeRange !== false" class="topbar-filters">
+        <FilterBar :range="f.range.value" :custom="f.customRange.value" @update:range="f.setRange" @update:custom="f.setCustomRange" />
+        <LiveControl :mode="liveMode" :connection="liveConnection" :updated-at="liveUpdatedAt" @update:mode="setLiveMode" @refresh="requestRefresh" />
+      </div>
+      <AlertBell />
+    </header>
+    <div class="body">
+      <div v-if="compact && menuOpen" class="backdrop" data-testid="menu-backdrop" @click="closeMenu" />
+      <aside id="main-menu" class="sidebar" :class="{ collapsed: isCollapsed, compact, open: menuOpen }" :inert="compact && !menuOpen ? true : undefined" data-testid="sidebar">
+        <template v-if="compact">
+          <div class="sidebar-header">
+            <router-link :to="navExperimentId ? { name: 'overview', params: { experimentId: navExperimentId }, query: shared } : { name: 'start' }" class="brand" aria-label="MemTrace">
+              <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+                <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" /><rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" /><rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
+              </svg>
+              <span>MemTrace</span>
             </router-link>
-            <div v-if="!isCollapsed && !isLeaf(g) && groupActive(g)" class="nav-sub" role="group" :aria-label="t(g.label)">
-              <router-link
-                v-for="c in g.children"
-                :key="c.name"
-                :to="navTo(c)"
-                class="nav-subitem"
-                :class="{ active: isActive(c.sections) }"
-                :aria-current="isActive(c.sections) ? 'page' : undefined"
-              >
-                <span class="nav-label">{{ t(c.label) }}</span>
-              </router-link>
-            </div>
-          </template>
+            <Button variant="icon" size="sm" class="collapse-btn" :aria-label="t('nav.closeMenu')" data-testid="menu-close" @click="closeMenu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </Button>
+          </div>
+          <ExperimentSelect :model-value="navExperimentId" :options="experimentOptions" :loading="experiments.loading.value" @update:model-value="switchExperiment" />
         </template>
-        <div class="nav-heading" :class="{ collapsed: isCollapsed }" data-testid="nav-heading"><span v-if="!isCollapsed">{{ t("nav.workspace") }}</span></div>
-        <router-link
-          v-if="canSeeAssistants"
-          :to="{ name: 'assistants' }"
-          class="nav-item"
-          :class="{ active: route.meta.section === 'assistants' }"
-          :aria-current="route.meta.section === 'assistants' ? 'page' : undefined"
-          :title="isCollapsed ? t('nav.assistants') : undefined"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ASSISTANTS_ICON" /></svg>
-          <span v-if="!isCollapsed" class="nav-label">{{ t("nav.assistants") }}</span>
-        </router-link>
-        <router-link
-          :to="{ name: 'model-pricing' }"
-          class="nav-item"
-          :class="{ active: route.name === 'model-pricing' }"
-          :aria-current="route.name === 'model-pricing' ? 'page' : undefined"
-          :title="isCollapsed ? t('nav.modelPricing') : undefined"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PRICING_ICON" /></svg>
-          <span v-if="!isCollapsed" class="nav-label">{{ t("nav.modelPricing") }}</span>
-        </router-link>
-      </nav>
-      <div class="sidebar-foot">
-        <router-link
-          :to="settingsLink"
-          class="nav-item"
-          :class="{ active: !!settingsTarget }"
-          :aria-current="settingsTarget ? 'page' : undefined"
-          :aria-haspopup="'dialog'"
-          :title="isCollapsed ? t('common.settings') : undefined"
-          data-testid="open-settings"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ADMIN_ICON" /></svg>
-          <span v-if="!isCollapsed" class="nav-label">{{ t("common.settings") }}</span>
-        </router-link>
-        <UserMenu :collapsed="isCollapsed" />
+        <nav :aria-label="t('nav.main')" class="nav">
+          <template v-if="navExperimentId && navCanRead">
+            <template v-for="g in visibleNav" :key="g.id">
+              <div v-if="g.separated" class="nav-sep" />
+              <router-link
+                :to="navTo(g.children[0]!)"
+                class="nav-item"
+                :class="{ active: isLeaf(g) && groupActive(g), open: !isLeaf(g) && groupActive(g) }"
+                :aria-current="isLeaf(g) && groupActive(g) ? 'page' : undefined"
+                :aria-expanded="isLeaf(g) ? undefined : groupActive(g)"
+                :title="isCollapsed ? t(g.label) : undefined"
+                :data-testid="`nav-${g.id}`"
+              >
+                <span v-if="g.id === 'overview'" class="nav-avatar" aria-hidden="true">{{ experimentInitials }}</span>
+                <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="g.icon" /></svg>
+                <span v-if="!isCollapsed" class="nav-label">{{ t(g.label) }}</span>
+                <span v-if="!isCollapsed && g.id === 'review' && pendingReviews > 0" class="nav-badge" data-testid="pending-reviews">{{ pendingReviews }}</span>
+                <span v-if="!isCollapsed && g.id === 'prompts' && pendingApprovals > 0" class="nav-badge" data-testid="pending-approvals" :title="t('nav.pendingApprovals', { count: pendingApprovals })">{{ pendingApprovals }}</span>
+                <svg v-if="!isCollapsed && !isLeaf(g)" class="nav-chevron" :class="{ expanded: groupActive(g) }" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="CHEVRON" /></svg>
+              </router-link>
+              <div v-if="!isCollapsed && !isLeaf(g) && groupActive(g)" class="nav-sub" role="group" :aria-label="t(g.label)">
+                <router-link
+                  v-for="c in g.children"
+                  :key="c.name"
+                  :to="navTo(c)"
+                  class="nav-subitem"
+                  :class="{ active: isActive(c.sections) }"
+                  :aria-current="isActive(c.sections) ? 'page' : undefined"
+                >
+                  <span class="nav-label">{{ t(c.label) }}</span>
+                </router-link>
+              </div>
+            </template>
+          </template>
+          <div class="nav-sep" />
+          <div v-if="!isCollapsed" class="nav-heading">{{ t("nav.workspace") }}</div>
+          <router-link
+            v-if="canSeeAssistants"
+            :to="{ name: 'assistants' }"
+            class="nav-item"
+            :class="{ active: route.meta.section === 'assistants' }"
+            :aria-current="route.meta.section === 'assistants' ? 'page' : undefined"
+            :title="isCollapsed ? t('nav.assistants') : undefined"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ASSISTANTS_ICON" /></svg>
+            <span v-if="!isCollapsed" class="nav-label">{{ t("nav.assistants") }}</span>
+          </router-link>
+          <router-link
+            :to="{ name: 'model-pricing' }"
+            class="nav-item"
+            :class="{ active: route.name === 'model-pricing' }"
+            :aria-current="route.name === 'model-pricing' ? 'page' : undefined"
+            :title="isCollapsed ? t('nav.modelPricing') : undefined"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PRICING_ICON" /></svg>
+            <span v-if="!isCollapsed" class="nav-label">{{ t("nav.modelPricing") }}</span>
+          </router-link>
+        </nav>
+        <div class="sidebar-foot">
+          <router-link
+            :to="settingsLink"
+            class="nav-item"
+            :class="{ active: !!settingsTarget }"
+            :aria-current="settingsTarget ? 'page' : undefined"
+            :aria-haspopup="'dialog'"
+            :title="isCollapsed ? t('common.settings') : undefined"
+            data-testid="open-settings"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ADMIN_ICON" /></svg>
+            <span v-if="!isCollapsed" class="nav-label">{{ t("common.settings") }}</span>
+          </router-link>
+          <UserMenu :collapsed="isCollapsed" />
+        </div>
+      </aside>
+      <div class="main-col">
+        <main class="content" :class="{ scroll: !framed }">
+          <LoadingState v-if="booting" size="lg" />
+          <!-- key por experimento: al cambiar de experimento la misma ruta se remonta y recarga sus datos -->
+          <router-view v-else-if="framed" :key="currentExperimentId ?? undefined" />
+          <q-layout v-else view="hHh lpR fFf" container class="layout">
+            <q-page-container><router-view :key="currentExperimentId ?? undefined" /></q-page-container>
+          </q-layout>
+        </main>
       </div>
-    </aside>
-    <div class="main-col">
-      <header class="topbar">
-        <Button v-if="compact" variant="icon" size="sm" class="menu-btn" :aria-label="t('nav.openMenu')" aria-controls="main-menu" :aria-expanded="menuOpen" data-testid="menu-open" @click="menuOpen = true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-        </Button>
-        <div ref="topbarLeft" class="topbar-left">
-          <span v-if="leftCount === 0" class="topbar-title">{{ routeTitle(route.meta.title) }}</span>
-        </div>
-        <div ref="topbarRight" class="topbar-right" />
-        <div v-if="currentExperimentId && navCanRead && route.meta.timeRange !== false" class="topbar-filters">
-          <FilterBar :range="f.range.value" :custom="f.customRange.value" @update:range="f.setRange" @update:custom="f.setCustomRange" />
-          <LiveControl :mode="liveMode" :connection="liveConnection" :updated-at="liveUpdatedAt" @update:mode="setLiveMode" @refresh="requestRefresh" />
-        </div>
-        <AlertBell />
-      </header>
-      <main class="content" :class="{ scroll: !framed }">
-        <LoadingState v-if="booting" size="lg" />
-        <!-- key por experimento: al cambiar de experimento la misma ruta se remonta y recarga sus datos -->
-        <router-view v-else-if="framed" :key="currentExperimentId ?? undefined" />
-        <q-layout v-else view="hHh lpR fFf" container class="layout">
-          <q-page-container><router-view :key="currentExperimentId ?? undefined" /></q-page-container>
-        </q-layout>
-      </main>
     </div>
     <AssistantChatDock />
     <SettingsModal v-if="settingsTarget" />
@@ -310,10 +320,16 @@ function switchExperiment(experimentId: string | null) {
 .shell {
   box-sizing: border-box;
   display: flex;
+  flex-direction: column;
   height: 100vh;
   min-height: 640px;
   font-size: 13px;
-  background: var(--mt-bg);
+  background: var(--mt-card);
+}
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 .sidebar {
   width: 220px;
@@ -322,21 +338,14 @@ function switchExperiment(experimentId: string | null) {
   padding: 0 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  overflow-y: auto;
   background: var(--mt-card);
-  border-right: 1px solid var(--mt-line);
   transition: width 0.3s ease-out;
 }
 .sidebar.collapsed {
   width: 64px;
   padding: 0 8px 10px;
-}
-.sidebar.collapsed .sidebar-header {
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  height: auto;
-  padding: 10px 0;
 }
 .sidebar-header {
   display: flex;
@@ -358,34 +367,50 @@ function switchExperiment(experimentId: string | null) {
   flex: 1;
   min-width: 0;
 }
-.sidebar.collapsed .brand {
-  justify-content: center;
-  padding: 0;
-  flex: 0;
-}
 
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   flex: 1;
 }
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 34px;
+  gap: 12px;
+  flex-shrink: 0;
+  height: 32px;
   padding: 0 10px;
   border-radius: var(--mt-radius-sm);
-  color: var(--mt-muted);
+  color: var(--mt-ink);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .nav-label {
   flex: 1;
+}
+.nav-item > svg {
+  flex-shrink: 0;
+  color: var(--mt-muted);
+}
+.nav-item.active > svg {
+  color: inherit;
+}
+.nav-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: var(--mt-radius-xs);
+  background: var(--mt-accent);
+  color: var(--mt-accent-ink);
+  font-size: 8px;
+  font-weight: 800;
 }
 .nav-badge {
   padding: 1px 6px;
@@ -407,27 +432,23 @@ function switchExperiment(experimentId: string | null) {
 .nav-item.active {
   background: var(--mt-accent-tint);
   color: var(--mt-accent-text);
+  font-weight: 600;
 }
 /* grupo con submenú abierto: el color lo lleva el hijo activo, no el padre */
 .nav-item.open {
   color: var(--mt-ink);
 }
-/* título de bloque (Observe / Watch / Improve / Workspace); plegado queda solo la línea separadora */
-.nav-heading {
-  margin: 12px 10px 4px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mt-muted);
-}
-.nav-heading.collapsed {
+/* separador entre bloques y título del bloque global (Organization) */
+.nav-sep {
+  flex-shrink: 0;
   height: 1px;
-  margin: 8px 8px;
+  margin: 6px 4px;
   background: var(--mt-line);
 }
-.nav > .nav-heading:first-child {
-  margin-top: 0;
+.nav-heading {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  color: var(--mt-muted);
 }
 .nav-chevron {
   flex-shrink: 0;
@@ -453,7 +474,7 @@ function switchExperiment(experimentId: string | null) {
   border-radius: var(--mt-radius-sm);
   color: var(--mt-muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -469,9 +490,7 @@ function switchExperiment(experimentId: string | null) {
 .sidebar-foot {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--mt-line);
+  gap: 1px;
 }
 .main-col {
   flex: 1;
@@ -483,13 +502,20 @@ function switchExperiment(experimentId: string | null) {
 .topbar {
   flex: none;
   box-sizing: border-box;
-  height: 52px;
+  min-height: 52px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 16px 6px 10px;
+  background: var(--mt-card);
+}
+.topbar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 24px;
-  background: var(--mt-card);
-  border-bottom: 1px solid var(--mt-line);
+  justify-content: space-between;
+  width: 198px;
+  flex-shrink: 0;
 }
 .topbar-left {
   flex: 1;
@@ -514,6 +540,10 @@ function switchExperiment(experimentId: string | null) {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  margin: 0 8px 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--mt-line);
+  border-radius: var(--mt-radius-lg);
   background: var(--mt-bg);
 }
 .content.scroll {
@@ -554,10 +584,12 @@ function switchExperiment(experimentId: string | null) {
   visibility: visible;
   transition: transform 0.25s ease-out;
 }
+.shell.compact .content {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
 .shell.compact .topbar {
-  height: auto;
-  min-height: 52px;
-  flex-wrap: wrap;
   gap: 4px 8px;
   padding: 6px 12px;
 }
