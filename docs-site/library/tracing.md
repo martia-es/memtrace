@@ -171,4 +171,4 @@ with trace_step_context("conversation_turn", step_type="chain"):
 
 Recommended naming: a dotted namespace scoped to the use case (`guardrail.regex_pii`, `guardrail.toxicity_rules`), so the steps group visually and don't collide with the built-in `StepType` values. Any string works, so you don't need to declare custom step types in advance.
 
-A runnable version of this example is in `examples/03_langchain_agent_manual.py` in the repository.
+A runnable version of this example is in `examples/scripts/03_langchain_agent_manual.py` in the repository.

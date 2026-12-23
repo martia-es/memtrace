@@ -3,7 +3,7 @@
 .git
 docs
 k8s
-examples
+examples/scripts
 migrations
 **/node_modules
 **/.next

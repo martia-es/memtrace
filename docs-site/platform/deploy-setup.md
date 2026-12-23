@@ -10,7 +10,7 @@ GitHub tells MemTrace how a deployment ended by calling a webhook, so the API mu
 
 1. Install it and connect your account: `brew install ngrok`, then `ngrok config add-authtoken <your authtoken>` (the authtoken is on the ngrok dashboard, *Your Authtoken*).
 2. Reserve your domain in the dashboard, under *Domains* (something like `your-name.ngrok-free.dev`).
-3. Start the tunnel: `make tunel`. It uses the domain in `NGROK_DOMAIN` (change it with `make tunel NGROK_DOMAIN=your-name.ngrok-free.dev`) and prints the webhook URL. Leave it running.
+3. Start the tunnel: `ngrok http --url=your-name.ngrok-free.dev 3001`, with your own fixed ngrok domain. The webhook URL is `https://your-name.ngrok-free.dev/api/v1/webhooks/github`. Leave it running.
 
 Your **webhook URL** is the address plus the path:
 

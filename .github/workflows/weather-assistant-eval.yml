@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "weather_assistant/**"
+      - "examples/weather_assistant/**"
       - ".github/workflows/weather-assistant-eval.yml"
   push:
     branches: [main, develop]
     paths:
-      - "weather_assistant/**"
+      - "examples/weather_assistant/**"
       - ".github/workflows/weather-assistant-eval.yml"
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: weather_assistant
+        working-directory: examples/weather_assistant
     env:
       # El commit que se evalúa. En un PR, GITHUB_SHA es el de una fusión de prueba que GitHub fabrica; el check de MemTrace
       # (memtrace/eval-gate, ADR-064 fase 3) se publica sobre el último commit del PR, así que se pasa ese.

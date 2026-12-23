@@ -75,7 +75,7 @@ Security-relevant actions go to the [audit log](/platform/data-protection#the-au
 
 Each experiment is its own tenant. Its traces, conversations, scores, annotations, votes and prompt evidence are stored under the experiment's id and every read is limited to it, so two organizations that use the same `service.name` (or the same trace or conversation ids) cannot see each other's data. `GET /api/v1/services` now requires a session and lists only the services of experiments you can read.
 
-If you upgrade an installation that already holds data, run `make backfill-experiment-id` once: it assigns the earlier rows to their experiment. When two organizations shared a service name, those earlier rows cannot be attributed, so they stay hidden until you decide who owns them (the job's log lists them).
+If you upgrade an installation that already holds data, run the `backfill-experiment-id` Job once (locally: `kubectl -n memtrace delete job backfill-experiment-id --ignore-not-found && kubectl apply -k .`): it assigns the earlier rows to their experiment. When two organizations shared a service name, those earlier rows cannot be attributed, so they stay hidden until you decide who owns them (the job's log lists them).
 
 ## Network and database access
 

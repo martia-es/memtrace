@@ -9,7 +9,7 @@
 
 Phase 2 (Mem) turns recurring failures into lessons. To say "this fails repeatedly" the failures must be **grouped by cause**, and a lesson is written per group. Question Q10 of the phase 2 design (a cause taxonomy for a single agent) was open, and the only catalogue that existed (the retired ADR-066, in `api/src/domain/error-categories.ts`) covers **visible infrastructure errors** (quota, timeout, credentials) matched by regex. Silent failures, where the agent answers wrongly without raising an error, had no categories.
 
-The first spike ([spikes/mem](../../../spikes/mem/README.md)) found the failures it had seeded itself (recall 0.84), which proves nothing about unknown failures, and its one causal test (does a lesson fix the failure) never finished. Three things had to be decided before building: which causes exist, how a failure gets assigned to one, and how we know the method works.
+The first spike (`spikes/mem`, the private `memtrace-research` repository) found the failures it had seeded itself (recall 0.84), which proves nothing about unknown failures, and its one causal test (does a lesson fix the failure) never finished. Three things had to be decided before building: which causes exist, how a failure gets assigned to one, and how we know the method works.
 
 ## Decision
 

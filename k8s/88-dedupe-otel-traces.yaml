@@ -1,8 +1,8 @@
 # Cambio de `otel_traces` a su versión sin duplicados (ADR-099), sin parar la ingesta y sin perder spans. Espera a que la migración 017
 # haya creado la tabla nueva, copia el histórico, intercambia las dos tablas y recoge lo que llegó entretanto. Idempotente: si ya
 # está hecho, termina enseguida. La tabla antigua queda como `otel_traces_pre_dedup` por si hay que volver atrás: se quita con
-# `make dedupe-cleanup` cuando lo hayas comprobado.
-# Misma imagen que la API (`make api` la reconstruye). Para relanzarlo a mano: `make dedupe`.
+# `DROP TABLE memtrace.otel_traces_pre_dedup` cuando lo hayas comprobado.
+# Misma imagen que la API (`make api` la reconstruye). Para relanzarlo a mano: borra el Job y vuelve a aplicar los manifiestos.
 apiVersion: batch/v1
 kind: Job
 metadata:

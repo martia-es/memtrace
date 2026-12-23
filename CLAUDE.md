@@ -32,7 +32,7 @@ MemTrace: observabilidad (Trace) y aprendizaje (Mem) para agentes de IA, en loca
 | `migrations/` | SQL versionado de ClickHouse y Postgres |
 | `k8s/`, `deploy/helm/` | Kustomize (desarrollo) y Helm (producción): deben coincidir |
 | `docs/`, `docs-site/` | Documentación interna y pública |
-| `weather_assistant/`, `rag_assistant/`, `examples/` | Agentes de ejemplo |
+| `examples/` | Agentes (`weather_assistant/`, `rag_assistant/`) y `scripts/` de ejemplo |
 
 Flujo de escritura: SDK → `ingest` → Collector → Kafka → Collector → ClickHouse. Lectura: dashboard → API → ClickHouse/Postgres.
 

@@ -4,7 +4,7 @@
 * **Date**: 2026-10-25
 * **Deciders**: MemTrace Core Team
 * **Extends**: [ADR-028](../evaluation/adr-028-offline-evaluation-decoupled-sdk.md)
-* **Related**: [ADR-044](../evaluation/adr-044-eval-items-and-scores-tables-telemetry-from-traces.md), [ADR-064](../governance/adr-064-ci-triggered-deployments-with-evaluation-gate.md), [ADR-087](adr-087-multi-tenant-security-baseline.md), [ADR-095](../sdk/adr-095-multi-language-sdk-contract.md), [ADR-102](../governance/adr-102-agent-risk-classification.md), [spike](../../../spikes/redteam/README.md)
+* **Related**: [ADR-044](../evaluation/adr-044-eval-items-and-scores-tables-telemetry-from-traces.md), [ADR-064](../governance/adr-064-ci-triggered-deployments-with-evaluation-gate.md), [ADR-087](adr-087-multi-tenant-security-baseline.md), [ADR-095](../sdk/adr-095-multi-language-sdk-contract.md), [ADR-102](../governance/adr-102-agent-risk-classification.md), spike `spikes/redteam` (the private `memtrace-research` repository)
 
 ## Context and Problem Statement
 
@@ -57,7 +57,7 @@ Detectors run **inside the agent**, on the input, the output, retrieved chunks o
 
 Only detections are recorded (a clean check creates no span), so `security.detected` is always true on emitted spans; this keeps traces light. **The matched text is never recorded**, only the category, severity and score. MemTrace stores and charts these spans like any other (custom charts, "Needs attention", alerts of phase 1.95). It does not interpret content.
 
-Detectors wrap existing libraries (spike results in [spikes/redteam](../../../spikes/redteam/README.md)):
+Detectors wrap existing libraries (spike results in `spikes/redteam`, the private `memtrace-research` repository):
 
 | Detector | Backed by | Notes |
 |---|---|---|

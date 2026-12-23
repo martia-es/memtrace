@@ -3,7 +3,7 @@
 -- Creates one user, one organization and one experiment, and a FIXED, PUBLIC API key so that anyone can send traces to the demo:
 --   mtk_demo_memtrace_local_only
 -- That is acceptable only because the demo listens on 127.0.0.1 and holds no real data. Idempotent: safe to run on every start.
--- The experiment's service name is the one the bundled example agent uses (examples/02_multi_step_agent.py), because the ingest
+-- The experiment's service name is the one the bundled example agent uses (examples/scripts/02_multi_step_agent.py), because the ingest
 -- gateway rejects traces whose service.name is not the experiment's (ADR-085): that way `make dev-data` works unchanged.
 -- The demo user's email must match DEMO_USER_EMAIL in api/src/domain/demo.ts.
 

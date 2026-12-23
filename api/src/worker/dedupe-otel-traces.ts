@@ -1,6 +1,6 @@
 /**
  * Cambia `otel_traces` por su versión sin duplicados (ADR-099) sin parar la ingesta. Una pasada, repetible, pensada para un Job de
- * Kubernetes (o `make dedupe`). Necesita un usuario de ClickHouse con CREATE/DROP/INSERT/SELECT y EXCHANGE (el `default` del clúster
+ * Kubernetes. Necesita un usuario de ClickHouse con CREATE/DROP/INSERT/SELECT y EXCHANGE (el `default` del clúster
  * local), no el de solo lectura de la API. Espera a que la migración 017 haya creado la tabla nueva.
  */
 import { createClient } from "@clickhouse/client";
