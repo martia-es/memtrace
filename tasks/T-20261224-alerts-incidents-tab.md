@@ -1,6 +1,6 @@
 ---
 id: T-20261224-alerts-incidents-tab
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/pages/AlertsPage.vue
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: f98180f66350
 sessions: b3cab951-7b61-4d29-a186-85b875c014ca
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Incidents as a tab inside Alerts, and aligned "Open incident" buttons
 
