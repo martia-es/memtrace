@@ -2031,3 +2031,59 @@ export interface CiCredentialDto {
   matchesRepo: boolean;
   webhookPath: string;
 }
+
+/** Incidentes graves (ADR-112). */
+export type IncidentSeverityDto = "unassessed" | "serious" | "death" | "widespread";
+export type IncidentStatusDto = "open" | "investigating" | "notified" | "closed" | "dismissed";
+
+export interface IncidentDto {
+  id: string;
+  organizationId: string;
+  experimentId: string;
+  experimentName: string;
+  riskLevel: string | null;
+  title: string;
+  description: string;
+  severity: IncidentSeverityDto;
+  status: IncidentStatusDto;
+  ownerUserId: string | null;
+  ownerName: string | null;
+  awareAt: string;
+  dueAt: string;
+  notifiedAt: string | null;
+  alertRuleId: string | null;
+  alertName: string | null;
+  traceIds: string[];
+  createdAt: string;
+  updatedAt: string;
+  canManage: boolean;
+}
+
+export interface IncidentAgentDto {
+  experimentId: string;
+  name: string;
+  people: Array<{ userId: string; name: string }>;
+}
+
+export interface IncidentListDto {
+  items: IncidentDto[];
+  agents: IncidentAgentDto[];
+}
+
+export interface IncidentDetailDto {
+  incident: IncidentDto;
+  events: Array<{ at: string; actor: string; kind: string; detail: string }>;
+}
+
+/** Cuerpo de `POST` (con `experimentId`) y `PATCH` (solo lo que cambia). */
+export interface IncidentBody {
+  experimentId?: string;
+  title?: string;
+  description?: string;
+  severity?: IncidentSeverityDto;
+  status?: IncidentStatusDto;
+  ownerUserId?: string | null;
+  awareAt?: string;
+  alertRuleId?: string | null;
+  traceIds?: string[];
+}

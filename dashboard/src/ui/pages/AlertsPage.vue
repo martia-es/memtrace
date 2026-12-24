@@ -106,8 +106,12 @@ const tab = computed(() => (route.query.tab === "history" ? "history" : "alerts"
 const tabs = computed(() => [
   { id: "alerts", label: t("nav.alerts"), count: rules.value?.length },
   { id: "history", label: t("alertsPage.history") },
+  { id: "incidents", label: t("incidents.title") },
 ]);
-const selectTab = (id: string) => router.replace({ query: { ...route.query, tab: id === "history" ? id : undefined } });
+const selectTab = (id: string) =>
+  id === "incidents" ? router.push({ name: "incidents", params: { experimentId: experimentId.value } }) : router.replace({ query: { ...route.query, tab: id === "history" ? id : undefined } });
+/** Abre el alta de incidente con la alerta ya enlazada. */
+const openIncident = (rule: AlertRuleDto) => router.push({ name: "incidents", params: { experimentId: experimentId.value }, query: { new: "1", alert: rule.id, title: rule.name } });
 
 const recipientsText = (n: number) => (n === 0 ? t("alertsPage.in_the_app_only") : tp("alertsPage.addresses", n));
 
@@ -274,7 +278,7 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
                   <div class="rule-name">
                     <span class="dot" :class="`t-${stateOf(item.rule, item.status).tone}`" :title="stateOf(item.rule, item.status).label" aria-hidden="true" />
                     <div class="rule-main">
-                      <span class="strong">{{ item.rule.name }}</span>
+                      <span class="strong">{{ item.rule.name }} <Button v-if="isFiring(item) && can('incident:manage')" size="sm" :data-testid="`open-incident-${item.rule.id}`" @click="openIncident(item.rule)">{{ t("incidents.open_incident") }}</Button></span>
                       <span class="muted">
                         {{ conditionText(item.rule, chartName(item.rule)) }} · {{ recipientsText(item.rule.recipients.length) }}
                         <!-- El estado se escribe solo cuando el grupo y el punto no bastan; si no, queda para lectores de pantalla -->

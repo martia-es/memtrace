@@ -78,6 +78,8 @@ import { PostgresModelQualityRepository } from "@/adapters/outbound/postgres/pos
 import { ExportService } from "@/application/export-service";
 import { AlertService } from "@/application/alert-service";
 import { PostgresAlertRepository } from "@/adapters/outbound/postgres/postgres-alert-repository";
+import { IncidentService } from "@/application/incident-service";
+import { PostgresIncidentRepository } from "@/adapters/outbound/postgres/postgres-incident-repository";
 import { ClickHouseDataExporter } from "@/adapters/outbound/clickhouse/clickhouse-data-exporter";
 import { PostgresRetentionRepository } from "@/adapters/outbound/postgres/postgres-retention-repository";
 import { ApprovalRuleResolver } from "@/application/approval-rules";
@@ -136,6 +138,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceModelQuality?: ModelQualityService;
   __memtraceExport?: ExportService;
   __memtraceAlerts?: AlertService;
+  __memtraceIncidents?: IncidentService;
   __memtraceApprovals?: ApprovalService;
   __memtraceApprovalRepository?: PostgresApprovalRepository;
   __memtracePromptEvidence?: PromptEvidenceService;
@@ -546,6 +549,21 @@ export function getAlerts(): AlertService {
     );
   }
   return globalForContainer.__memtraceAlerts;
+}
+
+/** Incidentes graves (ADR-112). Los avisos de plazo los manda el CronJob de alertas. */
+export function getIncidents(): IncidentService {
+  if (!globalForContainer.__memtraceIncidents) {
+    const { identityRepository } = getIdentity();
+    const alerts = new PostgresAlertRepository(getPostgresPool());
+    globalForContainer.__memtraceIncidents = new IncidentService({
+      repo: new PostgresIncidentRepository(getPostgresPool()),
+      audit: getAudit(),
+      experimentsFor: (userId) => identityRepository.listExperimentsForUser(userId),
+      alertName: async (experimentId, ruleId) => (await alerts.getRule(experimentId, ruleId))?.name ?? null,
+    });
+  }
+  return globalForContainer.__memtraceIncidents;
 }
 
 /** Exportación de datos de un experimento (ADR-084). Lee con el cliente de solo lectura; la autorización (`data:export`) la decide la ruta. */

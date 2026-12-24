@@ -1,4 +1,5 @@
 import type { LlmSettingsDto } from "@/application/identity-api";
+import type { IncidentBody, IncidentDetailDto, IncidentDto, IncidentListDto } from "@contract";
 import type { ReportLayout } from "@/domain/report-layout";
 import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, PendingConnectionsResponse, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto, EvaluatorTargetDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
@@ -126,6 +127,30 @@ export class HttpIdentityApi implements IdentityApi {
 
   async deleteBudget(experimentId: string, signal?: AbortSignal): Promise<void> {
     await this.remove(`/experiments/${encodeURIComponent(experimentId)}/budget`, signal);
+  }
+
+  listIncidents(organizationId: string, signal?: AbortSignal): Promise<IncidentListDto> {
+    return this.get(`/organizations/${encodeURIComponent(organizationId)}/incidents`, signal);
+  }
+
+  getIncident(organizationId: string, incidentId: string, signal?: AbortSignal): Promise<IncidentDetailDto> {
+    return this.get(`/organizations/${encodeURIComponent(organizationId)}/incidents/${encodeURIComponent(incidentId)}`, signal);
+  }
+
+  createIncident(organizationId: string, body: IncidentBody, signal?: AbortSignal): Promise<IncidentDto> {
+    return this.post(`/organizations/${encodeURIComponent(organizationId)}/incidents`, body, signal);
+  }
+
+  updateIncident(organizationId: string, incidentId: string, body: IncidentBody, signal?: AbortSignal): Promise<IncidentDto> {
+    return this.patch(`/organizations/${encodeURIComponent(organizationId)}/incidents/${encodeURIComponent(incidentId)}`, body, signal);
+  }
+
+  getIncidentRecipients(organizationId: string, signal?: AbortSignal): Promise<{ emails: string[] }> {
+    return this.get(`/organizations/${encodeURIComponent(organizationId)}/incidents/recipients`, signal);
+  }
+
+  setIncidentRecipients(organizationId: string, emails: string[], signal?: AbortSignal): Promise<{ emails: string[] }> {
+    return this.put(`/organizations/${encodeURIComponent(organizationId)}/incidents/recipients`, { emails }, signal);
   }
 
   listOpenAlerts(signal?: AbortSignal): Promise<OpenAlertsDto> {

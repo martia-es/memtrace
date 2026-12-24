@@ -30,6 +30,8 @@ export const router = createRouter({
     { path: "/assistants", name: "assistants", component: () => import("./pages/AssistantsPage.vue"), meta: { title: "Assistants", section: "assistants" } },
     { path: "/assistants/:expId", name: "assistant", component: () => import("./pages/AssistantDetailPage.vue"), props: (route) => ({ experimentId: route.params.expId }), meta: { title: "Assistant", section: "assistants" } },
     { path: "/model-pricing", name: "model-pricing", component: () => import("./pages/ModelPricingPage.vue"), meta: { title: "Model pricing", section: "model-pricing" } },
+    // informe imprimible de un incidente: sin barra lateral para que se imprima solo el documento
+    { path: "/incident-report/:organizationId/:incidentId", name: "incident-report", component: () => import("./pages/IncidentReportPage.vue"), props: true, meta: { title: "Incident report", bare: true } },
     {
       path: "/e/:experimentId",
       children: [
@@ -57,6 +59,8 @@ export const router = createRouter({
         { path: "overview/catalog", name: "overview-catalog", component: () => import("./pages/ChartCatalogPage.vue"), meta: { title: "Data catalog", section: "catalog" } },
         // seguridad del agente (ADR-103): detecciones en producción (Watch); los runs de red team se ven en Evaluations › Runs con el tipo «Red team»
         { path: "security", name: "security", component: () => import("./pages/AgentSecurityPage.vue"), meta: { title: "Security monitor", section: "security", timeRange: false } },
+        // registro de incidentes graves (AI Act, art. 73): pestaña de Alerts
+        { path: "incidents", name: "incidents", component: () => import("./pages/IncidentsPage.vue"), meta: { title: "Incidents", section: "alerts", timeRange: false } },
         { path: "alerts", name: "alerts", component: () => import("./pages/AlertsPage.vue"), meta: { title: "Alerts", section: "alerts", timeRange: false } },
         { path: "overview/reports", name: "overview-reports", component: metricsPage, meta: { title: "Reports", section: "reports", view: "reports" } },
         { path: "overview/reports/:reportId", name: "overview-report", component: metricsPage, meta: { title: "Report", section: "reports", view: "report" } },

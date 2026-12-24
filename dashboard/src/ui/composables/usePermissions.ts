@@ -31,6 +31,7 @@ export type Permission =
   | "audit:read"
   | "data:export"
   | "alert:manage"
+  | "incident:manage"
   | "pricing:manage"
   | "lesson:read"
   | "lesson:review"

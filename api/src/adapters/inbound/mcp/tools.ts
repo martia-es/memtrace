@@ -155,6 +155,18 @@ export const MCP_TOOLS: McpTool[] = [
     load: () => load(import("@/app/api/v1/experiments/[experimentId]/alerts/route")),
   },
   {
+    name: "list_incidents",
+    description: "Serious incidents (EU AI Act art. 73) of the agents you can see in an organization, with severity, status and notification deadline (dueAt).",
+    path: "/organizations/{organizationId}/incidents",
+    load: () => load(import("@/app/api/v1/organizations/[organizationId]/incidents/route")),
+  },
+  {
+    name: "get_incident",
+    description: "One serious incident with its description, evidence and history. incidentId comes from list_incidents.",
+    path: "/organizations/{organizationId}/incidents/{incidentId}",
+    load: () => load(import("@/app/api/v1/organizations/[organizationId]/incidents/[incidentId]/route")),
+  },
+  {
     name: "get_assistant",
     description: "The assistant (agent) card of an experiment: owner, environments, health and connections.",
     path: `${EXP}/assistant`,

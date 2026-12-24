@@ -84,6 +84,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 109 | Redis as a Shared Read Cache for the Dashboard Queries | [storage/adr-109-redis-shared-read-cache.md](storage/adr-109-redis-shared-read-cache.md) |
 | 110 | Personal Access Tokens and a Read-Only MCP Server | [identity/adr-110-personal-access-tokens-and-mcp-server.md](identity/adr-110-personal-access-tokens-and-mcp-server.md) |
 | 111 | Dataset Examples Generated with the Organization's LLM | [datasets/adr-111-llm-generated-dataset-items.md](datasets/adr-111-llm-generated-dataset-items.md) |
+| 112 | Serious Incident Register | [governance/adr-112-serious-incident-register.md](governance/adr-112-serious-incident-register.md) |
 
 ## Retired ADRs
 

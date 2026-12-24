@@ -17,6 +17,19 @@ export interface EmailSender {
   sendBudgetEmail(params: BudgetEmail): Promise<number>;
   /** Conexiones que un agente usa y nadie ha aprobado (ADR-053), un email por destinatario. */
   sendDriftEmail(params: DriftEmail): Promise<number>;
+  /** Plazo de notificación de un incidente grave (AI Act, art. 73), un email por destinatario. */
+  sendIncidentEmail(params: IncidentEmail): Promise<number>;
+}
+
+export interface IncidentEmail {
+  to: string[];
+  notice: "assigned" | "halfway" | "day_before";
+  title: string;
+  experimentName: string;
+  daysLeft: number;
+  /** ISO */
+  dueAt: string;
+  link: string;
 }
 
 export interface DriftEmail {

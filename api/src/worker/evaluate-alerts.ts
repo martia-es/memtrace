@@ -15,6 +15,8 @@ import { configFromEnv, createPool } from "@/adapters/outbound/postgres/client";
 import { AlertEvaluator } from "@/application/alert-evaluator";
 import { TraceAlertMetricSource } from "@/application/alert-metric-source";
 import { TraceQueryService } from "@/application/trace-query-service";
+import { IncidentNotifier } from "@/application/incident-notifier";
+import { PostgresIncidentRepository } from "@/adapters/outbound/postgres/postgres-incident-repository";
 
 const EVENT_RETENTION_DAYS = 90;
 
@@ -49,6 +51,9 @@ async function main() {
     console.log(
       `[alerts] rules=${summary.rules} fired=${summary.fired} resolved=${summary.resolved} reminders=${summary.reminders} budgets=${summary.budgets} budgetNotices=${summary.budgetNotices} failed=${summary.failed} in ${Date.now() - started} ms`,
     );
+    const incidents = await new IncidentNotifier(new PostgresIncidentRepository(pool), email, appUrl).run();
+    if (incidents.notices > 0 || incidents.failed > 0) console.log(`[incidents] notices=${incidents.notices} failed=${incidents.failed}`);
+    if (incidents.failed > 0) process.exitCode = 1;
     const purged = await repo.purgeEventsOlderThan(new Date(Date.now() - EVENT_RETENTION_DAYS * 86_400_000));
     if (purged > 0) console.log(`[alerts] history entries purged=${purged}`);
     if (summary.failed > 0) process.exitCode = 1;

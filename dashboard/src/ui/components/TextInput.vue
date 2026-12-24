@@ -6,7 +6,7 @@ defineOptions({ inheritAttrs: false });
 
 interface Props {
   modelValue: string | number | null | undefined;
-  type?: "text" | "number" | "email" | "search" | "url" | "password";
+  type?: "text" | "number" | "email" | "search" | "url" | "password" | "datetime-local";
   /** Renders a <textarea> instead of an <input>. */
   multiline?: boolean;
   rows?: number;

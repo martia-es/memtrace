@@ -29,6 +29,9 @@ class Source implements AlertMetricSource {
 }
 
 class Mail implements EmailSender {
+  async sendIncidentEmail() {
+    return 0;
+  }
   async sendDriftEmail() {
     return 0;
   }
