@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Agent evaluators `ToolCalls`, `NoToolLoops`, `NoToolErrors`, `MaxSteps`, `MaxLatency` and `MaxTokens`. Evaluators may declare `trajectory` (the tool and LLM calls of each item).
 - LLM judges `Criteria` (your own criterion, yes/no or 1-5), `Relevance`, `ContextPrecision`, and `OpenAIJudgeClient` for any OpenAI-compatible server.
 - Evaluators that need no judge: `IsJson`, `JsonSchema`, `RegexMatch`, `NumericClose` and `Similarity` (embeddings, with `OpenAIEmbeddingClient` for any OpenAI-compatible server).
 - Spans name the MCP server of LangChain / LangGraph tools (`langchain-mcp-adapters`) and the other agent they call (`memtrace.peer_agent`): sub-agents, handoffs and `a2a-sdk` messages.

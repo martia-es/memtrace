@@ -97,6 +97,23 @@ export class ExperimentResult {
   }
 }
 
+/** One thing the agent did: a tool call or an LLM call. */
+export interface TrajectoryStep {
+  kind: "tool" | "llm";
+  name: string;
+  /** A tool's parsed arguments; undefined when content capture is off. */
+  arguments?: unknown;
+  failed?: boolean;
+  /** Input plus output tokens of an LLM call. */
+  tokens?: number;
+}
+
+/** What happened while the task ran. `steps` is undefined when nothing was traced (no `initTracer()`). */
+export interface Trajectory {
+  durationSeconds: number;
+  steps?: TrajectoryStep[];
+}
+
 /** What an evaluator receives (by property). Use only the ones you need. */
 export interface EvaluatorArgs {
   input: unknown;
@@ -106,6 +123,8 @@ export interface EvaluatorArgs {
   traceId?: string;
   /** Chunks the retriever returned while the task ran (ADR-045). */
   retrievedChunks: RetrievedChunk[];
+  /** Tool and LLM calls, and duration, of the task (agent evaluators). */
+  trajectory?: Trajectory;
 }
 
 export interface RetrievedChunk {

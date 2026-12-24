@@ -9,6 +9,7 @@ adapters on top of this.
 
 import inspect
 import logging
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import nullcontext
@@ -16,6 +17,7 @@ from typing import Any, Callable, ContextManager, Iterable, Mapping, Optional, S
 
 from memtrace.application.evaluation.dataset_sources import InMemoryDatasetSource
 from memtrace.application.evaluation.retrieval_capture import retrieval_scope
+from memtrace.application.evaluation.trajectory_capture import trajectory_scope
 from memtrace.domain.evaluation import (
     DEFAULT_RUN_KIND,
     RUN_KINDS,
@@ -25,6 +27,7 @@ from memtrace.domain.evaluation import (
     RepeatedExperimentResult,
     RunRepeat,
     Score,
+    Trajectory,
 )
 from memtrace.ports.outbound.evaluation import (
     DatasetSource,
@@ -68,10 +71,13 @@ def _run_item(
 ) -> EvalItemResult:
     trace_id: Optional[str] = None
     try:
-        with retrieval_scope() as retrieved:
+        with retrieval_scope() as retrieved, trajectory_scope() as traced:
             with item_scope(item) if item_scope is not None else nullcontext() as scope_trace_id:
                 trace_id = scope_trace_id
+                started = time.perf_counter()
                 output = task(item=item)
+                duration = time.perf_counter() - started
+            trajectory = Trajectory(duration_seconds=duration, steps=traced.result())
     except Exception as exc:
         logger.warning("[MemTrace] task raised for item, skipping evaluators: %s", exc)
         return EvalItemResult(item=item, error=str(exc), trace_id=trace_id)
@@ -87,6 +93,7 @@ def _run_item(
                 metadata=item.metadata,
                 trace_id=trace_id,
                 retrieved_chunks=retrieved,
+                trajectory=trajectory,
             )
             scores.extend(result if isinstance(result, list) else [result])
         except Exception as exc:
