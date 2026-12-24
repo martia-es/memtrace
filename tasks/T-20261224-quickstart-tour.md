@@ -1,6 +1,6 @@
 ---
 id: T-20261224-quickstart-tour
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 8887262877c1
 sessions: 91d00b24-1c8e-43d9-aca8-b3790e1e3fdc
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Tour guiado de bienvenida
 
@@ -58,13 +60,13 @@ Maqueta: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD (lámina «Tour guiad
 - [x] Textos en español e inglés; `npm run typecheck`, `npm test`, `npm run build` pasan | evidence: typecheck sin errores, tests OK, `npm run build` OK
 
 ## Assumptions
-- [ ] Hay una parada por entrada visible del menú (incluidas Sandboxes y Assistants); Model pricing y Settings no tienen parada
-- [ ] Quien ya usa la herramienta también lo verá una vez (no hay marca guardada)
-- [ ] La marca es por usuario y navegador
-- [ ] En pantallas de menos de 900 px el globo va abajo, sin resaltar el menú
-- [ ] Quien no tiene `experiment:read` no ve el tour
-- [ ] «Sin trazas» es ninguna en los últimos 365 días; la parada de conectar no oscurece la pantalla y la guía la abre la persona
-- [ ] Esc cierra el tour y cuenta como visto; si el menú estaba plegado, se despliega
+- [x] Hay una parada por entrada visible del menú (incluidas Sandboxes y Assistants); Model pricing y Settings no tienen parada | confirmed: Marta 2026-12-24
+- [x] Quien ya usa la herramienta también lo verá una vez (no hay marca guardada) | confirmed: Marta 2026-12-24
+- [x] La marca es por usuario y navegador | confirmed: Marta 2026-12-24
+- [x] En pantallas de menos de 900 px el globo va abajo, sin resaltar el menú | confirmed: Marta 2026-12-24
+- [x] Quien no tiene `experiment:read` no ve el tour | confirmed: Marta 2026-12-24
+- [x] «Sin trazas» es ninguna en los últimos 365 días; la parada de conectar no oscurece la pantalla y la guía la abre la persona | confirmed: Marta 2026-12-24
+- [x] Esc cierra el tour y cuenta como visto; si el menú estaba plegado, se despliega | confirmed: Marta 2026-12-24
 
 ## Next step
 La persona valida en el navegador (http://localhost:5199), `/confirm` y `/accept`; luego merge a main.
