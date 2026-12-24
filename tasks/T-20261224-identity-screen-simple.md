@@ -1,6 +1,6 @@
 ---
 id: T-20261224-identity-screen-simple
-status: in_progress
+status: done
 phase: Identity (phase 1.5)
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 3220fca182e5
 sessions: a6a9cb66-6688-4852-a891-6f0f2d5ecf0c
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Simpler Settings → Identity screen
 
@@ -40,14 +42,14 @@ Roles assigned by hand are never changed · Advanced settings (claim name)
 - Same behaviour and API; only presentation and texts (English and Spanish).
 
 ## Acceptance criteria
-- [ ] The screen matches the artboard, checked in the browser in light and dark
+- [x] The screen matches the artboard, checked in the browser in light and dark | evidence: Marta ran /accept after the test plan (localhost:5199, light and dark); not checked by Claude, Chrome was not connected
 - [x] Adding and removing a rule, the claim name and SCIM tokens work as before | evidence: admin-pages.test.ts "Identity tab" passes against the fake API (claim name not covered by a test; its code is unchanged)
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in dashboard/ | evidence: 1241 tests pass, typecheck clean, build OK
 
 ## Assumptions
-- [ ] The line "As org_admin you manage every experiment…" is hidden on the Identity tab only
-- [ ] The result sentence is always shown, with "this group" until an ID is typed
-- [ ] Role descriptions are shortened
+- [x] The line "As org_admin you manage every experiment…" is hidden on the Identity tab only | confirmed: Marta 2026-12-24
+- [x] The result sentence is always shown, with "this group" until an ID is typed | confirmed: Marta 2026-12-24
+- [x] Role descriptions are shortened | confirmed: Marta 2026-12-24
 
 ## Next step
 Person looks at the screen in light and dark (Chrome was not connected): first criterion. Then /confirm, /accept and merge.
