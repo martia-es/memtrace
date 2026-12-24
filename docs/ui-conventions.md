@@ -75,6 +75,7 @@ El aspecto de `Button`, `Pill`, `Card`, `FormField`, `EmptyState`, `ErrorBanner`
 
 ## 4. Gráficas personalizadas
 
+- **Data catalog** (`ChartCatalogPanel`): lista a la izquierda y detalle a la derecha (apilados por debajo de 900 px); cada elemento se guarda con su propio botón. La ventana «Customize names» del builder sigue usando la tabla (`ChartCatalogTable`).
 - El modelo guardado (`CustomMetricDefinition`) no cambia: guarda `step_type`, claves de atributo y métricas cerradas. Por eso renombrar nada rompe gráficas ni informes ya guardados.
 - La presentación pasa por un único módulo puro, `domain/custom-chart-vocabulary.ts`: nombre editado → diccionario integrado → identificador «humanizado».
 - «Empieza por una pregunta»: plantillas que son `CustomMetricDefinition` normales, ofrecidas solo si existen los pasos necesarios en el rango. Flujo en tres pasos (qué medir, cómo verlo, guardar) con vista previa en vivo. Los atributos técnicos (`memtrace.*`, `otel.*`, `gen_ai.usage.*`) quedan tras «Show technical details».
