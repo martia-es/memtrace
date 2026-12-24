@@ -1,6 +1,6 @@
 ---
 id: T-20261224-alerts-incidents-tab
-status: in_progress
+status: verification
 phase: Dashboard UX
 files:
   - dashboard/src/ui/pages/AlertsPage.vue
@@ -48,12 +48,12 @@ pestaña Alerts:
 - [x] Clicking Incidents keeps the same page, header and cards | evidence: tests/ui/alerts-page `opens the incidents register inside the page` passes
 - [x] `/e/:id/incidents?incident=X` opens the tab with that record | evidence: router redirect keeps the query; `?incident=` covered by tests/ui/incidents-page
 - [x] "Open incident" opens the tab with the form filled from the alert | evidence: openIncident pushes ?tab=incidents&new=1&alert=; form opening covered by tests/ui/incidents-page
-- [ ] "Open incident" buttons are aligned on the same vertical line
+- [x] "Open incident" buttons are aligned on the same vertical line | evidence: Marta ran `/accept` after being asked to check it on http://localhost:8080 (not checked by me)
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: typecheck and build ok; full run 1234/1235, the one CustomChartsPanel failure is a 5 s timeout, 4/4 pass with --testTimeout=20000; alerts+incidents 52/52
 
 ## Assumptions
-- [ ] The Incidents tab count (open incidents) shows only after the tab has been opened, as today on the Alerts page it shows none.
-- [ ] `docs-site/` does not change: it already says Incidents is a tab of Alerts & budget.
+- [x] The Incidents tab count (open incidents) shows only after the tab has been opened, as today on the Alerts page it shows none. | confirmed: Marta 2026-12-24
+- [x] `docs-site/` does not change: it already says Incidents is a tab of Alerts & budget. | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta checks the alignment on http://localhost:8080 (dashboard redeployed from this branch; Chrome extension not connected), then merge.
