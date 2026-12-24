@@ -1,6 +1,6 @@
 ---
 id: T-20261224-login-domains-oidc
-status: verification
+status: done
 phase: Identity (phase 1.5)
 review: human
 files:
@@ -27,6 +27,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: eb1cc33255ee
 sessions: a6a9cb66-6688-4852-a891-6f0f2d5ecf0c
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Allowed sign-in domains and a generic OIDC provider
 
@@ -62,12 +64,12 @@ OIDC_NAME=Empresa SSO                          # button: "Sign in with Empresa S
 - [x] Docs no longer suggest that Okta works as login without this provider; ADR-052 extended | evidence: access-control.md and ADR-052 amendment; check-md-links OK
 
 ## Assumptions
-- [ ] An email the provider marks as not verified is rejected when the filter is on
-- [ ] Existing accounts outside the allowed domains (and not invited, partner or SCIM) cannot sign in again
-- [ ] The generic provider rejects unverified emails even without a filter
-- [ ] "Invited" means: invitation, membership, partner grant or SCIM user in an organization that has an org_admin of an allowed domain
-- [ ] Sessions already open are not closed when the filter is turned on
-- [ ] Domains match exactly (no subdomains)
+- [x] An email the provider marks as not verified is rejected when the filter is on | confirmed: Marta 2026-12-24
+- [x] Existing accounts outside the allowed domains (and not invited, partner or SCIM) cannot sign in again | confirmed: Marta 2026-12-24
+- [x] The generic provider rejects unverified emails even without a filter | confirmed: Marta 2026-12-24
+- [x] "Invited" means: invitation, membership, partner grant or SCIM user in an organization that has an org_admin of an allowed domain | confirmed: Marta 2026-12-24
+- [x] Sessions already open are not closed when the filter is turned on | confirmed: Marta 2026-12-24
+- [x] Domains match exactly (no subdomains) | confirmed: Marta 2026-12-24
 
 ## Next step
 Person validates (test plan in the hand-over), /confirm, /accept; then merge. Not checked: login page in a browser, real Okta/Entra, partner and SCIM exceptions. Full suites: api 2 failures and dashboard 1 under load, all pass when run alone after the rate-limit fix.
