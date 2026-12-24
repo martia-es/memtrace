@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import type { AlertEventDto, AlertRuleDto, AlertRuleWithStatusDto, BudgetViewDto } from "@contract";
 import type { SavedCustomMetricDto } from "@/application/identity-api";
 import { describeApiError } from "@/application/describe-api-error";
@@ -9,22 +9,27 @@ import AlertRuleModal from "../components/AlertRuleModal.vue";
 import BudgetModal from "../components/BudgetModal.vue";
 import Button from "../components/Button.vue";
 import Card from "../components/Card.vue";
+import DataTable from "../components/DataTable.vue";
+import Menu from "../components/Menu.vue";
+import MenuItem from "../components/MenuItem.vue";
+import Modal from "../components/Modal.vue";
+import TabBar from "../components/TabBar.vue";
 import LoadingState from "../components/LoadingState.vue";
 import PageHeader from "../components/PageHeader.vue";
 import Pill from "../components/Pill.vue";
 import Switch from "../components/Switch.vue";
-import ToggleChip from "../components/ToggleChip.vue";
-import { EVENT_LABEL, GAUGE_LIMIT_AT, KINDS, budgetTone, conditionText, emailedText, formatValue, gaugeFill, kindOf, stateOf } from "../alert-format";
+import { EVENT_LABEL, KINDS, budgetTone, conditionText, emailedText, formatValue, kindOf, stateOf } from "../alert-format";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { usePermissions } from "../composables/usePermissions";
 import { t, tp, dateLocale } from "../i18n";
 import EmptyState from "../components/EmptyState.vue";
 
 /**
- * Overview › Alerts (ADR-086): lo que se está rompiendo arriba, las reglas con su valor frente al límite, el presupuesto mensual
- * de coste y el historial por días. Cualquiera que pueda leer el agente lo ve; crear, cambiar, pausar y borrar exige `alert:manage`.
+ * Overview › Alerts (ADR-086): resumen y presupuesto mensual arriba; debajo, las reglas en una tabla agrupada por estado y,
+ * en otra pestaña (?tab=history), el historial por días. Cualquiera que pueda leer el agente lo ve; crear, cambiar, pausar y borrar exige `alert:manage`.
  */
 const route = useRoute();
+const router = useRouter();
 const api = useIdentityApi();
 const { can } = usePermissions();
 const experimentId = computed(() => route.params.experimentId as string);
@@ -39,7 +44,7 @@ const now = ref(Date.now());
 
 const editing = ref<AlertRuleDto | "new" | null>(null);
 const editingBudget = ref(false);
-const confirmDelete = ref<string | null>(null);
+const confirmDelete = ref<AlertRuleDto | null>(null);
 const confirmBudgetDelete = ref(false);
 const actionError = ref<string | null>(null);
 const loadingMore = ref(false);
@@ -81,38 +86,29 @@ const chartName = (rule: AlertRuleDto): string | null => (rule.customMetricId ? 
 const ruleName = (id: string): string => rules.value?.find((r) => r.rule.id === id)?.rule.name ?? "(deleted alert)";
 const metricOf = (id: string): AlertRuleDto["metric"] => rules.value?.find((r) => r.rule.id === id)?.rule.metric ?? "custom";
 
-type Filter = "all" | "firing" | "healthy" | "paused";
-const filter = ref<Filter>("all");
 const isFiring = (r: AlertRuleWithStatusDto) => r.rule.enabled && r.status?.state === "firing";
 const isPaused = (r: AlertRuleWithStatusDto) => !r.rule.enabled;
-const counts = computed(() => {
-  const all = rules.value ?? [];
-  return { all: all.length, firing: all.filter(isFiring).length, healthy: all.filter((r) => !isFiring(r) && !isPaused(r)).length, paused: all.filter(isPaused).length };
-});
-const FILTERS: ReadonlyArray<{ key: Filter; label: string }> = [
-  { key: "all", get label() { return t("alertsPage.all"); } },
-  { key: "firing", get label() { return t("alertsPage.firing"); } },
-  { key: "healthy", get label() { return t("alertsPage.healthy"); } },
-  { key: "paused", get label() { return t("alertsPage.paused"); } },
-];
 /** Lo que se está rompiendo va arriba; lo pausado, abajo. */
-const rank = (r: AlertRuleWithStatusDto) => (isFiring(r) ? 0 : isPaused(r) ? 2 : 1);
-const matches = (r: AlertRuleWithStatusDto): boolean => {
-  if (filter.value === "all") return true;
-  if (filter.value === "firing") return isFiring(r);
-  if (filter.value === "paused") return isPaused(r);
-  return !isFiring(r) && !isPaused(r);
-};
-const visible = computed(() =>
-  (rules.value ?? [])
-    .map((r, i) => ({ r, i }))
-    .filter((x) => matches(x.r))
-    .sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i)
-    .map((x) => x.r),
-);
-const firingNames = computed(() => (rules.value ?? []).filter(isFiring).map((r) => r.rule.name));
+const groups = computed(() => {
+  const all = rules.value ?? [];
+  return [
+    { key: "firing", label: t("alertsPage.firing"), items: all.filter(isFiring) },
+    { key: "healthy", label: t("alertsPage.healthy"), items: all.filter((r) => !isFiring(r) && !isPaused(r)) },
+    { key: "paused", label: t("alertsPage.paused"), items: all.filter(isPaused) },
+  ];
+});
+const firingCount = computed(() => groups.value[0]!.items.length);
+const healthyCount = computed(() => groups.value[1]!.items.length);
+const pausedCount = computed(() => groups.value[2]!.items.length);
+const columns = computed(() => (can("alert:manage") ? 7 : 5));
 
-const gaugeOf = (item: AlertRuleWithStatusDto) => (item.rule.enabled && item.status ? gaugeFill(item.status.lastValue, item.rule.threshold) : null);
+const tab = computed(() => (route.query.tab === "history" ? "history" : "alerts"));
+const tabs = computed(() => [
+  { id: "alerts", label: t("nav.alerts"), count: rules.value?.length },
+  { id: "history", label: t("alertsPage.history") },
+]);
+const selectTab = (id: string) => router.replace({ query: { ...route.query, tab: id === "history" ? id : undefined } });
+
 const recipientsText = (n: number) => (n === 0 ? t("alertsPage.in_the_app_only") : tp("alertsPage.addresses", n));
 
 async function saved() {
@@ -197,85 +193,33 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
     <p v-if="error" class="banner" role="alert">{{ error }}</p>
     <p v-if="actionError" class="banner" role="alert">{{ actionError }}</p>
 
-    <section v-if="counts.firing > 0" class="firing" data-testid="firing-count" role="status">
-      <span class="firing-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 8v5M12 17h.01" /></svg>
-      </span>
-      <div class="firing-text">
-        <strong>{{ tp("alertsPage.firingNow", counts.firing) }}</strong>
-        <span>{{ tp("alertsPage.overLimit", counts.firing, { names: firingNames.join(", ") }) }}</span>
-      </div>
-    </section>
+    <div class="stats">
+      <Card block class="stat" data-testid="firing-count" role="status">
+        <span class="muted">{{ t("alertsPage.firing_now") }}</span>
+        <span class="amount" :class="{ bad: firingCount > 0 }">{{ firingCount }}</span>
+        <span class="muted">{{ tp("alertsPage.ofAlerts", rules?.length ?? 0) }}</span>
+      </Card>
+      <Card block class="stat">
+        <span class="muted">{{ t("alertsPage.healthy") }}</span>
+        <span class="amount">{{ healthyCount }}</span>
+        <span class="muted">{{ tp("alertsPage.pausedCount", pausedCount) }}</span>
+      </Card>
 
-    <div class="grid">
-      <section class="rules" data-testid="alert-rules">
-        <div class="rules-head">
-          <h2>{{ t("alertsPage.your_alerts") }}</h2>
-          <div class="chips" role="group" :aria-label="t('alertsPage.filter_alerts')">
-            <ToggleChip v-for="f in FILTERS" :key="f.key" :pressed="filter === f.key" :count="counts[f.key]" @click="filter = f.key">{{ f.label }}</ToggleChip>
-          </div>
-          <span class="muted every">{{ t("alertsPage.checked_every_5_minutes") }}</span>
+      <Card block class="stat budget" data-testid="alert-budget">
+        <div class="stat-head">
+          <span class="muted" :title="t('alertsPage.an_estimate_from_the_price_catalog')">{{ t("alertsPage.monthly_cost_budget") }}</span>
+          <Button v-if="budget && can('alert:manage')" size="sm" variant="link" :aria-label="t('alertsPage.budget_actions')" data-testid="budget-menu">
+            ⋯
+            <Menu anchor="bottom right" self="top right" auto-close>
+              <MenuItem data-testid="set-budget" @click="editingBudget = true">{{ t("alertsPage.edit") }}</MenuItem>
+              <MenuItem danger data-testid="remove-budget" @click="confirmBudgetDelete = true">{{ t("alertsPage.remove_budget") }}</MenuItem>
+            </Menu>
+          </Button>
         </div>
-        <p v-if="!can('alert:manage')" class="muted">{{ t("alertsPage.you_can_see_them_changing_them") }}</p>
-
-        <LoadingState v-if="rules === null" size="md" />
-        <EmptyState v-else-if="rules.length === 0" variant="page" icon="notifications" :title="t('alertsPage.no_alerts_yet')" data-testid="no-alerts">
-          <template v-if="can('alert:manage')">{{ t("alertsPage.start_with_one_on_the_error") }}</template>
-          <template v-if="can('alert:manage')" #actions><Button variant="primary" data-testid="empty-new-alert" @click="editing = 'new'">{{ t("alertsPage.new_alert") }}</Button></template>
-        </EmptyState>
-        <EmptyState v-else-if="visible.length === 0" variant="compact" icon="filter_alt_off">{{ t("alertsPage.no_alerts_in_this_view") }}</EmptyState>
-
-        <article v-for="item in visible" :key="item.rule.id" class="rule" :class="{ firing: isFiring(item), paused: isPaused(item) }" :data-testid="`rule-${item.rule.id}`">
-          <span class="rule-icon" :class="`t-${stateOf(item.rule, item.status).tone}`" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path v-if="isFiring(item)" d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" />
-              <path v-else-if="isPaused(item)" d="M6 4h4v16H6zM14 4h4v16h-4z" />
-              <path v-else d="M20 6L9 17l-5-5" />
-            </svg>
-          </span>
-          <div class="rule-main">
-            <div class="rule-title">
-              <span class="strong">{{ item.rule.name }}</span>
-              <Pill :tone="stateOf(item.rule, item.status).tone" dot>{{ stateOf(item.rule, item.status).label }}</Pill>
-              <Pill v-if="kindOf(item.rule.metric) !== 'traffic'" tone="neutral" :data-testid="`kind-${item.rule.id}`">{{ kindLabel(item.rule.metric) }}</Pill>
-            </div>
-            <span class="muted">{{ conditionText(item.rule, chartName(item.rule)) }}</span>
-            <span class="faint">
-              <template v-if="item.status && item.rule.enabled">{{ t('alertsPage.since_when', { when: when(item.status.since) }) }} · </template>{{ recipientsText(item.rule.recipients.length) }}
-            </span>
-          </div>
-          <div class="rule-now">
-            <div class="now-line">
-              <span class="now" :class="{ bad: isFiring(item) }">{{ item.status && item.rule.enabled ? formatValue(item.rule.metric, item.status.lastValue, item.rule.params) : "—" }}</span>
-              <span class="muted">{{ t('alertsPage.limit_value', { value: formatValue(item.rule.metric, item.rule.threshold, item.rule.params) }) }}</span>
-            </div>
-            <div v-if="gaugeOf(item) !== null" class="gauge" aria-hidden="true">
-              <div class="gauge-fill" :class="{ bad: isFiring(item) }" :style="{ width: `${gaugeOf(item)}%` }" />
-              <div class="gauge-mark" :style="{ left: `${GAUGE_LIMIT_AT}%` }" />
-            </div>
-          </div>
-          <div v-if="can('alert:manage')" class="actions">
-            <Switch :on="item.rule.enabled" :aria-label="t(item.rule.enabled ? 'alertsPage.pause_name' : 'alertsPage.resume_name', { name: item.rule.name })" data-testid="alert-switch" @click="toggle(item)" />
-            <Button size="sm" @click="editing = item.rule">{{ t("alertsPage.edit") }}</Button>
-            <Button v-if="confirmDelete !== item.rule.id" size="sm" variant="link" @click="confirmDelete = item.rule.id">{{ t("alertsPage.delete") }}</Button>
-            <template v-else>
-              <Button size="sm" variant="danger" data-testid="confirm-delete" @click="remove(item.rule.id)">{{ t("alertsPage.delete_for_good") }}</Button>
-              <Button size="sm" variant="link" @click="confirmDelete = null">{{ t("alertsPage.keep") }}</Button>
-            </template>
-          </div>
-        </article>
-        <p v-if="rules && rules.length > 0" class="muted">{{ t("alertsPage.the_vertical_mark_on_each_bar") }}</p>
-      </section>
-
-      <Card block class="section" data-testid="alert-budget">
-        <h2>{{ t("alertsPage.monthly_cost_budget") }}</h2>
-        <p class="sub">{{ t("alertsPage.an_estimate_from_the_price_catalog") }}</p>
-        <template v-if="!budget">
-          <EmptyState variant="compact" icon="savings" data-testid="no-budget">
-            {{ t("alertsPage.no_budget_set_without_one_nobody") }}
-            <template v-if="can('alert:manage')" #actions><Button variant="primary" data-testid="set-budget" @click="editingBudget = true">{{ t("alertsPage.set_a_budget") }}</Button></template>
-          </EmptyState>
-        </template>
+        <div v-if="!budget" class="spend" data-testid="no-budget">
+          <span class="muted">{{ t("alertsPage.no_budget_set_without_one_nobody") }}</span>
+          <Button v-if="can('alert:manage')" variant="primary" size="sm" data-testid="set-budget" @click="editingBudget = true">{{ t("alertsPage.set_a_budget") }}</Button>
+        </div>
         <template v-else>
           <div class="spend">
             <span class="amount">{{ formatValue("cost", budget.spentUsd) }}</span>
@@ -288,25 +232,82 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
             <div class="fill" :class="`t-${budgetTone(budget.percent, budget.budget.warnPercent)}`" :style="{ width: `${percentBar}%` }" />
             <div class="mark" :style="{ left: `${budget.budget.warnPercent}%` }" :title="t('alertsPage.warning_at_percent', { percent: budget.budget.warnPercent })" />
           </div>
-          <p class="muted" data-testid="forecast">
+          <span class="muted" data-testid="forecast">
             <template v-if="budget.projectedUsd !== null">{{ t('alertsPage.at_this_pace_the_month_ends') }} <strong>{{ formatValue("cost", budget.projectedUsd) }}</strong>.</template>
             <template v-else>{{ t("alertsPage.the_forecast_appears_from_the_third") }}</template>
             {{ budget.budget.recipients.length ? tp("alertsPage.emailsGo", budget.budget.recipients.length) : t("alertsPage.nobody_is_emailed_add_an_address") }}
-          </p>
-          <div v-if="can('alert:manage')" class="actions start">
-            <Button size="sm" data-testid="set-budget" @click="editingBudget = true">{{ t("alertsPage.edit") }}</Button>
-            <Button v-if="!confirmBudgetDelete" size="sm" variant="link" @click="confirmBudgetDelete = true">{{ t("alertsPage.remove_budget") }}</Button>
-            <template v-else>
-              <Button size="sm" variant="danger" data-testid="confirm-budget-delete" @click="removeBudget">{{ t("alertsPage.remove_for_good") }}</Button>
-              <Button size="sm" variant="link" @click="confirmBudgetDelete = false">{{ t("alertsPage.keep") }}</Button>
-            </template>
-          </div>
+          </span>
         </template>
       </Card>
     </div>
 
-    <Card block class="section" data-testid="alert-history">
-      <h2>{{ t("alertsPage.history") }}</h2>
+    <TabBar :tabs="tabs" :model-value="tab" @update:model-value="selectTab" />
+
+    <section v-if="tab === 'alerts'" class="rules" data-testid="alert-rules">
+      <p v-if="!can('alert:manage')" class="muted">{{ t("alertsPage.you_can_see_them_changing_them") }}</p>
+
+      <LoadingState v-if="rules === null" size="md" />
+      <EmptyState v-else-if="rules.length === 0" variant="page" icon="notifications" :title="t('alertsPage.no_alerts_yet')" data-testid="no-alerts">
+        <template v-if="can('alert:manage')">{{ t("alertsPage.start_with_one_on_the_error") }}</template>
+        <template v-if="can('alert:manage')" #actions><Button variant="primary" data-testid="empty-new-alert" @click="editing = 'new'">{{ t("alertsPage.new_alert") }}</Button></template>
+      </EmptyState>
+      <template v-else>
+        <DataTable>
+          <thead>
+            <tr>
+              <th>{{ t("alertsPage.col_alert") }}</th>
+              <th>{{ t("alertsPage.col_type") }}</th>
+              <th class="num">{{ t("alertsPage.col_now") }}</th>
+              <th class="num">{{ t("alertsPage.col_limit") }}</th>
+              <th>{{ t("alertsPage.col_since") }}</th>
+              <th v-if="can('alert:manage')">{{ t("alertsPage.col_on") }}</th>
+              <th v-if="can('alert:manage')"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <template v-for="g in groups" :key="g.key">
+              <tr v-if="g.items.length" class="group">
+                <th :colspan="columns" :class="{ bad: g.key === 'firing' }" scope="colgroup">{{ g.label }} · {{ g.items.length }}</th>
+              </tr>
+              <tr v-for="item in g.items" :key="item.rule.id" :data-testid="`rule-${item.rule.id}`">
+                <td>
+                  <div class="rule-name">
+                    <span class="dot" :class="`t-${stateOf(item.rule, item.status).tone}`" :title="stateOf(item.rule, item.status).label" aria-hidden="true" />
+                    <div class="rule-main">
+                      <span class="strong">{{ item.rule.name }}</span>
+                      <span class="muted">
+                        {{ conditionText(item.rule, chartName(item.rule)) }} · {{ recipientsText(item.rule.recipients.length) }}
+                        <!-- El estado se escribe solo cuando el grupo y el punto no bastan; si no, queda para lectores de pantalla -->
+                        <span :class="{ 'sr-only': item.status?.state !== 'no_data' && item.status !== null }"> · {{ stateOf(item.rule, item.status).label }}</span>
+                      </span>
+                    </div>
+                  </div>
+                </td>
+                <td class="muted" :data-testid="`kind-${item.rule.id}`">{{ kindLabel(item.rule.metric) }}</td>
+                <td class="num strong" :class="{ bad: isFiring(item) }">{{ item.status && item.rule.enabled ? formatValue(item.rule.metric, item.status.lastValue, item.rule.params) : "—" }}</td>
+                <td class="num muted">{{ formatValue(item.rule.metric, item.rule.threshold, item.rule.params) }}</td>
+                <td class="muted">{{ item.status && item.rule.enabled ? when(item.status.since) : "—" }}</td>
+                <td v-if="can('alert:manage')">
+                  <Switch :on="item.rule.enabled" :aria-label="t(item.rule.enabled ? 'alertsPage.pause_name' : 'alertsPage.resume_name', { name: item.rule.name })" data-testid="alert-switch" @click="toggle(item)" />
+                </td>
+                <td v-if="can('alert:manage')" class="num">
+                  <Button size="sm" variant="link" :aria-label="t('alertsPage.actions_for_name', { name: item.rule.name })" :data-testid="`menu-${item.rule.id}`">
+                    ⋯
+                    <Menu anchor="bottom right" self="top right" auto-close>
+                      <MenuItem data-testid="edit-alert" @click="editing = item.rule">{{ t("alertsPage.edit") }}</MenuItem>
+                      <MenuItem danger data-testid="delete-alert" @click="confirmDelete = item.rule">{{ t("alertsPage.delete") }}</MenuItem>
+                    </Menu>
+                  </Button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </DataTable>
+        <span class="muted">{{ t("alertsPage.checked_every_5_minutes") }}</span>
+      </template>
+    </section>
+
+    <Card v-else block class="section" data-testid="alert-history">
       <EmptyState v-if="events.length === 0" variant="compact" icon="history">{{ t("alertsPage.nothing_has_fired_yet") }}</EmptyState>
       <div v-for="g in history" :key="g.day" class="day">
         <span class="day-title">{{ g.day }}</span>
@@ -326,6 +327,21 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
       <Button v-if="nextCursor" :loading="loadingMore" data-testid="older" @click="showOlder">{{ t("alertsPage.show_older") }}</Button>
     </Card>
 
+    <Modal v-if="confirmDelete" :title="t('alertsPage.delete_name', { name: confirmDelete.name })" @close="confirmDelete = null">
+      <p>{{ t("alertsPage.delete_warning") }}</p>
+      <template #footer>
+        <Button @click="confirmDelete = null">{{ t("alertsPage.keep") }}</Button>
+        <Button variant="danger" data-testid="confirm-delete" @click="remove(confirmDelete.id)">{{ t("alertsPage.delete_for_good") }}</Button>
+      </template>
+    </Modal>
+    <Modal v-if="confirmBudgetDelete" :title="t('alertsPage.remove_budget')" @close="confirmBudgetDelete = false">
+      <p>{{ t("alertsPage.remove_budget_warning") }}</p>
+      <template #footer>
+        <Button @click="confirmBudgetDelete = false">{{ t("alertsPage.keep") }}</Button>
+        <Button variant="danger" data-testid="confirm-budget-delete" @click="removeBudget">{{ t("alertsPage.remove_for_good") }}</Button>
+      </template>
+    </Modal>
+
     <AlertRuleModal v-if="editing" :experiment-id="experimentId" :rule="editing === 'new' ? undefined : editing" :charts="charts" @close="editing = null" @saved="saved" />
     <BudgetModal v-if="editingBudget" :experiment-id="experimentId" :budget="budget" @close="editingBudget = false" @saved="editingBudget = false; load()" />
   </div>
@@ -333,8 +349,6 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
 
 <style scoped>
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 24px; background: var(--mt-bg); }
-.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
-@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 .section { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
 h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 700; }
 .sub { margin: 0; font-size: var(--mt-fs-sm); line-height: 1.5; color: var(--mt-muted); }
@@ -343,36 +357,22 @@ h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 700; }
 .strong { font-weight: 700; }
 .banner { margin: 0; padding: 10px 14px; border-radius: var(--mt-radius-sm); background: var(--mt-err-bg, rgba(200, 40, 40, 0.1)); color: var(--mt-err-ink); font-size: var(--mt-fs-md); font-weight: 600; }
 
-.firing { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: var(--mt-radius-lg); background: var(--mt-err-bg); border: 1px solid var(--mt-err, var(--mt-err-ink)); }
-.firing-icon { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--mt-err-ink); color: #fff; display: flex; align-items: center; justify-content: center; }
-.firing-text { display: flex; flex-direction: column; gap: 2px; font-size: var(--mt-fs-md); color: var(--mt-muted); }
-.firing-text strong { font-size: var(--mt-fs-lg); color: var(--mt-ink); }
+.stats { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; }
+@media (max-width: 1000px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+.stat { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; min-width: 0; }
+.stat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bad { color: var(--mt-err-ink); }
 
 .rules { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.rules-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.every { margin-left: auto; }
-
-.rule { display: grid; grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 16px 18px; border-radius: var(--mt-radius-lg); background: var(--mt-card); border: 1px solid var(--mt-line); }
-.rule.firing { border-color: var(--mt-err, var(--mt-err-ink)); }
-.rule.paused { opacity: 0.7; }
-@media (max-width: 1200px) { .rule { grid-template-columns: 40px minmax(0, 1fr); } .rule-now, .rule .actions { grid-column: 2; justify-content: flex-start; } }
-.rule-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--mt-soft); color: var(--mt-muted); }
-.rule-icon.t-error { background: var(--mt-err-bg); color: var(--mt-err-ink); }
-.rule-icon.t-ok { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
-.rule-icon.t-warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
-.rule-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.rule-title { display: flex; align-items: center; gap: 8px; font-size: var(--mt-fs-read); flex-wrap: wrap; }
-.rule-now { display: flex; flex-direction: column; gap: 8px; }
-.now-line { display: flex; align-items: baseline; gap: 8px; }
-.now { font-size: var(--mt-fs-kpi); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.now.bad { color: var(--mt-err-ink); }
-.gauge { position: relative; height: 6px; border-radius: 3px; background: var(--mt-soft); }
-.gauge-fill { height: 100%; border-radius: 3px; background: var(--mt-ok); }
-.gauge-fill.bad { background: var(--mt-err-ink); }
-.gauge-mark { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--mt-ink); opacity: 0.55; }
-.actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-.actions.start { justify-content: flex-start; }
+.group th { background: var(--mt-soft-2); }
+.group th.bad { color: var(--mt-err-ink); }
+.rule-name { display: flex; align-items: center; gap: 12px; }
+.rule-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--mt-line); }
+.dot.t-error { background: var(--mt-err-ink); }
+.dot.t-ok { background: var(--mt-ok); }
+.dot.t-warn { background: var(--mt-warn); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .spend { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .amount { font-size: var(--mt-fs-kpi); font-weight: 700; letter-spacing: -0.02em; }
