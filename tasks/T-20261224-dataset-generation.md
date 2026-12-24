@@ -1,6 +1,6 @@
 ---
 id: T-20261224-dataset-generation
-status: in_progress
+status: verification
 phase: "Fase 1.75: Evaluación offline"
 review: human
 files:
@@ -52,7 +52,7 @@ Maqueta: `project/DatasetsGenerar.dc.html` en https://claude.ai/artifact/6gwybEL
 ## Acceptance criteria
 - [x] Un admin guarda URL, modelo y clave; la API nunca devuelve la clave y en Postgres está cifrada | evidence: test `dataset-generation-service` (clave sellada, no se devuelve) y Postgres real (`dataset-origin.test.ts`)
 - [x] Sin configuración, «Generar similares» explica qué falta | evidence: test de `GenerateItemsModal` y del servicio
-- [ ] Con Groq, seleccionar items y generar devuelve propuestas sin guardar nada
+- [x] Con Groq, seleccionar items y generar devuelve propuestas sin guardar nada | evidence: Marta lo probó en el clúster local con `openai/gpt-oss-120b` («todo funciona perfecto»)
 - [x] Solo las propuestas marcadas se guardan, en una versión nueva, como «Sintético» con modelo y usuario | evidence: tests del servicio y de la ventana
 - [x] Items promovidos desde trazas salen como «Real»; el resto como «Manual» | evidence: `originOf`; falta verlo en el navegador
 - [x] Editar un item conserva su origen y muestra quién lo editó | evidence: Postgres real: `generatedFrom` se conserva al editar
@@ -69,7 +69,7 @@ Maqueta: `project/DatasetsGenerar.dc.html` en https://claude.ai/artifact/6gwybEL
 - [x] Generar y cambiar el modelo quedan en el registro de auditoría | confirmed: Marta 2026-12-24
 
 ## Next step
-Desplegar la rama con permiso de Marta y probar con Groq (criterio sin marcar); después `verification`, `/confirm`, `/accept` y fusión a main.
+Marta da `/accept`; después, fusión a main.
 
 ## History
 - 2026-12-24: definición creada.
