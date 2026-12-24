@@ -151,7 +151,7 @@ describe("settings modal", () => {
 
   it("the organization offers every section to an org_admin, with the experiment count", async () => {
     const { wrapper } = await setup(SettingsModal, `${OPEN}org:org-1`, new AdminFakeIdentityApi([org], [exp]));
-    expect(labels(wrapper)).toEqual(["Experiments", "Members", "Approvals", "Risk & retention", "Data protection", "Partners", "Identity", "Appearance"]);
+    expect(labels(wrapper)).toEqual(["Experiments", "Members", "Approvals", "Risk & retention", "Data protection", "Partners", "AI model", "Identity", "Appearance"]);
     expect(wrapper.get('[data-testid="settings-experiments"] .st-count').text()).toBe("1");
   });
 

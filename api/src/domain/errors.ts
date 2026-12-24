@@ -323,3 +323,19 @@ export class DatasetFolderNotFoundError extends Error {
     this.name = "DatasetFolderNotFoundError";
   }
 }
+
+/** La organización no tiene configurado el modelo de IA (ADR-111). */
+export class LlmNotConfiguredError extends Error {
+  constructor() {
+    super("No AI model configured: an organization admin must set it in the organization settings");
+    this.name = "LlmNotConfiguredError";
+  }
+}
+
+/** El modelo de IA no contestó algo utilizable (ADR-111). */
+export class LlmUpstreamError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmUpstreamError";
+  }
+}

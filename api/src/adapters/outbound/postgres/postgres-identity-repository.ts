@@ -1,3 +1,4 @@
+import { RESERVED_METADATA_KEYS } from "@/domain/dataset-origin";
 import { chartBlocksInOrder, emptyReportLayout, pruneMissingCharts, type ReportLayout } from "@/domain/metric-report";
 import { PARTNER_DENIED_PERMISSIONS } from "@/domain/partnership";
 import type { Pool } from "pg";
@@ -92,11 +93,12 @@ function toOrganizationTheme(raw: unknown): OrganizationTheme {
   };
 }
 
-/** Expresión SQL: el `metadata` nuevo, conservando la clave reservada `promotedFrom` (ADR-038) del anterior si la había.
- * Editar el resto del metadata de un item promovido nunca debe borrar de dónde salió. */
-function keepPromotedFrom(next: string, current: string): string {
-  return `CASE WHEN jsonb_exists(${current}, 'promotedFrom')
-            THEN COALESCE(CASE WHEN jsonb_typeof(${next}) = 'object' THEN ${next} END, '{}'::jsonb) || jsonb_build_object('promotedFrom', ${current}->'promotedFrom')
+/** Expresión SQL: el `metadata` nuevo, conservando las claves de origen (ADR-038, ADR-111) del anterior si las había.
+ * Editar el resto del metadata de un item nunca debe borrar de dónde salió. */
+function keepOrigin(next: string, current: string): string {
+  const kept = RESERVED_METADATA_KEYS.map((k) => `CASE WHEN jsonb_exists(${current}, '${k}') THEN jsonb_build_object('${k}', ${current}->'${k}') ELSE '{}'::jsonb END`).join(" || ");
+  return `CASE WHEN jsonb_exists_any(${current}, ARRAY[${RESERVED_METADATA_KEYS.map((k) => `'${k}'`).join(", ")}])
+            THEN COALESCE(CASE WHEN jsonb_typeof(${next}) = 'object' THEN ${next} END, '{}'::jsonb) || ${kept}
             ELSE ${next} END`;
 }
 
@@ -697,7 +699,7 @@ export class PostgresIdentityRepository implements IdentityRepository {
           `INSERT INTO dataset_items (dataset_version_id, origin_item_id, input, expected_output, metadata, created_by, created_at, updated_by, updated_at)
            SELECT $1, origin_item_id, CASE WHEN id = $3 THEN COALESCE($4::jsonb, input) ELSE input END,
                       CASE WHEN id = $3 THEN COALESCE($5::jsonb, expected_output) ELSE expected_output END,
-                      CASE WHEN id = $3 AND $6::jsonb IS NOT NULL THEN ${keepPromotedFrom("$6::jsonb", "metadata")} ELSE metadata END,
+                      CASE WHEN id = $3 AND $6::jsonb IS NOT NULL THEN ${keepOrigin("$6::jsonb", "metadata")} ELSE metadata END,
                       created_by, created_at,
                       CASE WHEN id = $3 THEN $7::uuid ELSE updated_by END,
                       CASE WHEN id = $3 THEN now() ELSE updated_at END
@@ -995,7 +997,7 @@ export class PostgresIdentityRepository implements IdentityRepository {
           `UPDATE dataset_items SET
               input = CASE WHEN $3::boolean THEN $4::jsonb ELSE input END,
               expected_output = CASE WHEN $5::boolean THEN $6::jsonb ELSE expected_output END,
-              metadata = CASE WHEN $7::boolean THEN ${keepPromotedFrom("$8::jsonb", "metadata")} ELSE metadata END,
+              metadata = CASE WHEN $7::boolean THEN ${keepOrigin("$8::jsonb", "metadata")} ELSE metadata END,
               updated_by = $9, updated_at = now()
             WHERE dataset_version_id = $1 AND deleted_at IS NULL
               AND origin_item_id = (SELECT origin_item_id FROM dataset_items WHERE id = $2)`,

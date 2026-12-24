@@ -1,5 +1,7 @@
 import { SANDBOX_SORTS } from "@/domain/sandbox";
 import { z } from "zod";
+import { MAX_GENERATED_ITEMS, MAX_INSTRUCTION_CHARS, MAX_SEED_ITEMS } from "@/domain/dataset-generation";
+import { withoutReservedKeys } from "@/domain/dataset-origin";
 import { DATASET_CATEGORIES, RUN_KINDS } from "@/domain/identity";
 import { ValidationError } from "@/domain/errors";
 import { ATTRIBUTE_METRICS } from "@/domain/metrics";
@@ -196,10 +198,13 @@ export const updateDatasetBody = z
 /** Carpeta de datasets: solo tiene nombre. */
 export const datasetFolderBody = z.strictObject({ name: z.string().trim().min(1).max(100) });
 
+/** El `metadata` de un cliente no puede declarar el origen de un item (ADR-111). */
+const datasetMetadata = z.record(z.string(), z.unknown()).transform(withoutReservedKeys).nullable().optional();
+
 const datasetItemBody = z.object({
   input: z.unknown(),
   expectedOutput: z.unknown().optional(),
-  metadata: z.record(z.string(), z.unknown()).nullable().optional(),
+  metadata: datasetMetadata,
 });
 
 export const addDatasetItemsBody = z.object({
@@ -217,7 +222,7 @@ export const promoteTracesBody = z.object({
 export const updateDatasetItemBody = z.object({
   input: z.unknown().optional(),
   expectedOutput: z.unknown().optional(),
-  metadata: z.record(z.string(), z.unknown()).nullable().optional(),
+  metadata: datasetMetadata,
 });
 
 /** Una sesión de edición del dashboard: altas, ediciones y bajas que se publican juntas como UNA versión (ADR-041). */
@@ -493,4 +498,21 @@ export const judgeHumanAgreementQuery = z
 export const interAnnotatorAgreementQuery = z.object({
   queueId: z.string().uuid(),
   name: z.string().min(1).max(200).optional(),
+});
+
+export const llmSettingsBody = z.strictObject({
+  baseUrl: z.string().trim().url().max(500).refine((u) => /^https?:\/\//i.test(u), { message: "must be an http(s) URL" }),
+  model: z.string().trim().min(1).max(200),
+  apiKey: z.string().trim().min(1).max(500).optional(),
+});
+
+export const generateDatasetItemsBody = z.strictObject({
+  itemIds: z.array(z.string().uuid()).min(1).max(MAX_SEED_ITEMS),
+  count: z.number().int().min(1).max(MAX_GENERATED_ITEMS),
+  instruction: z.string().trim().max(MAX_INSTRUCTION_CHARS).optional(),
+});
+
+export const acceptGeneratedItemsBody = z.strictObject({
+  items: z.array(z.strictObject({ input: z.unknown(), expectedOutput: z.unknown().optional() })).min(1).max(MAX_GENERATED_ITEMS),
+  seedItemIds: z.array(z.string().uuid()).max(MAX_SEED_ITEMS),
 });

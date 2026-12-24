@@ -146,6 +146,14 @@ export class FakeIdentityApi implements IdentityApi {
   async listOrgMembers(): Promise<MembersResponseDto> {
     return { members: [], pendingInvitations: [] };
   }
+  async getLlmSettings() {
+    return { configured: false, baseUrl: null, model: null, updatedAt: null };
+  }
+  async saveLlmSettings(_organizationId: string, body: { baseUrl: string; model: string }) {
+    return { configured: true, baseUrl: body.baseUrl, model: body.model, updatedAt: "2026-12-24T00:00:00Z" };
+  }
+  async deleteLlmSettings() {}
+
   async updateOrganizationTheme(organizationId: string, theme: OrganizationThemeDto): Promise<OrganizationDto> {
     return { id: organizationId, name: "org", myRole: "org_admin", permissions: permissionsOf("org_admin"), theme };
   }
@@ -591,6 +599,7 @@ export function datasetItemDto(overrides: Partial<DatasetItemDto> = {}): Dataset
     input: "2+2?",
     expectedOutput: "4",
     metadata: null,
+    origin: { kind: "manual" },
     createdByEmail: "maria@example.com",
     createdAt: "2026-09-30T22:45:54Z",
     updatedByEmail: null,
@@ -953,6 +962,22 @@ export class FakeTraceApi implements TraceApi {
     this.updateDatasetItemCalls.push({ datasetId, itemId, patch });
     return this.updatedDatasetItem;
   }
+  generationInfo = { configured: true, model: "test-model", provider: "llm.test" };
+  generatedDrafts: Array<{ input: unknown; expectedOutput: unknown }> = [];
+  generateCalls: unknown[] = [];
+  acceptCalls: unknown[] = [];
+  async getGenerationInfo() {
+    return this.generationInfo;
+  }
+  async generateDatasetItems(_datasetId: string, body: { itemIds: string[] }) {
+    this.generateCalls.push(body);
+    return { model: this.generationInfo.model, drafts: this.generatedDrafts, seedItemIds: body.itemIds };
+  }
+  async acceptGeneratedItems(_datasetId: string, body: unknown): Promise<DatasetItemsListResponse> {
+    this.acceptCalls.push(body);
+    return { items: [] };
+  }
+
   commitDatasetChangesCalls: { datasetId: string; changes: CommitDatasetChangesBody }[] = [];
   commitDatasetChangesError: Error | null = null;
   async commitDatasetChanges(datasetId: string, changes: CommitDatasetChangesBody): Promise<DatasetItemsListResponse> {

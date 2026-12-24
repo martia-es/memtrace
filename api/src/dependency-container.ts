@@ -18,6 +18,9 @@ import { AuthorizationService } from "@/application/authorization-service";
 import { AssistantRegistryService } from "@/application/assistant-registry-service";
 import type { ChatClient } from "@/application/ports/chat-client";
 import type { HealthProber } from "@/application/ports/health-prober";
+import { OpenAiCompatibleLlmClient } from "@/adapters/outbound/http/openai-compatible-llm-client";
+import { PostgresLlmSettingsRepository } from "@/adapters/outbound/postgres/postgres-llm-settings-repository";
+import { DatasetGenerationService } from "@/application/dataset-generation-service";
 import { HttpChatClient } from "@/adapters/outbound/http/http-chat-client";
 import { HttpHealthProber } from "@/adapters/outbound/http/http-health-prober";
 import { PostgresAssistantRegistryRepository } from "@/adapters/outbound/postgres/postgres-assistant-registry-repository";
@@ -676,4 +679,14 @@ export function getChatClient(): ChatClient {
     });
   }
   return globalForContainer.__memtraceChatClient;
+}
+
+/** Generación de ejemplos con el LLM de la organización (ADR-111); mismas reglas SSRF que el chat de asistentes. */
+export function getDatasetGeneration(): DatasetGenerationService {
+  return new DatasetGenerationService(
+    getIdentity().identityRepository,
+    new PostgresLlmSettingsRepository(getPostgresPool()),
+    new AesSecretBox(process.env.MEMTRACE_SECRETS_KEY),
+    new OpenAiCompatibleLlmClient(getChatClient()),
+  );
 }

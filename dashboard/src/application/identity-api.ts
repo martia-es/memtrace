@@ -26,6 +26,13 @@ import type {
 
 /** Puerto de salida: identidad y RBAC (ADR-013). Separado de TraceApi: es otro dominio, otro almacén. */
 
+export interface LlmSettingsDto {
+  configured: boolean;
+  baseUrl: string | null;
+  model: string | null;
+  updatedAt: string | null;
+}
+
 export interface CurrentUser {
   id: string;
   email: string;
@@ -223,6 +230,10 @@ export interface IdentityApi {
   createOrganization(name: string, signal?: AbortSignal): Promise<OrganizationDto>;
   addOrgAdmin(organizationId: string, email: string, signal?: AbortSignal): Promise<void>;
   listOrgMembers(organizationId: string, signal?: AbortSignal): Promise<MembersResponseDto>;
+  /** Modelo de IA de la organización (ADR-111). La clave solo viaja de ida. */
+  getLlmSettings(organizationId: string, signal?: AbortSignal): Promise<LlmSettingsDto>;
+  saveLlmSettings(organizationId: string, body: { baseUrl: string; model: string; apiKey?: string }, signal?: AbortSignal): Promise<LlmSettingsDto>;
+  deleteLlmSettings(organizationId: string, signal?: AbortSignal): Promise<void>;
   updateOrganizationTheme(organizationId: string, theme: OrganizationThemeDto, signal?: AbortSignal): Promise<OrganizationDto>;
   /** Retención de trazas por nivel de riesgo (ADR-102): el plazo de cada nivel y el de cada agente. Exige `retention:manage` o `governance:read`. */
   getRiskPolicy(organizationId: string, signal?: AbortSignal): Promise<RetentionPolicyDto>;

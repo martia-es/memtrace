@@ -1,3 +1,4 @@
+import { originOf } from "@/domain/dataset-origin";
 import type { ConversationCursor, ConversationListItem } from "@/domain/conversation";
 import type { SandboxActivity, SandboxItem } from "@/domain/sandbox";
 import type { ErrorOverview } from "@/domain/error-categories";
@@ -343,6 +344,7 @@ export function toDatasetItemDto(item: DatasetItem): DatasetItemDto {
     input: item.input,
     expectedOutput: item.expectedOutput,
     metadata: item.metadata,
+    origin: originOf(item.metadata),
     createdByEmail: item.createdByEmail,
     createdAt: item.createdAt,
     updatedByEmail: item.updatedByEmail,

@@ -646,6 +646,8 @@ export interface DatasetItemDto {
   input: unknown;
   expectedOutput: unknown;
   metadata: Record<string, unknown> | null;
+  /** de dónde salió (ADR-111): traza real, escrito o importado por una persona, o generado por IA */
+  origin: { kind: "real"; traceId: string } | { kind: "synthetic"; model: string } | { kind: "manual" };
   createdByEmail: string;
   createdAt: string;
   updatedByEmail: string | null;
