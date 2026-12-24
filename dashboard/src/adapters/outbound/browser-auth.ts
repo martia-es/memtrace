@@ -31,3 +31,14 @@ export async function postDemoLogin(): Promise<boolean> {
   const res = await fetch("/api/v1/demo/login", { method: "POST", credentials: "include" });
   return res.ok;
 }
+
+/** The generic OIDC provider, when the installation configures one. Any failure means "none". */
+export async function fetchOidcProviderName(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/v1/auth-providers", { credentials: "include" });
+    if (!res.ok) return null;
+    return ((await res.json()) as { oidc?: { name?: string } | null }).oidc?.name ?? null;
+  } catch {
+    return null;
+  }
+}

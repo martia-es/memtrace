@@ -6,6 +6,7 @@ import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { bumpForChanges, describeChanges } from "@/domain/dataset-version";
 import { DatasetNameTakenError, ValidationError } from "@/domain/errors";
 import type { IdentityRepository, PromotedTraceLocation } from "@/application/ports/identity-repository";
+import type { SignInExceptions } from "@/application/ports/sign-in-exceptions";
 import { isPermission, type Permission } from "@/domain/permissions";
 import { DEFAULT_ENVIRONMENTS, type AgentProfile } from "@/domain/assistant-registry";
 import type {
@@ -102,7 +103,7 @@ function keepOrigin(next: string, current: string): string {
             ELSE ${next} END`;
 }
 
-export class PostgresIdentityRepository implements IdentityRepository {
+export class PostgresIdentityRepository implements IdentityRepository, SignInExceptions {
   constructor(private readonly pool: Pool) {}
 
   async getUserByEmail(email: string): Promise<User | null> {
@@ -311,6 +312,34 @@ export class PostgresIdentityRepository implements IdentityRepository {
       [experimentId],
     );
     return rows.map(toMember);
+  }
+
+  async isInvited(email: string, allowedDomains: string[]): Promise<boolean> {
+    const { rows } = await this.pool.query<{ invited: boolean }>(
+      `WITH trusted AS (
+         SELECT om.organization_id FROM org_memberships om JOIN users u ON u.id = om.user_id
+          WHERE lower(split_part(u.email, '@', 2)) = ANY($2::text[])
+       ), person AS (
+         SELECT id FROM users WHERE lower(email) = lower($1)
+       ), admitted AS (
+         SELECT COALESCE(i.organization_id, e.organization_id) AS organization_id
+           FROM pending_invitations i LEFT JOIN experiments e ON e.id = i.experiment_id
+          WHERE lower(i.email) = lower($1)
+         UNION ALL
+         SELECT organization_id FROM org_memberships WHERE user_id IN (SELECT id FROM person)
+         UNION ALL
+         SELECT e.organization_id FROM experiment_memberships m JOIN experiments e ON e.id = m.experiment_id
+          WHERE m.user_id IN (SELECT id FROM person)
+         UNION ALL
+         SELECT p.client_organization_id FROM partner_grants g JOIN organization_partnerships p ON p.id = g.partnership_id
+          WHERE g.user_id IN (SELECT id FROM person) AND g.revoked_at IS NULL AND p.revoked_at IS NULL
+         UNION ALL
+         SELECT organization_id FROM scim_users WHERE lower(user_name) = lower($1) AND active
+       )
+       SELECT EXISTS (SELECT 1 FROM admitted WHERE organization_id IN (SELECT organization_id FROM trusted)) AS invited`,
+      [email, allowedDomains],
+    );
+    return rows[0]?.invited === true;
   }
 
   async createPendingInvitation(email: string, target: PendingInvitationTarget, invitedByUserId: string): Promise<void> {

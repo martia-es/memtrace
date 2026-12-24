@@ -20,7 +20,7 @@ Your effective permissions in an experiment are the union of your organization r
 
 ## Getting started
 
-1. Sign in with Google or Microsoft. There are no passwords; the first login creates your account.
+1. Sign in with Google, Microsoft or your own [OIDC provider](#who-can-sign-in). There are no passwords; the first login creates your account.
 2. Any signed-in user can create an organization and becomes its first `org_admin`.
 3. An `org_admin` creates experiments inside it.
 
@@ -40,6 +40,27 @@ curl -X POST $API/api/v1/experiments/{experimentId}/members \
   -d '{"email": "new.person@company.com", "role": "business"}'
 ```
 
+## Who can sign in
+
+By default anyone with a Google account (or an account in your Microsoft tenant) can sign in and create their own organization. On your own installation, restrict it:
+
+```bash
+AUTH_ALLOWED_DOMAINS=company.com,subsidiary.com
+```
+
+With the list set, only those exact domains get in, plus people from outside who were let in by an organization that has an `org_admin` from one of them: an invitation, a role given by hand, partner access or SCIM. Emails the provider marks as unverified are rejected. The check runs at sign-in, so sessions already open last until they expire.
+
+To sign in with Okta, Keycloak or any other OpenID Connect provider, register an application with the redirect URI `https://<your-host>/api/auth/callback/oidc` and set:
+
+```bash
+OIDC_ISSUER=https://sso.company.com/realms/main
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+OIDC_NAME=Company SSO   # text of the button
+```
+
+LDAP and SAML are not supported directly: connect them to a broker such as Keycloak and point MemTrace at the broker. To map groups, the provider must include them in the ID token. An email already used with Google or Microsoft cannot switch to this provider.
+
 ## Your identity provider (Entra ID, Okta, SailPoint)
 
 If your company manages who-can-do-what in its identity provider, MemTrace can follow it instead of you inviting people one by one. An `org_admin` configures it in **Settings → your organization → Identity**. Two ways, which can be used together:
@@ -53,7 +74,7 @@ Rules that keep this safe:
 - If a sign-in token carries no groups at all (for example Google, or Entra when a person is in too many groups), nobody's access changes. A token with an *empty* list does remove the roles that came from groups.
 - If two groups give different roles in the same experiment, the one with more permissions wins.
 - The last `org_admin` of an organization is never removed by the provider.
-- Using your own sign-in tenant per customer (own issuer and client secret) is not available yet; sign in with Google or Microsoft and map groups from the token.
+- There is one set of sign-in providers per installation; a different provider per organization is not available yet.
 
 ## Working with a consultancy (partner access)
 

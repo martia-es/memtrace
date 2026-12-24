@@ -111,6 +111,13 @@ A is designed so B and C add only inputs (`source = 'external'` rows), never cha
 * **Not done: per-organization sign-in providers** (own issuer, client id and secret per customer). It needs dynamic Auth.js providers and a secret store for client secrets, which the project defers until it has a secret manager (roadmap, phase 1.5). What exists per organization is the name of the groups claim. A customer can already federate through their own tenant by using Entra ID or Okta as the single sign-on provider, since mappings key off the claim, not the issuer.
 * **Not done:** reading Entra's groups over Microsoft Graph when the token omits them (overage); until then those people are covered by SCIM or manual roles.
 
+## Amendment (2026-12-24): who can sign in, and a generic OIDC provider
+
+* **Domain filter** (`AUTH_ALLOWED_DOMAINS`, empty = anyone, so existing installations do not change). Outsiders pass only if an organization with an `org_admin` from an allowed domain invited them, gave them a membership, a partner grant or a SCIM user. An organization created by a stranger admits nobody.
+* **One generic OIDC provider** per installation (`OIDC_*`), for Okta or Keycloak. LDAP and SAML go through a broker; native support was rejected as a second authentication stack to maintain.
+* Unverified emails are rejected for the generic provider, and for all providers when the filter is on, because invitations and SCIM link by email. Accounts are not linked across providers.
+* This replaces the claim above that a customer could already sign in through Okta: before this change only Google and Entra ID could.
+
 ## Resolved Questions
 
 1. `org_admin` does **not** read data by default (decided).

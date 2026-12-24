@@ -231,6 +231,11 @@ secrets:
     microsoftApplicationId: ""
     microsoftTenantId: ""
     microsoftClientSecret: ""
+    allowedDomains: ""      # "empresa.com,filial.es"; vacío = cualquiera puede entrar
+    oidcIssuer: ""          # Okta, Keycloak…: con issuer, id y secreto aparece un tercer botón
+    oidcClientId: ""
+    oidcClientSecret: ""
+    oidcName: ""            # texto del botón; vacío = SSO
   resend:                     # emails de invitación y alertas (ADR-014)
     apiKey: ""
     emailFrom: ""
