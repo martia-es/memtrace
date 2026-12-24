@@ -1748,6 +1748,17 @@ export interface VersionEvidenceDto {
 export type FailureReasonDto = "error" | "low_score" | "human_low" | "user_dislike";
 
 /** Fallos recientes de un prompt para elegir uno y arreglarlo (ADR-078). */
+/** Embudo «de fallo a corrección» de un agente (M12); cada paso es un subconjunto del anterior. */
+export type FunnelStageDto = "failed" | "reviewed" | "in_dataset" | "fixed";
+
+export interface FailureFunnelResponse {
+  scanned: number;
+  /** se llegó al tope de trazas examinadas: los números son parciales */
+  truncated: boolean;
+  counts: Record<FunnelStageDto, number>;
+  items: Array<{ traceId: string; startTime: string; input: string | null; reasons: FailureReasonDto[]; stage: FunnelStageDto }>;
+}
+
 export interface PromptFailuresResponse {
   items: Array<{
     traceId: string;

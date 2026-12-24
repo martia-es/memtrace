@@ -16,6 +16,7 @@ import type { CiCredentialDto, RiskInputDto,
   GrantSubjectTypeDto,
   HealthCheckDto,
   RepoConfigDto,
+  FailureFunnelResponse,
 } from "@contract";
 
 /** Puerto de salida: registro de asistentes para gobernanza (ADR-053). Otro dominio que trazas e identidad. */
@@ -75,6 +76,7 @@ export interface AssistantApi {
   deleteCiCredential(experimentId: string, signal?: AbortSignal): Promise<void>;
   listDeploys(experimentId: string, deploymentId: string, signal?: AbortSignal): Promise<DeployRunDto[]>;
   /** Postura de seguridad del agente (ADR-103): detecciones de los detectores del SDK y runs de red team de los últimos `days` días. */
+  getFailureFunnel(experimentId: string, range: { from: string; to: string }, signal?: AbortSignal): Promise<FailureFunnelResponse>;
   getSecurity(experimentId: string, days: number, signal?: AbortSignal): Promise<AgentSecurityDto>;
   /** Sondea /health ahora; si se comprobó hace menos de 10 s devuelve el estado actual. */
   checkDeploymentNow(experimentId: string, deploymentId: string, signal?: AbortSignal): Promise<DeploymentDto>;

@@ -1106,6 +1106,8 @@ export class FakeAssistantApi implements AssistantApi {
   async saveCiCredential(experimentId: string, token: string) { this.record("saveCiCredential", experimentId, token); this.ciConfigured = true; return { ...(await this.getCiCredential(experimentId)), webhookSecret: "hook-secret" }; }
   async deleteCiCredential(experimentId: string) { this.record("deleteCiCredential", experimentId); this.ciConfigured = false; }
   security: AgentSecurityDto | Error = emptySecurity();
+  funnel: import("@contract").FailureFunnelResponse = { scanned: 0, truncated: false, counts: { failed: 0, reviewed: 0, in_dataset: 0, fixed: 0 }, items: [] };
+  async getFailureFunnel() { return this.funnel; }
   async getSecurity(experimentId: string, days: number) { this.record("getSecurity", experimentId, days); if (this.security instanceof Error) throw this.security; return { ...this.security, days }; }
   async checkDeploymentNow(experimentId: string, id: string) { this.record("checkDeploymentNow", experimentId, id); return deploymentDto("pro", "up"); }
   async getHealthHistory() { return this.history; }

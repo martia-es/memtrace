@@ -10,6 +10,7 @@ import { useIdentityApi } from "../../composables/useIdentityApi";
 import { useTraceApi } from "../../composables/useTraceApi";
 import { t } from "../../i18n";
 import Card from "../Card.vue";
+import FailureFunnel from "./FailureFunnel.vue";
 import LoadingState from "../LoadingState.vue";
 import SegmentedControl from "../SegmentedControl.vue";
 import EmptyState from "../EmptyState.vue";
@@ -74,7 +75,19 @@ const summary = useAsync(async (signal) => {
     environmentOf: Object.fromEntries(deployments.map((d) => [d.id, d.environment.label])),
   });
 });
-watch(period, () => void summary.run(), { immediate: true });
+// aparte del resumen: es una consulta más lenta y no debe retrasarlo
+const funnel = useAsync((signal) => {
+  const range = periodRange(period.value);
+  return assistantApi.getFailureFunnel(props.experimentId, { from: range.from.toISOString(), to: range.to.toISOString() }, signal);
+});
+watch(
+  period,
+  () => {
+    void summary.run();
+    void funnel.run();
+  },
+  { immediate: true },
+);
 
 const data = computed(() => summary.data.value);
 const empty = computed(() => data.value !== null && data.value.health === null && data.value.cards.length === 0);
@@ -134,6 +147,8 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
             </li>
           </ul>
         </Card>
+
+        <FailureFunnel v-if="funnel.data.value && funnel.data.value.counts.failed > 0" :funnel="funnel.data.value" :experiment-id="experimentId" :now-ms="nowMs" />
       </div>
     </template>
   </section>

@@ -1,4 +1,4 @@
-import type { CiCredentialDto, RiskInputDto, AccessGrantDto, AgentSecurityDto, AssistantPersonDto, AssistantCardDto, ChatResponseDto, ConnectionDto, DriftRecipientsDto, ConnectionKindDto, ConnectionStatusDto, DeployPreviewDto, DeployRunDto, DeploymentDto, EnvironmentDto, HealthCheckDto } from "@contract";
+import type { CiCredentialDto, RiskInputDto, AccessGrantDto, AgentSecurityDto, AssistantPersonDto, AssistantCardDto, ChatResponseDto, ConnectionDto, DriftRecipientsDto, ConnectionKindDto, ConnectionStatusDto, DeployPreviewDto, DeployRunDto, DeploymentDto, EnvironmentDto, HealthCheckDto, FailureFunnelResponse } from "@contract";
 import type { AssistantApi, AssistantPatchInput, DeploymentInput, NewGrantInput } from "@/application/assistant-api";
 import { ApiError } from "@/application/trace-api";
 
@@ -61,6 +61,9 @@ export class HttpAssistantApi implements AssistantApi {
   }
   async listDeploys(experimentId: string, deploymentId: string, signal?: AbortSignal): Promise<DeployRunDto[]> {
     return (await this.request<{ items: DeployRunDto[] }>("GET", `${this.assistant(experimentId)}/deployments/${e(deploymentId)}/deploys?limit=5`, undefined, signal)).items;
+  }
+  getFailureFunnel(experimentId: string, range: { from: string; to: string }, signal?: AbortSignal): Promise<FailureFunnelResponse> {
+    return this.request("GET", `/experiments/${e(experimentId)}/failure-funnel?from=${e(range.from)}&to=${e(range.to)}`, undefined, signal);
   }
   getSecurity(experimentId: string, days: number, signal?: AbortSignal): Promise<AgentSecurityDto> {
     return this.request("GET", `${this.assistant(experimentId)}/security?days=${days}`, undefined, signal);
