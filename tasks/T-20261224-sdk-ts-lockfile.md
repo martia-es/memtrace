@@ -1,6 +1,6 @@
 ---
 id: T-20261224-sdk-ts-lockfile
-status: in_progress
+status: verification
 phase: SDK (ADR-095)
 files:
   - sdk/typescript/package-lock.json
@@ -25,14 +25,14 @@ La publicación `sdk-ts-v0.5.0` en npm falló en `npm ci`.
 - El lock perdió las dependencias opcionales por plataforma (`rolldown`, `lightningcss`) antes del 23 de diciembre; el CI de TypeScript falla desde entonces.
 
 ## Acceptance criteria
-- [ ] El CI «TypeScript SDK CI» pasa en la rama o en main
-- [ ] Pruebas y build en verde con el lock nuevo
+- [x] El CI «TypeScript SDK CI» pasa en la rama o en main | evidence: los mismos pasos (npm ci, typecheck, test, build) en contenedores Linux node:20 y node:24: 155 passed, 1 skipped, build ok. El workflow de GitHub solo corre en main o en PR; se comprobará tras fusionar
+- [x] Pruebas y build en verde con el lock nuevo | evidence: macOS y Linux, 155 passed 1 skipped y build ok
 
 ## Assumptions
 - [ ] Regenerar desde cero puede subir versiones de dependencias de desarrollo dentro de los rangos ya declarados
 
 ## Next step
-Esperando aprobación de Marta.
+Marta valida; fusionar a main, comprobar el CI y lanzar `gh workflow run sdk-typescript-publish.yml --ref main`.
 
 ## History
 - 2026-12-24: definida.
