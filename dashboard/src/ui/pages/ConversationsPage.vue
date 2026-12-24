@@ -2,6 +2,7 @@
 import ConversationFacets from "../components/ConversationFacets.vue";
 import ConversationSearchBar from "../components/ConversationSearchBar.vue";
 import type { ConversationSummaryDto, TraceSummaryDto } from "@contract";
+import { commitUrl } from "@/domain/assistants";
 import { conversationStory } from "@/domain/conversation-story";
 import { computed, inject, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -165,9 +166,10 @@ onBeforeUnmount(() => clearTimeout(searchTimer));
 // se elige entre los commits que han generado trazas en el rango (con cuántas), en vez de teclear el hash
 const revisions = useAsync((signal) => api.listRevisions(f.resolve(), signal));
 watch([f.rangeSig, f.service], () => void revisions.run(), { immediate: true });
+const repo = useExperimentRepo(experimentId);
 const versionOptions = computed(() => {
   const found = revisions.data.value?.items ?? [];
-  const options: { value: string; label: string; count?: number }[] = found.map((r) => ({ label: shortRevision(r.revision), value: r.revision, count: r.traces }));
+  const options: { value: string; label: string; count?: number; href?: string | null }[] = found.map((r) => ({ label: shortRevision(r.revision), value: r.revision, count: r.traces, href: commitUrl(repo.value, r.revision) }));
   const current = f.revision.value;
   // un filtro que llega por la URL y no está en el rango sigue visible y se puede quitar
   if (current && !found.some((r) => r.revision.startsWith(current.toLowerCase()))) options.unshift({ label: t("conversationsPage.revision_not_in_this_range", { revision: shortRevision(current) }), value: current });
@@ -182,7 +184,6 @@ const harnessOptions = computed(() => {
   if (f.harness.value) names.add(f.harness.value); // un filtro que llega por la URL sigue visible y se puede quitar
   return [...names].sort().map((name) => ({ label: name, value: name }));
 });
-const repo = useExperimentRepo(experimentId);
 
 // ---- panel lateral de filtros: abierto la primera vez y luego como se dejó; en pantallas estrechas empieza cerrado ----
 const PANEL_KEY = "mt.conversations.filters";

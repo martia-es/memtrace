@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { defineComponent, h } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { IDENTITY_API, TRACE_API } from "@/dependency-container";
+import ConversationFacets from "@/ui/components/ConversationFacets.vue";
 import ConversationsPage from "@/ui/pages/ConversationsPage.vue";
 import { conversation, FakeIdentityApi, FakeTraceApi, summary } from "../fakes";
 
@@ -41,6 +42,14 @@ describe("filter by code version in Conversations (ADR-065)", () => {
     const { wrapper } = await mountList(api(), "/conversations?group=flat");
     const rows = wrapper.findAll("[data-testid=revision-filter] label").map((l) => l.text());
     expect(rows).toEqual(["3a0821312", "bbbbbbb1"]);
+  });
+
+  it("links each version to its commit when the agent declares its repository, without ticking it", async () => {
+    const wrapper = mount(ConversationFacets, { global: { plugins: [Quasar] }, props: { grouped: false, hasErrors: false, slow: false, slowSeconds: 5, filters: [], versions: [{ value: A, label: "3a08213", href: `https://github.com/acme/weather/commit/${A}` }, { value: B, label: "bbbbbbb" }], version: "", harnesses: [], harness: "" } });
+    const links = wrapper.findAll("[data-testid=facet-commit-link]");
+    expect(links.map((l) => l.attributes("href"))).toEqual([`https://github.com/acme/weather/commit/${A}`]);
+    await links[0]!.trigger("click");
+    expect(wrapper.emitted("update:version")).toBeUndefined();
   });
 
   it("filters the list by the ticked commit and writes it in the URL", async () => {
