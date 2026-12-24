@@ -57,15 +57,24 @@ export abstract class LLMJudgeEvaluator {
 
   async evaluate({ input, output, expectedOutput, metadata }: EvaluatorArgs): Promise<Score> {
     const prompt = this.buildPrompt({ input, output, expectedOutput, metadata });
-    const raw = await this.client.complete({ system: this.systemPrompt(), prompt, model: this.model });
-    const reply: LLMReply = typeof raw === "string" ? { text: raw } : raw;
+    const reply = await this.ask(prompt);
     const parsed = parseResponse(reply.text);
+    return this.verdict(reply, Boolean(parsed.score), "boolean", parsed.reasoning);
+  }
+
+  protected async ask(prompt: string): Promise<LLMReply> {
+    const raw = await this.client.complete({ system: this.systemPrompt(), prompt, model: this.model });
+    return typeof raw === "string" ? { text: raw } : raw;
+  }
+
+  /** The `Score` of this judge for the model's answer. */
+  protected verdict(reply: LLMReply, value: number | boolean, dataType: "numeric" | "boolean", reasoning: unknown): Score {
     return {
       name: this.name,
-      value: Boolean(parsed.score),
-      dataType: "boolean",
+      value,
+      dataType,
       source: "llm_judge",
-      comment: typeof parsed.reasoning === "string" ? parsed.reasoning : undefined,
+      comment: typeof reasoning === "string" ? reasoning : undefined,
       judgeModel: reply.model ?? this.judgeModel(),
       judgePromptHash: this.promptHash(),
     };

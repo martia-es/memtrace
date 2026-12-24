@@ -544,6 +544,49 @@ result = evaluation.run_experiment(
 
 Both are plain `Evaluator`s (`Score(source="llm_judge")`), so they go in `evaluators=[...]` alongside `exact_match` and `contains`. Each item makes a real LLM call, parallelized the same way `max_workers` parallelizes `task`, so judged runs cost money and take longer.
 
+## Your own criterion, relevance and context precision
+
+::: code-group
+
+```python [Python]
+from memtrace import evaluation
+from memtrace.adapters.outbound.llm.openai_client import OpenAIJudgeClient
+
+client = OpenAIJudgeClient(model="llama3.1", base_url="http://localhost:11434/v1")
+judges = evaluation.judges
+
+evaluators = [
+    judges.Criteria(name="polite", criteria="The answer is polite", client=client),
+    judges.Criteria(name="clarity", criteria="It is understood at first read", scale=True, client=client),
+    judges.Relevance(client=client),
+    judges.ContextPrecision(client=client),
+]
+```
+
+```ts [TypeScript]
+const { judges } = evaluation;
+const client = new judges.OpenAIJudgeClient({ model: "llama3.1", baseUrl: "http://localhost:11434/v1" });
+
+const evaluators = [
+  new judges.Criteria({ name: "polite", criteria: "The answer is polite", client }),
+  new judges.Criteria({ name: "clarity", criteria: "It is understood at first read", scale: true, client }),
+  new judges.Relevance({ client }),
+  new judges.ContextPrecision({ client }),
+];
+```
+
+:::
+
+| Judge | Score | Value |
+|---|---|---|
+| `Criteria` | the `name` you give it | true / false, or 0 to 1 with `scale` |
+| `Relevance` | `relevance` | 0 to 1: does the answer address the question? |
+| `ContextPrecision` | `context_precision` | 0 to 1: useful chunks / retrieved chunks |
+
+- On a scale the judge answers 1 to 5, stored as `(n - 1) / 4`: a 4 is `0.75`, with `4/5` in the comment.
+- `ContextPrecision` reads the chunks your retriever returned, like the [retrieval metrics](#retrieval-metrics-recall-k-mrr), but needs no labels. Their text is sent to your judge model. Items with no retrieved chunks get no score.
+- `OpenAIJudgeClient` works with any OpenAI-compatible server; `model` is required. It reads `OPENAI_API_KEY` and `OPENAI_BASE_URL`, and the key is only required for OpenAI itself.
+
 ### Which judge produced a score
 
 Every judge score records the model (`judge_model`) and a short fingerprint of the rubric (`judge_prompt_hash`: the system prompt plus the prompt template, not the per-item text). The model comes from `Correctness(client=..., model="...")` or, if you don't pass one, from the client's `model` attribute. A custom `LLMClient` without it leaves `judge_model` empty.
