@@ -544,6 +544,63 @@ result = evaluation.run_experiment(
 
 Both are plain `Evaluator`s (`Score(source="llm_judge")`), so they go in `evaluators=[...]` alongside `exact_match` and `contains`. Each item makes a real LLM call, parallelized the same way `max_workers` parallelizes `task`, so judged runs cost money and take longer.
 
+## Agent evaluators
+
+These score what your agent **did**, not only its answer. Call `memtrace.init_tracer()` (`initTracer()`) before `run_experiment`: the steps come from the spans traced while each item runs (framework integrations and `trace_step`), with no change to your agent.
+
+::: code-group
+
+```python [Python]
+data = [
+    {
+        "input": "Weather in Vigo?",
+        "metadata": {"expected_tools": [{"name": "get_weather", "arguments": {"city": "Vigo"}}]},
+    }
+]
+
+memtrace.init_tracer(service_name="my-agent")
+evaluation.run_experiment(
+    data=data,
+    task=my_agent,
+    name="agent-v1",
+    evaluators=[
+        evaluation.ToolCalls(),
+        evaluation.NoToolLoops(max_repeats=3),
+        evaluation.NoToolErrors(),
+        evaluation.MaxSteps(10),
+        evaluation.MaxLatency(seconds=5),
+        evaluation.MaxTokens(2000),
+    ],
+)
+```
+
+```ts [TypeScript]
+const evaluators = [
+  evaluation.toolCalls(),
+  evaluation.noToolLoops({ maxRepeats: 3 }),
+  evaluation.noToolErrors,
+  evaluation.maxSteps(10),
+  evaluation.maxLatency({ seconds: 5 }),
+  evaluation.maxTokens(2000),
+];
+```
+
+:::
+
+| Score name | True when |
+|---|---|
+| `tool_calls` | the tools in `metadata["expected_tools"]` were called (items without it get no score) |
+| `no_tool_loops` | no tool was called more than `max_repeats` times with the same arguments |
+| `no_tool_errors` | no tool call failed |
+| `max_steps` | at most that many tool and model calls |
+| `max_latency` | the task took at most `seconds` |
+| `max_tokens` | model calls used at most that many tokens, input plus output |
+
+- Each expected tool is a name or `{"name", "arguments"}`. By default any order is fine, extra calls are allowed and the arguments you give must be among the real ones. `ordered=True` requires that order; `strict=True` allows no extra call or argument.
+- Without a tracer only `max_latency` gives a score.
+- With `MEMTRACE_CAPTURE_CONTENT=false` arguments are not recorded: expecting arguments is then an error, and loops are detected by tool name only.
+- Your own evaluator can declare `trajectory` to receive `duration_seconds` and `steps` (`kind`, `name`, `arguments`, `failed`, `tokens`).
+
 ## Your own criterion, relevance and context precision
 
 ::: code-group

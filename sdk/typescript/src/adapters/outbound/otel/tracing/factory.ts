@@ -10,6 +10,7 @@ import type { SpanPort } from "../../../../ports/outbound/tracing.js";
 import { otlpExporter } from "../exporters/exporterFactory.js";
 import { SanitizingSpanExporter } from "../exporters/sanitizingExporter.js";
 import { SessionSpanProcessor } from "../processors/sessionProcessor.js";
+import { TrajectorySpanProcessor } from "../processors/trajectoryProcessor.js";
 import { OtelSpanPort } from "./spanAdapter.js";
 
 export interface OtelOptions {
@@ -46,6 +47,6 @@ export function otelSpanPort(options: OtelOptions, redactor: Redactor, diagnosti
       });
   return new OtelSpanPort(new BasicTracerProvider({
     resource: resourceFromAttributes(resourceAttributes(options.serviceName ?? settings.serviceName)),
-    spanProcessors: [new SessionSpanProcessor(), processor],
+    spanProcessors: [new SessionSpanProcessor(), new TrajectorySpanProcessor(), processor],
   }));
 }

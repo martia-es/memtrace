@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Agent evaluators `toolCalls`, `noToolLoops`, `noToolErrors`, `maxSteps`, `maxLatency` and `maxTokens`. Evaluators receive `trajectory` (the tool and LLM calls of each item).
 - LLM judges `Criteria` (your own criterion, yes/no or 1-5), `Relevance`, `ContextPrecision`, and `OpenAIJudgeClient` for any OpenAI-compatible server.
 - Evaluators that need no judge: `isJson`, `jsonSchema`, `regexMatch`, `numericClose` and `similarity` (embeddings, with `OpenAIEmbeddingClient` for any OpenAI-compatible server).
 - Spans name the MCP server of tools loaded with `MultiServerMCPClient` and the other agent they call (`memtrace.peer_agent`): sub-agents, handoffs and `@a2a-js/sdk` messages.

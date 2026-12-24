@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
-  DEFAULT_RUN_KIND, ExperimentResult, RepeatedExperimentResult, RUN_KINDS, type EvalItem, type EvalItemResult, type RetrievedChunk, type RunKind, type RunRepeat, type Score,
+  DEFAULT_RUN_KIND, ExperimentResult, RepeatedExperimentResult, RUN_KINDS, type EvalItem, type EvalItemResult, type RetrievedChunk, type RunKind, type RunRepeat, type Score, type Trajectory,
 } from "../../domain/evaluation.js";
 import { getTracing } from "../../ports/inbound/tracing.js";
 import {
   isIncremental, type DatasetSource, type Evaluator, type EvaluatorLike, type IncrementalResultsSink, type ResultsSink, type TaskFunction,
 } from "../../ports/outbound/evaluation.js";
 import { retrievalScope } from "./retrievalCapture.js";
+import { trajectoryScope } from "./trajectoryCapture.js";
 
 /** The sink failed to persist the results. The experiment itself finished: `result` has everything. */
 export class ResultsUploadError extends Error {
@@ -50,14 +51,22 @@ async function runItem(item: EvalItem, task: TaskFunction, evaluators: Evaluator
   let traceId: string | undefined;
   let output: unknown;
   const chunksOf = { current: [] as RetrievedChunk[] };
+  let trajectory: Trajectory | undefined;
   try {
-    await retrievalScope(async (chunks) => {
+    await trajectoryScope((steps) => retrievalScope(async (chunks) => {
       chunksOf.current = chunks;
-      const call = async () => { traceId = tracing.currentTraceId(); output = await task(item); };
+      let duration = 0;
+      const call = async () => {
+        traceId = tracing.currentTraceId();
+        const started = performance.now();
+        output = await task(item);
+        duration = (performance.now() - started) / 1000;
+      };
       // one root step (`eval.item`) per item, so its trace id links the run to latency, tokens and cost (ADR-044)
       if (tracing.isTracing()) await tracing.withStep("eval.item", "chain", call);
       else await call();
-    });
+      trajectory = { durationSeconds: duration, steps: steps() };
+    }));
   } catch (error) {
     return { item, error: error instanceof Error ? error.message : String(error), traceId, scores: [] };
   }
@@ -67,7 +76,7 @@ async function runItem(item: EvalItem, task: TaskFunction, evaluators: Evaluator
     try {
       const result = await evaluator({
         input: item.input, output, expectedOutput: item.expectedOutput, metadata: item.metadata, traceId,
-        retrievedChunks: chunksOf.current,
+        retrievedChunks: chunksOf.current, trajectory,
       });
       scores.push(...(Array.isArray(result) ? result : [result]));
     } catch (error) {

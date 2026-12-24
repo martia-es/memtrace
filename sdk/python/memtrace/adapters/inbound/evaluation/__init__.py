@@ -31,6 +31,7 @@ from memtrace.adapters.inbound.evaluation import judges
 from memtrace.adapters.inbound.evaluation.experiment import run_experiment
 from memtrace.adapters.outbound.files.local_dataset_source import LocalFileDatasetSource
 from memtrace.application.evaluation.runner import ResultsUploadError
+from memtrace.application.evaluators.agent import MaxLatency, MaxSteps, MaxTokens, NoToolErrors, NoToolLoops, ToolCalls
 from memtrace.application.evaluators.basic import contains, exact_match
 from memtrace.application.evaluators.retrieval import MRR, HitRate, RecallAtK
 from memtrace.application.evaluators.similarity import Similarity
@@ -45,6 +46,8 @@ from memtrace.domain.evaluation import (
     RunRepeat,
     Score,
     ScoreSummary,
+    Trajectory,
+    TrajectoryStep,
 )
 from memtrace.ports.outbound.evaluation import (
     DatasetSource,
@@ -89,4 +92,12 @@ __all__ = [
     "RunRepeat",
     "Score",
     "ScoreSummary",
+    "Trajectory",
+    "TrajectoryStep",
+    "ToolCalls",
+    "NoToolLoops",
+    "NoToolErrors",
+    "MaxSteps",
+    "MaxLatency",
+    "MaxTokens",
 ]

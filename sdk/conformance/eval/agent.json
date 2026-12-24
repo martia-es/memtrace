@@ -1,0 +1,653 @@
+{
+  "description": "Agent evaluators over a given trajectory (`steps` null = nothing traced). `expect` lists the values; [] = no score.",
+  "cases": [
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo"
+          }
+        }
+      ],
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Lugo"
+          }
+        }
+      ],
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        "search",
+        "get_weather"
+      ],
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {
+        "ordered": true
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        "search",
+        "get_weather"
+      ],
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {
+        "strict": true
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo"
+          }
+        }
+      ],
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {
+        "strict": true
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          }
+        }
+      ],
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "a",
+          "arguments": {
+            "x": 1
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "a",
+          "arguments": {
+            "x": 2
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        "a",
+        {
+          "name": "a",
+          "arguments": {
+            "x": 1
+          }
+        }
+      ],
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        "get_weather",
+        "get_weather"
+      ],
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": []
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": null,
+      "duration": 1,
+      "expectedTools": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo"
+          }
+        }
+      ],
+      "expect": []
+    },
+    {
+      "evaluator": "toolCalls",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": null,
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expectedTools": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo"
+          }
+        }
+      ],
+      "expectError": true
+    },
+    {
+      "evaluator": "noToolLoops",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "noToolLoops",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "noToolLoops",
+      "params": {
+        "maxRepeats": 2
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "y"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "noToolErrors",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "noToolErrors",
+      "params": {},
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "a",
+          "arguments": null,
+          "failed": true
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "maxSteps",
+      "params": {
+        "limit": 2
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "llm",
+          "name": "m",
+          "tokens": 1
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "maxSteps",
+      "params": {
+        "limit": 2
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "llm",
+          "name": "m",
+          "tokens": 1
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "maxSteps",
+      "params": {
+        "limit": 2
+      },
+      "steps": null,
+      "duration": 1,
+      "expect": []
+    },
+    {
+      "evaluator": "maxLatency",
+      "params": {
+        "seconds": 5
+      },
+      "steps": null,
+      "duration": 4,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "maxLatency",
+      "params": {
+        "seconds": 5
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        },
+        {
+          "kind": "tool",
+          "name": "search",
+          "arguments": {
+            "q": "x"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 6,
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "maxTokens",
+      "params": {
+        "limit": 15
+      },
+      "steps": [
+        {
+          "kind": "llm",
+          "name": "m",
+          "tokens": 10
+        },
+        {
+          "kind": "llm",
+          "name": "m",
+          "tokens": 5
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "maxTokens",
+      "params": {
+        "limit": 15
+      },
+      "steps": [
+        {
+          "kind": "llm",
+          "name": "m",
+          "tokens": 10
+        },
+        {
+          "kind": "llm",
+          "name": "m",
+          "tokens": 6
+        }
+      ],
+      "duration": 1,
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "maxTokens",
+      "params": {
+        "limit": 15
+      },
+      "steps": [
+        {
+          "kind": "tool",
+          "name": "get_weather",
+          "arguments": {
+            "city": "Vigo",
+            "unit": "c"
+          },
+          "failed": false
+        }
+      ],
+      "duration": 1,
+      "expect": []
+    }
+  ]
+}
