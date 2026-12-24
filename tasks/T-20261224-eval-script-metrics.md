@@ -1,6 +1,6 @@
 ---
 id: T-20261224-eval-script-metrics
-status: verification
+status: done
 phase: "Fase 1.75: Evaluación"
 depends_on: T-20261224-sdk-release-050
 files:
@@ -14,6 +14,8 @@ sessions: 632938b3-4da8-4150-8c51-c461ba480c33
 approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: a7ced89cd8e8
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Métricas nuevas en el script de «Run offline»
 
@@ -44,9 +46,9 @@ La maqueta «Proposal: Run offline with the new metrics» del artefacto de propu
 - [ ] Visto en el navegador, en español e inglés (pendiente: la extensión del navegador no está conectada; lo mira Marta)
 
 ## Assumptions
-- [ ] Un solo criterio propio por script; el nombre se limita a letras, números y `_`
-- [ ] Valores por defecto: patrón vacío (obligatorio), margen 0, 5 segundos; si falta un dato, no se puede descargar
-- [ ] Sigue marcada solo `exact_match` al abrir
+- [x] Un solo criterio propio por script; el nombre se limita a letras, números y `_` | confirmed: Marta 2026-12-24
+- [x] Valores por defecto: patrón vacío (obligatorio), margen 0, 5 segundos; si falta un dato, no se puede descargar | confirmed: Marta 2026-12-24
+- [x] Sigue marcada solo `exact_match` al abrir | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta revisa la ventana en http://localhost:5188 (ES y EN) y valida la rama `feat/eval-script-metrics`.
