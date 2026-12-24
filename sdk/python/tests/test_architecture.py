@@ -28,7 +28,7 @@ FORBIDDEN = {
 LAYERS = {"domain", "ports", "application", "adapters"}
 ROOT_MODULES = {"__init__.py", "_version.py", "dependency_container.py", "py.typed"}
 INBOUND = Path("adapters/inbound")
-TOPICS = tuple(INBOUND / t for t in ("evaluation", "feedback", "mem", "pii", "prompts", "redteam", "security"))
+TOPICS = tuple(INBOUND / t for t in ("evaluation", "feedback", "lessons", "mem", "pii", "prompts", "redteam", "security"))
 
 
 def _imports(path):

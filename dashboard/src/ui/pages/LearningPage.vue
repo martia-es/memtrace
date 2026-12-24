@@ -20,9 +20,6 @@ import { formatCount, formatPercent } from "@/domain/format";
 import { presentFinding } from "@/domain/mem-finding";
 import { t } from "../i18n";
 
-// las llaves no pueden ir dentro de una interpolación de la plantilla
-const notServed = computed(() => t("learning.notServed", { variable: "{{lessons}}" }));
-
 const api = useTraceApi();
 const lessonApi = useLessonApi();
 const route = useRoute();
@@ -69,7 +66,7 @@ const ruleLink = (lessonId: string) => ({ name: "learning-rule", params: { exper
       <Button v-if="can('lesson:review')" variant="primary" size="sm" data-testid="learning-new" @click="creating = true">{{ t('learning.newRule') }}</Button>
     </PageHeader>
 
-    <p class="muted notice">{{ notServed }}</p>
+    <p class="muted notice">{{ t('learning.howToUse') }}</p>
     <ErrorBanner v-if="lessons.error.value" :error="lessons.error.value" @retry="lessons.run()" />
 
     <Card v-if="waiting.length > 0" padding="none" block>

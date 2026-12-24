@@ -211,3 +211,32 @@ export function findingFingerprint(experimentId: string, findingId: string): str
 
 /** ¿Está esta lección sirviéndose a un agente? Aprobada y activada en algún entorno. */
 export const isServable = (status: LessonStatus, environments: string[]): boolean => status === "approved" && environments.length > 0;
+
+/** Lo que recibe un agente: la versión ACTIVADA en su entorno, no la vigente (ADR-104). */
+export interface ActiveLesson {
+  id: string;
+  version: number;
+  title: string;
+  guidance: string;
+  match: LessonMatch;
+  activatedAt: string;
+}
+
+export const MAX_ACTIVE_LESSONS = 10;
+export const MAX_ACTIVE_CHARS = 2000;
+
+/** Las que se sirven: con filtros, las que coinciden en alguno; las activadas más recientemente primero; con tope de número y de texto. */
+export function selectActive(lessons: ActiveLesson[], filters: LessonMatch): ActiveLesson[] {
+  const keys = ["tools", "errorCategories", "intents"] as const;
+  const filtered = keys.some((k) => filters[k]?.length);
+  const out: ActiveLesson[] = [];
+  let chars = 0;
+  for (const lesson of [...lessons].sort((a, b) => b.activatedAt.localeCompare(a.activatedAt))) {
+    if (filtered && !keys.some((k) => lesson.match[k]?.some((v) => filters[k]?.includes(v)))) continue;
+    if (out.length >= MAX_ACTIVE_LESSONS) break;
+    if (chars + lesson.guidance.length > MAX_ACTIVE_CHARS) continue;
+    chars += lesson.guidance.length;
+    out.push(lesson);
+  }
+  return out;
+}

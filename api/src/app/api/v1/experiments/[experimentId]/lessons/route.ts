@@ -1,5 +1,4 @@
-import { actorOf } from "@/adapters/inbound/http/audit-context";
-import { requirePermission } from "@/adapters/inbound/http/auth-context";
+import { requireExperimentAccess, requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { looseObjectBody, parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
 import { json } from "@/adapters/inbound/http/problem";
@@ -18,13 +17,14 @@ export async function GET(request: Request, context: { params: Promise<{ experim
   });
 }
 
-/** Propone una lección: de un hallazgo de Mem (`findingId`, una por hallazgo) o escrita a mano. Queda en `proposed`. Requiere `lesson:review`. */
+/** Propone una lección: de un hallazgo de Mem (`findingId`, una por hallazgo) o escrita a mano. Queda en `proposed`. Con la clave del agente, o con sesión y `lesson:review`. */
 export async function POST(request: Request, context: { params: Promise<{ experimentId: string }> }) {
   return identityGuard(async () => {
     const { experimentId } = await context.params;
-    const access = await requirePermission(experimentId, "lesson:review");
+    // con la clave del agente solo se propone: revisar, aprobar y activar siguen exigiendo una persona
+    const access = await requireExperimentAccess(experimentId, request, "lesson:review");
     if (access instanceof Response) return access;
     const body = await parseJsonOrThrow(looseObjectBody, request);
-    return json(await getLessons().propose(experimentId, actorOf(access.user), body), 201);
+    return json(await getLessons().propose(experimentId, { userId: access.createdByUserId, email: access.actorLabel }, body), 201);
   });
 }

@@ -1,4 +1,5 @@
 import type {
+  ActiveLesson,
   EvidenceKind,
   Lesson,
   LessonActivation,
@@ -32,6 +33,8 @@ export interface NewEvidence {
  */
 export interface LessonRepository {
   list(experimentId: string, status?: LessonStatus): Promise<LessonSummary[]>;
+  /** Las aprobadas y activas en un entorno, con el texto de la versión activada. */
+  active(experimentId: string, environment: string): Promise<ActiveLesson[]>;
   get(experimentId: string, lessonId: string): Promise<LessonDetail | null>;
   /** Crea la lección con su versión 1, su evidencia y el evento `created`. Lanza `LessonInvariantError` si la huella ya existe en el experimento. */
   create(lesson: NewLesson, version: LessonContent & { contentHash: string; message: string }, evidence: NewEvidence[]): Promise<LessonSummary>;

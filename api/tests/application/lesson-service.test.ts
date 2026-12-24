@@ -53,6 +53,14 @@ class FakeRepo implements LessonRepository {
     this.lessons.set(id, moved);
     return moved;
   }
+  async active(experimentId: string, environment: string) {
+    return [...this.lessons.values()]
+      .filter((l) => l.experimentId === experimentId && l.status === "approved")
+      .flatMap((l) => (this.activations.get(l.id) ?? []).filter((a) => a.environment === environment).map((a) => {
+        const v = this.versions.get(l.id)!.find((x) => x.version === a.version)!;
+        return { id: l.id, version: a.version, title: v.title, guidance: v.guidance, match: v.match, activatedAt: a.activatedAt };
+      }));
+  }
   async activate(experimentId: string, id: string, environment: string) {
     const l = this.lessons.get(id);
     if (!l || l.experimentId !== experimentId) return null;

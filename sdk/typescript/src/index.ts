@@ -11,6 +11,7 @@ export { REDACTED } from "./domain/redaction.js";
 export { MemTraceHttpError } from "./adapters/outbound/http/client.js";
 export * as prompts from "./adapters/inbound/prompts/index.js";
 export * as mem from "./adapters/inbound/mem/index.js";
+export * as lessons from "./adapters/inbound/lessons/index.js";
 export * as security from "./adapters/inbound/security/index.js";
 export * as redteam from "./adapters/inbound/redteam/index.js";
 export * as evaluation from "./adapters/inbound/evaluation/index.js";

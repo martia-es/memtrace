@@ -38,10 +38,11 @@ export class HttpClient {
   /** Sends the request; rejects with `MemTraceHttpError` on network failure or timeout, never on an HTTP status. */
   async send(
     method: string, path: string,
-    init: { query?: Record<string, string | undefined>; json?: unknown; headers?: Record<string, string> } = {},
+    init: { query?: Record<string, string | undefined>; search?: URLSearchParams; json?: unknown; headers?: Record<string, string> } = {},
   ): Promise<Reply> {
     const url = new URL(this.baseUrl + path);
     for (const [key, value] of Object.entries(init.query ?? {})) if (value !== undefined) url.searchParams.set(key, value);
+    for (const [key, value] of init.search ?? []) url.searchParams.append(key, value);
     const headers: Record<string, string> = { ...this.headers, ...init.headers };
     if (init.json !== undefined) headers["Content-Type"] = "application/json";
     try {

@@ -20,7 +20,7 @@ const FORBIDDEN: Record<string, string[]> = {
   "adapters/inbound": ["@opentelemetry", "adapters/outbound", "dependencyContainer"],
   "adapters/outbound": ["adapters/inbound", "dependencyContainer"],
 };
-const TOPICS = ["evaluation", "feedback", "mem", "pii", "prompts", "redteam", "security"].map((t) => `adapters/inbound/${t}/`);
+const TOPICS = ["evaluation", "feedback", "lessons", "mem", "pii", "prompts", "redteam", "security"].map((t) => `adapters/inbound/${t}/`);
 
 const files = (folder: string): string[] => readdirSync(folder).flatMap((name) => {
   const path = join(folder, name);

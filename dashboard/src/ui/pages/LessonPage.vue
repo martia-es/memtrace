@@ -19,9 +19,6 @@ import { formatDateTime } from "@/domain/format";
 import { ENV_ORDER } from "@/domain/prompt-release";
 import { t } from "../i18n";
 
-// las llaves no pueden ir dentro de una interpolación de la plantilla
-const notServed = computed(() => t("learning.notServed", { variable: "{{lessons}}" }));
-
 const api = useLessonApi();
 const route = useRoute();
 const { can } = usePermissions();
@@ -121,7 +118,7 @@ const canApprove = computed(() => can("lesson:approve"));
 
       <Card v-if="status === 'approved'" padding="lg" gap="md">
         <h3>{{ t('learning.environments') }}</h3>
-        <p class="muted">{{ notServed }}</p>
+        <p class="muted">{{ t('learning.howToUse') }}</p>
         <div v-for="environment in ENV_ORDER" :key="environment" class="line between">
           <span class="line">
             <strong>{{ environment }}</strong>

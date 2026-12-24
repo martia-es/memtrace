@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any, Dict, Optional
 
 from memtrace.adapters.inbound.a2a.client import instrument_a2a_client
+from memtrace.application.lessons.reader import LessonReader
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.application.settings import default_endpoint, settings
 from memtrace.application.tracing.diagnostics import TracingDiagnostics, TracingStatus
@@ -23,6 +24,7 @@ _lock = threading.Lock()
 _service: Optional[TracingService] = None
 _init_args: Dict[str, Any] = {}
 _prompt_registry: Optional[PromptRegistry] = None
+_lesson_reader: Optional[LessonReader] = None
 _diagnostics = TracingDiagnostics()
 
 
@@ -199,6 +201,25 @@ def get_prompt_registry() -> PromptRegistry:
         return _prompt_registry
 
 
+def get_lesson_reader() -> LessonReader:
+    """The active lessons of this process. Without `MEMTRACE_API_URL` or httpx it just returns none."""
+    global _lesson_reader
+    with _lock:
+        if _lesson_reader is None:
+            client = None
+            if settings.api_url:
+                try:
+                    from memtrace.adapters.outbound.http.lesson_client import HttpLessonClient
+
+                    client = HttpLessonClient(
+                        settings.api_url, settings.api_key, timeout=settings.prompt_timeout_seconds
+                    )
+                except ImportError as exc:
+                    logging.getLogger("memtrace").warning("[MemTrace] No lessons: %s", exc)
+            _lesson_reader = LessonReader(client, environment=settings.environment, annotate=_annotate_current_span)
+        return _lesson_reader
+
+
 def flush(timeout_millis: int = 30000) -> bool:
     """Sends pending spans without closing the tracer."""
     return _service.flush(timeout_millis) if _service else True
@@ -206,8 +227,9 @@ def flush(timeout_millis: int = 30000) -> bool:
 
 def shutdown() -> None:
     """Flushes the buffer, closes the tracer (the OTel SDK also does this at interpreter exit) and stops following prompts."""
-    global _service, _init_args, _prompt_registry
+    global _service, _init_args, _prompt_registry, _lesson_reader
     with _lock:
+        _lesson_reader = None
         if _prompt_registry is not None:
             _prompt_registry.shutdown()
             _prompt_registry = None

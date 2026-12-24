@@ -3703,7 +3703,7 @@ export default {
   "securityPage.col_count": "Detections",
   "nav.learning": "Learning",
   "auditLogPanel.action_lesson_draft": "Drafted a rule with the AI model",
-  "learning.notServed": "Rules are not sent to your agent yet: that arrives with the SDK {variable} variable.",
+  "learning.howToUse": "Your agent receives the rules that are on by calling lessons.get() from the SDK.",
   "learning.newRule": "New rule",
   "learning.waiting": "Waiting for you",
   "learning.problems": "Problems we found",
