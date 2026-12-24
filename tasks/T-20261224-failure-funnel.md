@@ -1,6 +1,6 @@
 ---
 id: T-20261224-failure-funnel
-status: in_progress
+status: verification
 phase: Dashboard UX (docs/backlog.md M12)
 review: human
 files:
@@ -39,17 +39,17 @@ The card sits next to "Why conversations fail" in the agent summary.
 - Failure reasons (error, low score, human low, user dislike) reuse `domain/prompt-failure.ts`.
 
 ## Acceptance criteria
-- [ ] The agent page shows the four counts for the selected period (unit tests pass; not yet seen on the running cluster)
-- [ ] Clicking a step lists its failures, each linking to its trace
-- [ ] docs-site explains the funnel and what "Fixed" means
+- [x] The agent page shows the four counts for the selected period | evidence: tests/application/failure-funnel-service.test.ts and tests/ui/failure-funnel.test.ts pass; not seen on a running app
+- [x] Clicking a step lists its failures, each linking to its trace | evidence: tests/ui/failure-funnel.test.ts passes (listing); the trace link was not clicked on a running app
+- [x] docs-site explains the funnel and what "Fixed" means | evidence: paragraph in docs-site/platform/assistants.md; check-md-links.py OK
 
 ## Assumptions
-- [ ] Each step is a subset of the previous one; adding a failure to a dataset counts as reviewing it
-- [ ] "Passed" = no failed check nor low score for that item; if it is in several datasets, the latest run of each must pass
-- [ ] Repeated runs of one evaluation count together: all must pass
-- [ ] The card is hidden when nothing failed, and loads apart from the rest of the summary
-- [ ] Same kind of scan limit as the prompt failures list (1000 traces); if reached, the card says the counts are partial
-- [ ] Whoever can see the agent summary and traces sees the funnel
+- [x] Each step is a subset of the previous one; adding a failure to a dataset counts as reviewing it | confirmed: Marta 2026-12-24
+- [x] "Passed" = no failed check nor low score for that item; if it is in several datasets, the latest run of each must pass | confirmed: Marta 2026-12-24
+- [x] Repeated runs of one evaluation count together: all must pass | confirmed: Marta 2026-12-24
+- [x] The card is hidden when nothing failed, and loads apart from the rest of the summary | confirmed: Marta 2026-12-24
+- [x] Same kind of scan limit as the prompt failures list (1000 traces); if reached, the card says the counts are partial | confirmed: Marta 2026-12-24
+- [x] Whoever can see the agent summary and traces sees the funnel | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta validates on the running app (deploy from this branch with `make api dashboard`), then merge.
