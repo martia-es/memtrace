@@ -60,13 +60,13 @@ Maqueta: `project/DatasetsGenerar.dc.html` en https://claude.ai/artifact/6gwybEL
 - [x] Un usuario sin `dataset:write` no puede generar | evidence: las rutas nuevas pasan por `requireDatasetWrite`; sin test de ruta propio
 
 ## Assumptions
-- [ ] El origen se deriva de `metadata` reservada (`promotedFrom` y una nueva `generatedFrom`, protegidas en servidor); no hay columna nueva en los items
-- [ ] Los ejemplos importados de fichero cuentan como «Manual»
-- [ ] La URL del LLM pasa la misma protección SSRF que el chat de agentes (un Ollama en local quedaría bloqueado)
-- [ ] La ventana avisa de que los items seleccionados se envían al proveedor
-- [ ] La etiqueta «Sintético» se mantiene aunque la persona edite la propuesta antes de guardarla
-- [ ] Máximo 20 items de partida por generación y límite de peticiones «caras» por usuario
-- [ ] Generar y cambiar el modelo quedan en el registro de auditoría
+- [x] El origen se deriva de `metadata` reservada (`promotedFrom` y una nueva `generatedFrom`, protegidas en servidor); no hay columna nueva en los items | confirmed: Marta 2026-12-24
+- [x] Los ejemplos importados de fichero cuentan como «Manual» | confirmed: Marta 2026-12-24
+- [x] La URL del LLM pasa la misma protección SSRF que el chat de agentes (un Ollama en local quedaría bloqueado) | confirmed: Marta 2026-12-24
+- [x] La ventana avisa de que los items seleccionados se envían al proveedor | confirmed: Marta 2026-12-24
+- [x] La etiqueta «Sintético» se mantiene aunque la persona edite la propuesta antes de guardarla | confirmed: Marta 2026-12-24
+- [x] Máximo 20 items de partida por generación y límite de peticiones «caras» por usuario | confirmed: Marta 2026-12-24
+- [x] Generar y cambiar el modelo quedan en el registro de auditoría | confirmed: Marta 2026-12-24
 
 ## Next step
 Desplegar la rama con permiso de Marta y probar con Groq (criterio sin marcar); después `verification`, `/confirm`, `/accept` y fusión a main.
