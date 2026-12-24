@@ -62,6 +62,17 @@ import type {
 
 export type CostSplitGroup = CostSplitResponse["groupBy"];
 
+export interface GenerationInfoDto {
+  configured: boolean;
+  model: string | null;
+  provider: string | null;
+}
+export interface GeneratedDraftsDto {
+  model: string;
+  drafts: Array<{ input: unknown; expectedOutput: unknown }>;
+  seedItemIds: string[];
+}
+
 export interface RangeParams {
   from: string;
   to: string;
@@ -302,6 +313,10 @@ export interface TraceApi {
   deleteDatasetItem(datasetId: string, itemId: string, signal?: AbortSignal): Promise<void>;
   /** Promueve trazas a items del dataset: UNA versión MAJOR por llamada (ADR-038). */
   promoteTracesToDataset(datasetId: string, body: PromoteTracesBody, signal?: AbortSignal): Promise<PromoteTracesResponse>;
+  /** Ejemplos similares con el LLM de la organización (ADR-111): generar no guarda; aceptar crea UNA versión. */
+  getGenerationInfo(datasetId: string, signal?: AbortSignal): Promise<GenerationInfoDto>;
+  generateDatasetItems(datasetId: string, body: { itemIds: string[]; count: number; instruction?: string }, signal?: AbortSignal): Promise<GeneratedDraftsDto>;
+  acceptGeneratedItems(datasetId: string, body: { items: Array<{ input: unknown; expectedOutput: unknown }>; seedItemIds: string[] }, signal?: AbortSignal): Promise<DatasetItemsListResponse>;
   /** Publica una sesión de edición (altas+ediciones+bajas) como UNA sola versión (ADR-041). */
   commitDatasetChanges(datasetId: string, changes: CommitDatasetChangesBody, signal?: AbortSignal): Promise<DatasetItemsListResponse>;
 

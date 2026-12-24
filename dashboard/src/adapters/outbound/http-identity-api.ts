@@ -1,3 +1,4 @@
+import type { LlmSettingsDto } from "@/application/identity-api";
 import type { ReportLayout } from "@/domain/report-layout";
 import type { AlertEventsPageDto, AlertRuleDto, AlertsOverviewDto, AuditPageDto, BudgetViewDto, ChartCatalogEntryDto, CustomMetricDefinitionDto, ModelMatchBody, ModelQualityCandidatesResponse, ModelQualityPendingResponse, ModelQualityResponse, ModelUsageResponse, NotificationsDto, PendingConnectionsResponse, OpenAlertsDto, PartnerClientDto, PartnerGrantDto, PartnershipDto, LevelChangePreviewDto, RetentionLevelDto, RetentionPolicyDto, ScoreConfigDto, EvaluatorTargetDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
@@ -80,6 +81,18 @@ export class HttpIdentityApi implements IdentityApi {
 
   listOrgMembers(organizationId: string, signal?: AbortSignal): Promise<MembersResponseDto> {
     return this.get(`/organizations/${encodeURIComponent(organizationId)}/members`, signal);
+  }
+
+  getLlmSettings(organizationId: string, signal?: AbortSignal): Promise<LlmSettingsDto> {
+    return this.get(`/organizations/${encodeURIComponent(organizationId)}/llm-settings`, signal);
+  }
+
+  saveLlmSettings(organizationId: string, body: { baseUrl: string; model: string; apiKey?: string }, signal?: AbortSignal): Promise<LlmSettingsDto> {
+    return this.put(`/organizations/${encodeURIComponent(organizationId)}/llm-settings`, body, signal);
+  }
+
+  async deleteLlmSettings(organizationId: string, signal?: AbortSignal): Promise<void> {
+    await this.remove(`/organizations/${encodeURIComponent(organizationId)}/llm-settings`, signal);
   }
 
   updateOrganizationTheme(organizationId: string, theme: OrganizationThemeDto, signal?: AbortSignal): Promise<OrganizationDto> {

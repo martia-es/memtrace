@@ -28,6 +28,7 @@ export const ORG_ICONS = {
   data: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
   partners: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   identity: "M3 5h18v14H3zM8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4M5 17c0-2 1.5-3 3-3s3 1 3 3M14 9h4M14 13h4",
+  ai: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
   appearance: "M4 20c3 0 5-1 5-4a3 3 0 0 1 6 0c0 3-4 4-11 4zM15 10l5-6",
 };
 
@@ -48,6 +49,7 @@ export function organizationSections(organization: OrganizationDto, experiments:
   }
   if (hasPermission(organization, "audit:read")) list.push({ id: "data", label: t("adminOrganizationPage.data_protection"), icon: ORG_ICONS.data, group: governance });
   list.push({ id: "partners", label: t("adminOrganizationPage.partners"), icon: ORG_ICONS.partners, group: org });
+  list.push({ id: "ai-model", label: t("aiModel.section"), icon: ORG_ICONS.ai, group: org });
   list.push({ id: "identity", label: t("adminOrganizationPage.identity"), icon: ORG_ICONS.identity, group: org });
   list.push({ id: "appearance", label: t("adminOrganizationPage.appearance"), icon: ORG_ICONS.appearance, group: org });
   return list;

@@ -1,3 +1,4 @@
+import type { GeneratedDraftsDto, GenerationInfoDto } from "@/application/trace-api";
 import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type {
@@ -378,6 +379,18 @@ export class HttpTraceApi implements TraceApi {
 
   deleteDatasetItem(datasetId: string, itemId: string, signal?: AbortSignal) {
     return this.del(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}/items/${encodeURIComponent(itemId)}`, signal);
+  }
+
+  getGenerationInfo(datasetId: string, signal?: AbortSignal) {
+    return this.get<GenerationInfoDto>(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}/generate`, {}, signal);
+  }
+
+  generateDatasetItems(datasetId: string, body: { itemIds: string[]; count: number; instruction?: string }, signal?: AbortSignal) {
+    return this.post<GeneratedDraftsDto>(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}/generate`, body, signal);
+  }
+
+  acceptGeneratedItems(datasetId: string, body: { items: Array<{ input: unknown; expectedOutput: unknown }>; seedItemIds: string[] }, signal?: AbortSignal) {
+    return this.post<DatasetItemsListResponse>(`${this.scopedBase()}/datasets/${encodeURIComponent(datasetId)}/items/generated`, body, signal);
   }
 
   commitDatasetChanges(datasetId: string, changes: CommitDatasetChangesBody, signal?: AbortSignal) {

@@ -62,7 +62,7 @@ describe("every API route is rate limited", () => {
   const root = join(__dirname, "../../src/app/api");
   const routes = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? routes(join(dir, e.name)) : e.name === "route.ts" ? [join(dir, e.name)] : []));
-  const LIMITED = /\b(requireUser|requirePermission|requireAnyPermission|requireExperimentRead|requireExperimentAccess|requireOrgAdmin|requireOrganizationPermission|requirePromptPermission|requireApprovalAccess|limitAnonymous|rejectedTooOften|scimGuard)\b/;
+  const LIMITED = /\b(requireUser|requirePermission|requireAnyPermission|requireExperimentRead|requireExperimentAccess|requireOrgAdmin|requireOrganizationPermission|requirePromptPermission|requireApprovalAccess|requireDatasetWrite|limitAnonymous|rejectedTooOften|scimGuard)\b/;
   const EXEMPT = ["v1/health/route.ts", "v1/health/ready/route.ts"];
 
   it("has no unlimited route outside the health checks", () => {

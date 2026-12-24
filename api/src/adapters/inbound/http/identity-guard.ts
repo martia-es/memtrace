@@ -36,6 +36,8 @@ import {
   LessonNotFoundError,
   LessonInvariantError,
   LessonForbiddenError,
+  LlmNotConfiguredError,
+  LlmUpstreamError,
 } from "@/domain/errors";
 import { problem } from "./problem";
 
@@ -102,6 +104,8 @@ export async function identityGuard(run: () => Promise<Response>): Promise<Respo
         headers: { "Content-Type": "application/problem+json", "Cache-Control": "no-store" },
       });
     }
+    if (error instanceof LlmNotConfiguredError) return problem(409, "Conflict", error.message);
+    if (error instanceof LlmUpstreamError) return problem(502, "Bad Gateway", error.message);
     if (error instanceof ValidationError) return problem(400, "Bad Request", error.message, error.fields);
     console.error("[memtrace-api] Unhandled identity error:", error);
     return problem(500, "Internal Server Error");

@@ -12,6 +12,7 @@ import Modal from "../Modal.vue";
 import MemberList from "./MemberList.vue";
 import InviteForm from "./InviteForm.vue";
 import OrganizationAppearance from "./OrganizationAppearance.vue";
+import OrganizationAiModel from "./OrganizationAiModel.vue";
 import OrganizationIdentity from "./OrganizationIdentity.vue";
 import ApprovalRulesPanel from "./ApprovalRulesPanel.vue";
 import OrganizationRiskPolicy from "./OrganizationRiskPolicy.vue";
@@ -165,6 +166,10 @@ async function inviteOrgAdmin({ email }: { email: string }) {
 
         <section v-if="tab === 'partners' && organization && isOrgAdmin" class="panel">
           <OrganizationPartners :organization="organization" :experiments="orgExperiments" />
+        </section>
+
+        <section v-if="tab === 'ai-model' && organization && isOrgAdmin" class="panel">
+          <OrganizationAiModel :organization-id="organization.id" />
         </section>
 
         <section v-if="tab === 'identity' && organization && isOrgAdmin" class="panel">

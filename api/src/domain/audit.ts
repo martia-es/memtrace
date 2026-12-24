@@ -76,6 +76,9 @@ export const AUDIT_ACTIONS = [
   "prompt_policy.delete",
   "evaluator_target.update",
   "evaluator_target.delete",
+  "llm_settings.update",
+  "llm_settings.delete",
+  "dataset.generate",
   /** borrados */
   "dataset.delete",
   "dataset_item.delete",

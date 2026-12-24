@@ -16,6 +16,8 @@ import MessageBlock from "./MessageBlock.vue";
 import TabBar from "./TabBar.vue";
 import Card from "./Card.vue";
 import Pill from "./Pill.vue";
+import Select from "./Select.vue";
+import GenerateItemsModal from "./GenerateItemsModal.vue";
 import { t, tp } from "../i18n";
 
 /**
@@ -81,11 +83,43 @@ watch(
   },
 );
 
+// origen de cada item (ADR-111): lo calcula el servidor; una fila sin publicar es manual
+type OriginKind = DatasetItemDto["origin"]["kind"];
+const ORIGIN_TONE = { real: "ok", manual: "neutral", synthetic: "accent" } as const;
+const originFilter = ref<OriginKind | "all">("all");
+const originOptions = computed(() => (["all", "real", "manual", "synthetic"] as const).map((value) => ({ value, label: t(`datasetOrigin.${value}`) })));
+const originKind = (row: DraftRow): OriginKind => (row.id ? itemsById.value.get(row.id)?.origin.kind : undefined) ?? "manual";
+function originDetail(row: DraftRow): string {
+  const item = row.id ? itemsById.value.get(row.id) : null;
+  if (!item) return "";
+  const who = item.createdByEmail;
+  const origin =
+    item.origin.kind === "real"
+      ? t("datasetOrigin.from_trace", { trace: item.origin.traceId.slice(0, 8), who })
+      : item.origin.kind === "synthetic"
+        ? t("datasetOrigin.generated", { model: item.origin.model, who })
+        : t("datasetOrigin.created", { who });
+  return item.updatedByEmail ? `${origin} · ${t("datasetOrigin.edited_by", { who: item.updatedByEmail })}` : origin;
+}
+
 const visibleRows = computed(() => {
   const q = search.value.trim().toLowerCase();
-  if (!q) return rows.value;
-  return rows.value.filter((r) => rowState(r) === "empty" || r.input.toLowerCase().includes(q) || r.expected.toLowerCase().includes(q));
+  return rows.value.filter(
+    (r) =>
+      rowState(r) === "empty" ||
+      ((originFilter.value === "all" || originKind(r) === originFilter.value) && (!q || r.input.toLowerCase().includes(q) || r.expected.toLowerCase().includes(q))),
+  );
 });
+
+const generating = ref<string[] | null>(null);
+// solo items ya publicados: el modelo parte de lo que hay guardado
+const seedIds = computed(() => rows.value.filter((r) => selected.value.has(r.key) && r.id).map((r) => r.id!));
+const nextMajor = computed(() => `v${(props.version?.major ?? 1) + 1}.0`);
+function onGenerated() {
+  generating.value = null;
+  selected.value = new Set();
+  emit("published");
+}
 
 function ensureTrailingBlank() {
   const last = rows.value[rows.value.length - 1];
@@ -216,8 +250,10 @@ defineExpose({ dirty });
   <div ref="root" class="editor">
     <div class="toolbar">
       <TextInput type="search" v-model="search" :placeholder="t('datasetItemsEditor.search_items')" class="search" />
+      <Select v-model="originFilter" class="origin-filter" :options="originOptions" :aria-label="t('datasetOrigin.origin')" />
       <template v-if="selected.size > 0">
         <span class="muted">{{ t('datasetItemsEditor.count_selected', { count: selected.size }) }}</span>
+        <Button variant="primary" size="sm" data-testid="generate-similar" :disabled="dirty || seedIds.length === 0 || seedIds.length > 20" :title="dirty ? t('generateItems.publish_first') : seedIds.length > 20 ? t('generateItems.too_many') : undefined" @click="generating = seedIds">{{ t("generateItems.button", { count: seedIds.length }) }}</Button>
         <Button size="sm" @click="duplicateSelected">{{ t("datasetItemsEditor.duplicate") }}</Button>
         <Button variant="danger" size="sm" @click="removeSelected">{{ t("datasetItemsEditor.delete") }}</Button>
       </template>
@@ -242,6 +278,7 @@ defineExpose({ dirty });
           <col class="col-idx" />
           <col class="col-text" />
           <col class="col-text" />
+          <col class="col-origin" />
           <col class="col-meta" />
           <col class="col-actions" />
         </colgroup>
@@ -251,6 +288,7 @@ defineExpose({ dirty });
             <th class="idx">#</th>
             <th :class="{ 'col-on': active?.col === 0 }"><span class="letter mono">A</span>{{ t("datasetItemsEditor.input") }}</th>
             <th :class="{ 'col-on': active?.col === 1 }"><span class="letter mono">B</span>{{ t("datasetItemsEditor.expected_output") }}</th>
+            <th>{{ t("datasetOrigin.origin") }}</th>
             <th><span class="letter mono">C</span>{{ t("datasetItemsEditor.last_edit") }}</th>
             <th></th>
           </tr>
@@ -290,6 +328,9 @@ defineExpose({ dirty });
                 @keydown="onKeydown($event, row, col)"
                 @paste="onPaste($event, row, col)"
               ></textarea>
+            </td>
+            <td>
+              <Pill v-if="rowState(row) !== 'empty'" :tone="ORIGIN_TONE[originKind(row)]" :title="originDetail(row)" data-testid="origin">{{ t(`datasetOrigin.${originKind(row)}`) }}</Pill>
             </td>
             <td class="muted last-edit">
               <div class="meta-line">
@@ -346,6 +387,8 @@ defineExpose({ dirty });
       <Button variant="primary" :disabled="publishing || summary.problems > 0" @click="publish">{{ publishing ? "Publishing…" : `Publish ${nextLabel}` }}</Button>
     </Card>
 
+    <GenerateItemsModal v-if="generating" :dataset-id="datasetId" :item-ids="generating" :next-version="nextMajor" @close="generating = null" @added="onGenerated" />
+
     <Modal v-if="detailRow" :title="t('datasetItemsEditor.item_details')" :wide="detailTabs.length > 1" @close="detailKey = null">
       <div class="modal-form">
         <TabBar v-if="detailTabs.length > 1" v-model="detailTab" :tabs="detailTabs" />
@@ -372,6 +415,7 @@ defineExpose({ dirty });
           <template v-if="detailRow.id && itemsById.get(detailRow.id)">
             <label class="field-label">{{ t("datasetItemsEditor.audit") }}</label>
             <p class="muted audit">
+              {{ originDetail(detailRow) }}<br />
               Added by {{ itemsById.get(detailRow.id)!.createdByEmail }} · {{ formatDateTime(itemsById.get(detailRow.id)!.createdAt) }}<br />
               <template v-if="itemsById.get(detailRow.id)!.updatedByEmail">{{ t('datasetItemsEditor.last_edited_by_email_when', { email: itemsById.get(detailRow.id)!.updatedByEmail, when: formatDateTime(itemsById.get(detailRow.id)!.updatedAt!) }) }}</template>
               <template v-else>{{ t("datasetItemsEditor.never_edited") }}</template>
@@ -408,6 +452,10 @@ defineExpose({ dirty });
 .search {
   width: min(260px, 100%);
 }
+.toolbar :deep(.origin-filter),
+.origin-filter {
+  width: 180px;
+}
 .muted {
   color: var(--mt-muted);
 }
@@ -431,6 +479,9 @@ defineExpose({ dirty });
 }
 .col-text {
   width: 36%;
+}
+.col-origin {
+  width: 104px;
 }
 .col-meta {
   width: 190px;
