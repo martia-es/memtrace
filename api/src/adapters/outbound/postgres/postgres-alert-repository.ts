@@ -9,6 +9,7 @@ const isoOrNull = (v: Ts | null): string | null => (v === null ? null : iso(v));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface NotificationRow {
+  params: AlertRule["params"] | null;
   id: string;
   kind: AppNotification["kind"];
   at: Ts;
@@ -184,8 +185,8 @@ export class PostgresAlertRepository implements AlertRepository {
   async listOpen(experimentIds: string[]): Promise<OpenAlert[]> {
     const ids = experimentIds.filter((id) => UUID.test(id));
     if (ids.length === 0) return [];
-    const { rows } = await this.pool.query<{ rule_id: string; name: string; experiment_id: string; experiment_name: string; metric: AlertRule["metric"]; since: Ts; last_value: number | null; threshold: number; comparator: AlertRule["comparator"]; window_minutes: number; recipients: number }>(
-      `SELECT r.id AS rule_id, r.name, r.experiment_id, e.name AS experiment_name, r.metric, s.since, s.last_value, r.threshold, r.comparator, r.window_minutes, cardinality(r.recipients)::int AS recipients
+    const { rows } = await this.pool.query<{ rule_id: string; name: string; experiment_id: string; experiment_name: string; metric: AlertRule["metric"]; since: Ts; last_value: number | null; threshold: number; comparator: AlertRule["comparator"]; window_minutes: number; recipients: number; params: AlertRule["params"] | null }>(
+      `SELECT r.id AS rule_id, r.name, r.experiment_id, e.name AS experiment_name, r.metric, s.since, s.last_value, r.threshold, r.comparator, r.window_minutes, cardinality(r.recipients)::int AS recipients, r.params
          FROM alert_states s JOIN alert_rules r ON r.id = s.rule_id JOIN experiments e ON e.id = r.experiment_id
         WHERE s.state = 'firing' AND r.enabled AND r.experiment_id = ANY($1::uuid[]) ORDER BY s.since, r.id`,
       [ids],
@@ -202,6 +203,7 @@ export class PostgresAlertRepository implements AlertRepository {
       comparator: r.comparator,
       windowMinutes: r.window_minutes,
       recipients: r.recipients,
+      params: r.params ?? {},
     }));
   }
 
@@ -213,13 +215,13 @@ export class PostgresAlertRepository implements AlertRepository {
       `SELECT * FROM (
          SELECT 'e:' || ev.id::text AS id, ev.kind, ev.at, ev.experiment_id, ex.name AS experiment_name, ev.rule_id, r.name AS rule_name,
                 r.metric, r.comparator, ev.value, ev.threshold, NULL::float8 AS budget_usd, NULL::int AS warn_percent,
-                r.window_minutes, NULL::float8 AS spent_usd, cardinality(r.recipients)::int AS recipients
+                r.window_minutes, NULL::float8 AS spent_usd, cardinality(r.recipients)::int AS recipients, r.params
            FROM alert_events ev JOIN alert_rules r ON r.id = ev.rule_id JOIN experiments ex ON ex.id = ev.experiment_id
           WHERE ev.experiment_id = ANY($1::uuid[]) AND ev.kind IN ('fired', 'resolved') AND ev.at >= $2
          UNION ALL
          SELECT 'b:' || bn.experiment_id::text || ':' || bn.month::text || ':' || bn.level, 'budget_' || bn.level, bn.notified_at, bn.experiment_id, ex.name,
                 NULL::uuid, NULL::text, NULL::text, NULL::text, NULL::float8, NULL::float8, b.monthly_usd::float8, b.warn_percent,
-                NULL::int, bn.spent_usd, COALESCE(cardinality(b.recipients), 0)::int
+                NULL::int, bn.spent_usd, COALESCE(cardinality(b.recipients), 0)::int, NULL::jsonb
            FROM budget_notifications bn JOIN experiments ex ON ex.id = bn.experiment_id LEFT JOIN cost_budgets b ON b.experiment_id = bn.experiment_id
           WHERE bn.experiment_id = ANY($1::uuid[]) AND bn.notified_at >= $2
             AND NOT (bn.level = 'warning' AND EXISTS (SELECT 1 FROM budget_notifications x WHERE x.experiment_id = bn.experiment_id AND x.month = bn.month AND x.level = 'exceeded'))
@@ -243,6 +245,7 @@ export class PostgresAlertRepository implements AlertRepository {
       windowMinutes: r.window_minutes,
       spentUsd: r.spent_usd,
       recipients: r.recipients,
+      params: r.params ?? {},
     }));
   }
 

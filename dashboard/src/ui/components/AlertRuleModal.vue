@@ -5,7 +5,7 @@ import type { AlertRuleBody, SavedCustomMetricDto } from "@/application/identity
 import { ApiError } from "@/application/trace-api";
 import { describeApiError } from "@/application/describe-api-error";
 import { useIdentityApi } from "../composables/useIdentityApi";
-import { KINDS, METRICS, REMINDERS, WINDOWS, kindOf, metricUnit, metricsOf, needsSamples, parseRecipients, samplesLabel, type AlertKind } from "../alert-format";
+import { KINDS, METRICS, REMINDERS, WINDOWS, isUsageMetric, kindOf, metricUnit, metricsOf, needsSamples, parseRecipients, samplesLabel, type AlertKind } from "../alert-format";
 import Button from "./Button.vue";
 import Checkbox from "./Checkbox.vue";
 import FormField from "./FormField.vue";
@@ -44,6 +44,9 @@ const form = reactive({
   target: props.rule?.params?.target ?? "",
   score: props.rule?.params?.score ?? "",
   mode: (props.rule?.params?.mode ?? "absolute") as "absolute" | "drop",
+  // uso: límite fijo o veces lo normal (con un mínimo por debajo del cual no avisa)
+  compare: (props.rule?.params?.compare ?? "fixed") as "fixed" | "usual",
+  floor: (props.rule?.params?.floor ?? "") as string | number,
 });
 const saving = ref(false);
 const errors = ref<Record<string, string>>({});
@@ -67,6 +70,20 @@ function pickKind(kind: AlertKind) {
 const isSecurity = computed(() => form.kind === "security");
 const isEvaluation = computed(() => form.kind === "evaluation");
 const isScore = computed(() => form.metric === "eval_score");
+const isUsage = computed(() => isUsageMetric(form.metric));
+const usual = computed(() => isUsage.value && form.compare === "usual");
+const floor = computed(() => (String(form.floor).trim() === "" ? null : Number(form.floor)));
+const COMPARE = [
+  { value: "fixed", label: t("alertRuleModal.compare_fixed") },
+  { value: "usual", label: t("alertRuleModal.compare_usual") },
+];
+/** Cambiar cómo se compara cambia la unidad del umbral, así que se vuelve a escribir. */
+function pickCompare(compare: "fixed" | "usual") {
+  if (compare === form.compare) return;
+  form.compare = compare;
+  form.threshold = compare === "usual" ? 3 : "";
+  form.comparator = "above";
+}
 const WINDOW_OPTIONS = WINDOWS.map((w) => ({ label: w.label, value: w.value }));
 const REMINDER_OPTIONS = REMINDERS.map((r) => ({ label: r.label, value: r.value ?? 0 }));
 const COMPARATORS = [
@@ -86,13 +103,15 @@ const canSave = computed(
     threshold.value !== null &&
     Number.isFinite(threshold.value) &&
     (form.metric !== "custom" || form.customMetricId !== null) &&
-    (!isEvaluation.value || form.target.trim() !== ""),
+    (!isEvaluation.value || form.target.trim() !== "") &&
+    (!usual.value || (floor.value !== null && floor.value > 0)),
 );
 
 function params(): AlertRuleBody["params"] {
   if (isSecurity.value) return { detector: form.detector.trim() || null, severity: form.severity.trim() || null };
   if (form.metric === "eval_stale") return { target: form.target.trim() };
   if (isScore.value) return { target: form.target.trim(), score: form.score.trim(), mode: form.mode };
+  if (usual.value) return { compare: "usual", floor: floor.value as number };
   return {};
 }
 
@@ -101,7 +120,7 @@ function body(): AlertRuleBody {
     name: form.name.trim(),
     metric: form.metric,
     customMetricId: form.metric === "custom" ? form.customMetricId : null,
-    comparator: form.comparator,
+    comparator: usual.value ? "above" : form.comparator,
     threshold: threshold.value as number,
     windowMinutes: form.windowMinutes,
     minSamples: needsSamples(form.metric) ? Number(form.minSamples) : 0,
@@ -174,20 +193,32 @@ async function save() {
         <p v-else class="empty">{{ t("alertRuleModal.you_have_no_chart_this_can") }}</p>
       </FormField>
 
+      <FormField v-if="isUsage" :label="t('alertRuleModal.compare_with')" :hint="usual ? t('alertRuleModal.usual_hint') : undefined" :error="errors['params.compare']" as="div">
+        <SegmentedControl :model-value="form.compare" :options="COMPARE" :aria-label="t('alertRuleModal.compare_with')" data-testid="alert-compare" @update:model-value="pickCompare($event as 'fixed' | 'usual')" />
+      </FormField>
+
       <div class="row">
-        <FormField v-if="!isSecurity && !isEvaluation" :label="t('alertRuleModal.when_it')" as="div">
+        <FormField v-if="!isSecurity && !isEvaluation && !usual" :label="t('alertRuleModal.when_it')" as="div">
           <SegmentedControl v-model="form.comparator" :options="COMPARATORS" :aria-label="t('alertRuleModal.direction')" />
         </FormField>
         <FormField :label="isEvaluation && isScore && form.mode === 'drop' ? t('alertRuleModal.drop_by') : t('alertRuleModal.this_value')" :error="errors.threshold">
           <span class="with-unit">
             <TextInput v-model="form.threshold" type="number" :aria-label="t('alertRuleModal.threshold')" placeholder="0" />
-            <span v-if="unit || (isScore && form.mode === 'drop')" class="unit">{{ isScore && form.mode === 'drop' ? t("alertRuleModal.points") : unit }}</span>
+            <span v-if="usual" class="unit">{{ t("alertRuleModal.times_usual") }}</span>
+            <span v-else-if="unit || (isScore && form.mode === 'drop')" class="unit">{{ isScore && form.mode === 'drop' ? t("alertRuleModal.points") : unit }}</span>
           </span>
         </FormField>
         <FormField v-if="!isEvaluation" :label="t('alertRuleModal.over_the_last')" :error="errors.windowMinutes" as="div">
           <Select v-model="form.windowMinutes" :options="WINDOW_OPTIONS" :aria-label="t('alertRuleModal.window')" />
         </FormField>
       </div>
+
+      <FormField v-if="usual" class="half" :label="t('alertRuleModal.and_at_least')" :hint="t('alertRuleModal.floor_hint')" :error="errors['params.floor']">
+        <span class="with-unit">
+          <TextInput v-model="form.floor" type="number" :aria-label="t('alertRuleModal.and_at_least')" data-testid="alert-floor" />
+          <span v-if="unit" class="unit">{{ unit }}</span>
+        </span>
+      </FormField>
 
       <FormField
         v-if="needsSamples(form.metric)"

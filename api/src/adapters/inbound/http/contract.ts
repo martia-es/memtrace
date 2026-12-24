@@ -1879,7 +1879,7 @@ export interface AlertRuleDto {
   id: string;
   experimentId: string;
   name: string;
-  metric: "error_rate" | "latency_p95" | "cost" | "satisfaction" | "custom" | "security_detections" | "security_blocked" | "eval_score" | "eval_stale";
+  metric: "error_rate" | "latency_p95" | "cost" | "satisfaction" | "custom" | "security_detections" | "security_blocked" | "eval_score" | "eval_stale" | "tokens" | "model_calls" | "requests" | "max_calls_per_request";
   /** la gráfica guardada de una regla `custom`; null si se borró */
   customMetricId: string | null;
   comparator: "above" | "below";
@@ -1897,6 +1897,9 @@ export interface AlertRuleDto {
     target?: string;
     score?: string;
     mode?: "absolute" | "drop";
+    /** reglas de uso: con `usual` el umbral son veces lo normal y `floor` el mínimo absoluto */
+    compare?: "usual";
+    floor?: number;
   };
   createdAt: string;
   updatedAt: string;
@@ -1972,6 +1975,7 @@ export interface OpenAlertDto {
   comparator: "above" | "below";
   windowMinutes: number;
   recipients: number;
+  params?: AlertRuleDto["params"];
   /** la persona ya marcó como leído después de que se disparara */
   read: boolean;
 }
@@ -1997,6 +2001,7 @@ export interface NotificationDto {
   windowMinutes: number | null;
   spentUsd: number | null;
   recipients: number;
+  params?: AlertRuleDto["params"];
   read: boolean;
 }
 

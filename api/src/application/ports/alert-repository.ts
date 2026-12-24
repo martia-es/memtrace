@@ -38,6 +38,7 @@ export interface OpenAlert {
   windowMinutes: number;
   /** cuántas direcciones recibirían el correo; las direcciones no salen de la API */
   recipients: number;
+  params?: AlertRule["params"];
 }
 
 export interface NewAlertEvent {
