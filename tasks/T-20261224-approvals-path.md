@@ -1,6 +1,6 @@
 ---
 id: T-20261224-approvals-path
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/ApprovalFlowChart.vue
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: e8fa1436cf08
 sessions: 5cb07b61-8083-47de-ab1f-e4b7ce0d55f2
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Approvals shown as a visual path
 
