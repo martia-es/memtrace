@@ -1,6 +1,6 @@
 ---
 id: T-20261224-dataset-generation
-status: definition
+status: in_progress
 phase: "Fase 1.75: Evaluación offline"
 review: human
 files:
@@ -18,7 +18,7 @@ files:
   - kustomization.yaml
 approved_by: Marta
 approved_on: 2026-12-24
-fingerprint: e64146d60e15
+fingerprint: c2200a7e7b47
 sessions: f27ee6b2-12cc-4727-aa1a-9715e1698cd4
 ---
 # Generar ejemplos de dataset con IA y marcar el origen de cada item
@@ -69,7 +69,7 @@ Maqueta: `project/DatasetsGenerar.dc.html` en https://claude.ai/artifact/6gwybEL
 - [ ] Generar y cambiar el modelo quedan en el registro de auditoría
 
 ## Next step
-Marta vuelve a aprobar (se añadió `kustomization.yaml`); después, `verification`, despliegue y prueba con Groq.
+Desplegar la rama con permiso de Marta y probar con Groq (criterio sin marcar); después `verification`, `/confirm`, `/accept` y fusión a main.
 
 ## History
 - 2026-12-24: definición creada.
