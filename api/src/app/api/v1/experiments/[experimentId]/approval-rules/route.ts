@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow, parseQueryOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -35,7 +36,9 @@ export async function PUT(request: Request, context: { params: Promise<{ experim
     const ctx = await requirePermission(experimentId, "approval:manage");
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(approvalRuleBody, request);
-    return json(toApprovalRuleDto(await getApprovals().setRule({ type: "experiment", id: experimentId }, await organizationOf(experimentId), ctx.user.id, body)));
+    const rule = await getApprovals().setRule({ type: "experiment", id: experimentId }, await organizationOf(experimentId), ctx.user.id, body);
+    await auditExperiment(ctx.user, experimentId, "approval_rule.update", { type: "approval_rule", id: `${body.action}:${body.stage}` });
+    return json(toApprovalRuleDto(rule));
   });
 }
 
@@ -47,6 +50,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ expe
     if (ctx instanceof Response) return ctx;
     const query = parseQueryOrThrow(approvalRuleQuery, request);
     await getApprovals().deleteRule({ type: "experiment", id: experimentId }, query.action, query.stage);
+    await auditExperiment(ctx.user, experimentId, "approval_rule.delete", { type: "approval_rule", id: `${query.action}:${query.stage}` });
     return json({ deleted: true });
   });
 }

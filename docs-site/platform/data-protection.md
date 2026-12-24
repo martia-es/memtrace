@@ -79,13 +79,22 @@ Operators: the job is the `retention-purge` CronJob. To run it now, `kubectl -n 
 | Action | When |
 |---|---|
 | Opened a trace / a conversation | A person opened the content of a trace or a conversation. Opening the same one again within five minutes counts once |
-| Exported data | Every export, with the kind of data, the range and the number of records |
+| Exported data or the audit log | Every export, with the range and the number of records; when it finishes, its count and SHA-256 |
 | Changed retention / Deleted expired traces | A person changed a period, or the nightly job deleted something |
 | Added a member, created or revoked an API key | Changes of who has access |
+| SSO, SCIM and personal tokens; access to deployments | Sign-in settings, group mappings, what the identity provider provisions (actor `scim`), tokens and grants. A personal token appears in each organization of its owner |
+| Connections, agent profile, approvals, deployments, prompts, evaluator targets | Declaring, approving or blocking a connection; approval rules and decisions; creating and running deployments; publishing a prompt version and moving or removing its tags |
+| Deletions | Datasets, dataset items and folders, reports, custom metrics, annotations, user feedback, draft prompt versions |
 | Created or revoked a partner relationship or a partner grant; a consultancy person entering your data | See [Access control](/platform/access-control). Entering is recorded at most once per person and experiment every five minutes, and your own staff's reads are not marked as partner access |
 | Created, changed or deleted an alert; set or removed the cost budget | Changes to what is monitored and who is emailed (the log keeps how many addresses, not the addresses) |
 
-Lists, metrics and dashboards are **not** recorded: they carry no content and would bury the entries that matter. The log stores identifiers (which trace, which person), never the content itself. Entries cannot be edited or deleted from MemTrace and are removed after one year. Reading the log needs the `audit:read` permission, which `org_admin` has.
+Sign-ins, lists, metrics, dashboards and edits that are not about security (datasets, reports, themes) are **not** recorded: they would bury the entries that matter. The log stores identifiers (which trace, which person), never the content itself. Entries cannot be edited or deleted from MemTrace and are removed after one year. Reading the log needs the `audit:read` permission, which `org_admin` has.
+
+### Download the audit log
+
+In the same screen, pick a range of up to 31 days, press **Prepare download** and then **Download**. You get a JSON Lines file, oldest entry first. The download is recorded before it starts.
+
+Each finished download, of the log or of your data, leaves an **Export completed** entry with a **Manifest**: the number of records and the SHA-256 of the file. Compare them to know the file arrived complete and unchanged (`shasum -a 256 file.jsonl`). A download that was cut short has no manifest. The manifest is not a digital signature.
 
 ## Export your data
 

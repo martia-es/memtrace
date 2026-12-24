@@ -29,7 +29,7 @@ vi.mock("@/dependency-container", () => ({
   getAlerts: () =>
     new AlertService(
       state.repo,
-      new AuditService({ append: async (e) => void state.audit.push(e), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 }),
+      new AuditService({ append: async (e) => void state.audit.push(e), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 }),
       async () => [],
       () => new Date("2026-10-10T12:00:00.000Z"),
     ),

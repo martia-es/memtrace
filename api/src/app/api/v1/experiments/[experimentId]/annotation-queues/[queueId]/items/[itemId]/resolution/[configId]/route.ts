@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -28,6 +29,7 @@ export async function DELETE(_request: Request, context: Params) {
     const ctx = await requirePermission(experimentId, "queue:curate");
     if (ctx instanceof Response) return ctx;
     await getAnnotationQueues().clearResolution(experimentId, queueId, itemId, configId);
+    await auditExperiment(ctx.user, experimentId, "annotation.delete", { type: "queue_item", id: itemId }, "best-effort", { configId });
     return new Response(null, { status: 204 });
   });
 }

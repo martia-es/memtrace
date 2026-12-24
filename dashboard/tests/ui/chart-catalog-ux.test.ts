@@ -94,39 +94,54 @@ describe("rename right where the step is picked (ADR-079)", () => {
 });
 
 describe("Data catalog page (ADR-079)", () => {
-  it("lists steps and attributes, keeps edits pending and saves them all with the Save changes button", async () => {
+  const get = (w: VueWrapper, id: string) => w.find(`[data-testid='${id}']`);
+  const input = (w: VueWrapper, id: string) => w.find<HTMLInputElement>(`[data-testid='${id}']`);
+
+  it("shows the chosen step on the right and saves it with its own button", async () => {
     const identity = new FakeIdentityApi();
     const w = await openPage(identity);
-    expect(w.find("[data-testid='catalog-row-step-chain']").exists()).toBe(true);
-    expect(w.find("[data-testid='catalog-row-attribute-city']").exists()).toBe(true);
-    expect(w.find("[data-testid='catalog-savebar']").exists()).toBe(false);
-
-    const input = w.find<HTMLInputElement>("[data-testid='catalog-input-step-chain']");
-    await input.setValue("Personal data filter");
-    await input.trigger("change");
-    await w.find<HTMLSelectElement>("[data-testid='catalog-visibility-attribute-city']").setValue("hidden");
-    await flushPromises();
+    await get(w, "catalog-row-step-chain").trigger("click");
+    expect(get(w, "catalog-save").attributes("disabled")).toBeDefined();
+    await input(w, "catalog-input-step-chain").setValue("  Personal data filter ");
+    expect(get(w, "catalog-unsaved-step-chain").exists()).toBe(true);
     expect(identity.catalogCalls).toEqual([]);
-    expect(w.find("[data-testid='catalog-savebar']").text()).toContain("2 unsaved changes");
-
-    await w.find("[data-testid='catalog-save']").trigger("click");
+    await get(w, "catalog-save").trigger("click");
     await flushPromises();
-    expect(identity.catalogCalls).toEqual([
-      { method: "save", args: ["e1", { kind: "step", key: "chain", displayName: "Personal data filter", visibility: "auto" }] },
-      { method: "save", args: ["e1", { kind: "attribute", key: "city", displayName: null, visibility: "hidden" }] },
-    ]);
-    expect(w.find("[data-testid='catalog-savebar']").exists()).toBe(false);
+    expect(identity.catalogCalls).toEqual([{ method: "save", args: ["e1", { kind: "step", key: "chain", displayName: "Personal data filter", visibility: "auto" }] }]);
+    expect(get(w, "catalog-row-step-chain").text()).toContain("Personal data filter");
+    expect(get(w, "catalog-unsaved-step-chain").exists()).toBe(false);
+    await get(w, "catalog-reset-step-chain").trigger("click");
+    await flushPromises();
+    expect(identity.catalogCalls.at(-1)).toEqual({ method: "delete", args: ["e1", "step", "chain"] });
   });
 
-  it("discards pending edits without saving", async () => {
+  it("keeps an unsaved edit when choosing another item, and discards it on demand", async () => {
     const identity = new FakeIdentityApi();
     const w = await openPage(identity);
-    await w.find("[data-testid='catalog-input-step-chain']").setValue("Something");
-    expect(w.find("[data-testid='catalog-savebar']").exists()).toBe(true);
-    await w.find("[data-testid='catalog-discard']").trigger("click");
-    expect(w.find("[data-testid='catalog-savebar']").exists()).toBe(false);
-    expect(w.find<HTMLInputElement>("[data-testid='catalog-input-step-chain']").element.value).toBe("");
+    await get(w, "catalog-row-step-chain").trigger("click");
+    await input(w, "catalog-input-step-chain").setValue("Mine");
+    await get(w, "tab-attribute").trigger("click");
+    expect(get(w, "catalog-visibility-attribute-city").exists()).toBe(true);
+    await get(w, "tab-step").trigger("click");
+    await get(w, "catalog-row-step-chain").trigger("click");
+    expect(input(w, "catalog-input-step-chain").element.value).toBe("Mine");
+    await get(w, "catalog-discard").trigger("click");
+    expect(input(w, "catalog-input-step-chain").element.value).toBe("");
     expect(identity.catalogCalls).toEqual([]);
+  });
+
+  it("says which saved charts use the item and shows the reason of a refused name", async () => {
+    const identity = new FakeIdentityApi();
+    identity.listCustomMetrics = async () => [{ id: "m1", name: "Chains per day", createdAt: "t", definition: { chartType: "line", stepTypes: ["chain"], metric: "count", metricAttribute: null, groupByAttribute: null, filters: [] } }];
+    identity.catalogError = Object.assign(new Error("used"), { fields: { displayName: "Already used" } });
+    const w = await openPage(identity);
+    await get(w, "catalog-row-step-chain").trigger("click");
+    expect(get(w, "catalog-used-in").text()).toContain("Chains per day");
+    await input(w, "catalog-input-step-chain").setValue("Tools");
+    await get(w, "catalog-save").trigger("click");
+    await flushPromises();
+    expect(w.text()).toContain("Already used");
+    expect(input(w, "catalog-input-step-chain").element.value).toBe("Tools");
   });
 
   it("filters by technical key or by the visible name", async () => {
@@ -165,7 +180,8 @@ describe("Data catalog page (ADR-079)", () => {
 
   it("is read-only for people without the catalog permission", async () => {
     const w = await openPage(new FakeIdentityApi(), "governance");
-    expect(w.find<HTMLInputElement>("[data-testid='catalog-input-step-chain']").element.disabled).toBe(true);
+    expect(w.find<HTMLInputElement>("[data-testid^='catalog-input-step-']").element.disabled).toBe(true);
+    expect(w.find("[data-testid='catalog-save']").exists()).toBe(false);
     expect(w.text()).toContain("You can look but not change it");
   });
 });

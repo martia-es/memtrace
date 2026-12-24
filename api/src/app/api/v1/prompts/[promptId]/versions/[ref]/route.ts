@@ -1,3 +1,4 @@
+import { auditPrompt } from "@/adapters/inbound/http/audit-context";
 import { requirePromptPermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { json } from "@/adapters/inbound/http/problem";
@@ -15,6 +16,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ pro
     if (ctx instanceof Response) return ctx;
     if (!/^\d+$/.test(ref)) throw new PromptNotFoundError(`Version "${ref}"`);
     await getPrompts().discardDraft(promptId, Number(ref));
+    await auditPrompt(ctx.user, ctx.prompt, "prompt_version.delete", { version: Number(ref) });
     return json({ deleted: true });
   });
 }

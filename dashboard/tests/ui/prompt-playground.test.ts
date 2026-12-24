@@ -76,12 +76,12 @@ describe("prompt playground (ADR-071)", () => {
     expect(result.find("a").exists()).toBe(true); // link to the trace
   });
 
-  it("never offers production", async () => {
+  it("shows production but does not let you choose it, and names the environment on the run button", async () => {
     const { wrapper } = await openTry({ assistants: agent() });
-    await chooseOption(wrapper.element, "[data-testid='playground-deployment']", "DEV · https://dev.acme.test/weather").catch(() => undefined);
-    const text = wrapper.find("[data-testid='playground']").text();
-    expect(text).toContain("DEV");
-    expect(text).not.toContain("PRO ·");
+    expect(wrapper.find("[data-testid='playground-env-pro']").attributes("disabled")).toBeDefined();
+    expect(wrapper.find("[data-testid='playground-env-dev']").attributes("aria-pressed")).toBe("true");
+    expect(wrapper.find("[data-testid='playground-blocked']").text()).toContain("never run in production");
+    expect(wrapper.find("[data-testid='playground-run']").text()).toBe("Run in DEV");
   });
 
   it("runs two versions side by side, each with its own answer", async () => {
@@ -89,7 +89,6 @@ describe("prompt playground (ADR-071)", () => {
     const { wrapper } = await openTry({ prompts, assistants: agent() });
     await chooseOption(wrapper.element, "[data-testid='playground-second']", "v1 · first draft");
     await type(wrapper, "playground-message", "hola");
-    expect(wrapper.find("[data-testid='playground-run']").text()).toBe("Run");
     await wrapper.find("[data-testid='playground-run']").trigger("click");
     await flushPromises();
     const versions = prompts.calls.filter((c) => c.method === "runPlayground").map((c) => (c.args[2] as { version: number }).version).sort();
@@ -139,7 +138,9 @@ describe("prompt playground (ADR-071)", () => {
 
   it("warns that the agent must read the prompt with the SDK when none has reported it in that environment", async () => {
     const without = (await openTry({ assistants: agent() })).wrapper;
-    expect(without.find("[data-testid='playground-not-reading']").text()).toContain("memtrace.prompts");
+    expect(without.find("[data-testid='playground-not-reading']").text()).toContain("isn’t set up for tests");
+    await without.find("[data-testid='playground-setup']").trigger("click");
+    expect(without.find("[data-testid='playground-setup-steps']").text()).toContain("memtrace.prompts");
     document.body.innerHTML = "";
     const prompts = new FakePromptApi();
     prompts.detail = promptDetail({ usage: [{ experimentId: "exp-1", environment: "dev", tag: "dev", version: 2, lastSeenAt: new Date().toISOString(), active: true }] });

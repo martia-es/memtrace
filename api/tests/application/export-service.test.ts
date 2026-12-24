@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { AuditService } from "@/application/audit-service";
 import { ExportService } from "@/application/export-service";
@@ -19,6 +20,8 @@ function setup(opts: { rows?: number; auditFails?: boolean } = {}) {
       entries.push(e);
     },
     list: async () => ({ items: [], nextCursor: null }),
+    snapshot: async () => ({ rows: 0, maxId: "0" }),
+    scan: async () => [],
     purgeOlderThan: async () => 0,
   };
   const exporter: DataExporter = {
@@ -40,9 +43,22 @@ describe("ExportService (ADR-084)", () => {
     const lines: string[] = [];
     for await (const line of started.lines) lines.push(line);
     expect(lines).toEqual(['{"a":1}', '{"a":2}']);
-    expect(events).toEqual(["audit", "stream-start"]);
+    expect(events).toEqual(["audit", "stream-start", "audit"]);
     expect(entries[0]).toMatchObject({ action: "data.export", actorLabel: "ana@example.com", experimentId: "exp1", metadata: { kind: "traces", rows: 2 } });
     expect(started.filename).toBe("weather-traces-2026-10-01_2026-10-02.jsonl");
+  });
+
+  it("leaves a manifest with the count and SHA-256 of the bytes only when every line went out", async () => {
+    const { service, entries } = setup();
+    const started = await service.start(input);
+    let file = "";
+    for await (const line of started.lines) file += `${line}\n`;
+    expect(entries[1]).toMatchObject({ action: "export.completed", targetId: started.exportId, metadata: { records: 2, sha256: createHash("sha256").update(file).digest("hex") } });
+    expect(createHash("sha256").update(file.replace("1", "9")).digest("hex")).not.toBe(entries[1]!.metadata.sha256);
+
+    const cut = setup();
+    for await (const _line of (await cut.service.start(input)).lines) break;
+    expect(cut.entries.map((e) => e.action)).toEqual(["data.export"]);
   });
 
   it("an export that cannot be recorded does not happen", async () => {

@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import type { PromptPlaygroundResponse, PromptUsageDto, PromptVersionDto } from "@contract";
 import { describeApiError } from "@/application/describe-api-error";
-import { agentReadsPrompt, playgroundTargets, replayInputOf } from "@/domain/prompt-playground";
+import { agentReadsPrompt, playgroundChoices, playgroundTargets, replayInputOf } from "@/domain/prompt-playground";
 import { formatDuration } from "@/domain/format";
 import { useAssistantApi } from "../composables/useAssistantApi";
 import { useAsync } from "../composables/useAsync";
@@ -13,6 +13,7 @@ import Select from "./Select.vue";
 import TextInput from "./TextInput.vue";
 import Button from "./Button.vue";
 import Pill from "./Pill.vue";
+import SegmentedControl from "./SegmentedControl.vue";
 import { t } from "../i18n";
 
 /**
@@ -28,12 +29,22 @@ const api = usePromptApi();
 const card = useAsync((signal) => assistants.getAssistant(props.experimentId, signal));
 onMounted(() => void card.run());
 const targets = computed(() => (card.data.value ? playgroundTargets(card.data.value) : null));
-const deploymentOptions = computed(() => (targets.value?.usable ?? []).map((t) => ({ label: t.label, value: t.deployment.id })));
+const choices = computed(() => (card.data.value ? playgroundChoices(card.data.value) : []));
+const environmentOptions = computed(() => choices.value.map((c) => ({
+  value: c.deployment.id,
+  label: c.disabledReason ? t("promptPlayground.env_not_available", { env: c.label }) : c.label,
+  disabled: c.disabledReason !== null,
+  testid: `playground-env-${c.deployment.environment.key}`,
+})));
+const blocked = computed(() => choices.value.filter((c) => c.disabledReason !== null));
+const selected = computed(() => targets.value?.usable.find((t) => t.deployment.id === deploymentId.value) ?? null);
+const environmentName = computed(() => selected.value?.deployment.environment.label ?? "");
+const showSetup = ref(false);
 const deploymentId = ref<string | null>(null);
 watch(targets, (t) => {
   if (deploymentId.value === null && t?.usable[0]) deploymentId.value = t.usable[0].deployment.id;
 }, { immediate: true });
-const environmentKey = computed(() => targets.value?.usable.find((t) => t.deployment.id === deploymentId.value)?.deployment.environment.key ?? null);
+const environmentKey = computed(() => selected.value?.deployment.environment.key ?? null);
 const reads = computed(() => (environmentKey.value ? agentReadsPrompt(props.usage, environmentKey.value) : true));
 
 // ---- qué versiones
@@ -124,26 +135,35 @@ async function run() {
     <p v-else-if="targets?.unavailable" class="warn" data-testid="playground-unavailable">{{ targets.unavailable }}</p>
 
     <template v-else-if="targets">
+      <p class="intro">{{ t("promptPlayground.try_how_your_agent_answers") }} <b>{{ t("promptPlayground.nothing_changes_for_your_users") }}</b></p>
+
+      <b class="step">{{ t("promptPlayground.step_where") }}</b>
       <div class="pick">
-        <b>{{ t("promptPlayground.test") }}</b>
-        <Select v-model="first" :options="versionOptions" data-testid="playground-first" />
-        <b>{{ t("promptPlayground.against") }}</b>
-        <Select v-model="second" :options="secondOptions" placeholder="nothing" data-testid="playground-second" />
-        <Button size="sm" v-if="second !== null" data-testid="playground-clear" @click="second = null">{{ t("promptPlayground.clear") }}</Button>
-        <template v-if="deploymentOptions.length > 1">
-          <span class="muted">{{ t("promptPlayground.in") }}</span>
-          <Select v-model="deploymentId" :options="deploymentOptions" data-testid="playground-deployment" />
-        </template>
-        <span v-else-if="deploymentOptions[0]" class="tag mono" data-testid="playground-deployment-label">{{ deploymentOptions[0].label }}</span>
-        <span class="grow" />
-        <span class="faint small">{{ t("promptPlayground.runs_the_real_agent_nothing_is") }}</span>
+        <SegmentedControl v-model="deploymentId" :options="environmentOptions" :aria-label="t('promptPlayground.step_where')" data-testid="playground-deployment" />
+        <span v-if="selected" class="faint mono small" data-testid="playground-deployment-label">{{ selected.deployment.apiUrl }}</span>
+      </div>
+      <p v-for="c in blocked" :key="c.deployment.id" class="faint small" data-testid="playground-blocked">{{ c.label }}: {{ c.disabledReason }}</p>
+
+      <div v-if="!reads" class="notice" data-testid="playground-not-reading">
+        <p class="warn small">
+          {{ t("promptPlayground.your_agent_is_not_set_up", { env: environmentName }) }}
+          <Button variant="link" :aria-expanded="showSetup" data-testid="playground-setup" @click="showSetup = !showSetup">{{ t("promptPlayground.how_to_set_it_up") }}</Button>
+        </p>
+        <p v-if="showSetup" class="small" data-testid="playground-setup-steps">
+          {{ t("promptPlayground.setup_read_with") }} <code>memtrace.prompts</code>{{ t("promptPlayground.setup_run_with") + " " }}<code>MEMTRACE_ALLOW_PROMPT_OVERRIDE=true</code>{{ " " + t("promptPlayground.and_the") + " " }}<code>PromptOverrideMiddleware</code>.
+        </p>
       </div>
 
-      <p v-if="!reads" class="warn small" data-testid="playground-not-reading">
-        {{ t("promptPlayground.no_agent_has_reported_reading_this", { env: environmentKey }) }} <code>memtrace.prompts</code>
-        {{ t("promptPlayground.and_runs_with") + " " }}<code>MEMTRACE_ALLOW_PROMPT_OVERRIDE=true</code>{{ " " + t("promptPlayground.and_the") + " " }}<code>PromptOverrideMiddleware</code>{{ t("promptPlayground.you_can_still_try_memtrace_tells") }}
-      </p>
+      <b class="step">{{ t("promptPlayground.step_compare") }}</b>
+      <div class="pick">
+        <span>{{ t("promptPlayground.version_to_test") }}</span>
+        <Select v-model="first" :options="versionOptions" data-testid="playground-first" />
+        <span>{{ t("promptPlayground.compare_with") }}</span>
+        <Select v-model="second" :options="secondOptions" :placeholder="t('promptPlayground.none')" data-testid="playground-second" />
+        <Button size="sm" v-if="second !== null" data-testid="playground-clear" @click="second = null">{{ t("promptPlayground.clear") }}</Button>
+      </div>
 
+      <b class="step">{{ t("promptPlayground.step_message") }}</b>
       <section class="panel">
         <header>
           <b>{{ t("promptPlayground.message") }}</b>
@@ -170,7 +190,7 @@ async function run() {
           <TextInput v-model="traceId" mono size="sm" :placeholder="t('promptPlayground.or_load_it_from_a_trace')" class="trace-id" data-testid="playground-trace" @keydown.enter.prevent="loadTrace" />
           <Button size="sm" :disabled="loadingTrace || traceId.trim() === ''" data-testid="playground-load" @click="loadTrace">{{ t("promptPlayground.load") }}</Button>
           <span class="grow" />
-          <Button variant="primary" :disabled="!canRun" data-testid="playground-run" @click="run">{{ running ? t("promptPlayground.running") : t("promptPlayground.run") }}</Button>
+          <Button variant="primary" :disabled="!canRun" data-testid="playground-run" @click="run">{{ running ? t("promptPlayground.running") : t("promptPlayground.run_in", { env: environmentName }) }}</Button>
         </footer>
       </section>
 
@@ -212,6 +232,20 @@ async function run() {
 }
 .grow {
   flex: 1;
+}
+.intro {
+  margin: 0;
+}
+.step {
+  margin-top: 6px;
+}
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--mt-soft-2);
 }
 .muted {
   color: var(--mt-muted);

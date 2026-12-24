@@ -59,6 +59,7 @@ import { PromptService } from "@/application/prompt-service";
 import { AgentSecurityService } from "@/application/agent-security-service";
 import { CostSplitService } from "@/application/cost-split-service";
 import { PromptEvidenceService } from "@/application/prompt-evidence-service";
+import { FailureFunnelService } from "@/application/failure-funnel-service";
 import { PromptFailureService } from "@/application/prompt-failure-service";
 import { PromptMapService } from "@/application/prompt-map-service";
 import { ChartCatalogService } from "@/application/chart-catalog-service";
@@ -138,6 +139,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceCostSplit?: CostSplitService;
   __memtraceAgentSecurity?: AgentSecurityService;
   __memtracePromptFailures?: PromptFailureService;
+  __memtraceFailureFunnel?: FailureFunnelService;
   __memtracePromptGate?: PromptGateService;
   __memtracePromptMap?: PromptMapService;
   __memtracePromptPlayground?: PromptPlaygroundService;
@@ -638,6 +640,20 @@ export function getPromptFailures(): PromptFailureService {
     );
   }
   return globalForContainer.__memtracePromptFailures;
+}
+
+export function getFailureFunnel(): FailureFunnelService {
+  if (!globalForContainer.__memtraceFailureFunnel) {
+    const config = configFromEnv();
+    globalForContainer.__memtraceFailureFunnel = new FailureFunnelService(
+      getTraceRepository(),
+      getScoreRepository(),
+      new ClickHouseUserFeedbackRepository(createEvaluationWriteClient(config), createReadOnlyClient(config), config.database, config.maxConcurrentQueries),
+      getAnnotation(),
+      getIdentity().identityRepository,
+    );
+  }
+  return globalForContainer.__memtraceFailureFunnel;
 }
 
 /** Sondeo de /health para «Comprobar ahora»; mismo adapter y mismas reglas SSRF que el worker. */

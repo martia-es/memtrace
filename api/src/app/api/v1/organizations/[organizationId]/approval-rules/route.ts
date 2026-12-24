@@ -1,3 +1,4 @@
+import { auditOrganization } from "@/adapters/inbound/http/audit-context";
 import { requireOrganizationPermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow, parseQueryOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -28,7 +29,9 @@ export async function PUT(request: Request, context: { params: Promise<{ organiz
     const user = await requireOrganizationPermission(organizationId, "approval:manage");
     if (user instanceof Response) return user;
     const body = await parseJsonOrThrow(approvalRuleBody, request);
-    return json(toApprovalRuleDto(await getApprovals().setRule({ type: "organization", id: organizationId }, organizationId, user.id, body)));
+    const rule = await getApprovals().setRule({ type: "organization", id: organizationId }, organizationId, user.id, body);
+    await auditOrganization(user, organizationId, "approval_rule.update", { type: "approval_rule", id: `${body.action}:${body.stage}` });
+    return json(toApprovalRuleDto(rule));
   });
 }
 
@@ -40,6 +43,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ orga
     if (user instanceof Response) return user;
     const query = parseQueryOrThrow(approvalRuleQuery, request);
     await getApprovals().deleteRule({ type: "organization", id: organizationId }, query.action, query.stage);
+    await auditOrganization(user, organizationId, "approval_rule.delete", { type: "approval_rule", id: `${query.action}:${query.stage}` });
     return json({ deleted: true });
   });
 }

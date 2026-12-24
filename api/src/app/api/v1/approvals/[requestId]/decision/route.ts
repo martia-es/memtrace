@@ -1,3 +1,4 @@
+import { auditPrompt } from "@/adapters/inbound/http/audit-context";
 import { requireApprovalAccess } from "@/adapters/inbound/http/approval-access";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -18,6 +19,8 @@ export async function POST(request: Request, context: { params: Promise<{ reques
     const ctx = await requireApprovalAccess(requestId);
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(approvalDecisionBody, request);
-    return json(toApprovalRequestDto(await getApprovals().decide(requestId, ctx.user.id, body)));
+    const result = await getApprovals().decide(requestId, ctx.user.id, body);
+    await auditPrompt(ctx.user, ctx.prompt, "approval.decide", { requestId, decision: body.decision });
+    return json(toApprovalRequestDto(result));
   });
 }

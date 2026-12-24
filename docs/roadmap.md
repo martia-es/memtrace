@@ -273,6 +273,7 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 - [x] **Retención de trazas configurable**: por organización y, más corto, por experimento (1-365 días, 30 por defecto); CronJob diario `retention-purge` con un usuario de ClickHouse de privilegios mínimos (`retention_worker`); el TTL de las tablas pasa a ser el techo (365 días). Permiso `retention:manage` (`org_admin`). **Pendiente**: el dashboard solo consulta 30 días como máximo
 - [x] **Registro de auditoría** (`audit_log`, PostgreSQL, solo se añade): aperturas de contenido de trazas y conversaciones, exportaciones, cambios y purgas de retención, altas de miembros y claves de API. Consulta en Admin con `audit:read` (`org_admin`); retención propia de un año
 - [x] **Exportación en JSON Lines** de trazas, anotaciones, feedback y scores (hasta 31 días y 2.000.000 de registros por fichero), registrada en la auditoría antes del primer byte. Permiso `data:export` (`technical`; `org_admin` no lee datos por diseño)
+- [x] **Registro completo y exportable**: también accesos (SSO, SCIM, tokens), decisiones de gobierno, despliegues, prompts y borrados; descarga del registro en JSON Lines (`audit:read`) y comprobante con nº de registros y SHA-256 para cada exportación. **Pendiente**: envío nocturno a un almacenamiento compatible con S3 y guía para SIEM
 
 ---
 

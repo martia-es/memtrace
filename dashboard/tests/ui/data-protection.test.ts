@@ -258,6 +258,19 @@ describe("Data protection tab (organization)", () => {
       expect(identity.auditRequests.at(-1)).toMatchObject({ cursor: "1" });
     });
 
+    it("prepares a download of a date range and links each finished export to its manifest", async () => {
+      const identity = withRetention(new Fake([org], [exp()]));
+      identity.auditPage = { items: [entry("9", { action: "export.completed", targetType: "export", targetId: "e-42", metadata: { kind: "audit", records: 3 } })], nextCursor: null };
+      const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);
+      expect(wrapper.text()).toContain("audit, Records: 3");
+      expect(wrapper.find('a[href="/api/v1/organizations/org-1/audit/export/e-42/manifest"]').text()).toBe("Manifest");
+
+      await button(wrapper, "Prepare download")[0]!.trigger("click");
+      await flushPromises();
+      expect(wrapper.text()).toContain("Entries ready: 3");
+      expect(wrapper.find('a[href^="/api/v1/organizations/org-1/audit/export?from="]').text()).toBe("Download");
+    });
+
     it("says so when there is nothing to show", async () => {
       const identity = withRetention(new Fake([org], [exp()]));
       const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:data", identity);

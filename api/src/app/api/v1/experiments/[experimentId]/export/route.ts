@@ -1,3 +1,4 @@
+import { jsonlResponse } from "@/adapters/inbound/http/jsonl-response";
 import { limitExpensive } from "@/adapters/inbound/http/rate-limit";
 import { requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
@@ -36,30 +37,6 @@ export async function GET(request: Request, context: { params: Promise<{ experim
       to: q.get("to"),
     });
 
-    const encoder = new TextEncoder();
-    const iterator = started.lines[Symbol.asyncIterator]();
-    const body = new ReadableStream<Uint8Array>({
-      async pull(controller) {
-        try {
-          const next = await iterator.next();
-          if (next.done) controller.close();
-          else controller.enqueue(encoder.encode(`${next.value}\n`));
-        } catch (error) {
-          console.error("[export] stream failed:", error);
-          controller.error(error);
-        }
-      },
-      async cancel() {
-        await iterator.return?.();
-      },
-    });
-    return new Response(body, {
-      headers: {
-        "Content-Type": "application/x-ndjson",
-        "Content-Disposition": `attachment; filename="${started.filename}"`,
-        "X-Export-Rows": String(started.rows),
-        "Cache-Control": "no-store",
-      },
-    });
+    return jsonlResponse(started);
   });
 }

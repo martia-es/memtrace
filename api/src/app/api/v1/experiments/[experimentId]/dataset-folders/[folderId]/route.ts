@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requireUser } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -40,6 +41,7 @@ export async function DELETE(_request: Request, context: Context) {
     if (!folder || folder.experimentId !== experimentId) return problem(404, "Not Found", "Folder not found");
 
     await identityRepository.deleteDatasetFolder(folderId);
+    await auditExperiment(user, experimentId, "dataset_folder.delete", { type: "dataset_folder", id: folderId });
     return new Response(null, { status: 204 });
   });
 }

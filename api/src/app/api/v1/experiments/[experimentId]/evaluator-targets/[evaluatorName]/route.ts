@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requireUser } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -21,7 +22,9 @@ export async function PUT(request: Request, context: Context) {
       return problem(403, "Forbidden", "Missing permission: evaluator:manage");
     }
     const body = await parseJsonOrThrow(setEvaluatorTargetBody, request);
-    return json(toEvaluatorTargetDto(await getEvaluatorTargets().set(experimentId, decodeURIComponent(evaluatorName), body.targetPassRate, user.id)));
+    const target = await getEvaluatorTargets().set(experimentId, decodeURIComponent(evaluatorName), body.targetPassRate, user.id);
+    await auditExperiment(user, experimentId, "evaluator_target.update", { type: "evaluator", id: decodeURIComponent(evaluatorName) }, "best-effort", { targetPassRate: body.targetPassRate });
+    return json(toEvaluatorTargetDto(target));
   });
 }
 
@@ -36,6 +39,7 @@ export async function DELETE(_request: Request, context: Context) {
       return problem(403, "Forbidden", "Missing permission: evaluator:manage");
     }
     await getEvaluatorTargets().remove(experimentId, decodeURIComponent(evaluatorName));
+    await auditExperiment(user, experimentId, "evaluator_target.delete", { type: "evaluator", id: decodeURIComponent(evaluatorName) });
     return new Response(null, { status: 204 });
   });
 }

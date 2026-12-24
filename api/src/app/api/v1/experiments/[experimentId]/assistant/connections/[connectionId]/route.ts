@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_GOVERN, ASSISTANT_WRITE, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toConnectionDto } from "@/adapters/inbound/http/assistant-mappers";
 import { decideConnectionBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -17,6 +18,7 @@ export async function PATCH(request: Request, context: Ctx) {
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(decideConnectionBody, request);
     const connection = await getAssistantRegistry().decideConnection(experimentId, connectionId, body.status, ctx.user.id, body.note, body.peerExperimentId ?? null);
+    await auditExperiment(ctx.user, experimentId, "connection.decide", { type: "connection", id: connectionId }, "best-effort", { status: body.status });
     return json(toConnectionDto({ ...connection, usage: null }));
   });
 }
@@ -28,6 +30,7 @@ export async function DELETE(_request: Request, context: Ctx) {
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_WRITE);
     if (ctx instanceof Response) return ctx;
     await getAssistantRegistry().undeclareConnection(experimentId, connectionId);
+    await auditExperiment(ctx.user, experimentId, "connection.delete", { type: "connection", id: connectionId });
     return new Response(null, { status: 204 });
   });
 }

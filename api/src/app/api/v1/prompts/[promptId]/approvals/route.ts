@@ -1,3 +1,4 @@
+import { auditPrompt } from "@/adapters/inbound/http/audit-context";
 import { requirePromptPermission } from "@/adapters/inbound/http/auth-context";
 import type { PromptApprovalsResponse } from "@/adapters/inbound/http/contract";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
@@ -32,6 +33,8 @@ export async function POST(request: Request, context: { params: Promise<{ prompt
     const ctx = await requirePromptPermission(promptId, body.action === "publish" ? "prompt:write" : "prompt:promote");
     if (ctx instanceof Response) return ctx;
     const canBypass = await getIdentity().authorizationService.canInOrganization(ctx.user.id, ctx.prompt.organizationId, "governance:manage");
-    return json(toApprovalRequestDto(await getApprovals().open(ctx.prompt, ctx.user.id, body, canBypass)), 201);
+    const opened = await getApprovals().open(ctx.prompt, ctx.user.id, body, canBypass);
+    await auditPrompt(ctx.user, ctx.prompt, "approval.request", { action: body.action });
+    return json(toApprovalRequestDto(opened), 201);
   });
 }
