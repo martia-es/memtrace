@@ -1,6 +1,6 @@
 ---
 id: T-20261224-sdk-ts-lockfile
-status: verification
+status: done
 phase: SDK (ADR-095)
 files:
   - sdk/typescript/package-lock.json
@@ -8,6 +8,8 @@ sessions: 632938b3-4da8-4150-8c51-c461ba480c33
 approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: ff02d757c0ac
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Arreglar el package-lock del SDK TypeScript para poder publicar 0.5.0
 
@@ -29,7 +31,7 @@ La publicación `sdk-ts-v0.5.0` en npm falló en `npm ci`.
 - [x] Pruebas y build en verde con el lock nuevo | evidence: macOS y Linux, 155 passed 1 skipped y build ok
 
 ## Assumptions
-- [ ] Regenerar desde cero puede subir versiones de dependencias de desarrollo dentro de los rangos ya declarados
+- [x] Regenerar desde cero puede subir versiones de dependencias de desarrollo dentro de los rangos ya declarados | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta valida; fusionar a main, comprobar el CI y lanzar `gh workflow run sdk-typescript-publish.yml --ref main`.
