@@ -33,6 +33,8 @@ from memtrace.adapters.outbound.files.local_dataset_source import LocalFileDatas
 from memtrace.application.evaluation.runner import ResultsUploadError
 from memtrace.application.evaluators.basic import contains, exact_match
 from memtrace.application.evaluators.retrieval import MRR, HitRate, RecallAtK
+from memtrace.application.evaluators.similarity import Similarity
+from memtrace.application.evaluators.text import IsJson, JsonSchema, NumericClose, RegexMatch
 from memtrace.domain.evaluation import (
     EvalItem,
     EvalItemResult,
@@ -46,6 +48,7 @@ from memtrace.domain.evaluation import (
 )
 from memtrace.ports.outbound.evaluation import (
     DatasetSource,
+    EmbeddingClient,
     Evaluator,
     IncrementalResultsSink,
     LLMClient,
@@ -64,6 +67,12 @@ __all__ = [
     "RecallAtK",
     "MRR",
     "HitRate",
+    "IsJson",
+    "JsonSchema",
+    "RegexMatch",
+    "NumericClose",
+    "Similarity",
+    "EmbeddingClient",
     "DatasetSource",
     "LocalFileDatasetSource",
     "Evaluator",

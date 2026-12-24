@@ -99,7 +99,63 @@ class ExactMatch:
 
 Declare only the arguments you need: `input`, `output`, `expected_output` and `trace_id` are all available, but `run_experiment` passes only the ones your `__call__` declares (or all of them if it takes `**kwargs`). Return one `Score`, or a list of `Score`s if one evaluator computes several metrics.
 
-Two built-ins are included to get started: `memtrace.evaluation.exact_match` and `memtrace.evaluation.contains`.
+Built-ins ready to use: `exact_match` and `contains`, plus the ones below. [Retrieval metrics](#retrieval-metrics-recall-k-mrr) and [LLM judges](#llm-as-judge-evaluators) have their own sections.
+
+## Built-in evaluators without a judge
+
+::: code-group
+
+```python [Python]
+from memtrace import evaluation
+
+evaluators = [
+    evaluation.IsJson(),
+    evaluation.JsonSchema({"type": "object", "required": ["city"]}),
+    evaluation.RegexMatch(r"\d{5}"),
+    evaluation.NumericClose(tolerance=0.01),
+]
+```
+
+```ts [TypeScript]
+import { evaluation } from "@memtrace-ai/sdk";
+
+const evaluators = [
+  evaluation.isJson,
+  evaluation.jsonSchema({ type: "object", required: ["city"] }),
+  evaluation.regexMatch(/\d{5}/),
+  evaluation.numericClose({ tolerance: 0.01 }),
+];
+```
+
+:::
+
+| Score name | True when | Notes |
+|---|---|---|
+| `is_json` | the whole output is valid JSON | an object or array returned by your agent counts; JSON inside a ``` fence does not |
+| `json_schema` | the output is JSON that satisfies the schema | Python: `memtrace-ai[eval]` (`jsonschema`); TypeScript: `npm install ajv` |
+| `regex_match` | the pattern is found anywhere in the output | use `^...$` to match the whole output; non-text outputs are matched as compact JSON |
+| `numeric_close` | output and `expected_output` are numbers at most `tolerance` apart | absolute tolerance, `0` by default; numbers written as text are accepted; false without `expected_output` |
+
+## Similarity with embeddings
+
+`similarity` scores from 0 to 1 how close in meaning the output is to `expected_output` (cosine similarity of their embeddings). Every item calls your embeddings provider, so it has a cost. Items without `expected_output` get no score.
+
+::: code-group
+
+```python [Python]
+from memtrace import evaluation
+from memtrace.adapters.outbound.llm.openai_embeddings import OpenAIEmbeddingClient
+
+similarity = evaluation.Similarity(client=OpenAIEmbeddingClient())
+```
+
+```ts [TypeScript]
+const similarity = evaluation.similarity({ client: new evaluation.OpenAIEmbeddingClient() });
+```
+
+:::
+
+`OpenAIEmbeddingClient` works with any OpenAI-compatible server (OpenAI, Ollama, vLLM). It reads `OPENAI_API_KEY` and `OPENAI_BASE_URL`, or takes `api_key`, `base_url` (`apiKey`, `baseUrl`) and `model` (default `text-embedding-3-small`); the key is only required for OpenAI itself. For another provider, implement `EmbeddingClient`: `embed(texts)` returns one vector per text. Python: subclass `evaluation.EmbeddingClient`.
 
 ## Where the data comes from
 

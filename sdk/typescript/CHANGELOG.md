@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Evaluators that need no judge: `isJson`, `jsonSchema`, `regexMatch`, `numericClose` and `similarity` (embeddings, with `OpenAIEmbeddingClient` for any OpenAI-compatible server).
 - Spans name the MCP server of tools loaded with `MultiServerMCPClient` and the other agent they call (`memtrace.peer_agent`): sub-agents, handoffs and `@a2a-js/sdk` messages.
 - One-line security hooks: `securityMiddleware` for LangChain.js and `protectTools` for the OpenAI Agents SDK apply a tool policy and detectors. A blocked call answers the model with an error instead of throwing.
 - Retrieved documents keep their name, content and metadata (only with content capture on), shown in the dashboard.
