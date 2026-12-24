@@ -49,7 +49,7 @@
     "node": "^18.19.0 || >=20.6.0"
   },
   "scripts": {
-    "build": "tsup --entry.index src/index.ts --entry.langchain src/adapters/inbound/langchain/index.ts --entry.openai-agents src/adapters/inbound/openaiAgents/index.ts --format esm,cjs --dts --clean --external @memtrace-ai/sdk --external @langchain/core --external @openai/agents",
+    "build": "tsup --entry.index src/index.ts --entry.langchain src/adapters/inbound/langchain/index.ts --entry.openai-agents src/adapters/inbound/openaiAgents/index.ts --format esm,cjs --dts --clean --external @memtrace-ai/sdk --external @langchain/core --external @openai/agents --external ajv",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
@@ -67,16 +67,18 @@
     "@langchain/langgraph": "^1.4.21",
     "@openai/agents": "^0.20.0",
     "@types/node": "^24.0.0",
+    "ajv": "^8.20.0",
     "tsup": "^9.0.0",
     "typescript": "^5.9.0",
     "vitest": "^5.0.2",
     "zod": "^4.6.5"
   },
   "peerDependencies": {
-    "@langchain/core": ">=0.3.0",
-    "@openai/agents": ">=0.1.0",
     "@a2a-js/sdk": ">=1.0.0",
-    "@langchain/mcp-adapters": ">=2.0.0"
+    "@langchain/core": ">=0.3.0",
+    "@langchain/mcp-adapters": ">=2.0.0",
+    "@openai/agents": ">=0.1.0",
+    "ajv": ">=8.0.0"
   },
   "peerDependenciesMeta": {
     "@langchain/core": {
@@ -89,6 +91,9 @@
       "optional": true
     },
     "@langchain/mcp-adapters": {
+      "optional": true
+    },
+    "ajv": {
       "optional": true
     }
   }

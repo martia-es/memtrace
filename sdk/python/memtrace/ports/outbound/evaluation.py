@@ -8,7 +8,7 @@ source, and vice versa (see ADR-027).
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Iterable, List, Mapping, Optional, Protocol, Union
+from typing import Any, Iterable, List, Mapping, Optional, Protocol, Sequence, Union
 
 from memtrace.domain.evaluation import EvalItem, EvalItemResult, ExperimentResult, Score
 
@@ -121,4 +121,13 @@ class LLMClient(ABC):
     @abstractmethod
     def complete(self, *, system: str, prompt: str, model: Optional[str] = None) -> str:
         """Sends one request and returns the model's raw text reply (optionally an `LLMReply`)."""
+        ...
+
+
+class EmbeddingClient(ABC):
+    """What `Similarity` needs: turn texts into vectors. Same idea as `LLMClient`, for any vendor."""
+
+    @abstractmethod
+    def embed(self, *, texts: Sequence[str]) -> List[List[float]]:
+        """One vector per text, in the same order."""
         ...

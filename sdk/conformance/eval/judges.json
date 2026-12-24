@@ -1,0 +1,106 @@
+{
+  "description": "Criteria, Relevance and ContextPrecision: the stub client answers `reply`; each case expects a score or an error.",
+  "item": {
+    "input": "What is the refund period?",
+    "output": "30 days.",
+    "expectedOutput": "30 days"
+  },
+  "chunks": [
+    {
+      "text": "Refunds are accepted within 30 days."
+    },
+    {
+      "text": "We open on Mondays."
+    }
+  ],
+  "cases": [
+    {
+      "judge": "Criteria",
+      "params": {
+        "name": "polite",
+        "criteria": "The answer is polite"
+      },
+      "reply": "{\"score\": true, \"reasoning\": \"ok\"}",
+      "expect": {
+        "name": "polite",
+        "value": true,
+        "dataType": "boolean",
+        "source": "llm_judge",
+        "comment": "ok",
+        "judgeModel": "m",
+        "judgePromptHash": "b02a7105a738a684"
+      }
+    },
+    {
+      "judge": "Criteria",
+      "params": {
+        "name": "polite",
+        "criteria": "The answer is polite",
+        "scale": true
+      },
+      "reply": "```json\n{\"score\": 4, \"reasoning\": \"mostly\"}\n```",
+      "expect": {
+        "name": "polite",
+        "value": 0.75,
+        "dataType": "numeric",
+        "source": "llm_judge",
+        "comment": "4/5: mostly",
+        "judgeModel": "m",
+        "judgePromptHash": "6c601e07eb81d40d"
+      }
+    },
+    {
+      "judge": "Criteria",
+      "params": {
+        "name": "polite",
+        "criteria": "The answer is polite",
+        "scale": true
+      },
+      "reply": "{\"score\": 6}",
+      "expectError": true
+    },
+    {
+      "judge": "Criteria",
+      "params": {
+        "name": "polite",
+        "criteria": "The answer is polite"
+      },
+      "reply": "{\"score\": \"false\"}",
+      "expectError": true
+    },
+    {
+      "judge": "Relevance",
+      "params": {},
+      "reply": "{\"score\": 1, \"reasoning\": \"off topic\"}",
+      "expect": {
+        "name": "relevance",
+        "value": 0.0,
+        "dataType": "numeric",
+        "source": "llm_judge",
+        "comment": "1/5: off topic",
+        "judgeModel": "m",
+        "judgePromptHash": "820e69710b0beb57"
+      }
+    },
+    {
+      "judge": "ContextPrecision",
+      "params": {},
+      "reply": "{\"relevant\": [1], \"reasoning\": \"only the first\"}",
+      "expect": {
+        "name": "context_precision",
+        "value": 0.5,
+        "dataType": "numeric",
+        "source": "llm_judge",
+        "comment": "1/2: only the first",
+        "judgeModel": "m",
+        "judgePromptHash": "df3f13675a5bd9f9"
+      }
+    },
+    {
+      "judge": "ContextPrecision",
+      "params": {},
+      "reply": "{\"relevant\": [3]}",
+      "expectError": true
+    }
+  ]
+}

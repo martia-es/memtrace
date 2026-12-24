@@ -11,9 +11,9 @@ see `adapters/outbound/llm` for a default one.
 import hashlib
 import json
 from abc import ABC, abstractmethod
-from typing import Any, Iterator, Mapping, Optional
+from typing import Any, Iterator, Mapping, Optional, Union
 
-from memtrace.domain.evaluation import Score
+from memtrace.domain.evaluation import Score, ScoreDataType
 from memtrace.ports.outbound.evaluation import LLMClient
 
 _RESPONSE_INSTRUCTIONS = (
@@ -100,14 +100,21 @@ class LLMJudgeEvaluator(ABC):
         trace_id: Optional[str] = None,
     ) -> Score:
         prompt = self.build_prompt(input=input, output=output, expected_output=expected_output, metadata=metadata)
-        raw = self._client.complete(system=self.system_prompt(), prompt=prompt, model=self._model)
+        raw = self._ask(prompt)
         parsed = _parse_response(raw)
+        return self._verdict(raw, value=bool(parsed["score"]), data_type="boolean", comment=parsed.get("reasoning"))
+
+    def _ask(self, prompt: str) -> str:
+        return self._client.complete(system=self.system_prompt(), prompt=prompt, model=self._model)
+
+    def _verdict(self, raw: str, *, value: Union[float, bool], data_type: ScoreDataType, comment: Any) -> Score:
+        """The `Score` of this judge for the model's answer `raw`."""
         return Score(
             name=self.name,
-            value=bool(parsed["score"]),
-            data_type="boolean",
+            value=value,
+            data_type=data_type,
             source="llm_judge",
-            comment=parsed.get("reasoning"),
+            comment=comment,
             judge_model=getattr(raw, "model", None) or self.judge_model(),
             judge_prompt_hash=self.prompt_hash(),
         )
