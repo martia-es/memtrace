@@ -1,6 +1,6 @@
 ---
 id: T-20261224-learning-screen
-status: verification
+status: done
 phase: Fase 2 (Mem)
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: c6f8bb92ee4e
 sessions: 3d5fc439-4937-4d0c-9a54-c1a0015468b3
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Pantalla Learning (primera versión)
 
@@ -56,13 +58,13 @@ Learning (sustituye a Patterns en el menú)
 - [x] `typecheck` y tests de `api/` y `dashboard/` en verde, y probado en el navegador | evidence: typecheck en verde, api 1586 pasan (287 omitidos), dashboard 1244 pasan; probado por Marta
 
 ## Assumptions
-- [ ] «Aprobar» encadena revisada y aprobada en un solo clic para quien tiene ambos permisos
-- [ ] La pantalla avisa de que las reglas aún no llegan al agente hasta que el SDK tenga `{{lessons}}`
-- [ ] Se omiten la prueba en conversaciones pasadas, el efecto de cada regla y «Comprobar Mem»
-- [ ] Lo que hoy ofrece Patterns (tendencia por versión de prompt, «proponer arreglo», enlace a Alertas) se conserva en el detalle del problema
-- [ ] Desaparecen las cuatro cifras de Patterns (episodios, fallidos, sin explicar, grupos); queda el total de conversaciones
-- [ ] El inicio tiene además un botón «Nueva regla» para escribir reglas sin problema detectado
-- [ ] Cada borrador queda en la auditoría como `lesson.draft`
+- [x] «Aprobar» encadena revisada y aprobada en un solo clic para quien tiene ambos permisos | confirmed: Marta 2026-12-24
+- [x] La pantalla avisa de que las reglas aún no llegan al agente hasta que el SDK tenga `{{lessons}}` | confirmed: Marta 2026-12-24
+- [x] Se omiten la prueba en conversaciones pasadas, el efecto de cada regla y «Comprobar Mem» | confirmed: Marta 2026-12-24
+- [x] Lo que hoy ofrece Patterns (tendencia por versión de prompt, «proponer arreglo», enlace a Alertas) se conserva en el detalle del problema | confirmed: Marta 2026-12-24
+- [x] Desaparecen las cuatro cifras de Patterns (episodios, fallidos, sin explicar, grupos); queda el total de conversaciones | confirmed: Marta 2026-12-24
+- [x] El inicio tiene además un botón «Nueva regla» para escribir reglas sin problema detectado | confirmed: Marta 2026-12-24
+- [x] Cada borrador queda en la auditoría como `lesson.draft` | confirmed: Marta 2026-12-24
 
 ## Next step
 Desplegado en local desde `feat/learning-screen`; falta la prueba de Marta en el navegador.
