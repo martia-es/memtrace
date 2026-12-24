@@ -1,6 +1,6 @@
 ---
 id: T-20261224-backlog-m21-orjson
-status: verification
+status: done
 phase: Fase 1
 files:
   - docs/backlog.md
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: bca1e05c973c
 sessions: 3d5fc439-4937-4d0c-9a54-c1a0015468b3
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Marcar M21 (orjson) como hecho
 
