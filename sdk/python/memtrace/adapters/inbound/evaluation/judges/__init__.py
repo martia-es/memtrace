@@ -15,9 +15,11 @@ Requires the `eval` extra for the bundled Anthropic client: `pip install
 "memtrace-ai[eval]"` — not needed if you bring your own `LLMClient`.
 """
 
+from memtrace.application.evaluators.context_precision import ContextPrecision
 from memtrace.application.evaluators.correctness import Correctness
+from memtrace.application.evaluators.criteria import Criteria, Relevance
 from memtrace.application.evaluators.faithfulness import Faithfulness
 from memtrace.application.evaluators.judge import LLMJudgeEvaluator
 from memtrace.ports.outbound.evaluation import LLMClient, LLMReply
 
-__all__ = ["LLMClient", "LLMReply", "LLMJudgeEvaluator", "Correctness", "Faithfulness"]
+__all__ = ["LLMClient", "LLMReply", "LLMJudgeEvaluator", "Correctness", "Faithfulness", "Criteria", "Relevance", "ContextPrecision"]

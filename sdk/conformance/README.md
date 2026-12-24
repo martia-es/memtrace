@@ -73,6 +73,7 @@ Pure scoring behaviour, no network:
 - `judge-prompt-hash.json`: `hashes` maps a judge (`correctness`, `faithfulness`) to the fingerprint of its rubric.
 - `retrieval-metrics.json`: each case has the item's `metadata`, the `retrieved` chunks and the `expect`ed scores of
   `RecallAtK(2)`, `RecallAtK(3)`, `MRR` and `HitRate`, in that order (an unlabelled item gets none).
+- `judges.json`: `Criteria`, `Relevance` and `ContextPrecision` with a stub client that answers `reply`; each case lists the `expect`ed score (value, comment and prompt hash) or `expectError`.
 - `judge-score.json`: each case gives a stub `client` (`model`, the raw `reply` and an optional `replyModel` the provider served)
   and the `expect`ed score of the judge for the shared `item`, or `expectError` when the reply is not a valid answer.
 

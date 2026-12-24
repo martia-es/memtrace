@@ -3,6 +3,7 @@
  * choice** (the same `LLMClient` the judges use), so MemTrace never holds a provider key. This module builds the request,
  * parses the answer and refuses proposals that would break the agent; saving the result as a *draft* is `prompts.saveDraft`.
  */
+import { jsonObject } from "../evaluation/llmJson.js";
 import { PromptError, extractVariables } from "../../domain/prompt.js";
 import type { LLMClient } from "../../ports/outbound/evaluation.js";
 
@@ -42,30 +43,18 @@ export function buildRequest(current: string, cases: FixCase[], instructions?: s
   return lines.join("\n");
 }
 
-function jsonObject(raw: string): Record<string, unknown> {
-  let text = raw.trim();
-  const fenced = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(text);
-  if (fenced) text = fenced[1]!;
-  const fail = () => new FixProposalError("The model did not answer with the expected JSON");
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch {
-    const start = text.indexOf("{"), end = text.lastIndexOf("}");
-    if (start < 0 || end <= start) throw fail();
-    try { value = JSON.parse(text.slice(start, end + 1)); } catch { throw fail(); }
-  }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw fail();
-  return value as Record<string, unknown>;
-}
-
 /** Asks `llm` for a revised version of `current` that handles `cases`. Throws `FixProposalError` instead of returning something unusable. */
 export async function suggestFix(
   current: string, cases: FixCase[], llm: LLMClient, options: { instructions?: string; model?: string } = {},
 ): Promise<FixProposal> {
   if (cases.length === 0) throw new Error("Pass at least one failing case");
   const reply = await llm.complete({ system: SYSTEM, prompt: buildRequest(current, cases, options.instructions), model: options.model });
-  const data = jsonObject(typeof reply === "string" ? reply : reply.text);
+  let data: Record<string, unknown>;
+  try {
+    data = jsonObject(typeof reply === "string" ? reply : reply.text);
+  } catch {
+    throw new FixProposalError("The model did not answer with the expected JSON");
+  }
   const { prompt: content, rationale } = data;
   if (typeof content !== "string" || !content.trim()) throw new FixProposalError("The model's answer has no prompt");
   if (content.trim() === current.trim()) throw new FixProposalError("The model returned the prompt unchanged");
