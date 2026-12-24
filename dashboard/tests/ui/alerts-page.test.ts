@@ -42,7 +42,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function openPage(api: Api, role = "technical") {
+async function openPage(api: Api, role = "technical", tab = "") {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -50,7 +50,7 @@ async function openPage(api: Api, role = "technical") {
       { path: "/", name: "home", component: { template: "<div />" } },
     ],
   });
-  await router.push("/e/exp-1/alerts");
+  await router.push(`/e/exp-1/alerts${tab}`);
   await router.isReady();
   const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(AlertsPage))) });
   mounted = mount(Host, {
@@ -62,6 +62,10 @@ async function openPage(api: Api, role = "technical") {
 }
 const q = <T extends HTMLElement = HTMLElement>(id: string) => document.body.querySelector<T>(`[data-testid='${id}']`);
 const buttons = (text: string) => [...document.body.querySelectorAll("button")].filter((b) => b.textContent?.trim() === text);
+const click = async (id: string) => {
+  q(id)!.click();
+  await flushPromises();
+};
 const type = async (selector: string, value: string) => {
   const el = document.body.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;
   el.value = value;
@@ -103,8 +107,7 @@ describe("the alerts page", () => {
     const api = new Api();
     api.alerts = { rules: [{ rule: rule(), status: status("firing") }, { rule: rule({ id: "r4", enabled: false }), status: status("firing") }, { rule: rule({ id: "r6" }), status: status("ok") }], events: [], budget: null, monthCost: NO_MONTH_COST };
     await openPage(api);
-    expect(q("firing-count")!.textContent).toContain("1 alert is firing right now");
-    expect(q("firing-count")!.textContent).toContain("Too many errors");
+    expect(q("firing-count")!.textContent!.replace(/\s+/g, " ")).toMatch(/Firing now ?1 ?of 3 alerts/);
   });
 
   it("invites the first alert, and hides the controls from someone who cannot manage alerts", async () => {
@@ -119,8 +122,8 @@ describe("the alerts page", () => {
     await openPage(api, "business");
     expect(q("new-alert")).toBeNull();
     expect(q("set-budget")).toBeNull();
-    expect(buttons("Edit")).toHaveLength(0);
-    expect(buttons("Delete")).toHaveLength(0);
+    expect(q("menu-r1")).toBeNull();
+    expect(q("budget-menu")).toBeNull();
     expect(q("rule-r1")!.textContent).toContain("Too many errors"); // pero las ve
     expect(q("alert-rules")!.textContent).toContain("changing them needs the alert permission");
   });
@@ -250,8 +253,8 @@ describe("the alerts page", () => {
     const api = new Api();
     api.alerts = { rules: [{ rule: rule({ reminderMinutes: 60, recipients: ["a@x.io", "b@x.io"] }), status: status("ok") }], events: [], budget: null, monthCost: NO_MONTH_COST };
     await openPage(api);
-    buttons("Edit")[0]!.click();
-    await flushPromises();
+    await click("menu-r1");
+    await click("edit-alert");
     expect(document.body.querySelector<HTMLInputElement>("[aria-label='Alert name']")!.value).toBe("Too many errors");
     expect(document.body.querySelector<HTMLInputElement>("[aria-label='Threshold']")!.value).toBe("5");
     expect(document.body.querySelector<HTMLTextAreaElement>("[aria-label='Recipients']")!.value).toBe("a@x.io\nb@x.io");
@@ -264,20 +267,19 @@ describe("the alerts page", () => {
     expect(api.alertCalls[0]).toMatchObject({ op: "update", id: "r1", body: { enabled: false, reminderMinutes: 60, recipients: ["a@x.io", "b@x.io"] } });
   });
 
-  it("deleting needs a second click, and 'Keep' cancels it", async () => {
+  it("deleting asks for confirmation in a dialog, and 'Keep' cancels it", async () => {
     const api = new Api();
     api.alerts = { rules: [{ rule: rule(), status: status("ok") }], events: [], budget: null, monthCost: NO_MONTH_COST };
     await openPage(api);
-    buttons("Delete")[0]!.click();
-    await flushPromises();
+    await click("menu-r1");
+    await click("delete-alert");
     expect(api.alertCalls).toEqual([]);
     buttons("Keep")[0]!.click();
     await flushPromises();
-    expect(buttons("Delete for good")).toHaveLength(0);
-    buttons("Delete")[0]!.click();
-    await flushPromises();
-    q("confirm-delete")!.click();
-    await flushPromises();
+    expect(q("confirm-delete")).toBeNull();
+    await click("menu-r1");
+    await click("delete-alert");
+    await click("confirm-delete");
     expect(api.alertCalls).toEqual([{ op: "delete", id: "r1" }]);
     expect(q("rule-r1")).toBeNull();
   });
@@ -350,8 +352,8 @@ describe("the alerts page", () => {
       const api = new Api();
       api.alerts = { rules: [], events: [], budget: budgetView(), monthCost: NO_MONTH_COST };
       await openPage(api);
-      buttons("Remove budget")[0]!.click();
-      await flushPromises();
+      await click("budget-menu");
+      await click("remove-budget");
       expect(api.alertCalls).toEqual([]);
       q("confirm-budget-delete")!.click();
       await flushPromises();
@@ -369,7 +371,7 @@ describe("the alerts page", () => {
         budget: null,
         monthCost: NO_MONTH_COST,
       };
-      await openPage(api);
+      await openPage(api, "technical", "?tab=history");
       const rows = [...q("alert-history")!.querySelectorAll("[data-testid='history-row']")].map((r) => r.textContent!.replace(/\s+/g, " ").trim());
       expect(rows[0]).toContain("Too many errors");
       expect(rows[0]).toContain("is back to normal");
@@ -380,7 +382,7 @@ describe("the alerts page", () => {
     });
 
     it("says nothing has fired yet", async () => {
-      await openPage(new Api());
+      await openPage(new Api(), "technical", "?tab=history");
       expect(q("alert-history")!.textContent).toContain("Nothing has fired yet");
       expect(q("older")).toBeNull();
     });
@@ -389,7 +391,7 @@ describe("the alerts page", () => {
       const api = new Api();
       api.alerts = { rules: [], events: Array.from({ length: 20 }, (_, i) => event(String(100 - i))), budget: null, monthCost: NO_MONTH_COST };
       api.olderEvents = { items: [event("50", { kind: "resolved" })], nextCursor: null };
-      await openPage(api);
+      await openPage(api, "technical", "?tab=history");
       expect(q("older")).not.toBeNull();
       q("older")!.click();
       await flushPromises();
@@ -399,7 +401,7 @@ describe("the alerts page", () => {
     });
   });
 
-  it("shows firing alerts first, and the filters narrow the list", async () => {
+  it("shows firing alerts first, grouped by state", async () => {
     const api = new Api();
     api.alerts = {
       rules: [
@@ -414,16 +416,7 @@ describe("the alerts page", () => {
     await openPage(api);
     const order = () => [...document.body.querySelectorAll("[data-testid^='rule-']")].map((r) => r.getAttribute("data-testid"));
     expect(order()).toEqual(["rule-bad", "rule-ok", "rule-off"]);
-    const chip = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>(".mt-chip")].find((c) => c.textContent!.trim().startsWith(label))!;
-    chip("Firing").click();
-    await flushPromises();
-    expect(order()).toEqual(["rule-bad"]);
-    chip("Healthy").click();
-    await flushPromises();
-    expect(order()).toEqual(["rule-ok"]);
-    chip("Paused").click();
-    await flushPromises();
-    expect(order()).toEqual(["rule-off"]);
+    expect([...document.body.querySelectorAll("tr.group")].map((r) => r.textContent!.trim())).toEqual(["Firing · 1", "Healthy · 1", "Paused · 1"]);
   });
 
   it("the switch pauses and resumes an alert without touching the rest of the rule", async () => {
@@ -446,7 +439,7 @@ describe("the alerts page", () => {
   it("groups the history by day", async () => {
     const api = new Api();
     api.alerts = { rules: [{ rule: rule(), status: status("ok") }], events: [event("2"), event("1", { at: new Date(Date.now() - 86_400_000).toISOString() })], budget: null, monthCost: NO_MONTH_COST };
-    await openPage(api);
+    await openPage(api, "technical", "?tab=history");
     const days = [...q("alert-history")!.querySelectorAll(".day-title")].map((d) => d.textContent);
     expect(days).toEqual(["Today", "Yesterday"]);
   });

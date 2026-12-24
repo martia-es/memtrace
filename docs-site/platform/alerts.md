@@ -6,11 +6,9 @@ Everyone who can read the agent can see its alerts. Creating, changing and delet
 
 ## The Alerts screen
 
-- A red banner at the top says how many alerts are firing right now and which ones.
-- **Your alerts** lists each alert as a card, with the ones that are firing first and the paused ones last. Use **All, Firing, Healthy and Paused** to narrow the list.
-- Each card shows the rule in one sentence, the value now, the limit, and a bar with a vertical mark at the limit. A bar that goes past the mark is over its limit.
-- The switch on a card pauses or resumes the alert. **Edit** and **Delete** are next to it.
-- The **history** is grouped by day and also records when an alert is back to normal.
+- The alerts are one table, grouped into **Firing**, **Healthy** and **Paused**. Each row shows the rule in one sentence, the value now, the limit and since when. Above it you see how many are firing and healthy, and the monthly cost budget.
+- The switch on a row pauses or resumes the alert. **Edit** and **Delete** are in its **⋯** menu; deleting asks for confirmation. The budget has its own **⋯** menu.
+- The **History** tab is grouped by day and also records when an alert is back to normal.
 
 ## What you can watch
 
