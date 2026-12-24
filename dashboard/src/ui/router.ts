@@ -59,8 +59,8 @@ export const router = createRouter({
         { path: "overview/catalog", name: "overview-catalog", component: () => import("./pages/ChartCatalogPage.vue"), meta: { title: "Data catalog", section: "catalog" } },
         // seguridad del agente (ADR-103): detecciones en producción (Watch); los runs de red team se ven en Evaluations › Runs con el tipo «Red team»
         { path: "security", name: "security", component: () => import("./pages/AgentSecurityPage.vue"), meta: { title: "Security monitor", section: "security", timeRange: false } },
-        // registro de incidentes graves (AI Act, art. 73): pestaña de Alerts
-        { path: "incidents", name: "incidents", component: () => import("./pages/IncidentsPage.vue"), meta: { title: "Incidents", section: "alerts", timeRange: false } },
+        // el registro de incidentes es una pestaña de Alerts: los enlaces de los correos y los guardados siguen valiendo
+        { path: "incidents", name: "incidents", redirect: (to) => ({ name: "alerts", params: to.params, query: { ...to.query, tab: "incidents" } }) },
         { path: "alerts", name: "alerts", component: () => import("./pages/AlertsPage.vue"), meta: { title: "Alerts", section: "alerts", timeRange: false } },
         { path: "overview/reports", name: "overview-reports", component: metricsPage, meta: { title: "Reports", section: "reports", view: "reports" } },
         { path: "overview/reports/:reportId", name: "overview-report", component: metricsPage, meta: { title: "Report", section: "reports", view: "report" } },

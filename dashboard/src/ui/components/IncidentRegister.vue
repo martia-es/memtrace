@@ -4,26 +4,25 @@ import { useRoute, useRouter } from "vue-router";
 import type { IncidentBody, IncidentDetailDto, IncidentDto, IncidentListDto } from "@contract";
 import { describeApiError } from "@/application/describe-api-error";
 import { CURRENT_EXPERIMENT } from "@/dependency-container";
-import Button from "../components/Button.vue";
-import Card from "../components/Card.vue";
-import DataTable from "../components/DataTable.vue";
-import EmptyState from "../components/EmptyState.vue";
-import FormField from "../components/FormField.vue";
-import LoadingState from "../components/LoadingState.vue";
-import Modal from "../components/Modal.vue";
-import PageHeader from "../components/PageHeader.vue";
-import Pill from "../components/Pill.vue";
-import Select from "../components/Select.vue";
-import TabBar from "../components/TabBar.vue";
-import TextInput from "../components/TextInput.vue";
+import Button from "./Button.vue";
+import Card from "./Card.vue";
+import DataTable from "./DataTable.vue";
+import EmptyState from "./EmptyState.vue";
+import FormField from "./FormField.vue";
+import LoadingState from "./LoadingState.vue";
+import Modal from "./Modal.vue";
+import Pill from "./Pill.vue";
+import Select from "./Select.vue";
+import TextInput from "./TextInput.vue";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { usePermissions } from "../composables/usePermissions";
 import { t } from "../i18n";
 import { INCIDENT_SEVERITIES, INCIDENT_STATUSES, daysLeft, deadlineText, isPending, severityLabel, shortDate, statusLabel, statusTone } from "../incident-format";
 
 /**
- * Overview › Alerts › Incidents (ADR-112): los incidentes graves de todos los agentes de la organización que la persona puede
+ * Pestaña Incidents de Overview › Alerts (ADR-112): los incidentes graves de todos los agentes de la organización que la persona puede
  * ver, con la cuenta atrás para notificar (AI Act, art. 73). `?incident=` abre una ficha y `?new=1&alert=` el alta desde una alerta.
+ * Emite `count` (incidentes abiertos) para el contador de la pestaña.
  */
 const route = useRoute();
 const router = useRouter();
@@ -47,16 +46,11 @@ const rows = computed(() => [...pending.value, ...items.value.filter((i) => !isP
 const notifiedThisYear = computed(() => items.value.filter((i) => i.notifiedAt && new Date(i.notifiedAt).getFullYear() === new Date(now.value).getFullYear()).length);
 const nextDeadline = computed(() => (pending.value[0] ? deadlineText(pending.value[0], now.value) : "—"));
 
-const tabs = computed(() => [
-  { id: "alerts", label: t("nav.alerts") },
-  { id: "incidents", label: t("incidents.title"), count: list.value ? pending.value.length : undefined },
-]);
-function selectTab(id: string) {
-  if (id === "alerts") void router.push({ name: "alerts", params: { experimentId: experimentId.value } });
-}
+const emit = defineEmits<{ count: [open: number] }>();
+watch(pending, (open) => list.value && emit("count", open.length));
 
 const selectedId = computed(() => (typeof route.query.incident === "string" ? route.query.incident : null));
-const select = (id: string) => router.replace({ query: { incident: id } });
+const select = (id: string) => router.replace({ query: { tab: "incidents", incident: id } });
 
 async function load() {
   if (!organizationId.value) return;
@@ -127,7 +121,7 @@ watch(
   ([isNew, loaded]) => {
     if (!isNew || !loaded || form.value) return;
     openForm(String(route.query.title ?? ""), typeof route.query.alert === "string" ? route.query.alert : null);
-    void router.replace({ query: {} });
+    void router.replace({ query: { tab: "incidents" } });
   },
   { immediate: true },
 );
@@ -190,11 +184,11 @@ const eventDetail = (kind: string, value: string): string => (kind === "severity
 </script>
 
 <template>
-  <div class="page">
-    <PageHeader :crumbs="[{ label: t('nav.overview') }, { label: t('incidents.title') }]" :title="t('incidents.title')">
+  <section class="register" data-testid="incident-register">
+    <div v-if="can('governance:manage') || agents.length" class="actions end">
       <Button v-if="can('governance:manage')" data-testid="incident-recipients" @click="openRecipients">{{ t("incidents.recipients") }}</Button>
       <Button v-if="agents.length" variant="primary" data-testid="new-incident" @click="openForm()">{{ t("incidents.new") }}</Button>
-    </PageHeader>
+    </div>
 
     <p v-if="error" class="banner" role="alert">{{ error }}</p>
 
@@ -203,8 +197,6 @@ const eventDetail = (kind: string, value: string): string => (kind === "severity
       <Card block class="stat"><span class="muted">{{ t("incidents.next_deadline") }}</span><span class="amount" :class="{ bad: pending.length > 0 }">{{ nextDeadline }}</span></Card>
       <Card block class="stat"><span class="muted">{{ t("incidents.notified_this_year") }}</span><span class="amount">{{ notifiedThisYear }}</span></Card>
     </div>
-
-    <TabBar :tabs="tabs" model-value="incidents" @update:model-value="selectTab" />
 
     <LoadingState v-if="list === null" size="md" />
     <EmptyState v-else-if="rows.length === 0" variant="page" icon="notifications" :title="t('incidents.empty')" data-testid="no-incidents">{{ t("incidents.empty_help") }}</EmptyState>
@@ -306,11 +298,12 @@ const eventDetail = (kind: string, value: string): string => (kind === "severity
         <Button variant="primary" data-testid="save-recipients" @click="saveRecipients">{{ t("incidents.save") }}</Button>
       </template>
     </Modal>
-  </div>
+  </section>
 </template>
 
 <style scoped>
-.page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 24px; background: var(--mt-bg); }
+.register { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.end { justify-content: flex-end; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .stat { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
