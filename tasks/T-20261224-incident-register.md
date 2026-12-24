@@ -1,6 +1,6 @@
 ---
 id: T-20261224-incident-register
-status: verification
+status: done
 phase: "Fase 1.95: Monitorización activa"
 review: human
 files:
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: af2487fe33bf
 sessions: 768312d9-c3e6-456e-b369-0b0afd72a306
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Registro de incidentes graves (AI Act, arts. 72-73)
 
@@ -65,14 +67,14 @@ Maqueta validada: artefacto de propuestas, `IncidentesRegistro.dc.html`.
 - [x] typecheck y tests de api y dashboard, paridad Helm y enlaces de docs pasan | evidence: tras fusionar main, API 1568 y dashboard 1229 en verde; `check-helm-parity.py` OK (en una copia con secretos de ejemplo); 317 `.md` sin enlaces rotos; migraciones y repositorio probados en un Postgres desechable
 
 ## Assumptions
-- [ ] Estados: abierto, investigando, notificado, cerrado (y descartado como no grave)
-- [ ] La lista extra de emails es por organización, hasta 10 direcciones
-- [ ] Los avisos se revisan con el mismo CronJob de las alertas
-- [ ] La interfaz va en inglés y español, como el resto
-- [ ] La lista de incidentes es de toda la organización (todos los agentes visibles), como la maqueta; la página vive como pestaña de Alerts
-- [ ] Un aviso se marca como hecho aunque no haya proveedor de correo, y los avisos no cuentan en el tope diario de emails
-- [ ] Un usuario de una consultora partner con rol `technical` también puede gestionar incidentes
-- [ ] Borrar un agente borra sus incidentes, como el resto de sus datos
+- [x] Estados: abierto, investigando, notificado, cerrado (y descartado como no grave) | confirmed: Marta 2026-12-24
+- [x] La lista extra de emails es por organización, hasta 10 direcciones | confirmed: Marta 2026-12-24
+- [x] Los avisos se revisan con el mismo CronJob de las alertas | confirmed: Marta 2026-12-24
+- [x] La interfaz va en inglés y español, como el resto | confirmed: Marta 2026-12-24
+- [x] La lista de incidentes es de toda la organización (todos los agentes visibles), como la maqueta; la página vive como pestaña de Alerts | confirmed: Marta 2026-12-24
+- [x] Un aviso se marca como hecho aunque no haya proveedor de correo, y los avisos no cuentan en el tope diario de emails | confirmed: Marta 2026-12-24
+- [x] Un usuario de una consultora partner con rol `technical` también puede gestionar incidentes | confirmed: Marta 2026-12-24
+- [x] Borrar un agente borra sus incidentes, como el resto de sus datos | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta valida con el plan de pruebas, `/confirm` y `/accept`; después, fusión a main.
