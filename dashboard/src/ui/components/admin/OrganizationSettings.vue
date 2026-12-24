@@ -91,7 +91,7 @@ async function inviteOrgAdmin({ email }: { email: string }) {
       <p v-if="!organization" class="adm-empty">{{ t("adminOrganizationPage.this_organization_doesn_t_exist_or") }}</p>
 
       <template v-else-if="organization">
-        <p class="adm-sub">
+        <p v-if="tab !== 'identity'" class="adm-sub">
           <template v-if="isOrgAdmin">{{ t("adminOrganizationPage.as_org_admin_you_manage_every") }}</template>
           <template v-else>{{ t("adminOrganizationPage.you_have_access_to_the_experiments") }}</template>
         </p>
