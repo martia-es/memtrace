@@ -1,6 +1,6 @@
 ---
 id: T-20261224-prompt-test-clarity
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/PromptPlayground.vue
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: b4e9a9133eed
 sessions: 1d1f0097-21b8-4352-b1b1-57eb9fa533e6
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Pestaña Test de un prompt: que se entienda y quede claro el entorno
 
@@ -44,9 +46,9 @@ Modo «A message» de la pestaña Test:
 - [x] typecheck, tests y build del dashboard pasan | evidence: typecheck y build OK; vitest 1222/1222 con --testTimeout=30000 (con 5 s fallan por tiempo tests de gráficos ajenos al cambio). Sin revisar en navegador: extensión no conectada
 
 ## Assumptions
-- [ ] «How to set it up» despliega las instrucciones en la propia pantalla, sin salir de ella
-- [ ] Un entorno que pide credenciales aparece desactivado con su motivo
-- [ ] El entorno se elige con el selector segmentado de la librería y la URL se muestra solo para el elegido (en el boceto iba en cada tarjeta)
+- [x] «How to set it up» despliega las instrucciones en la propia pantalla, sin salir de ella | confirmed: Marta 2026-12-24
+- [x] Un entorno que pide credenciales aparece desactivado con su motivo | confirmed: Marta 2026-12-24
+- [x] El entorno se elige con el selector segmentado de la librería y la URL se muestra solo para el elegido (en el boceto iba en cada tarjeta) | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta revisa en http://localhost:5173, `/confirm` y `/accept`; después, fusión a main.
