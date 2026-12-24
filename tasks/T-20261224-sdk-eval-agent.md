@@ -1,6 +1,6 @@
 ---
 id: T-20261224-sdk-eval-agent
-status: verification
+status: done
 phase: "Fase 1.75: Evaluación"
 depends_on: T-20261224-sdk-eval-judges
 review: human
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 635831b21a4e
 sessions: 632938b3-4da8-4150-8c51-c461ba480c33
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Evaluadores de agente con trayectoria automática (tanda 3 de 3)
 
@@ -68,13 +70,13 @@ Un evaluador propio recibe además `trajectory` (pasos de herramienta y LLM, tok
 - [x] `docs-site/library/evaluation.md` los explica y `scripts/check-md-links.py` pasa | evidence: sección nueva; check-md-links OK
 
 ## Assumptions
-- [ ] `max_repeats` cuenta llamadas con el mismo nombre y los mismos argumentos; más de 3 es bucle
-- [ ] `MaxSteps` cuenta llamadas a herramientas y a LLM
-- [ ] Sin `expected_tools`, `tool_calls` no da nota; los argumentos esperados pueden ser un subconjunto de los reales (exactos con `strict=True`)
-- [ ] `MaxTokens` suma entrada y salida; sin datos de tokens no da nota
-- [ ] Con la captura de contenido desactivada no hay argumentos: `tool_calls` que los pida da error en ese ejemplo, y `no_tool_loops` compara solo nombres
-- [ ] Una herramienta trazada con `trace`/`traceStep` en TypeScript que recibe un único objeto se compara con ese objeto; con varios argumentos posicionales no se pueden comparar por nombre
-- [ ] Si se activan a la vez el callback de LangChain y la auto-instrumentación, cada herramienta cuenta dos veces (la documentación ya pedía usar solo uno)
+- [x] `max_repeats` cuenta llamadas con el mismo nombre y los mismos argumentos; más de 3 es bucle | confirmed: Marta 2026-12-24
+- [x] `MaxSteps` cuenta llamadas a herramientas y a LLM | confirmed: Marta 2026-12-24
+- [x] Sin `expected_tools`, `tool_calls` no da nota; los argumentos esperados pueden ser un subconjunto de los reales (exactos con `strict=True`) | confirmed: Marta 2026-12-24
+- [x] `MaxTokens` suma entrada y salida; sin datos de tokens no da nota | confirmed: Marta 2026-12-24
+- [x] Con la captura de contenido desactivada no hay argumentos: `tool_calls` que los pida da error en ese ejemplo, y `no_tool_loops` compara solo nombres | confirmed: Marta 2026-12-24
+- [x] Una herramienta trazada con `trace`/`traceStep` en TypeScript que recibe un único objeto se compara con ese objeto; con varios argumentos posicionales no se pueden comparar por nombre | confirmed: Marta 2026-12-24
+- [x] Si se activan a la vez el callback de LangChain y la auto-instrumentación, cada herramienta cuenta dos veces (la documentación ya pedía usar solo uno) | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta prueba la rama `feat/sdk-eval-agent`; después fusión a main y tarea del panel.
