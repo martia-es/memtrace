@@ -50,8 +50,8 @@ Proposal: https://claude.ai/artifact/6gwybELrAPkFbnt9C1XfUD (artboard "Aprobacio
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: typecheck clean, 142 files / 1235 tests passed, build ok
 
 ## Assumptions
-- [ ] `docs-site/platform/prompts.md` describes the old cards, so its paragraph is rewritten
-- [ ] The per-step subtitle and the big approval counter are removed (not in the accepted drawing)
+- [x] `docs-site/platform/prompts.md` describes the old cards, so its paragraph is rewritten | confirmed: Marta 2026-12-24
+- [x] The per-step subtitle and the big approval counter are removed (not in the accepted drawing) | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta checks the three visual criteria at http://localhost:5199 (vite from this worktree, API of the cluster); the Chrome extension was not connected, so they are not verified yet.
