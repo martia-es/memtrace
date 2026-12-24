@@ -137,7 +137,7 @@ async function save() {
   gap: 4px;
 }
 .count {
-  width: 110px;
+  width: 150px;
 }
 .grow {
   flex: 1;

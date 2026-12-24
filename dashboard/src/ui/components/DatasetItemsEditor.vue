@@ -250,7 +250,7 @@ defineExpose({ dirty });
   <div ref="root" class="editor">
     <div class="toolbar">
       <TextInput type="search" v-model="search" :placeholder="t('datasetItemsEditor.search_items')" class="search" />
-      <Select v-model="originFilter" :options="originOptions" :aria-label="t('datasetOrigin.origin')" />
+      <Select v-model="originFilter" class="origin-filter" :options="originOptions" :aria-label="t('datasetOrigin.origin')" />
       <template v-if="selected.size > 0">
         <span class="muted">{{ t('datasetItemsEditor.count_selected', { count: selected.size }) }}</span>
         <Button variant="primary" size="sm" data-testid="generate-similar" :disabled="dirty || seedIds.length === 0 || seedIds.length > 20" :title="dirty ? t('generateItems.publish_first') : seedIds.length > 20 ? t('generateItems.too_many') : undefined" @click="generating = seedIds">{{ t("generateItems.button", { count: seedIds.length }) }}</Button>
@@ -451,6 +451,10 @@ defineExpose({ dirty });
 }
 .search {
   width: min(260px, 100%);
+}
+.toolbar :deep(.origin-filter),
+.origin-filter {
+  width: 180px;
 }
 .muted {
   color: var(--mt-muted);

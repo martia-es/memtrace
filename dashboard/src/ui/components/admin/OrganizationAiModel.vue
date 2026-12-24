@@ -66,7 +66,7 @@ async function remove() {
     <p class="adm-hint">{{ t("aiModel.intro") }}</p>
     <form class="form" @submit.prevent="save">
       <label class="field"><span class="field-label">{{ t("aiModel.base_url") }}</span><TextInput v-model="baseUrl" placeholder="https://api.groq.com/openai/v1" /></label>
-      <label class="field"><span class="field-label">{{ t("aiModel.model") }}</span><TextInput v-model="model" placeholder="llama-3.3-70b-versatile" /></label>
+      <label class="field"><span class="field-label">{{ t("aiModel.model") }}</span><TextInput v-model="model" placeholder="openai/gpt-oss-120b" /></label>
       <label class="field">
         <span class="field-label">{{ t("aiModel.api_key") }}</span>
         <TextInput v-model="apiKey" type="password" autocomplete="off" :placeholder="needsKey ? '' : t('aiModel.key_saved')" />
