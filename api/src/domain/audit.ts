@@ -18,6 +18,10 @@ export const AUDIT_ACTIONS = [
   "alert.delete",
   "budget.update",
   "budget.delete",
+  /** incidentes graves (AI Act, art. 73) */
+  "incident.create",
+  "incident.update",
+  "incident_recipients.update",
   /** a quién se escribe por una conexión sin aprobar (ADR-053) */
   "drift_recipients.update",
   /** una persona confirmó, descartó o limpió qué entrada de Arena es un modelo del catálogo de precios (ADR-025) */

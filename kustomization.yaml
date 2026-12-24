@@ -130,6 +130,7 @@ configMapGenerator:
       - migrations/postgres/063_agent_ci_credentials.sql
       - migrations/postgres/064_connection_drift.sql
       - migrations/postgres/065_alert_usage_spikes.sql
+      - migrations/postgres/067_incidents.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: clickhouse-config

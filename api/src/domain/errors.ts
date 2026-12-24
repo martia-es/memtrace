@@ -323,3 +323,19 @@ export class DatasetFolderNotFoundError extends Error {
     this.name = "DatasetFolderNotFoundError";
   }
 }
+
+/** El incidente no existe o la persona no puede ver su agente. HTTP 404. */
+export class IncidentNotFoundError extends Error {
+  constructor() {
+    super("Incident not found");
+    this.name = "IncidentNotFoundError";
+  }
+}
+
+/** La persona puede ver el agente pero no gestionar sus incidentes. HTTP 403. */
+export class IncidentForbiddenError extends Error {
+  constructor(permission: string) {
+    super(`Missing permission: ${permission}`);
+    this.name = "IncidentForbiddenError";
+  }
+}

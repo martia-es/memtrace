@@ -210,3 +210,4 @@ Seis pasos, definidos en `styles/app.css`. No escribas `font-size` en px (lo imp
 | `--mt-fs-kpi` | 28 | Cifras |
 
 En ECharts usa `FONT` de `ui/type-scale.ts`. Los tamaños de la librería martia se llevan a la escala en `styles/martia-type.css`.
+- **Incidents** (ADR-112): pestaña de Overview › Alerts con todos los agentes visibles de la organización; tres tarjetas, tabla ordenada por urgencia y ficha a la derecha (no es un drawer). El informe (`/incident-report/…`) va sin barra lateral para imprimirlo.

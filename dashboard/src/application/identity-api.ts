@@ -3,6 +3,10 @@ import type {
   AlertEventsPageDto,
   AlertRuleDto,
   AlertsOverviewDto,
+  IncidentBody,
+  IncidentDetailDto,
+  IncidentDto,
+  IncidentListDto,
   AuditPageDto,
   BudgetViewDto,
   ChartCatalogEntryDto,
@@ -282,6 +286,13 @@ export interface IdentityApi {
   createAlertRule(experimentId: string, rule: AlertRuleBody, signal?: AbortSignal): Promise<AlertRuleDto>;
   updateAlertRule(experimentId: string, ruleId: string, rule: AlertRuleBody, signal?: AbortSignal): Promise<AlertRuleDto>;
   deleteAlertRule(experimentId: string, ruleId: string, signal?: AbortSignal): Promise<void>;
+  /** Incidentes graves de la organización que la persona puede ver (ADR-112). */
+  listIncidents(organizationId: string, signal?: AbortSignal): Promise<IncidentListDto>;
+  getIncident(organizationId: string, incidentId: string, signal?: AbortSignal): Promise<IncidentDetailDto>;
+  createIncident(organizationId: string, body: IncidentBody, signal?: AbortSignal): Promise<IncidentDto>;
+  updateIncident(organizationId: string, incidentId: string, body: IncidentBody, signal?: AbortSignal): Promise<IncidentDto>;
+  getIncidentRecipients(organizationId: string, signal?: AbortSignal): Promise<{ emails: string[] }>;
+  setIncidentRecipients(organizationId: string, emails: string[], signal?: AbortSignal): Promise<{ emails: string[] }>;
   listAlertEvents(experimentId: string, cursor?: string, signal?: AbortSignal): Promise<AlertEventsPageDto>;
   setBudget(experimentId: string, budget: BudgetBody, signal?: AbortSignal): Promise<BudgetViewDto>;
   deleteBudget(experimentId: string, signal?: AbortSignal): Promise<void>;

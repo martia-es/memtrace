@@ -1,3 +1,4 @@
+import type { IncidentBody, IncidentDetailDto, IncidentDto, IncidentListDto } from "@contract";
 import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type { ReportLayout } from "@/domain/report-layout";
@@ -191,6 +192,30 @@ export class FakeIdentityApi implements IdentityApi {
   async deleteBudget(): Promise<void> {
     this.alertCalls.push({ op: "deleteBudget" });
     this.alerts = { ...this.alerts, budget: null, monthCost: NO_MONTH_COST };
+  }
+  incidents: IncidentListDto = { items: [], agents: [] };
+  incidentEvents: IncidentDetailDto["events"] = [];
+  incidentCalls: Array<{ op: string; id?: string; body?: unknown }> = [];
+  async listIncidents(): Promise<IncidentListDto> {
+    return this.incidents;
+  }
+  async getIncident(_org: string, id: string): Promise<IncidentDetailDto> {
+    return { incident: this.incidents.items.find((i) => i.id === id)!, events: this.incidentEvents };
+  }
+  async createIncident(_org: string, body: IncidentBody): Promise<IncidentDto> {
+    this.incidentCalls.push({ op: "create", body });
+    return { id: "new" } as IncidentDto;
+  }
+  async updateIncident(_org: string, id: string, body: IncidentBody): Promise<IncidentDto> {
+    this.incidentCalls.push({ op: "update", id, body });
+    return { id } as IncidentDto;
+  }
+  async getIncidentRecipients() {
+    return { emails: [] as string[] };
+  }
+  async setIncidentRecipients(_org: string, emails: string[]) {
+    this.incidentCalls.push({ op: "recipients", body: emails });
+    return { emails };
   }
   async listOpenAlerts(): Promise<OpenAlertsDto> {
     return this.openAlerts;

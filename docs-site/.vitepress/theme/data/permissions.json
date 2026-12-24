@@ -230,6 +230,15 @@
       ]
     },
     {
+      "id": "incident:manage",
+      "group": "Metrics",
+      "description": "Open and follow serious incidents of an agent (EU AI Act, art. 73).",
+      "unlocks": [
+        "Opening an incident from a firing alert or by hand",
+        "Setting its severity, owner and status, and exporting the report"
+      ]
+    },
+    {
       "id": "pricing:manage",
       "group": "Metrics",
       "description": "Decide which Arena entry is the same model as one in the price catalog, so its quality score shows next to the price.",
@@ -318,7 +327,8 @@
         "audit:read",
         "lesson:read",
         "lesson:review",
-        "lesson:approve"
+        "lesson:approve",
+        "incident:manage"
       ]
     },
     {
@@ -355,7 +365,8 @@
         "pricing:manage",
         "lesson:read",
         "lesson:review",
-        "lesson:approve"
+        "lesson:approve",
+        "incident:manage"
       ]
     },
     {
@@ -393,7 +404,8 @@
         "governance:read",
         "governance:manage",
         "prompt:read",
-        "lesson:read"
+        "lesson:read",
+        "incident:manage"
       ]
     }
   ],
@@ -505,6 +517,10 @@
     {
       "label": "Create, change and delete the alerts and the monthly cost budget of an agent",
       "permission": "alert:manage"
+    },
+    {
+      "label": "Open and follow serious incidents of an agent",
+      "permission": "incident:manage"
     },
     {
       "label": "Confirm which Arena entry is the same model as one in the price catalog",

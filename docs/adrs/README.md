@@ -83,6 +83,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 108 | Pass Rate Target Stored per Evaluator, Not on the Score Config | [evaluation/adr-108-evaluator-pass-rate-target-table.md](evaluation/adr-108-evaluator-pass-rate-target-table.md) |
 | 109 | Redis as a Shared Read Cache for the Dashboard Queries | [storage/adr-109-redis-shared-read-cache.md](storage/adr-109-redis-shared-read-cache.md) |
 | 110 | Personal Access Tokens and a Read-Only MCP Server | [identity/adr-110-personal-access-tokens-and-mcp-server.md](identity/adr-110-personal-access-tokens-and-mcp-server.md) |
+| 112 | Serious Incident Register | [governance/adr-112-serious-incident-register.md](governance/adr-112-serious-incident-register.md) |
 
 ## Retired ADRs
 

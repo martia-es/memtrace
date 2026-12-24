@@ -1,8 +1,8 @@
 import { Resend } from "resend";
-import type { AlertEmail, BudgetEmail, DriftEmail, EmailSender } from "@/application/ports/email-sender";
+import type { AlertEmail, BudgetEmail, DriftEmail, EmailSender, IncidentEmail } from "@/application/ports/email-sender";
 import type { StepNames } from "@/domain/chart-presentation";
 import type { ReportEmail } from "@/domain/report-email";
-import { alertEmailContent, budgetEmailContent, driftEmailContent } from "./alert-emails";
+import { alertEmailContent, budgetEmailContent, driftEmailContent, incidentEmailContent } from "./alert-emails";
 
 /** Se usa cuando no hay RESEND_API_KEY configurada (p.ej. entornos de dev): no debe romper el flujo de invitación. */
 export class NoopEmailSender implements EmailSender {
@@ -26,6 +26,11 @@ export class NoopEmailSender implements EmailSender {
 
   async sendDriftEmail(params: DriftEmail): Promise<number> {
     console.warn(`[email] RESEND_API_KEY no configurada: aviso de conexiones de ${params.experimentName} no enviado a ${params.to.length} dirección(es).`);
+    return 0;
+  }
+
+  async sendIncidentEmail(params: IncidentEmail): Promise<number> {
+    console.warn(`[email] RESEND_API_KEY no configurada: aviso del incidente "${params.title}" no enviado a ${params.to.length} dirección(es).`);
     return 0;
   }
 }
@@ -78,6 +83,11 @@ export class ResendEmailSender implements EmailSender {
 
   async sendDriftEmail(params: DriftEmail): Promise<number> {
     const { subject, html, text } = driftEmailContent(params);
+    return this.sendEach(params.to, subject, html, text);
+  }
+
+  async sendIncidentEmail(params: IncidentEmail): Promise<number> {
+    const { subject, html, text } = incidentEmailContent(params);
     return this.sendEach(params.to, subject, html, text);
   }
 

@@ -1,5 +1,5 @@
 import { METRIC_LABEL } from "@/domain/alert";
-import type { AlertEmail, BudgetEmail, DriftEmail } from "@/application/ports/email-sender";
+import type { AlertEmail, BudgetEmail, DriftEmail, IncidentEmail } from "@/application/ports/email-sender";
 
 /** Escapa lo que una persona escribió (nombre de regla, de experimento) antes de ponerlo en HTML. */
 export function escapeHtml(text: string): string {
@@ -76,5 +76,20 @@ export function driftEmailContent(p: DriftEmail): { subject: string; html: strin
   );
   const list = p.connections.map((c) => `- ${CONNECTION_LABEL[c.kind]}: ${oneLine(c.name)}${c.traceLink ? ` (${safeLink(c.traceLink)})` : ""}`).join("\n");
   const text = `${p.experimentName} uses ${what}.\n${list}\nMemTrace only detects these calls, it does not stop them.\n${safeLink(p.link)}`;
+  return { subject, html, text };
+}
+
+export function incidentEmailContent(p: IncidentEmail): { subject: string; html: string; text: string } {
+  const left = p.daysLeft <= 0 ? "the deadline to notify has passed" : `${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left to notify`;
+  const lead = p.notice === "assigned" ? "A serious incident needs an owner's attention" : p.notice === "halfway" ? "Half of the time to notify has passed" : "The notification is due tomorrow or earlier";
+  const subject = `[MemTrace] Incident: ${oneLine(p.title)} · ${left}`;
+  const due = p.dueAt.slice(0, 10);
+  const html = WRAP(
+    `<p>${escapeHtml(lead)}: <strong>${escapeHtml(p.title)}</strong> on <strong>${escapeHtml(p.experimentName)}</strong>.</p>
+<p><strong>${escapeHtml(left)}</strong> (due ${escapeHtml(due)}).</p>
+<p style="margin-top:12px;color:#6b7280;font-size:12px">MemTrace does not send anything to the authority.</p>
+<p style="margin-top:16px"><a href="${escapeHtml(safeLink(p.link))}">Open the incident in MemTrace</a></p>`,
+  );
+  const text = `${lead}: ${p.title} on ${p.experimentName}.\n${left} (due ${due}).\n${safeLink(p.link)}`;
   return { subject, html, text };
 }
