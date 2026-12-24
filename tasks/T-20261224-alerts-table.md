@@ -1,6 +1,6 @@
 ---
 id: T-20261224-alerts-table
-status: verification
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 7b099dadc898
 sessions: 71219181-ac48-43b3-a7b0-3c52a1c5bfe1
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Pantalla Alerts & budget en tabla compacta
 
@@ -47,10 +49,10 @@ project/AlertasTabla.dc.html del canvas https://claude.ai/artifact/6gwybELrAPkFb
 - [x] `npm run typecheck`, `npm test`, `npm run build` pasan | evidence: typecheck y build OK; npm test 1214/1221, los 7 fallos son de chart-catalog y CustomChartsPanel (inestables: chart-catalog también falla 6 en una copia limpia de main)
 
 ## Assumptions
-- [ ] «Not enough data» cuenta como Healthy (como ahora), con punto ámbar
-- [ ] El destino de los avisos (emails o solo app) se muestra junto a la condición
-- [ ] docs-site solo se actualiza si ya describe esta pantalla (actualizado platform/alerts.md)
-- [ ] El resumen ya no nombra las alertas disparadas (se ven en la tabla) y la explicación del presupuesto pasa a un tooltip
+- [x] «Not enough data» cuenta como Healthy (como ahora), con punto ámbar | confirmed: Marta 2026-12-24
+- [x] El destino de los avisos (emails o solo app) se muestra junto a la condición | confirmed: Marta 2026-12-24
+- [x] docs-site solo se actualiza si ya describe esta pantalla (actualizado platform/alerts.md) | confirmed: Marta 2026-12-24
+- [x] El resumen ya no nombra las alertas disparadas (se ven en la tabla) y la explicación del presupuesto pasa a un tooltip | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta revisa en el navegador (http://localhost:5199, rama feat/alerts-table); la comparación visual con la maqueta no se ha hecho.
