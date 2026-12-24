@@ -1,6 +1,6 @@
 ---
 id: T-20261224-usage-spike-alerts
-status: verification
+status: done
 phase: "Fase 1.95: Monitorización activa"
 review: human
 files:
@@ -20,6 +20,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: cfda63ae066a
 sessions: 5dc0eddd-d6af-4d6d-8c88-91cb91075ea0
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Alertas de picos de uso (tokens, llamadas, peticiones y coste)
 
@@ -59,13 +61,13 @@ En «New alert», tipo nuevo **Usage**:
 - [x] Tests, typecheck y build de api y dashboard pasan; docs-site/platform/alerts.md actualizado | evidence: typecheck y build OK; vitest (ver History); tests/integration/usage.test.ts 2/2 contra ClickHouse 24.3 desechable; check-helm-parity y check-md-links OK
 
 ## Assumptions
-- [ ] «At least» es un mínimo absoluto obligatorio en el modo «veces lo normal»
-- [ ] «Historial suficiente» = al menos 24 horas de datos del agente
-- [ ] El tipo de regla se llama «Usage» y el coste pasa a él desde «Traffic»
-- [ ] En «Calls in a single request», lo normal es la media de llamadas por petición
-- [ ] Las ejecuciones de evaluación y red team cuentan como uso (igual que en Overview)
-- [ ] El valor mostrado en «veces» se mide contra mínimo/veces cuando lo normal es muy bajo
-- [ ] Lo normal se calcula sobre los spans de 7 días en cada pasada (sin agregados guardados)
+- [x] «At least» es un mínimo absoluto obligatorio en el modo «veces lo normal» | confirmed: Marta 2026-12-24
+- [x] «Historial suficiente» = al menos 24 horas de datos del agente | confirmed: Marta 2026-12-24
+- [x] El tipo de regla se llama «Usage» y el coste pasa a él desde «Traffic» | confirmed: Marta 2026-12-24
+- [x] En «Calls in a single request», lo normal es la media de llamadas por petición | confirmed: Marta 2026-12-24
+- [x] Las ejecuciones de evaluación y red team cuentan como uso (igual que en Overview) | confirmed: Marta 2026-12-24
+- [x] El valor mostrado en «veces» se mide contra mínimo/veces cuando lo normal es muy bajo | confirmed: Marta 2026-12-24
+- [x] Lo normal se calcula sobre los spans de 7 días en cada pasada (sin agregados guardados) | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta despliega (`make db-migrate` o `make api dashboard`) y prueba; después `/confirm` y `/accept`.
