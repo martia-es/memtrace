@@ -99,7 +99,7 @@ If you manage secrets elsewhere (External Secrets, Sealed Secrets, Vault), set `
 | `clickhouse-credentials` | `password`, `writer-password`, `retention-password`, `reader-password`, `collector-password`, `sync-password`, `maintenance-password`, `rollup-password` |
 | `postgres-credentials` | `password` |
 | `ingest-internal` | `token` |
-| `identity-oauth-credentials` | `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_APPLICATION_ID`, `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_SECRET` |
+| `identity-oauth-credentials` | `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_APPLICATION_ID`, `MICROSOFT_TENANT_ID`, `MICROSOFT_CLIENT_SECRET`; optional: `AUTH_ALLOWED_DOMAINS`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME` |
 | `resend-credentials` | `RESEND_API_KEY`, `EMAIL_FROM` |
 | `github-app-credentials` (optional) | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` |
 | `api-secrets-key` (optional, encrypts the GitLab tokens and the AI model keys) | `MEMTRACE_SECRETS_KEY` |

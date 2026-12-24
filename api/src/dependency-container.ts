@@ -1,3 +1,5 @@
+import { SignInPolicyService } from "@/application/sign-in-policy-service";
+import { parseAllowedDomains } from "@/domain/sign-in-policy";
 import { ApiRateLimit, apiRateLimitsFromEnv } from "@/application/api-rate-limit";
 import { MemoryRateCounter } from "@/application/memory-rate-counter";
 import { RedisRateCounter } from "@/adapters/outbound/redis/redis-rate-counter";
@@ -269,6 +271,12 @@ export function getAvatars(): AvatarService {
 /** Apariencia: avatar del asistente y preferencias de la persona (R6). */
 export function getAppearance(): AppearanceService {
   return new AppearanceService(new PostgresAppearanceRepository(getPostgresPool()));
+}
+
+/** Quién puede iniciar sesión (ADR-052): filtro de dominios; sin `AUTH_ALLOWED_DOMAINS` entra cualquiera. */
+export function getSignInPolicy(): SignInPolicyService {
+  const domains = parseAllowedDomains(process.env.AUTH_ALLOWED_DOMAINS);
+  return new SignInPolicyService(domains, new PostgresIdentityRepository(getPostgresPool()));
 }
 
 /** Identidad externa (ADR-052, fases B y C): mapeos de grupos, conciliación de membresías y SCIM. */

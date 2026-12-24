@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { fetchCsrfToken, fetchDemoLoginEnabled, postDemoLogin } from "@/adapters/outbound/browser-auth";
+import { fetchCsrfToken, fetchDemoLoginEnabled, fetchOidcProviderName, postDemoLogin } from "@/adapters/outbound/browser-auth";
 import { t } from "../i18n";
 
 // Only the Docker Compose demo turns this on; everywhere else the button stays hidden.
 const demoEnabled = ref(false);
+const oidcName = ref<string | null>(null);
 onMounted(async () => {
-  demoEnabled.value = await fetchDemoLoginEnabled();
+  [demoEnabled.value, oidcName.value] = await Promise.all([fetchDemoLoginEnabled(), fetchOidcProviderName()]);
 });
+
+// Auth.js sends rejected sign-ins back here with ?error=<code>.
+const errorCode = new URLSearchParams(window.location.search).get("error");
 
 async function enterDemo() {
   if (await postDemoLogin()) window.location.assign("/");
@@ -17,7 +21,7 @@ async function enterDemo() {
 // only lists options. To skip straight to it, the csrfToken must be POSTed to
 // /api/auth/signin/{provider} (the same thing its button does internally), so the user
 // never sees an intermediate screen.
-async function signIn(provider: "google" | "microsoft") {
+async function signIn(provider: "google" | "microsoft" | "oidc") {
   const csrfToken = await fetchCsrfToken();
 
   const form = document.createElement("form");
@@ -109,6 +113,9 @@ async function signIn(provider: "google" | "microsoft") {
         </div>
         <h2 class="welcome">{{ t("loginPage.welcome_back") }}</h2>
         <p class="hint">{{ t("loginPage.sign_in_to_pick_up_where") }}</p>
+        <p v-if="errorCode" class="hint login-error" role="alert" data-testid="login-error">
+          {{ errorCode === "AccessDenied" ? t("loginPage.account_not_allowed") : errorCode === "OAuthAccountNotLinked" ? t("loginPage.email_uses_another_provider") : t("loginPage.sign_in_failed") }}
+        </p>
         <button class="signin-btn primary" type="button" @click="signIn('google')">
           <span class="provider-icon">
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -130,6 +137,9 @@ async function signIn(provider: "google" | "microsoft") {
             </svg>
           </span>
           {{ t("loginPage.sign_in_with_microsoft") }}
+        </button>
+        <button v-if="oidcName" class="signin-btn" type="button" data-testid="oidc-login" @click="signIn('oidc')">
+          {{ t("loginPage.sign_in_with") + " " + oidcName }}
         </button>
         <template v-if="demoEnabled">
           <p class="hint demo-hint">{{ t("loginPage.demo_mode_no_account_needed") }}</p>
@@ -358,6 +368,9 @@ async function signIn(provider: "google" | "microsoft") {
   height: 28px;
   border-radius: var(--mt-radius-xs);
   background: #ffffff;
+}
+.login-error {
+  color: var(--mt-warn-ink);
 }
 .demo-hint {
   margin: 12px 0 0;

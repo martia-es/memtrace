@@ -97,6 +97,17 @@ spec:
           valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: MICROSOFT_TENANT_ID } }
         - name: MICROSOFT_CLIENT_SECRET
           valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: MICROSOFT_CLIENT_SECRET } }
+        # Opcionales (ADR-052): filtro de dominios del login y proveedor OIDC genérico
+        - name: AUTH_ALLOWED_DOMAINS
+          valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: AUTH_ALLOWED_DOMAINS, optional: true } }
+        - name: OIDC_ISSUER
+          valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: OIDC_ISSUER, optional: true } }
+        - name: OIDC_CLIENT_ID
+          valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: OIDC_CLIENT_ID, optional: true } }
+        - name: OIDC_CLIENT_SECRET
+          valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: OIDC_CLIENT_SECRET, optional: true } }
+        - name: OIDC_NAME
+          valueFrom: { secretKeyRef: { name: identity-oauth-credentials, key: OIDC_NAME, optional: true } }
         # Envío de emails de invitación (ADR-014)
         - name: RESEND_API_KEY
           valueFrom: { secretKeyRef: { name: resend-credentials, key: RESEND_API_KEY } }
