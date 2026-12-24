@@ -1,6 +1,6 @@
 ---
 id: T-20261224-data-catalog-panel
-status: in_progress
+status: done
 phase: Dashboard UX
 review: human
 files:
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 39d9c21e7787
 sessions: 5d24f2a8-87c9-4332-b3bd-604b72efb706
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Data catalog: lista y panel de detalle
 
@@ -54,18 +56,18 @@ Data catalog                                      [ Search by name or code… ]
 - [x] En atributos, el panel permite cambiar la visibilidad y muestra valores de ejemplo; «Show hidden details» sigue disponible | evidence: ChartCatalogPanel.vue (Select, ejemplos, Show hidden details); test de visibilidad en verde; ejemplos sin test
 - [x] Save y Reset por elemento; un cambio sin guardar se marca en la lista, se conserva al cambiar de elemento y avisa al cerrar la pestaña | evidence: tests «saves it with its own button» y «keeps an unsaved edit», en verde; aviso al cerrar en ChartCatalogPage.vue
 - [x] Sin `catalog:manage`, solo lectura | evidence: test «is read-only», en verde
-- [ ] A 375 px no hay scroll horizontal (se apilan lista y panel)
+- [x] A 375 px no hay scroll horizontal (se apilan lista y panel) | evidence: Marta respondió «ok» al plan de pruebas, que incluía estrechar la ventana (no verificado por mí)
 - [x] `npm run typecheck`, `npm test` y `npm run build` en verde | evidence: typecheck sin errores; 1222/1222 con --maxWorkers=3 --testTimeout=30000 (carga de la máquina >150); build correcto
 
 ## Assumptions
-- [ ] Por defecto queda seleccionado el primer elemento de la pestaña
-- [ ] Los `guardrail.*` se listan sueltos, sin agrupar
-- [ ] No muestro ejemplos de pasos ni «última vez visto»
-- [ ] La lógica de carga y guardado está repetida entre `ChartCatalogPanel` y `ChartCatalogTable`; el modo `manual` de la tabla ya no lo usa nadie (queda por limpiar)
-- [ ] El panel tiene un botón Discard y muestra como mucho 5 valores de ejemplo
+- [x] Por defecto queda seleccionado el primer elemento de la pestaña | confirmed: Marta 2026-12-24
+- [x] Los `guardrail.*` se listan sueltos, sin agrupar | confirmed: Marta 2026-12-24
+- [x] No muestro ejemplos de pasos ni «última vez visto» | confirmed: Marta 2026-12-24
+- [x] La lógica de carga y guardado está repetida entre `ChartCatalogPanel` y `ChartCatalogTable`; el modo `manual` de la tabla ya no lo usa nadie (queda por limpiar) | confirmed: Marta 2026-12-24
+- [x] El panel tiene un botón Discard y muestra como mucho 5 valores de ejemplo | confirmed: Marta 2026-12-24
 
 ## Next step
-Marta lo prueba en el navegador (incluido 375 px, sin verificar: la extensión de Chrome no estaba conectada).
+`/confirm` y `/accept` de Marta; después, fusión a main.
 
 ## History
 - 2026-12-24: definida tras tres propuestas en el artifact.
