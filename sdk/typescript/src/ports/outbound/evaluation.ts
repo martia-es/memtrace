@@ -50,3 +50,8 @@ export interface LLMClient {
 
 export const isIncremental = (sink: unknown): sink is IncrementalResultsSink =>
   typeof sink === "object" && sink !== null && "start" in sink && "add" in sink && "finish" in sink;
+
+/** What `similarity` needs: turn texts into vectors, one per text and in the same order. */
+export interface EmbeddingClient {
+  embed(args: { texts: string[] }): Promise<number[][]>;
+}

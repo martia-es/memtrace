@@ -1,0 +1,236 @@
+{
+  "description": "Evaluators that need no judge: each case runs `evaluator` with `params` and expects these values ([] = no score).",
+  "cases": [
+    {
+      "evaluator": "isJson",
+      "output": "{\"a\": 1}",
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "isJson",
+      "output": "```json\n{}\n```",
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "isJson",
+      "output": "NaN",
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "isJson",
+      "output": {
+        "a": 1
+      },
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "jsonSchema",
+      "params": {
+        "schema": {
+          "type": "object",
+          "required": [
+            "city"
+          ],
+          "properties": {
+            "city": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "output": "{\"city\":\"Vigo\"}",
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "jsonSchema",
+      "params": {
+        "schema": {
+          "type": "object",
+          "required": [
+            "city"
+          ]
+        }
+      },
+      "output": {},
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "jsonSchema",
+      "params": {
+        "schema": {
+          "type": "object"
+        }
+      },
+      "output": "not json",
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "regexMatch",
+      "params": {
+        "pattern": "\\d{5}"
+      },
+      "output": "CP 36201",
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "regexMatch",
+      "params": {
+        "pattern": "^\\d{5}$"
+      },
+      "output": "CP 36201",
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "regexMatch",
+      "params": {
+        "pattern": "\"ok\":true"
+      },
+      "output": {
+        "ok": true
+      },
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "numericClose",
+      "params": {
+        "tolerance": 0.01
+      },
+      "output": "1.01",
+      "expectedOutput": 1,
+      "expect": [
+        true
+      ]
+    },
+    {
+      "evaluator": "numericClose",
+      "params": {
+        "tolerance": 0
+      },
+      "output": 2,
+      "expectedOutput": "3",
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "numericClose",
+      "params": {
+        "tolerance": 0
+      },
+      "output": "0x10",
+      "expectedOutput": 16,
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "numericClose",
+      "params": {
+        "tolerance": 0
+      },
+      "output": "5",
+      "expect": [
+        false
+      ]
+    },
+    {
+      "evaluator": "similarity",
+      "params": {
+        "vectors": [
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      },
+      "output": "a",
+      "expectedOutput": "b",
+      "expect": [
+        1
+      ]
+    },
+    {
+      "evaluator": "similarity",
+      "params": {
+        "vectors": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "output": "a",
+      "expectedOutput": "b",
+      "expect": [
+        0
+      ]
+    },
+    {
+      "evaluator": "similarity",
+      "params": {
+        "vectors": [
+          [
+            1,
+            0
+          ],
+          [
+            -1,
+            0
+          ]
+        ]
+      },
+      "output": "a",
+      "expectedOutput": "b",
+      "expect": [
+        0
+      ]
+    },
+    {
+      "evaluator": "similarity",
+      "params": {
+        "vectors": []
+      },
+      "output": "",
+      "expectedOutput": "b",
+      "expect": [
+        0
+      ]
+    },
+    {
+      "evaluator": "similarity",
+      "params": {
+        "vectors": []
+      },
+      "output": "a",
+      "expect": []
+    }
+  ]
+}

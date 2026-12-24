@@ -69,6 +69,7 @@ only check the listed keys; header names are case-insensitive.
 
 Pure scoring behaviour, no network:
 
+- `deterministic.json`: each case runs an `evaluator` (with its `params`; for `similarity`, the stub `vectors` the client returns) on `output` / `expectedOutput` and lists the `expect`ed values (`[]` = no score).
 - `judge-prompt-hash.json`: `hashes` maps a judge (`correctness`, `faithfulness`) to the fingerprint of its rubric.
 - `retrieval-metrics.json`: each case has the item's `metadata`, the `retrieved` chunks and the `expect`ed scores of
   `RecallAtK(2)`, `RecallAtK(3)`, `MRR` and `HitRate`, in that order (an unlabelled item gets none).

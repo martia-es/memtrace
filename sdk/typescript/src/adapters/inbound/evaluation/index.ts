@@ -2,12 +2,15 @@ export { InMemoryDatasetSource } from "../../../application/evaluation/datasetSo
 export { ResultsUploadError } from "../../../application/evaluation/runner.js";
 export { contains, evaluator, exactMatch } from "../../../application/evaluators/basic.js";
 export { HitRate, MRR, RecallAtK, recallAtK, reciprocalRank } from "../../../application/evaluators/retrieval.js";
+export { similarity } from "../../../application/evaluators/similarity.js";
+export { isJson, jsonSchema, numericClose, regexMatch } from "../../../application/evaluators/text.js";
+export { OpenAIEmbeddingClient } from "../../outbound/llm/openAIEmbeddingClient.js";
 export {
   ExperimentResult, RepeatedExperimentResult, type EvalItem, type EvalItemResult, type EvaluatorArgs, type RepeatedScoreSummary,
   type RetrievedChunk, type RunKind, type RunRepeat, type Score, type ScoreDataType, type ScoreSource, type ScoreSummary,
 } from "../../../domain/evaluation.js";
 export type {
-  DatasetSource, Evaluator, EvaluatorLike, IncrementalResultsSink, LLMClient, LLMReply, ResultsSink, TaskFunction,
+  DatasetSource, EmbeddingClient, Evaluator, EvaluatorLike, IncrementalResultsSink, LLMClient, LLMReply, ResultsSink, TaskFunction,
 } from "../../../ports/outbound/evaluation.js";
 export { LocalFileDatasetSource } from "../../outbound/files/localDatasetSource.js";
 export { MemTraceDatasetSource, MemTraceResultsSink } from "../../outbound/http/evaluationApi.js";
