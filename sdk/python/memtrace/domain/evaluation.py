@@ -46,6 +46,28 @@ class EvalItem:
 
 
 @dataclass(frozen=True)
+class TrajectoryStep:
+    """One thing the agent did: a tool call or an LLM call.
+
+    `arguments` are a tool's parsed arguments (None when content capture is off); `tokens` an LLM call's input plus output.
+    """
+
+    kind: Literal["tool", "llm"]
+    name: str
+    arguments: Any = None
+    failed: bool = False
+    tokens: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class Trajectory:
+    """What happened while `task` ran. `steps` is None when nothing was traced (no `init_tracer()`)."""
+
+    duration_seconds: float
+    steps: Optional[Tuple[TrajectoryStep, ...]] = None
+
+
+@dataclass(frozen=True)
 class EvalItemResult:
     """The outcome of running one `EvalItem` through a `task` and its evaluators.
 

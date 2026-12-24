@@ -21,8 +21,8 @@ class TaskFunction(Protocol):
 
 class Evaluator(Protocol):
     """A scoring function. Only `name` is required; give it whatever signature you need —
-    `run_experiment` passes `input`/`output`/`expected_output`/`metadata`/`trace_id` by keyword
-    and only the ones your `__call__` declares are required."""
+    `run_experiment` passes `input`/`output`/`expected_output`/`metadata`/`trace_id`/`trajectory`/
+    `retrieved_chunks` by keyword and only the ones your `__call__` declares are required."""
 
     name: str
 

@@ -8,6 +8,7 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcess
 from memtrace.adapters.outbound.otel.exporters.exporter_factory import build_otlp_exporter
 from memtrace.adapters.outbound.otel.exporters.sanitizing_exporter import SanitizingSpanExporter
 from memtrace.adapters.outbound.otel.processors.session_processor import SessionSpanProcessor
+from memtrace.adapters.outbound.otel.processors.trajectory_processor import TrajectorySpanProcessor
 from memtrace.adapters.outbound.otel.tracing.span_adapter import OtelSpanAdapter
 from memtrace.adapters.outbound.otel.tracing.switchable_provider import SwitchableTracerProvider
 from memtrace.application.tracing.diagnostics import TracingDiagnostics
@@ -58,6 +59,8 @@ def create_otel_adapter(
     provider = TracerProvider(resource=Resource.create(attrs))
     # tags spans made by auto-instrumented libraries with the active `session()` (runs before export)
     provider.add_span_processor(SessionSpanProcessor())
+    # hands each span to the running evaluation item (agent evaluators); idle outside an experiment
+    provider.add_span_processor(TrajectorySpanProcessor())
     if span_exporter is not None:
         provider.add_span_processor(SimpleSpanProcessor(SanitizingSpanExporter(span_exporter, redactor, diagnostics)))
     else:

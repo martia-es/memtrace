@@ -65,3 +65,7 @@ Implementation detail worth recording: `EvaluationService.submitDatasetRun` writ
 
 **Known gap found running this end-to-end**: `EvalItemResult.trace_id` is populated from `get_current_run_id()`, which is MemTrace's own bookkeeping UUID (`tracing_service.py::start_run`, a fresh `uuid.uuid4()` per span), not the OTel-native 32-hex trace id the dashboard's trace viewer expects (`GET /traces/{traceId}`, validated by a `^[0-9a-fA-F]{32}$` regex). The two are different identifiers, so this field currently won't resolve to anything in the dashboard. Fixing it means exposing the real OTel trace id through `SpanPort`/`SpanHandle` (`application/ports.py`) from the OTel adapter — left as a follow-up, since it touches the adapter contract and every backend implementing it, and doesn't block seeing the score results themselves.
 
+
+## Follow-up: evaluators receive the trajectory (2026-12-24)
+
+To score what an agent did (tools, loops, errors, steps, latency, tokens), both SDKs pass an optional `trajectory` to the evaluators that declare it. It is built in-process from the spans that end while the item runs, through a span processor that attributes each span to its item by parent span. Consequences: it works for every framework integration and manual step without changing the agent; it needs `init_tracer()` (without it only the duration is known); tool arguments follow the content-capture setting. The alternative, having the task return its tool calls, was rejected because it forces every agent to be adapted.
