@@ -1,6 +1,6 @@
 ---
 id: T-20261224-sdk-eval-judges
-status: verification
+status: done
 phase: "Fase 1.75: Evaluación"
 depends_on: T-20261224-sdk-eval-deterministic
 review: human
@@ -19,6 +19,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 8470d14dca2a
 sessions: 632938b3-4da8-4150-8c51-c461ba480c33
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Jueces LLM: criterio libre, escala, relevancia, precisión del contexto y cliente OpenAI (tanda 2 de 3)
 
@@ -67,11 +69,11 @@ TypeScript: `evaluation.judges.Criteria({ name, criteria, scale, client })`, `Re
 - [x] `docs-site/library/evaluation.md` explica cada juez y `scripts/check-md-links.py` pasa | evidence: sección nueva; check-md-links OK
 
 ## Assumptions
-- [ ] La escala se pide al modelo como entero de 1 a 5 y se guarda como `(n-1)/4`, con comentario `4/5: motivo`; otro valor es error del ejemplo
-- [ ] `ContextPrecision` hace una sola llamada por ejemplo; nota = fragmentos útiles / recuperados; sin fragmentos no da nota
-- [ ] Los jueces nuevos aceptan la respuesta JSON envuelta en bloques ``` (habitual en modelos locales); `Correctness` y `Faithfulness` siguen igual
-- [ ] `OpenAIJudgeClient` llama por HTTP a `/chat/completions`, sin el paquete `openai`, y lee `OPENAI_API_KEY` y `OPENAI_BASE_URL`
-- [ ] `Criteria` sí/no exige `true`/`false` de verdad (un texto "false" es error); el cliente no envía `temperature` ni `max_tokens`
+- [x] La escala se pide al modelo como entero de 1 a 5 y se guarda como `(n-1)/4`, con comentario `4/5: motivo`; otro valor es error del ejemplo | confirmed: Marta 2026-12-24
+- [x] `ContextPrecision` hace una sola llamada por ejemplo; nota = fragmentos útiles / recuperados; sin fragmentos no da nota | confirmed: Marta 2026-12-24
+- [x] Los jueces nuevos aceptan la respuesta JSON envuelta en bloques ``` (habitual en modelos locales); `Correctness` y `Faithfulness` siguen igual | confirmed: Marta 2026-12-24
+- [x] `OpenAIJudgeClient` llama por HTTP a `/chat/completions`, sin el paquete `openai`, y lee `OPENAI_API_KEY` y `OPENAI_BASE_URL` | confirmed: Marta 2026-12-24
+- [x] `Criteria` sí/no exige `true`/`false` de verdad (un texto "false" es error); el cliente no envía `temperature` ni `max_tokens` | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta prueba la rama `feat/sdk-eval-judges`; después fusión a main y tanda 3 (agente).
