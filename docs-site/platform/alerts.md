@@ -16,13 +16,35 @@ Everyone who can read the agent can see its alerts. Creating, changing and delet
 |---|---|---|
 | **Error rate** | Share of conversations whose last step failed | % |
 | **Latency (p95)** | The time that 95 % of the answers stay under | milliseconds |
-| **Cost** | Estimated spend inside the window | USD |
 | **User satisfaction** | 👍 among the 👍 and 👎 votes of the end users | % |
 | **Custom chart** | The number of a chart you saved from a [report](/platform/dashboard#reports) | whatever the chart measures |
 
 Each alert says *when the value goes above or falls below a threshold over the last 5 minutes to 24 hours*. A custom chart alert needs a chart about **one step** and **not split by a detail**, because an alert is a single number.
 
-When you create an alert you first choose **what to watch**: *Traffic* (everything above), *Security* or *Evaluation*. The cards in the list carry a tag with the kind.
+When you create an alert you first choose **what to watch**: *Traffic* (everything above), *Usage*, *Security* or *Evaluation*. The cards in the list carry a tag with the kind.
+
+## Usage alerts
+
+They catch spikes: a leaked API key, abuse of your agent or an agent stuck in a loop.
+
+| Alert on | The value, over the window |
+|---|---|
+| **Cost** | Estimated spend in USD |
+| **Tokens** | Input and output tokens of the model calls |
+| **Model calls** | Calls the agent makes to a model |
+| **Requests** | Requests the agent receives |
+| **Calls in a single request** | The request with the most model calls |
+
+Each one is compared with either:
+
+- **A fixed limit**, for example "more than 25 calls in a single request over 15 minutes".
+- **The usual for this agent**, for example "3 times the usual over 1 hour, and at least 10,000 tokens". The usual is the average of a window of that length over the previous 7 days (for calls in a single request, the average calls per request). The minimum keeps a quiet agent from alarming over nothing.
+
+Against the usual, the alert shows **Not enough data** until the agent has 24 hours of history. The value shown is how many times the usual it is; while the usual is very low it is measured against your minimum divided by the number of times.
+
+::: warning They only warn
+Usage alerts never stop or slow down the agent. They only count what reaches MemTrace: a stolen key used outside your agent does not show up. Evaluation runs count as usage too.
+:::
 
 ## Security alerts
 

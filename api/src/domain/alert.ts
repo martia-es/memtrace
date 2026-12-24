@@ -2,7 +2,7 @@ import { ValidationError } from "./errors";
 
 /** Alertas y presupuestos de coste (ADR-086). Todo lo de aquí es lógica pura: ni bases de datos ni reloj propio. */
 
-export const ALERT_METRICS = ["error_rate", "latency_p95", "cost", "satisfaction", "custom", "security_detections", "security_blocked", "eval_score", "eval_stale"] as const;
+export const ALERT_METRICS = ["error_rate", "latency_p95", "cost", "satisfaction", "custom", "security_detections", "security_blocked", "eval_score", "eval_stale", "tokens", "model_calls", "requests", "max_calls_per_request"] as const;
 export type AlertMetric = (typeof ALERT_METRICS)[number];
 export type Comparator = "above" | "below";
 export type AlertState = "ok" | "firing" | "no_data";
@@ -20,7 +20,7 @@ export const DAILY_EMAIL_CAP_PER_ORGANIZATION = 100;
 
 /** Unidad en la que se escribe el umbral de cada métrica (la que ve la persona, no la interna). */
 export const METRIC_UNIT: Record<AlertMetric, string> = {
-  error_rate: "%", latency_p95: "ms", cost: "USD", satisfaction: "%", custom: "", security_detections: "", security_blocked: "", eval_score: "%", eval_stale: "days",
+  error_rate: "%", latency_p95: "ms", cost: "USD", satisfaction: "%", custom: "", security_detections: "", security_blocked: "", eval_score: "%", eval_stale: "days", tokens: "", model_calls: "", requests: "", max_calls_per_request: "",
 };
 export const METRIC_LABEL: Record<AlertMetric, string> = {
   error_rate: "Error rate",
@@ -32,6 +32,10 @@ export const METRIC_LABEL: Record<AlertMetric, string> = {
   security_blocked: "Blocked tool calls",
   eval_score: "Evaluation score",
   eval_stale: "Days since the last evaluation",
+  tokens: "Tokens",
+  model_calls: "Model calls",
+  requests: "Requests",
+  max_calls_per_request: "Model calls in a single request",
 };
 
 /** Las reglas de seguridad cuentan eventos en una ventana de tiempo (ADR-086, actualización 2026-10-25). */
@@ -40,6 +44,23 @@ export const SECURITY_METRICS: readonly AlertMetric[] = ["security_detections", 
 export const EVALUATION_METRICS: readonly AlertMetric[] = ["eval_score", "eval_stale"];
 export const isSecurityMetric = (metric: AlertMetric): boolean => SECURITY_METRICS.includes(metric);
 export const isEvaluationMetric = (metric: AlertMetric): boolean => EVALUATION_METRICS.includes(metric);
+/** Uso del agente en la ventana: admiten un límite fijo o «veces lo normal» (ADR-086, actualización 2026-12-24). */
+export const USAGE_METRICS: readonly AlertMetric[] = ["cost", "tokens", "model_calls", "requests", "max_calls_per_request"];
+export const isUsageMetric = (metric: AlertMetric): boolean => USAGE_METRICS.includes(metric);
+/** Lo normal es la media de los días anteriores a la ventana; con menos historia que el mínimo no hay con qué comparar. */
+export const USUAL_HISTORY_DAYS = 7;
+export const USUAL_MIN_HISTORY_HOURS = 24;
+export const MIN_USUAL_TIMES = 1.1;
+export const MAX_USUAL_TIMES = 1000;
+export const isUsualRule = (rule: { metric: AlertMetric; params?: AlertRuleParams }): boolean => isUsageMetric(rule.metric) && rule.params?.compare === "usual";
+
+/**
+ * Veces lo normal que es `current`. Lo normal no baja de `floor / times`, así que pasar de `times` equivale a superar a la vez
+ * `times` veces lo normal y el mínimo `floor`: un agente casi parado no avisa por pasar de 2 llamadas a 8.
+ */
+export function timesTheUsual(current: number, usual: number, floor: number, times: number): number {
+  return current / Math.max(usual, floor / times);
+}
 /** La ventana que se guarda en una regla de evaluación, que no la usa (la columna exige un valor válido). */
 export const EVALUATION_WINDOW_MINUTES = MIN_WINDOW_MINUTES;
 export const EVAL_MODES = ["absolute", "drop"] as const;
@@ -59,6 +80,10 @@ export interface AlertRuleParams {
   /** eval_score: el score a vigilar; "" = «cualquier check» (el ataque gana si alguno falla, como en el ASR) */
   score?: string;
   mode?: EvalMode;
+  /** uso: `usual` compara con lo normal del agente y el umbral son veces; sin él, límite fijo */
+  compare?: "usual";
+  /** uso con `usual`: por debajo de este valor no avisa nunca */
+  floor?: number;
 }
 
 export interface AlertRule {
@@ -133,6 +158,8 @@ export interface AppNotification {
   spentUsd: number | null;
   /** cuántas direcciones recibían el correo */
   recipients: number;
+  /** de la regla: cómo leer el valor y el umbral */
+  params?: AlertRuleParams;
 }
 
 const EMAIL = /^[^\s@<>"',;()]{1,64}@[^\s@<>"',;()]{1,255}\.[A-Za-z]{2,}$/;
@@ -162,6 +189,7 @@ function thresholdRange(metric: AlertMetric): { min: number; max: number } {
   if (isSecurityMetric(metric)) return { min: 0, max: 1_000_000 };
   if (metric === "eval_score") return { min: 0, max: 100 };
   if (metric === "eval_stale") return { min: 0, max: 3650 };
+  if (isUsageMetric(metric)) return { min: 0, max: 1e15 };
   return { min: -1e15, max: 1e15 };
 }
 
@@ -190,12 +218,23 @@ function validateParams(metric: AlertMetric, input: unknown, fields: Record<stri
     if (typeof mode !== "string" || !(EVAL_MODES as readonly string[]).includes(mode)) fields["params.mode"] = "Must be absolute or drop";
     return { target, score: typeof score === "string" ? score.trim() : "", mode: mode as EvalMode };
   }
+  if (isUsageMetric(metric)) {
+    const compare = raw.compare ?? "fixed";
+    if (compare !== "fixed" && compare !== "usual") fields["params.compare"] = "Must be fixed or usual";
+    if (compare !== "usual") return {};
+    const floor = raw.floor;
+    if (typeof floor !== "number" || !Number.isFinite(floor) || floor <= 0 || floor > 1e15) {
+      fields["params.floor"] = "A number above 0";
+      return { compare };
+    }
+    return { compare, floor };
+  }
   return {};
 }
 
 /** Cómo se compara cada tipo de regla. Seguridad y «sin evaluar» siempre «por encima»; el score, según el modo. */
 function forcedComparator(metric: AlertMetric, params: AlertRuleParams): Comparator | null {
-  if (isSecurityMetric(metric) || metric === "eval_stale") return "above";
+  if (isSecurityMetric(metric) || metric === "eval_stale" || isUsualRule({ metric, params })) return "above";
   if (metric === "eval_score") return params.mode === "drop" ? "above" : "below";
   return null;
 }
@@ -214,6 +253,9 @@ export function describeAlertRule(rule: Pick<AlertRule, "metric" | "comparator" 
     return params.mode === "drop"
       ? `${params.target ?? "?"}: ${score} dropped more than ${rule.threshold} points against the previous run`
       : `${params.target ?? "?"}: ${score} below ${rule.threshold} % in the latest run`;
+  }
+  if (isUsualRule(rule)) {
+    return `${METRIC_LABEL[metric]} more than ${rule.threshold}× the usual and above ${params.floor} (last ${rule.windowMinutes} min)`;
   }
   return `${METRIC_LABEL[metric]} ${rule.comparator} ${rule.threshold} (last ${rule.windowMinutes} min)`;
 }
@@ -243,7 +285,7 @@ export function validateAlertRule(input: Record<string, unknown>): AlertRuleInpu
   const threshold = input.threshold;
   if (typeof threshold !== "number" || !Number.isFinite(threshold)) fields.threshold = "Must be a number";
   else if (metric) {
-    const { min, max } = thresholdRange(metric);
+    const { min, max } = isUsualRule({ metric, params }) ? { min: MIN_USUAL_TIMES, max: MAX_USUAL_TIMES } : thresholdRange(metric);
     if (threshold < min || threshold > max) fields.threshold = `Must be between ${min} and ${max}${METRIC_UNIT[metric] ? ` ${METRIC_UNIT[metric]}` : ""}`;
   }
 
@@ -340,6 +382,8 @@ export function evaluateRule(rule: Pick<AlertRule, "comparator" | "threshold" | 
 /** El valor de una alerta tal como se escribe en un mensaje: «12.5 %», «1,800 ms», «$3.20». */
 export function formatAlertValue(metric: AlertMetric, value: number, params?: AlertRuleParams): string {
   if (isSecurityMetric(metric)) return String(Math.round(value));
+  if (isUsualRule({ metric, params })) return `${Number(value.toFixed(1))}× the usual`;
+  if (metric === "tokens" || metric === "model_calls" || metric === "requests" || metric === "max_calls_per_request") return Math.round(value).toLocaleString("en-US");
   if (metric === "eval_stale") return `${Number(value.toFixed(1))} days`;
   if (metric === "eval_score") return `${Number(value.toFixed(1))} ${params?.mode === "drop" ? "points" : "%"}`;
   if (metric === "cost") return `$${value.toFixed(2)}`;

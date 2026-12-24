@@ -189,8 +189,29 @@ describe("the alerts page", () => {
       expect(document.body.textContent).toContain("Needs at least this many conversations");
       await chooseOption(document.body, "[aria-label='Metric']", "User satisfaction");
       expect(document.body.textContent).toContain("Needs at least this many votes");
-      await chooseOption(document.body, "[aria-label='Metric']", "Cost");
+      [...q("alert-kind")!.querySelectorAll("button")].find((b) => b.textContent!.trim() === "Usage")!.click();
+      await flushPromises();
       expect(document.body.textContent).not.toContain("Needs at least this many");
+    });
+
+    it("a usage rule against the usual asks for a minimum and saves it", async () => {
+      const api = new Api();
+      await openPage(api);
+      q("new-alert")!.click();
+      await flushPromises();
+      const pick = async (testid: string, label: string) => {
+        [...q(testid)!.querySelectorAll("button")].find((b) => b.textContent!.trim() === label)!.click();
+        await flushPromises();
+      };
+      await pick("alert-kind", "Usage");
+      await chooseOption(document.body, "[aria-label='Metric']", "Tokens");
+      await pick("alert-compare", "The usual for this agent");
+      await type("[aria-label='Alert name']", "Token spike");
+      expect(q<HTMLButtonElement>("alert-save")!.disabled).toBe(true);
+      await type("[aria-label='And at least']", "10000");
+      q<HTMLButtonElement>("alert-save")!.click();
+      await flushPromises();
+      expect(api.alertCalls[0]!.body).toMatchObject({ metric: "tokens", comparator: "above", threshold: 3, params: { compare: "usual", floor: 10000 } });
     });
 
     it("a custom chart rule only offers charts that give a single number", async () => {

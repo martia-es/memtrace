@@ -21,6 +21,7 @@ import type { Span, StatusCode } from "@/domain/span";
 import { MAX_RANGE_MS, type TimeRange } from "@/domain/time-range";
 import type { PromptRef, Page, TraceStats, TraceSummary } from "@/domain/trace";
 import type { TenantScope } from "@/domain/tenant";
+import type { UsageTotals } from "@/application/ports/usage-repository";
 import { closedHours, dimSql, HOUR_MS, OVERVIEW_COLUMNS, planOverview, type OverviewDim, type OverviewPlan } from "./overview-sql";
 import { QueryLimiter } from "./query-limiter";
 import { TENANT_SQL, tenantParams, tenantSqlFor } from "./tenant-sql";
@@ -1345,6 +1346,30 @@ export class ClickHouseTraceRepository implements TraceRepository {
       firstSeenAt: new Date(num(r.firstMs)),
       lastSeenAt: new Date(num(r.lastMs)),
     }));
+  }
+
+  /** Uso de un agente en `[fromMs, toMs)` para las alertas de uso (ADR-086). */
+  async getUsage({ scope, fromMs, toMs }: { scope: TenantScope; fromMs: number; toMs: number }): Promise<UsageTotals> {
+    const where = `Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp < fromUnixTimestamp64Milli({toMs:Int64}) AND ${TENANT_SQL}`;
+    const p: Params = { fromMs, toMs, ...tenantParams(scope) };
+    const [totals, busiest] = await Promise.all([
+      this.rows(
+        `SELECT count() AS spans, toUnixTimestamp64Milli(min(Timestamp)) AS firstMs, countIf(ParentSpanId = '') AS requests,
+                countIf(${OP} = 'chat') AS modelCalls, sumIf(TotalTokens, ${OP} = 'chat') AS tokens, sumIf(CostUsd, ${OP} = 'chat') AS costUsd
+         FROM ${this.spans} WHERE ${where}`,
+        p,
+      ),
+      this.rows(`SELECT count() AS calls FROM ${this.spans} WHERE ${where} AND ${OP} = 'chat' GROUP BY TraceId ORDER BY calls DESC LIMIT 1`, p),
+    ]);
+    const t = totals[0] ?? {};
+    return {
+      tokens: num(t.tokens),
+      modelCalls: num(t.modelCalls),
+      requests: num(t.requests),
+      costUsd: num(t.costUsd),
+      maxCallsPerRequest: num(busiest[0]?.calls),
+      firstMs: num(t.spans) > 0 ? num(t.firstMs) : null,
+    };
   }
 
   async getOverview(q: MetricsQuery): Promise<MetricsOverview> {

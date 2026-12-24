@@ -23,7 +23,8 @@ async function main() {
   try {
     const clickhouse = clickhouseConfigFromEnv();
     const read = createReadOnlyClient(clickhouse);
-    const traces = new TraceQueryService(new ClickHouseTraceRepository(read, clickhouse.database, clickhouse.maxConcurrentQueries));
+    const traceRepository = new ClickHouseTraceRepository(read, clickhouse.database, clickhouse.maxConcurrentQueries);
+    const traces = new TraceQueryService(traceRepository);
     // el worker solo lee votos: el cliente de solo lectura hace de cliente de escritura, que aquí no se usa
     const feedback = new ClickHouseUserFeedbackRepository(read, read, clickhouse.database, clickhouse.maxConcurrentQueries);
     const identity = new PostgresIdentityRepository(pool);
@@ -36,6 +37,7 @@ async function main() {
       // las reglas de seguridad leen spans y las de evaluación, los runs y sus scores; el worker solo lee
       security: new ClickHouseSecurityEventRepository(read, clickhouse.database, clickhouse.maxConcurrentQueries),
       runs: identity,
+      usage: traceRepository,
       scores: new ClickHouseScoreRepository(read, read, clickhouse.database),
     });
     const resendApiKey = process.env.RESEND_API_KEY;

@@ -2,9 +2,10 @@ import type { AlertMetricSource } from "@/application/ports/alert-metric-source"
 import type { UserFeedbackRepository } from "@/application/ports/user-feedback-repository";
 import type { ScoreRepository } from "@/application/ports/score-repository";
 import type { SecurityEventRepository } from "@/application/ports/security-event-repository";
+import type { UsageRepository, UsageTotals } from "@/application/ports/usage-repository";
 import type { IdentityRepository } from "@/application/ports/identity-repository";
 import type { TraceQueryService } from "@/application/trace-query-service";
-import type { AlertRule, Sample } from "@/domain/alert";
+import { USUAL_HISTORY_DAYS, USUAL_MIN_HISTORY_HOURS, isUsageMetric, isUsualRule, timesTheUsual, type AlertRule, type Sample } from "@/domain/alert";
 import { matchesTarget, runScore, type RunScore } from "@/domain/alert-evaluation";
 import { NOISE_Z, sampleStdDev } from "@/domain/evaluation-noise";
 import type { CustomMetricDefinition } from "@/domain/metrics";
@@ -14,11 +15,12 @@ type Overview = Awaited<ReturnType<TraceQueryService["getOverview"]>>;
 const MIN_MS = 60_000;
 const DAY_MS = 86_400_000;
 
-/** Lo que hace falta para medir las reglas de seguridad y de evaluación; sin esto esas reglas no tienen valor. */
+/** Lo que hace falta para medir las reglas de seguridad, de evaluación y de uso; sin esto esas reglas no tienen valor. */
 export interface AlertExtraSources {
   security: Pick<SecurityEventRepository, "countInWindow">;
   runs: Pick<IdentityRepository, "listRunsForExperiment">;
   scores: Pick<ScoreRepository, "listScoresByRun">;
+  usage?: UsageRepository;
 }
 
 /**
@@ -119,6 +121,35 @@ export class TraceAlertMetricSource implements AlertMetricSource {
     };
   }
 
+  /** El valor de una métrica de uso en un rango. */
+  private static usageValue(metric: AlertRule["metric"], usage: UsageTotals): number {
+    if (metric === "cost") return usage.costUsd;
+    if (metric === "tokens") return usage.tokens;
+    if (metric === "model_calls") return usage.modelCalls;
+    if (metric === "requests") return usage.requests;
+    return usage.maxCallsPerRequest;
+  }
+
+  /**
+   * Uso de la ventana; con `compare: usual`, cuántas veces lo normal. Lo normal es la media por ventana de los días anteriores
+   * (para «llamadas en una petición», la media de llamadas por petición).
+   */
+  private async measureUsage(rule: AlertRule, scope: TenantScope, fromMs: number, toMs: number): Promise<Sample> {
+    const usage = this.extra!.usage!;
+    const current = TraceAlertMetricSource.usageValue(rule.metric, await usage.getUsage({ scope, fromMs, toMs }));
+    if (!isUsualRule(rule)) return { value: current, samples: 0 };
+
+    const historyFrom = fromMs - USUAL_HISTORY_DAYS * DAY_MS;
+    const history = await usage.getUsage({ scope, fromMs: historyFrom, toMs: fromMs });
+    const covered = history.firstMs === null ? 0 : fromMs - Math.max(history.firstMs, historyFrom);
+    if (covered < USUAL_MIN_HISTORY_HOURS * 60 * MIN_MS) return { value: null, samples: 0 };
+    const usual =
+      rule.metric === "max_calls_per_request"
+        ? history.requests > 0 ? history.modelCalls / history.requests : 0
+        : TraceAlertMetricSource.usageValue(rule.metric, history) / (covered / (toMs - fromMs));
+    return { value: timesTheUsual(current, usual, rule.params.floor ?? 0, rule.threshold), samples: 0 };
+  }
+
   async measure(rule: AlertRule, scope: TenantScope, now: Date): Promise<Sample> {
     if ((rule.metric === "eval_score" || rule.metric === "eval_stale") && this.extra) return this.measureEvaluation(rule, scope, now);
     if ((rule.metric === "security_detections" || rule.metric === "security_blocked") && this.extra) {
@@ -133,6 +164,11 @@ export class TraceAlertMetricSource implements AlertMetricSource {
     const to = new Date(Math.floor(now.getTime() / MIN_MS) * MIN_MS);
     const from = new Date(to.getTime() - rule.windowMinutes * MIN_MS);
 
+    // el coste con límite fijo sigue saliendo del resumen del Overview, como el presupuesto
+    if (isUsageMetric(rule.metric) && this.extra?.usage && (rule.metric !== "cost" || isUsualRule(rule))) {
+      return this.measureUsage(rule, scope, from.getTime(), to.getTime());
+    }
+
     switch (rule.metric) {
       case "error_rate": {
         const { totals } = await this.overview(scope, from, to);
@@ -143,6 +179,7 @@ export class TraceAlertMetricSource implements AlertMetricSource {
         return { value: totals.traces > 0 ? latencyMs.p95 : null, samples: totals.traces };
       }
       case "cost": {
+        if (isUsualRule(rule)) return { value: null, samples: 0 };
         const { totals } = await this.overview(scope, from, to);
         return { value: totals.costUsd, samples: 0 };
       }
@@ -154,6 +191,10 @@ export class TraceAlertMetricSource implements AlertMetricSource {
       case "security_blocked":
       case "eval_score":
       case "eval_stale":
+      case "tokens":
+      case "model_calls":
+      case "requests":
+      case "max_calls_per_request":
         return { value: null, samples: 0 }; // sin las fuentes extra no hay de dónde medirlas
       case "custom": {
         if (!rule.customMetricId) return { value: null, samples: 0 }; // la gráfica se borró

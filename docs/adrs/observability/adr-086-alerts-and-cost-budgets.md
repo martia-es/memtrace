@@ -100,3 +100,10 @@ A rule "no completed run of this dataset or prefix in N days" (`no_data` in the 
 * The rule form grows by kind (Traffic, Security, Evaluation), as in the design artifact (boards 108 and 109).
 * The evaluator reads two stores (ClickHouse for security, Postgres for evaluation) behind two ports; the domain stays free of both.
 * MemTrace still cannot launch a red team run by itself. Triggering it on deploy belongs to the deploy gate (ADR-064), which is out of scope here.
+
+## Update 2026-12-24: usage spikes
+
+* New metrics `tokens`, `model_calls`, `requests` and `max_calls_per_request`; with `cost` they form the *Usage* kind. Migration 065 widens the metric check.
+* `params.compare = "usual"` makes the threshold a number of times the usual, with a required absolute `floor`. The sample is `current / max(usual, floor / threshold)`, so "above the threshold" means above both the multiple and the floor, and the state machine does not change.
+* The usual is the average window over the previous 7 days, read from raw spans through the `UsageRepository` port; under 24 h of history there is no value. No baseline is stored.
+* They only warn. Stopping an agent stays out of MemTrace's request path.

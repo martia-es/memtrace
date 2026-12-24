@@ -11,6 +11,10 @@ export const METRICS: ReadonlyArray<{ value: AlertMetric; label: string; unit: s
   { value: "latency_p95", get label() { return t("alertFmt.metric.latency_p95"); }, unit: "ms", get hint() { return t("alertFmt.hint.latency_p95"); } },
   { value: "cost", get label() { return t("alertFmt.metric.cost"); }, unit: "USD", get hint() { return t("alertFmt.hint.cost"); } },
   { value: "satisfaction", get label() { return t("alertFmt.metric.satisfaction"); }, unit: "%", get hint() { return t("alertFmt.hint.satisfaction"); } },
+  { value: "tokens", get label() { return t("alertFmt.metric.tokens"); }, unit: "", get hint() { return t("alertFmt.hint.tokens"); } },
+  { value: "model_calls", get label() { return t("alertFmt.metric.model_calls"); }, unit: "", get hint() { return t("alertFmt.hint.model_calls"); } },
+  { value: "requests", get label() { return t("alertFmt.metric.requests"); }, unit: "", get hint() { return t("alertFmt.hint.requests"); } },
+  { value: "max_calls_per_request", get label() { return t("alertFmt.metric.max_calls_per_request"); }, unit: "", get hint() { return t("alertFmt.hint.max_calls_per_request"); } },
   { value: "custom", get label() { return t("alertFmt.metric.custom"); }, unit: "", get hint() { return t("alertFmt.hint.custom"); } },
   { value: "security_detections", get label() { return t("alertFmt.metric.security_detections"); }, unit: "", get hint() { return t("alertFmt.hint.security_detections"); } },
   { value: "security_blocked", get label() { return t("alertFmt.metric.security_blocked"); }, unit: "", get hint() { return t("alertFmt.hint.security_blocked"); } },
@@ -19,13 +23,17 @@ export const METRICS: ReadonlyArray<{ value: AlertMetric; label: string; unit: s
 ];
 
 /** Qué mira una regla: el tráfico del agente, lo que reportan sus detectores o el último run de una evaluación (ADR-086, 2026-10-25). */
-export type AlertKind = "traffic" | "security" | "evaluation";
+export type AlertKind = "traffic" | "usage" | "security" | "evaluation";
 export type AlertParams = AlertRuleDto["params"];
+export const isUsageMetric = (metric: AlertMetric): boolean => ["cost", "tokens", "model_calls", "requests", "max_calls_per_request"].includes(metric);
+/** Una regla de uso que compara con lo normal del agente: su valor y su umbral son «veces». */
+export const isUsual = (metric: AlertMetric, params?: AlertParams): boolean => isUsageMetric(metric) && params?.compare === "usual";
 export const kindOf = (metric: AlertMetric): AlertKind =>
-  metric === "security_detections" || metric === "security_blocked" ? "security" : metric === "eval_score" || metric === "eval_stale" ? "evaluation" : "traffic";
+  metric === "security_detections" || metric === "security_blocked" ? "security" : metric === "eval_score" || metric === "eval_stale" ? "evaluation" : isUsageMetric(metric) ? "usage" : "traffic";
 export const metricsOf = (kind: AlertKind) => METRICS.filter((m) => kindOf(m.value) === kind);
 export const KINDS: ReadonlyArray<{ value: AlertKind; label: string; hint: string }> = [
   { value: "traffic", get label() { return t("alertFmt.kind.traffic"); }, get hint() { return t("alertFmt.kindHint.traffic"); } },
+  { value: "usage", get label() { return t("alertFmt.kind.usage"); }, get hint() { return t("alertFmt.kindHint.usage"); } },
   { value: "security", get label() { return t("alertFmt.kind.security"); }, get hint() { return t("alertFmt.kindHint.security"); } },
   { value: "evaluation", get label() { return t("alertFmt.kind.evaluation"); }, get hint() { return t("alertFmt.kindHint.evaluation"); } },
 ];
@@ -61,6 +69,8 @@ export function windowText(minutes: number, long = false): string {
 export function formatValue(metric: AlertMetric, value: number | null, params?: AlertParams): string {
   if (value === null) return "—";
   if (kindOf(metric) === "security") return String(Math.round(value));
+  if (isUsual(metric, params)) return `${Number(value.toFixed(1))}×`;
+  if (metric === "tokens" || metric === "model_calls" || metric === "requests" || metric === "max_calls_per_request") return Math.round(value).toLocaleString(dateLocale("en-US"));
   if (metric === "eval_stale") return tp("alertFmt.days", Math.round(value * 10) / 10);
   if (metric === "eval_score") return params?.mode === "drop" ? t("alertFmt.points", { n: Number(value.toFixed(1)) }) : `${Number(value.toFixed(1))} %`;
   if (metric === "cost") return `$${value.toFixed(2)}`;
@@ -88,6 +98,9 @@ export function conditionText(rule: Pick<AlertRuleDto, "metric" | "comparator" |
     return params.mode === "drop"
       ? t("alertFmt.cond.drop", { target: params.target ?? "?", score, n: rule.threshold })
       : t("alertFmt.cond.absolute", { target: params.target ?? "?", score, n: rule.threshold });
+  }
+  if (isUsual(rule.metric, params)) {
+    return t("alertFmt.cond.usual", { metric: metricLabel(rule.metric), n: rule.threshold, floor: formatValue(rule.metric, params.floor ?? 0), window: windowText(rule.windowMinutes) });
   }
   return t("alertFmt.condition", { phrase: thresholdPhrase(rule, chartName), window: windowText(rule.windowMinutes) });
 }
@@ -128,10 +141,10 @@ export function parseRecipients(text: string): string[] {
 const limitWord = (comparator: "above" | "below") => (comparator === "above" ? t("alertFmt.limit") : t("alertFmt.minimum"));
 
 /** La alerta que sigue disparada, como la cuenta la campana (ADR-094): «Latency (p95) is 2,807 ms. Your limit is 5 ms.» y cuánto lleva así. */
-export function openAlertView(a: Pick<OpenAlertDto, "metric" | "comparator" | "lastValue" | "threshold" | "windowMinutes">): { text: string; detail: string } {
+export function openAlertView(a: Pick<OpenAlertDto, "metric" | "comparator" | "lastValue" | "threshold" | "windowMinutes"> & { params?: AlertParams }): { text: string; detail: string } {
   const subject = a.metric === "custom" ? t("alertFmt.metric.custom") : metricLabel(a.metric);
   return {
-    text: t("alertFmt.openText", { subject, value: formatValue(a.metric, a.lastValue), word: limitWord(a.comparator), limit: formatValue(a.metric, a.threshold) }),
+    text: t("alertFmt.openText", { subject, value: formatValue(a.metric, a.lastValue, a.params), word: limitWord(a.comparator), limit: formatValue(a.metric, a.threshold, a.params) }),
     detail: overFor(a.comparator, a.windowMinutes),
   };
 }
@@ -141,7 +154,7 @@ const overFor = (comparator: "above" | "below", minutes: number) =>
 
 /** Cómo se cuenta un aviso de la campana (ADR-094): el titular, la frase con el valor, el detalle que va tras el agente y el tono. */
 export function notificationView(
-  n: Pick<NotificationDto, "kind" | "ruleName" | "metric" | "comparator" | "value" | "threshold" | "budgetUsd" | "warnPercent" | "windowMinutes" | "spentUsd">,
+  n: Pick<NotificationDto, "kind" | "ruleName" | "metric" | "comparator" | "value" | "threshold" | "budgetUsd" | "warnPercent" | "windowMinutes" | "spentUsd"> & { params?: AlertParams },
 ): { title: string; text: string; detail: string; tone: StateTone; cta: string } {
   const budget = n.budgetUsd === null ? null : formatValue("cost", n.budgetUsd);
   const gone = t("alertFmt.budgetGone");
@@ -159,8 +172,8 @@ export function notificationView(
   const metric = n.metric ?? "custom";
   const comparator = n.comparator ?? "above";
   const subject = metric === "custom" ? t("alertFmt.metric.custom") : metricLabel(metric);
-  const limit = n.threshold === null ? "" : formatValue(metric, n.threshold);
-  const value = formatValue(metric, n.value);
+  const limit = n.threshold === null ? "" : formatValue(metric, n.threshold, n.params);
+  const value = formatValue(metric, n.value, n.params);
   const view = t("alertFmt.viewAlert");
   if (n.kind === "resolved") {
     const text = !limit
