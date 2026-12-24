@@ -12,6 +12,25 @@ export interface PlaygroundTarget {
   label: string;
 }
 
+/** Un entorno del agente en el selector: se ve siempre, pero no se puede elegir si no admite pruebas. */
+export interface PlaygroundChoice {
+  deployment: DeploymentSummaryDto;
+  label: string;
+  disabledReason: string | null;
+}
+
+export function playgroundChoices(card: Pick<AssistantCardDto, "deployments">): PlaygroundChoice[] {
+  const sorted = [...card.deployments].sort((a, b) => a.environment.position - b.environment.position);
+  return sorted.map((deployment) => {
+    const { label, isProduction } = deployment.environment;
+    const repeated = sorted.filter((d) => d.environment.label === label).length > 1;
+    const disabledReason = isProduction
+      ? tr("prompt-playground.tests_never_run_in_production")
+      : deployment.authMethod === "none" ? null : tr("prompt-playground.it_needs_credentials");
+    return { deployment, label: repeated ? `${label} · ${deployment.apiUrl}` : label, disabledReason };
+  });
+}
+
 export interface PlaygroundTargets {
   /** despliegues donde se puede probar: no son de producción y no piden credenciales */
   usable: PlaygroundTarget[];
