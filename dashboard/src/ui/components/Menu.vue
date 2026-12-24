@@ -85,4 +85,6 @@ defineExpose({ show, hide });
 <style>
 /* El panel vive en <body>: estilo global. El aspecto (fondo, borde, sombra) es el de la librería; aquí se fija su posición. */
 .mt-menu.martia-menu { position: fixed; z-index: 3000; max-height: 70vh; overflow: auto; min-width: 0; box-shadow: var(--mt-shadow-float); }
+/* Con la altura limitada, los hijos se aplastarían y se montarían unos sobre otros en vez de hacer scroll. */
+.mt-menu.martia-menu > * { flex-shrink: 0; }
 </style>
