@@ -12,6 +12,8 @@ export interface FacetOption {
   value: string;
   label: string;
   count?: number;
+  /** enlace al commit, si el agente declara su repositorio */
+  href?: string | null;
 }
 
 const props = defineProps<{
@@ -94,7 +96,7 @@ const removeFilter = (filter: MetricFilter) => emit("update:filters", props.filt
     <fieldset v-if="versions.length" data-testid="revision-filter">
       <legend>{{ t("conversationsFilter.code_version") }}</legend>
       <Checkbox v-for="v in versions" :key="v.value" :model-value="v.value === version" @update:model-value="$emit('update:version', $event ? v.value : '')">
-        <span class="name">{{ v.label }}</span><span v-if="v.count !== undefined" class="count">{{ v.count }}</span>
+        <span class="name">{{ v.label }}</span><a v-if="v.href" :href="v.href" target="_blank" rel="noopener noreferrer" class="commit" data-testid="facet-commit-link" :title="t('commitLink.code_version_revision', { revision: v.value })" :aria-label="t('commitLink.code_version_revision', { revision: v.label })" @click.stop @keydown.stop @keyup.stop>↗</a><span v-if="v.count !== undefined" class="count">{{ v.count }}</span>
       </Checkbox>
     </fieldset>
 
@@ -113,6 +115,7 @@ fieldset { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 
 legend { padding: 0 0 6px; font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-muted); }
 .facets :deep(.mt-check) { display: flex; font-weight: 500; }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.commit { margin-left: 6px; color: var(--mt-accent-text); text-decoration: none; }
 .count { margin-left: auto; font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .range { display: flex; gap: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
