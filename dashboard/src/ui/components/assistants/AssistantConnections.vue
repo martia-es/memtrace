@@ -222,7 +222,7 @@ const sync = () =>
 p.muted { margin: 0; }
 .foot { display: flex; align-items: center; gap: 8px; padding-top: 11px; border-top: 1px solid var(--mt-line-2); }
 .add { display: flex; }
-.add .add-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 150px; padding: 14px 16px; font: inherit; text-align: center; color: var(--mt-ink); background: transparent; border: 1.5px dashed var(--mt-line); border-radius: var(--mt-radius-lg); cursor: pointer; }
+.add .add-btn { flex: 1; min-width: 0; white-space: normal; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 150px; padding: 14px 16px; font: inherit; text-align: center; color: var(--mt-ink); background: transparent; border: 1.5px dashed var(--mt-line); border-radius: var(--mt-radius-lg); cursor: pointer; }
 .add .add-btn:hover:not(:disabled) { border-color: var(--mt-accent); background: var(--mt-accent-tint); }
 .add .add-btn:disabled { opacity: 0.5; cursor: default; }
 .plus { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--mt-accent-tint); color: var(--mt-accent-text); }

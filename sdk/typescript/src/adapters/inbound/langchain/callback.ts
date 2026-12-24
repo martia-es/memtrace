@@ -10,10 +10,16 @@ import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import {
   capture, capturesContent, endRun, llmAttributes, noteRetrieved, retrievedChunks, sc, startRun, type Attributes,
 } from "@memtrace-ai/sdk";
-import { instrumentMcpAdapters, SERVER_KEY } from "./mcp.js";
+import { instrumentMcpAdapters, patchMcpClient, SERVER_KEY } from "./mcp.js";
 import { generationDicts, messageDicts, requestToCall, responseToCall, stepName, type Meta, type Serialized } from "./mapping.js";
 
-await instrumentMcpAdapters(); // before the user loads any MCP tool
+// No top-level await: it breaks the CJS build. Both copies of the adapters are patched, because `import()` and `require()`
+// load different classes: `require` covers CJS apps (it throws in ESM), `import()` covers ESM apps.
+try {
+  const name: string = "@langchain/mcp-adapters";
+  patchMcpClient(require(name).MultiServerMCPClient?.prototype);
+} catch { /* ESM, or not installed */ }
+void instrumentMcpAdapters(); // patched before any MCP server finishes connecting
 
 export class MemTraceCallbackHandler extends BaseCallbackHandler {
   name = "memtrace_callback_handler";

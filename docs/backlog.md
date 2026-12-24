@@ -62,6 +62,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | M18 | [ ] | Documentación | Demo con Docker Compose: ejecutar `python3 deploy/compose/sync.py --check` en el CI (hoy solo lo regenera `make demo`) y revisar si el fichero Compose (imágenes y variables) sigue igual que `k8s/` ([ADR-002](adrs/infra/adr-002-local-kubernetes-k3d.md), ampliación) | B | S |
 | M19 | [x] | Agentes de ejemplo | Cerrado sin cambios: `rag_assistant` sí guarda la pregunta en `gen_ai.input.messages` del primer span `chat`, de donde sale First input | B | S |
 | M20 | [ ] | Conversations | Vistas guardadas: guardar con nombre la combinación de filtros, orden y columnas de la lista (por usuario, en Postgres) y recuperarla, como las «Views» de LangSmith. Hoy los filtros viajan en la URL y las columnas en `localStorage` | M | M |
+| M21 | [ ] | Dependencias | `orjson` 3.12.0 (la trae LangChain en el `uv.lock` de la raíz) tiene 4 alertas de Dependabot, una crítica, sin versión corregida a 2026-12-24. Actualizar en cuanto salga el parche | A | S |
 
 ## 4. Orden propuesto
 
