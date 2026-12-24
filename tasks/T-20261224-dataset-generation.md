@@ -1,6 +1,6 @@
 ---
 id: T-20261224-dataset-generation
-status: verification
+status: done
 phase: "Fase 1.75: Evaluación offline"
 review: human
 files:
@@ -20,6 +20,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: c2200a7e7b47
 sessions: f27ee6b2-12cc-4727-aa1a-9715e1698cd4
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Generar ejemplos de dataset con IA y marcar el origen de cada item
 
