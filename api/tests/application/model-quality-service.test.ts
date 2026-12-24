@@ -39,7 +39,7 @@ beforeEach(() => {
   traces.modelsInUse = ["claude-sonnet-4-5", "gemini-3-flash-preview", "gpt-5.2"];
   decisions = new FakeModelQualityRepository();
   audit = [];
-  service = new ModelQualityService(traces, decisions, new AuditService({ append: async (e) => void audit.push(e), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 }), () => clock);
+  service = new ModelQualityService(traces, decisions, new AuditService({ append: async (e) => void audit.push(e), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 }), () => clock);
   clock = NOW;
 });
 

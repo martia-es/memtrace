@@ -1,3 +1,4 @@
+import { auditOrganization } from "@/adapters/inbound/http/audit-context";
 import { requireOrgAdmin } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { json, problem } from "@/adapters/inbound/http/problem";
@@ -14,6 +15,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ org
     const { externalRepository, externalAccessService } = getExternalAccess();
     if (!(await externalRepository.deleteMapping(organizationId, mappingId))) return problem(404, "Not Found", "Mapping not found");
     await externalAccessService.mappingsChanged(organizationId);
+    await auditOrganization(user, organizationId, "sso_mapping.delete", { type: "sso_mapping", id: mappingId });
     return json({ deleted: true });
   });
 }

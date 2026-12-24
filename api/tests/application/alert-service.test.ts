@@ -15,7 +15,7 @@ const body = { name: "Errors up", metric: "error_rate", comparator: "above", thr
 function setup(charts: Array<{ id: string; definition: Record<string, unknown> }> = []) {
   const repo = new FakeAlertRepository();
   const entries: AuditEntryInput[] = [];
-  const auditRepo: AuditRepository = { append: async (e) => void entries.push(e), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 };
+  const auditRepo: AuditRepository = { append: async (e) => void entries.push(e), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 };
   const service = new AlertService(repo, new AuditService(auditRepo), async () => charts, () => new Date("2026-10-10T12:00:00.000Z"));
   return { repo, entries, service };
 }

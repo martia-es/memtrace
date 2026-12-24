@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_GOVERN, ASSISTANT_READ, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toAccessGrantDto } from "@/adapters/inbound/http/assistant-mappers";
 import { addGrantBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -28,6 +29,8 @@ export async function POST(request: Request, context: Ctx) {
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_GOVERN);
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(addGrantBody, request);
-    return json(toAccessGrantDto(await getAssistantRegistry().addGrant(experimentId, deploymentId, body, ctx.user.id)), 201);
+    const grant = await getAssistantRegistry().addGrant(experimentId, deploymentId, body, ctx.user.id);
+    await auditExperiment(ctx.user, experimentId, "deployment_access.grant", { type: "access_grant", id: grant.id }, "best-effort", { deploymentId });
+    return json(toAccessGrantDto(grant), 201);
   });
 }

@@ -1,3 +1,4 @@
+import { auditScim } from "@/adapters/inbound/http/audit-context";
 import { scimBody, scimGuard, scimJson, scimPaging, scimProblem } from "@/adapters/inbound/http/scim-http";
 import { getExternalAccess } from "@/dependency-container";
 import { groupResource, listResponse, memberIds, parseEqFilter } from "@/domain/scim";
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
     });
     if (!created) return scimProblem(409, "A group with that displayName already exists", "uniqueness");
     await externalAccessService.resyncScim(organizationId, created.memberIds);
+    await auditScim(organizationId, "scim_group.create", { type: "group", id: created.id });
     return scimJson(groupResource(baseUrl, created), 201);
   });
 }

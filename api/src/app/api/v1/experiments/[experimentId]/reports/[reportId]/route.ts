@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requireUser } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -56,6 +57,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ exp
       return problem(403, "Forbidden", "No access to this experiment");
     }
     await identityRepository.deleteMetricReport(experimentId, reportId);
+    await auditExperiment(user, experimentId, "report.delete", { type: "report", id: reportId });
     return json({ status: "ok" });
   });
 }

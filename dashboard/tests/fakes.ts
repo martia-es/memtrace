@@ -292,6 +292,15 @@ export class FakeIdentityApi implements IdentityApi {
     return this.partnerClients;
   }
   exportPreview: { rows: number; maxRows: number } | Error = { rows: 12, maxRows: 2_000_000 };
+  async previewAuditExport(): Promise<{ rows: number; maxRows: number }> {
+    return { rows: 3, maxRows: 2_000_000 };
+  }
+  auditExportUrl(organizationId: string, range: { from: string; to: string }): string {
+    return `/api/v1/organizations/${organizationId}/audit/export?${new URLSearchParams(range).toString()}`;
+  }
+  exportManifestUrl(organizationId: string, exportId: string): string {
+    return `/api/v1/organizations/${organizationId}/audit/export/${exportId}/manifest`;
+  }
   async previewExport(): Promise<{ rows: number; maxRows: number }> {
     if (this.exportPreview instanceof Error) throw this.exportPreview;
     return this.exportPreview;

@@ -1,3 +1,4 @@
+import { auditByRequest } from "@/adapters/inbound/http/audit-context";
 import { requireExperimentAccess, requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -47,6 +48,7 @@ export async function DELETE(request: Request, context: Params) {
     const query = parseOrThrow(retractFeedbackQuery, queryToObject(new URL(request.url).searchParams));
     const bySession = !request.headers.get("authorization");
     await getUserFeedback().retract(access.scope, traceId, bySession ? { ...query, endUserId: `memtrace-user:${access.createdByUserId}` } : query);
+    await auditByRequest(bySession, experimentId, "user_feedback.delete", { type: "trace", id: traceId });
     return new Response(null, { status: 204 });
   });
 }

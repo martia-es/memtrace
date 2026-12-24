@@ -1,3 +1,4 @@
+import { auditScim } from "@/adapters/inbound/http/audit-context";
 import { scimBody, scimGuard, scimJson, scimPaging, scimProblem } from "@/adapters/inbound/http/scim-http";
 import { getExternalAccess } from "@/dependency-container";
 import { listResponse, parseEqFilter, readUserBody, userResource } from "@/domain/scim";
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
     const created = await externalRepository.createScimUser(organizationId, input);
     if (!created) return scimProblem(409, "A user with that userName already exists", "uniqueness");
     await externalAccessService.resyncScim(organizationId, [created.id]);
+    await auditScim(organizationId, "scim_user.create", { type: "user", id: created.id });
     return scimJson(userResource(baseUrl, created), 201);
   });
 }

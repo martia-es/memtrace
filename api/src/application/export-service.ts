@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { withManifest } from "@/application/export-manifest";
 import type { AuditService } from "@/application/audit-service";
 import type { DataExporter } from "@/application/ports/data-exporter";
 import { MAX_EXPORT_ROWS, exportFilename, parseExportRequest } from "@/domain/data-export";
@@ -5,6 +7,8 @@ import { ExportTooLargeError } from "@/domain/errors";
 import type { TenantScope } from "@/domain/tenant";
 
 export interface StartedExport {
+  /** con él se pide el comprobante al terminar */
+  exportId: string;
   filename: string;
   rows: number;
   lines: AsyncIterable<string>;
@@ -42,16 +46,16 @@ export class ExportService {
     const request = parseExportRequest(input);
     const { rows } = await this.preview(input);
 
+    const exportId = randomUUID();
+    const who = { organizationId: input.organizationId, experimentId: input.scope.experimentId, actorUserId: input.actor.userId, actorLabel: input.actor.email };
     await this.audit.record({
-      organizationId: input.organizationId,
-      experimentId: input.scope.experimentId,
-      actorUserId: input.actor.userId,
-      actorLabel: input.actor.email,
+      ...who,
       action: "data.export",
       targetType: "export",
       targetId: request.kind,
-      metadata: { kind: request.kind, from: request.from.toISOString(), to: request.to.toISOString(), rows },
+      metadata: { kind: request.kind, from: request.from.toISOString(), to: request.to.toISOString(), rows, exportId },
     });
-    return { filename: exportFilename(input.scope.serviceName, request), rows, lines: this.exporter.stream(input.scope, request.kind, request.from, request.to) };
+    const lines = withManifest(this.exporter.stream(input.scope, request.kind, request.from, request.to), this.audit, who, exportId, request);
+    return { exportId, filename: exportFilename(input.scope.serviceName, request), rows, lines };
   }
 }

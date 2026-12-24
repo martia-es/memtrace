@@ -1,3 +1,4 @@
+import { auditOrganization } from "@/adapters/inbound/http/audit-context";
 import { requireOrgAdmin } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { json, problem } from "@/adapters/inbound/http/problem";
@@ -12,6 +13,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ org
     const user = await requireOrgAdmin(organizationId);
     if (user instanceof Response) return user;
     if (!(await getExternalAccess().externalRepository.revokeScimToken(organizationId, tokenId))) return problem(404, "Not Found", "Token not found");
+    await auditOrganization(user, organizationId, "scim_token.revoke", { type: "scim_token", id: tokenId });
     return json({ revoked: true });
   });
 }

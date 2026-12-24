@@ -36,6 +36,57 @@ export const AUDIT_ACTIONS = [
   "partner_grant.revoke",
   /** una persona de una consultora entró en los datos de un cliente por su relación partner (ADR-091) */
   "partner.access",
+  /** accesos: SSO, SCIM, tokens personales y quién puede usar un despliegue */
+  "sso.update",
+  "sso_mapping.create",
+  "sso_mapping.delete",
+  "scim_token.create",
+  "scim_token.revoke",
+  "scim_user.create",
+  "scim_user.update",
+  "scim_user.delete",
+  "scim_group.create",
+  "scim_group.update",
+  "scim_group.delete",
+  "token.create",
+  "token.revoke",
+  "deployment_access.grant",
+  "deployment_access.revoke",
+  /** gobierno: conexiones, ficha del agente, aprobaciones, despliegues, prompts y objetivos */
+  "connection.declare",
+  "connection.decide",
+  "connection.delete",
+  "assistant.update",
+  "approval_rule.update",
+  "approval_rule.delete",
+  "approval.request",
+  "approval.decide",
+  "approval.cancel",
+  "approval.execute",
+  "approval.add_approver",
+  "deployment.create",
+  "deployment.update",
+  "deployment.delete",
+  "deployment.run",
+  "prompt_version.publish",
+  "prompt_version.delete",
+  "prompt_tag.move",
+  "prompt_tag.delete",
+  "prompt_policy.update",
+  "prompt_policy.delete",
+  "evaluator_target.update",
+  "evaluator_target.delete",
+  /** borrados */
+  "dataset.delete",
+  "dataset_item.delete",
+  "dataset_folder.delete",
+  "report.delete",
+  "custom_metric.delete",
+  "annotation.delete",
+  "user_feedback.delete",
+  /** exportaciones: el registro de auditoría se descargó, y una descarga terminó (su comprobante) */
+  "audit.export",
+  "export.completed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -76,6 +127,7 @@ export interface AuditFilter {
   action?: AuditAction;
   experimentId?: string;
   actorUserId?: string;
+  targetId?: string;
 }
 
 export function validateMetadata(metadata: Record<string, unknown>): Record<string, unknown> {

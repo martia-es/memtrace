@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_WRITE, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toDeploymentDto } from "@/adapters/inbound/http/assistant-mappers";
 import { updateDeploymentBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -15,7 +16,9 @@ export async function PATCH(request: Request, context: Ctx) {
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_WRITE);
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(updateDeploymentBody, request);
-    return json(toDeploymentDto(await getAssistantRegistry().updateDeployment(experimentId, deploymentId, body)));
+    const updated = await getAssistantRegistry().updateDeployment(experimentId, deploymentId, body);
+    await auditExperiment(ctx.user, experimentId, "deployment.update", { type: "deployment", id: deploymentId }, "best-effort", { fields: Object.keys(body) });
+    return json(toDeploymentDto(updated));
   });
 }
 
@@ -25,6 +28,7 @@ export async function DELETE(_request: Request, context: Ctx) {
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_WRITE);
     if (ctx instanceof Response) return ctx;
     await getAssistantRegistry().deleteDeployment(experimentId, deploymentId);
+    await auditExperiment(ctx.user, experimentId, "deployment.delete", { type: "deployment", id: deploymentId });
     return new Response(null, { status: 204 });
   });
 }

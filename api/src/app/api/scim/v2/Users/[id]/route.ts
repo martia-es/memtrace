@@ -1,3 +1,4 @@
+import { auditScim } from "@/adapters/inbound/http/audit-context";
 import { noContent, scimBody, scimGuard, scimJson, scimProblem } from "@/adapters/inbound/http/scim-http";
 import { getExternalAccess } from "@/dependency-container";
 import { readUserBody, userPatch, userResource, type ScimPatchOp } from "@/domain/scim";
@@ -23,6 +24,7 @@ export async function PUT(request: Request, context: Params) {
     const updated = await externalRepository.updateScimUser(organizationId, id, input);
     if (!updated) return scimProblem(404, "User not found");
     await externalAccessService.resyncScim(organizationId, [id]);
+    await auditScim(organizationId, "scim_user.update", { type: "user", id: id });
     return scimJson(userResource(baseUrl, updated));
   });
 }
@@ -37,6 +39,7 @@ export async function PATCH(request: Request, context: Params) {
     const updated = await externalRepository.updateScimUser(organizationId, id, userPatch(ops));
     if (!updated) return scimProblem(404, "User not found");
     await externalAccessService.resyncScim(organizationId, [id]);
+    await auditScim(organizationId, "scim_user.update", { type: "user", id: id });
     return scimJson(userResource(baseUrl, updated));
   });
 }
@@ -48,6 +51,7 @@ export async function DELETE(request: Request, context: Params) {
     const deleted = await externalRepository.deleteScimUser(organizationId, (await context.params).id);
     if (!deleted) return scimProblem(404, "User not found");
     await externalAccessService.revokeScim(organizationId, deleted.userId);
+    await auditScim(organizationId, "scim_user.delete", { type: "user", id: (await context.params).id });
     return noContent();
   });
 }

@@ -1,3 +1,4 @@
+import { auditOrganization } from "@/adapters/inbound/http/audit-context";
 import { requireOrgAdmin } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { mappingBody, parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -19,6 +20,7 @@ export async function POST(request: Request, context: { params: Promise<{ organi
     const { externalRepository, externalAccessService } = getExternalAccess();
     const mapping = await externalRepository.createMapping(organizationId, body);
     await externalAccessService.mappingsChanged(organizationId);
+    await auditOrganization(user, organizationId, "sso_mapping.create", { type: "sso_mapping", id: mapping.id });
     return json(mapping, 201);
   });
 }

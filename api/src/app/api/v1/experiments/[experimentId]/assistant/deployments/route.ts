@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_WRITE, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toDeploymentDto } from "@/adapters/inbound/http/assistant-mappers";
 import { createDeploymentBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -15,6 +16,8 @@ export async function POST(request: Request, context: { params: Promise<{ experi
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_WRITE);
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(createDeploymentBody, request);
-    return json(toDeploymentDto(await getAssistantRegistry().createDeployment(experimentId, body)), 201);
+    const created = await getAssistantRegistry().createDeployment(experimentId, body);
+    await auditExperiment(ctx.user, experimentId, "deployment.create", { type: "deployment", id: created.id });
+    return json(toDeploymentDto(created), 201);
   });
 }

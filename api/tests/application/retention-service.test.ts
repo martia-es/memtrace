@@ -23,6 +23,8 @@ function fakes(initial: { days?: Partial<RetentionDaysByLevel>; agents?: Agent[]
   const auditRepo: AuditRepository = {
     append: async (e) => void audit.push(e),
     list: async () => ({ items: [], nextCursor: null }),
+    snapshot: async () => ({ rows: 0, maxId: "0" }),
+    scan: async () => [],
     purgeOlderThan: async () => 0,
   };
   const repo: RetentionRepository = {
@@ -118,7 +120,7 @@ describe("RetentionService (ADR-102)", () => {
   it("a preview that cannot count spans still says how many agents are affected", async () => {
     const base = fakes();
     const failing: TraceCounter = { countOlderThan: async () => Promise.reject(new Error("clickhouse down")) };
-    const service = new RetentionService(base.repo, new AuditService({ append: async () => undefined, list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 }), undefined, failing);
+    const service = new RetentionService(base.repo, new AuditService({ append: async () => undefined, list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 }), undefined, failing);
     expect(await service.previewLevelChange("org1", "minimal", 5)).toMatchObject({ lowering: true, agents: 1, spans: null });
   });
 
@@ -127,7 +129,7 @@ describe("RetentionService (ADR-102)", () => {
   });
 
   it("a failed audit write stops a retention change from being reported as done", async () => {
-    const failing: AuditRepository = { append: async () => Promise.reject(new Error("db down")), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 };
+    const failing: AuditRepository = { append: async () => Promise.reject(new Error("db down")), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 };
     const base = fakes();
     const service = new RetentionService(base.repo, new AuditService(failing));
     await expect(service.setLevelDays("org1", "limited", 100, actor)).rejects.toThrow("db down");

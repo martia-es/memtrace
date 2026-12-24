@@ -1,3 +1,4 @@
+import { auditOrganization } from "@/adapters/inbound/http/audit-context";
 import { requireOrgAdmin } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { json } from "@/adapters/inbound/http/problem";
@@ -12,6 +13,7 @@ export async function POST(_request: Request, context: { params: Promise<{ organ
     const user = await requireOrgAdmin(organizationId);
     if (user instanceof Response) return user;
     const { token, plaintext } = await getExternalAccess().externalRepository.createScimToken(organizationId, user.id);
+    await auditOrganization(user, organizationId, "scim_token.create", { type: "scim_token", id: token.id });
     return json({ ...token, plaintext }, 201);
   });
 }
