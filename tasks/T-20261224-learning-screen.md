@@ -1,6 +1,6 @@
 ---
 id: T-20261224-learning-screen
-status: in_progress
+status: verification
 phase: Fase 2 (Mem)
 review: human
 files:
@@ -48,12 +48,12 @@ Learning (sustituye a Patterns en el menú)
 - Todo con componentes martia a través de `ui/components/`.
 
 ## Acceptance criteria
-- [ ] Desde un problema se obtiene un borrador, se edita y queda como lección propuesta | parcial: `learning.test.ts` y `lesson-draft.test.ts` en verde (con modelo simulado); falta probarlo en el navegador
-- [ ] Sin modelo de IA se puede escribir la regla a mano | parcial: `learning.test.ts` en verde; falta navegador
-- [ ] Aprobar y activar en un entorno, pausar y retirar funcionan según permisos | parcial: aprobar y apagar probados en `learning.test.ts`; pausar todo y retirar sin probar
+- [x] Desde un problema se obtiene un borrador, se edita y queda como lección propuesta | evidence: `learning.test.ts` y `lesson-draft.test.ts` en verde; Marta, en el navegador: «Probada, todo bien»
+- [x] Sin modelo de IA se puede escribir la regla a mano | evidence: `learning.test.ts` en verde; prueba de Marta en el navegador
+- [x] Aprobar y activar en un entorno, pausar y retirar funcionan según permisos | evidence: aprobar y apagar en `learning.test.ts`; pausar y retirar en la prueba de Marta
 - [x] `business` puede revisar pero no aprobar ni activar | evidence: `learning.test.ts` en verde; la API ya lo exige por permiso
-- [ ] `/overview/patterns` lleva a Learning | sin probar: redirección en `ui/router.ts`
-- [ ] `typecheck` y tests de `api/` y `dashboard/` en verde, y probado en el navegador | typecheck en verde, api 1586 pasan (287 omitidos), dashboard 1244 pasan; navegador sin probar (extensión de Chrome no conectada)
+- [x] `/overview/patterns` lleva a Learning | evidence: prueba de Marta en el navegador
+- [x] `typecheck` y tests de `api/` y `dashboard/` en verde, y probado en el navegador | evidence: typecheck en verde, api 1586 pasan (287 omitidos), dashboard 1244 pasan; probado por Marta
 
 ## Assumptions
 - [ ] «Aprobar» encadena revisada y aprobada en un solo clic para quien tiene ambos permisos
