@@ -5,15 +5,19 @@ import { useQuasar } from "quasar";
 import type { AssistantCardDto, DatasetVersionDto } from "@contract";
 import { ASSISTANT_API } from "@/dependency-container";
 import {
+  DEFAULT_METRIC_PARAMS,
   EVAL_METRICS,
   EVAL_METRICS_UNAVAILABLE,
   buildEvalEnv,
   buildEvalInstall,
   buildEvalScript,
-  needsJudge,
+  invalidParams,
+  metricsNeedingKey,
   pendingSecrets,
   type EvalAgentTarget,
+  type EvalMetric,
   type EvalMetricId,
+  type EvalMetricParams,
 } from "@/domain/eval-script";
 import Button from "./Button.vue";
 import Checkbox from "./Checkbox.vue";
@@ -21,6 +25,7 @@ import CodeBlock from "./CodeBlock.vue";
 import Modal from "./Modal.vue";
 import SegmentedControl from "./SegmentedControl.vue";
 import Select from "./Select.vue";
+import TextInput from "./TextInput.vue";
 import TabBar from "./TabBar.vue";
 import { t, tp } from "../i18n";
 
@@ -56,6 +61,24 @@ const itemCount = computed(() => {
 
 // ---- 2. métricas ----
 const metrics = ref<EvalMetricId[]>(["exact_match"]);
+const params = ref<EvalMetricParams>({ ...DEFAULT_METRIC_PARAMS });
+const invalid = computed(() => invalidParams(metrics.value, params.value));
+// métricas con un único dato, que se escribe en su misma fila
+const ROW_PARAMS: Partial<Record<EvalMetricId, "pattern" | "tolerance" | "seconds">> = { regex_match: "pattern", numeric_close: "tolerance", max_latency: "seconds" };
+const rowParam = (m: EvalMetric) => (metrics.value.includes(m.id) ? ROW_PARAMS[m.id] : undefined);
+const metricGroups = computed(() =>
+  (
+    [
+      ["rules", t("runOfflineModal.rules"), t("runOfflineModal.no_api_key")],
+      ["judge", t("runOfflineModal.llm_judge"), t("runOfflineModal.needs_anthropic_api_key")],
+      ["embeddings", t("runOfflineModal.embeddings"), t("runOfflineModal.needs_openai_api_key")],
+    ] as const
+  ).map(([id, title, hint]) => ({ id, title, hint, metrics: EVAL_METRICS.filter((m) => m.group === id) })),
+);
+const scaleOptions = computed(() => [
+  { value: "boolean", label: t("runOfflineModal.yes_no"), testid: "criterion-boolean" },
+  { value: "scale", label: "1–5", testid: "criterion-scale" },
+]);
 
 // ---- 3. agente: el host sale del despliegue y el path del agente (ADR-055) ----
 const deployments = computed(() => [...(card.value?.deployments ?? [])].sort((a, b) => a.environment.position - b.environment.position));
@@ -82,6 +105,7 @@ const input = computed(() => ({
   datasetName: props.datasetName,
   version: version.value === LATEST ? null : version.value,
   metrics: metrics.value,
+  params: params.value,
   agent: agent.value,
 }));
 
@@ -95,7 +119,7 @@ const activeFile = ref("script");
 const current = computed(() => FILES.find((f) => f.id === activeFile.value) ?? FILES[0]!);
 const shown = computed(() => current.value.text());
 const secrets = computed(() => pendingSecrets(input.value));
-const canGenerate = computed(() => metrics.value.length > 0);
+const canGenerate = computed(() => metrics.value.length > 0 && invalid.value.length === 0);
 
 function copy() {
   void navigator.clipboard.writeText(shown.value);
@@ -132,19 +156,39 @@ function downloadBoth() {
 
         <section>
           <h3>{{ t("runOfflineModal.2_metrics") }}</h3>
-          <div class="metric-group">
-            <div class="group-title">{{ t("runOfflineModal.rules") + " " }}<span class="muted">{{ t("runOfflineModal.no_api_key") }}</span></div>
-            <label v-for="m in EVAL_METRICS.filter((x) => x.group === 'rules')" :key="m.id" class="metric">
-              <Checkbox v-model="metrics" :value="m.id" :data-testid="`metric-${m.id}`" />
-              <b>{{ m.label }}</b><span class="muted">{{ m.description }}</span>
-            </label>
+          <div v-for="g in metricGroups" :key="g.id" class="metric-group">
+            <div class="group-title">{{ g.title + " " }}<span class="muted">{{ g.hint }}</span></div>
+            <div v-for="m in g.metrics" :key="m.id" class="metric">
+              <label class="metric-pick">
+                <Checkbox v-model="metrics" :value="m.id" :data-testid="`metric-${m.id}`" />
+                <b>{{ m.label }}</b><span class="muted">{{ m.description }}</span>
+              </label>
+              <TextInput
+                v-if="rowParam(m)"
+                v-model="params[rowParam(m)!]"
+                class="metric-param"
+                size="sm"
+                mono
+                :invalid="invalid.includes(rowParam(m)!)"
+                :placeholder="t(`runOfflineModal.param_${rowParam(m)!}`)"
+                :aria-label="t(`runOfflineModal.param_${rowParam(m)!}`)"
+                :data-testid="`param-${rowParam(m)!}`"
+              />
+            </div>
           </div>
-          <div class="metric-group">
-            <div class="group-title">{{ t("runOfflineModal.llm_judge") + " " }}<span class="muted">{{ t("runOfflineModal.needs_anthropic_api_key") }}</span></div>
-            <label v-for="m in EVAL_METRICS.filter((x) => x.group === 'judge')" :key="m.id" class="metric">
-              <Checkbox v-model="metrics" :value="m.id" :data-testid="`metric-${m.id}`" />
-              <b>{{ m.label }}</b><span class="muted">{{ m.description }}</span>
-            </label>
+          <div v-if="metrics.includes('criterion')" class="criterion">
+            <div class="criterion-row">
+              <TextInput v-model="params.criterionName" size="sm" mono :invalid="invalid.includes('criterionName')" :placeholder="t('runOfflineModal.criterion_name')" :aria-label="t('runOfflineModal.criterion_name')" data-testid="criterion-name" />
+              <SegmentedControl
+                size="sm"
+                :options="scaleOptions"
+                :model-value="params.criterionScale ? 'scale' : 'boolean'"
+                :aria-label="t('runOfflineModal.criterion_score')"
+                @update:model-value="params.criterionScale = $event === 'scale'"
+              />
+            </div>
+            <TextInput v-model="params.criterionText" multiline :rows="2" :invalid="invalid.includes('criterionText')" :placeholder="t('runOfflineModal.criterion_text')" :aria-label="t('runOfflineModal.criterion_text')" data-testid="criterion-text" />
+            <p class="hint muted">{{ t("runOfflineModal.criterion_name_rule") }}</p>
           </div>
           <details class="unavailable">
             <summary>{{ t("runOfflineModal.not_available_from_here") }}</summary>
@@ -173,8 +217,8 @@ function downloadBoth() {
         <TabBar :tabs="FILES.map((f) => ({ id: f.id, label: f.label, icon: TAB_ICONS.doc }))" :model-value="activeFile" @update:model-value="activeFile = $event">
         </TabBar>
         <div class="output-actions">
-          <Button size="sm" variant="secondary" data-testid="copy" @click="copy">{{ t("runOfflineModal.copy") }}</Button>
-          <Button size="sm" variant="secondary" data-testid="download-current" @click="downloadCurrent">{{ t("runOfflineModal.download") }}</Button>
+          <Button size="sm" variant="secondary" data-testid="copy" :disabled="invalid.length > 0" @click="copy">{{ t("runOfflineModal.copy") }}</Button>
+          <Button size="sm" variant="secondary" data-testid="download-current" :disabled="invalid.length > 0" @click="downloadCurrent">{{ t("runOfflineModal.download") }}</Button>
         </div>
         <CodeBlock class="code" :code="shown" :lang="current.lang" data-testid="code" />
         <p class="secrets" role="note" data-testid="secrets">
@@ -184,7 +228,7 @@ function downloadBoth() {
     </div>
 
     <template #footer>
-      <span class="muted summary">{{ tp("runOfflineModal.metrics", metrics.length) }}<template v-if="needsJudge(metrics)"> {{ t('runOfflineModal.1_needs_an_llm_judge_key') }}</template> · {{ t('runOfflineModal.results_upload_to_datasets_name_runs', { name: datasetName }) }}</span>
+      <span class="muted summary">{{ tp("runOfflineModal.metrics", metrics.length) }}<template v-if="metricsNeedingKey(metrics)"> · {{ tp("runOfflineModal.need_an_api_key", metricsNeedingKey(metrics)) }}</template><template v-if="invalid.length"> · {{ t("runOfflineModal.fill_in_the_highlighted_fields") }}</template> · {{ t('runOfflineModal.results_upload_to_datasets_name_runs', { name: datasetName }) }}</span>
       <Button variant="secondary" @click="emit('close')">{{ t("runOfflineModal.close") }}</Button>
       <Button variant="primary" :disabled="!canGenerate" data-testid="download-both" @click="downloadBoth">{{ t("runOfflineModal.download_env_script") }}</Button>
     </template>
@@ -202,7 +246,11 @@ function downloadBoth() {
 .metric-group { border: 1px solid var(--mt-line); border-radius: var(--mt-radius-sm); margin-bottom: 8px; overflow: hidden; }
 .group-title { display: flex; justify-content: space-between; padding: 5px 10px; background: var(--mt-soft); font-size: var(--mt-fs-sm); font-weight: 800; color: var(--mt-muted); }
 .group-title .muted { font-weight: 400; }
-.metric { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-top: 1px solid var(--mt-line-2); cursor: pointer; font-size: var(--mt-fs-md); }
+.metric { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 4px 10px; min-height: 34px; box-sizing: border-box; border-top: 1px solid var(--mt-line-2); font-size: var(--mt-fs-md); }
+.metric-pick { display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
+.metric-param { width: 130px; flex: none; }
+.criterion { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.criterion-row { display: flex; align-items: center; gap: 8px; }
 .metric .muted { font-size: var(--mt-fs-sm); }
 .unavailable { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .unavailable summary { cursor: pointer; font-weight: 700; }

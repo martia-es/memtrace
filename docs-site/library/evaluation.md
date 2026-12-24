@@ -64,20 +64,25 @@ For each item in `data`, `run_experiment` calls `task`, then runs every evaluato
 You do not have to write the script by hand. In the dashboard, open a dataset and press the code button (`</>`) in the top bar. It only generates the script, it does not run anything. The **Evaluations › Runs** page shows the same steps while you have no runs yet:
 
 1. **Dataset**: the dataset and the version to read (the latest, or a pinned one so the run stays reproducible).
-2. **Metrics**: `exact_match`, `contains` and the `Correctness` LLM judge.
+2. **Metrics**, in three groups:
+   - No API key: `exact_match`, `contains`, `is_json`, `regex_match` (you type the pattern), `numeric_close` (the margin) and `max_latency` (the seconds).
+   - LLM judge (Anthropic key): `Correctness`, `relevance` and one criterion of your own, answered yes/no or from 1 to 5.
+   - Embeddings (OpenAI key): `similarity`.
+
+   The download stays disabled while a chosen metric is missing its data.
 3. **Agent to call**: the environment (DEV, PRE, PRO) of the agent. The script calls its chat endpoint with the JSON contract declared on the agent card. If the agent declares no chat endpoint, it leaves an `agent()` function for you to fill in.
 
-You get `run_eval.py`, a `.env` and the install commands, with syntax colours (light and dark) and **Copy** / **Download**. Everything is filled in (API URL with the experiment id, dataset id, service name, ingest endpoint, agent URL) except the secrets, which are never shown in the platform: replace `PASTE_YOUR_MEMTRACE_API_KEY` with an agent key (Experiment > API keys) and, if you tick the judge, `PASTE_YOUR_ANTHROPIC_API_KEY`. For agents that require authentication the `.env` also asks for `AGENT_AUTHORIZATION`.
+You get `run_eval.py`, a `.env` and the install commands, with syntax colours (light and dark) and **Copy** / **Download**. Everything is filled in (API URL with the experiment id, dataset id, service name, ingest endpoint, agent URL) except the secrets, which are never shown in the platform: replace `PASTE_YOUR_MEMTRACE_API_KEY` with an agent key (Experiment > API keys) and, depending on the metrics, `PASTE_YOUR_ANTHROPIC_API_KEY` or `PASTE_YOUR_OPENAI_API_KEY`. For agents that require authentication the `.env` also asks for `AGENT_AUTHORIZATION`.
 
 ```bash
-pip install "memtrace-ai[eval]" httpx python-dotenv
+pip install "memtrace-ai[eval]>=0.5" httpx python-dotenv
 python run_eval.py
 ```
 
 The run appears under **Datasets > your dataset > Runs**, with the version it used and the latency, tokens and cost of each item.
 
-::: tip Faithfulness and retrieval metrics
-They need the context retrieved by the agent, which only exists inside the agent's own process, so they are not offered here because the script reaches the agent over HTTP. Use them from your own code (see below).
+::: tip Metrics that are not offered here
+`Faithfulness`, `ContextPrecision`, the retrieval metrics and the agent evaluators (`ToolCalls`, `MaxSteps`, …) need what happens inside the agent's own process, and the script reaches the agent over HTTP. Use them from your own code (see below).
 :::
 
 ## Writing an evaluator
