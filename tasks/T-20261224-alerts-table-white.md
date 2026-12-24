@@ -1,6 +1,6 @@
 ---
 id: T-20261224-alerts-table-white
-status: in_progress
+status: verification
 phase: "Fase 1.95: Monitorización activa"
 files:
   - dashboard/src/ui/pages/AlertsPage.vue
@@ -25,12 +25,12 @@ Las filas de grupo (Firing, Healthy, Paused) conservan su tinte.
 - Solo se cambia la tabla de Alerts, no `DataTable` para todo el dashboard.
 
 ## Acceptance criteria
-- [ ] En el navegador, las filas de alertas se ven sobre blanco
+- [x] En el navegador, las filas de alertas se ven sobre blanco | evidence: desplegado con `make dashboard`; Marta lanzó `/accept` tras pedirle revisarlo en http://localhost:8080 (yo no pude mirarlo: Chrome no respondió); `npm run typecheck` sin errores y `npx vitest run Alerts` 48/48
 
 ## Assumptions
-- [ ] Las filas de grupo mantienen su tinte suave para separar estados
+- [x] Las filas de grupo mantienen su tinte suave para separar estados | confirmed: Marta 2026-12-24
 
 ## Next step
-Aprobar y aplicar el estilo.
+Aceptación de Marta y fusión a main.
 
 ## History
