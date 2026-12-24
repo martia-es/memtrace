@@ -24,6 +24,10 @@ import Button from "../components/Button.vue";
 import LoadingState from "../components/LoadingState.vue";
 import { settingsLocation, useSettingsModal } from "../composables/useSettingsModal";
 import SettingsModal from "../components/SettingsModal.vue";
+import TourGuide from "../components/TourGuide.vue";
+import { buildTourSteps, tourSeenKey, type TourStep } from "@/domain/tour";
+import { useTour } from "../composables/useTour";
+import { resolveRange } from "@/domain/time-range";
 import { routeTitle, t, type MessageKey } from "../i18n";
 
 const route = useRoute();
@@ -44,10 +48,11 @@ const onKeydown = (e: KeyboardEvent) => { if (e.key === "Escape" && menuOpen.val
 onMounted(() => window.addEventListener("keydown", onKeydown));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 const experiments = useAsync((signal) => identityApi.listExperiments(signal));
-void experiments.run().then(() => setKnownThemes(experiments.data.value ?? []));
+const experimentsLoaded = experiments.run();
+void experimentsLoaded.then(() => setKnownThemes(experiments.data.value ?? []));
 // el catálogo de asistentes (ADR-053) pide `governance:read` en alguna organización
 const organizations = useAsync((signal) => identityApi.listOrganizations(signal));
-void organizations.run();
+const organizationsLoaded = organizations.run();
 const canSeeAssistants = computed(() => (organizations.data.value ?? []).some((o) => hasPermission(o, "governance:read")));
 
 const OTLP_ENDPOINT = import.meta.env.VITE_OTLP_ENDPOINT ?? "http://localhost:4318";
@@ -170,6 +175,57 @@ const topbarRight = ref<HTMLElement | null>(null);
 watch([topbarLeft, topbarRight], ([l, r]) => ((leftEl.value = l), (rightEl.value = r)));
 onBeforeUnmount(() => ((leftEl.value = null), (rightEl.value = null)));
 
+// Tour de bienvenida: se abre solo la primera vez y se repite desde el menú de usuario
+const tour = useTour();
+const tourSteps = ref<TourStep[] | null>(null);
+let tourSeenAs: string | null = null;
+
+/** Quien puede crear API keys y aún no tiene ninguna traza empieza por conectar su agente. */
+async function needsConnect() {
+  const experiment = experimentOptions.value.find((e) => e.id === navExperimentId.value);
+  if (!hasPermission(experiment, "apikey:manage_own") && !hasPermission(experiment, "apikey:manage_all")) return false;
+  try {
+    return (await api.listTraces({ ...resolveRange("365d", Date.now()), limit: 1 })).items.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+async function openTour() {
+  if (!navExperimentId.value || !navCanRead.value) return;
+  const steps = buildTourSteps({ navIds: visibleNav.value.map((g) => g.id), assistants: canSeeAssistants.value, needsConnect: await needsConnect() });
+  userCollapsed.value = false;
+  tourSteps.value = steps;
+}
+
+function goToStep(step: TourStep) {
+  const params = { experimentId: navExperimentId.value as string };
+  if (step.id === "assistants") return void router.push({ name: "assistants" });
+  const group = NAV.find((g) => g.id === (step.id === "connect" ? "conversations" : step.id));
+  if (group) void router.push({ name: group.children[0]!.name, params, query: shared.value });
+}
+
+function closeTour() {
+  tourSteps.value = null;
+  if (tourSeenAs) localStorage.setItem(tourSeenKey(tourSeenAs), "1");
+}
+
+// el primer acceso espera a saber quién es, sus permisos y a estar ya en un experimento
+let firstVisitChecked = false;
+watch(
+  currentExperimentId,
+  async (id) => {
+    if (!id || firstVisitChecked) return;
+    firstVisitChecked = true;
+    const [me] = await Promise.all([identityApi.getMe(), experimentsLoaded, organizationsLoaded]);
+    if (!me) return;
+    tourSeenAs = me.email;
+    if (!localStorage.getItem(tourSeenKey(me.email))) await openTour();
+  },
+  { immediate: true },
+);
+watch(tour.requests, () => void openTour());
+
 function switchExperiment(experimentId: string | null) {
   if (!experimentId) return;
   // el rango se conserva al cambiar de experimento; el servicio es de cada uno
@@ -254,6 +310,7 @@ function switchExperiment(experimentId: string | null) {
           :class="{ active: route.meta.section === 'assistants' }"
           :aria-current="route.meta.section === 'assistants' ? 'page' : undefined"
           :title="isCollapsed ? t('nav.assistants') : undefined"
+          data-testid="nav-assistants"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ASSISTANTS_ICON" /></svg>
           <span v-if="!isCollapsed" class="nav-label">{{ t("nav.assistants") }}</span>
@@ -311,6 +368,7 @@ function switchExperiment(experimentId: string | null) {
     </div>
     <AssistantChatDock />
     <SettingsModal v-if="settingsTarget" />
+    <TourGuide v-if="tourSteps" :steps="tourSteps" :compact="compact" @step="goToStep" @close="closeTour" />
   </div>
 </template>
 

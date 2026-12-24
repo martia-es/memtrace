@@ -2,6 +2,10 @@
 
 The dashboard organizes what your agents did as a hierarchy: **conversations → traces → spans**. It is built so that someone from the business side can see how an assistant is doing at a glance, and an engineer can open the same screen and go down to the exact span.
 
+## Guided tour
+
+The first time you open the dashboard, a short tour walks you through the menu, opening each screen and explaining what it is for. You only see the screens your role allows. If your agent has not sent any trace yet and you can create API keys, it starts by showing how to connect it. You can skip it at any time and replay it from **Show tutorial** in your user menu.
+
 ## Navigation
 
 The sidebar groups its entries by what you want to do, under three small headings, plus **Workspace** and **Settings** at the bottom:
