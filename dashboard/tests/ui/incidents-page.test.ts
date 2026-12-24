@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import type { IncidentDto } from "@contract";
 import { CURRENT_EXPERIMENT, IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto } from "@/application/identity-api";
-import IncidentsPage from "@/ui/pages/IncidentsPage.vue";
+import IncidentRegister from "@/ui/components/IncidentRegister.vue";
 import { permissionsOf } from "../permissions";
 import { FakeIdentityApi, FakeTraceApi } from "../fakes";
 
@@ -38,7 +38,7 @@ async function openPage(api: FakeIdentityApi, query = "", role = "technical") {
   });
   await router.push(`/e/exp-1/incidents${query}`);
   await router.isReady();
-  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(IncidentsPage))) });
+  const Host = defineComponent({ setup: () => () => h(QLayout, () => h(QPageContainer, () => h(IncidentRegister))) });
   mounted = mount(Host, {
     attachTo: document.body,
     global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: new FakeTraceApi(), [IDENTITY_API as symbol]: api, [CURRENT_EXPERIMENT as symbol]: computed(() => exp(role)) } },

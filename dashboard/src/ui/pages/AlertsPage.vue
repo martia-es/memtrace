@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { AlertEventDto, AlertRuleDto, AlertRuleWithStatusDto, BudgetViewDto } from "@contract";
 import type { SavedCustomMetricDto } from "@/application/identity-api";
@@ -14,6 +14,7 @@ import Menu from "../components/Menu.vue";
 import MenuItem from "../components/MenuItem.vue";
 import Modal from "../components/Modal.vue";
 import TabBar from "../components/TabBar.vue";
+import IncidentRegister from "../components/IncidentRegister.vue";
 import LoadingState from "../components/LoadingState.vue";
 import PageHeader from "../components/PageHeader.vue";
 import Pill from "../components/Pill.vue";
@@ -26,7 +27,7 @@ import EmptyState from "../components/EmptyState.vue";
 
 /**
  * Overview › Alerts (ADR-086): resumen y presupuesto mensual arriba; debajo, las reglas en una tabla agrupada por estado y,
- * en otra pestaña (?tab=history), el historial por días. Cualquiera que pueda leer el agente lo ve; crear, cambiar, pausar y borrar exige `alert:manage`.
+ * en otras pestañas, el historial por días (?tab=history) y el registro de incidentes (?tab=incidents). Cualquiera que pueda leer el agente lo ve; crear, cambiar, pausar y borrar exige `alert:manage`.
  */
 const route = useRoute();
 const router = useRouter();
@@ -81,6 +82,13 @@ onMounted(() => {
   timer = setInterval(() => void load(), 60_000);
 });
 onBeforeUnmount(() => clearInterval(timer));
+// el enlace a una alerta de otro agente (desde un incidente) reutiliza la página
+watch(experimentId, (id) => {
+  if (!id) return;
+  rules.value = null;
+  void load();
+  void loadCharts();
+});
 
 const chartName = (rule: AlertRuleDto): string | null => (rule.customMetricId ? (charts.value.find((c) => c.id === rule.customMetricId)?.name ?? null) : null);
 const ruleName = (id: string): string => rules.value?.find((r) => r.rule.id === id)?.rule.name ?? "(deleted alert)";
@@ -102,16 +110,16 @@ const healthyCount = computed(() => groups.value[1]!.items.length);
 const pausedCount = computed(() => groups.value[2]!.items.length);
 const columns = computed(() => (can("alert:manage") ? 7 : 5));
 
-const tab = computed(() => (route.query.tab === "history" ? "history" : "alerts"));
+const tab = computed(() => (route.query.tab === "history" || route.query.tab === "incidents" ? route.query.tab : "alerts"));
+const openIncidents = ref<number>();
 const tabs = computed(() => [
   { id: "alerts", label: t("nav.alerts"), count: rules.value?.length },
   { id: "history", label: t("alertsPage.history") },
-  { id: "incidents", label: t("incidents.title") },
+  { id: "incidents", label: t("incidents.title"), count: openIncidents.value },
 ]);
-const selectTab = (id: string) =>
-  id === "incidents" ? router.push({ name: "incidents", params: { experimentId: experimentId.value } }) : router.replace({ query: { ...route.query, tab: id === "history" ? id : undefined } });
+const selectTab = (id: string) => router.replace({ query: { tab: id === "alerts" ? undefined : id } });
 /** Abre el alta de incidente con la alerta ya enlazada. */
-const openIncident = (rule: AlertRuleDto) => router.push({ name: "incidents", params: { experimentId: experimentId.value }, query: { new: "1", alert: rule.id, title: rule.name } });
+const openIncident = (rule: AlertRuleDto) => router.push({ query: { tab: "incidents", new: "1", alert: rule.id, title: rule.name } });
 
 const recipientsText = (n: number) => (n === 0 ? t("alertsPage.in_the_app_only") : tp("alertsPage.addresses", n));
 
@@ -278,13 +286,14 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
                   <div class="rule-name">
                     <span class="dot" :class="`t-${stateOf(item.rule, item.status).tone}`" :title="stateOf(item.rule, item.status).label" aria-hidden="true" />
                     <div class="rule-main">
-                      <span class="strong">{{ item.rule.name }} <Button v-if="isFiring(item) && can('incident:manage')" size="sm" :data-testid="`open-incident-${item.rule.id}`" @click="openIncident(item.rule)">{{ t("incidents.open_incident") }}</Button></span>
+                      <span class="strong">{{ item.rule.name }}</span>
                       <span class="muted">
                         {{ conditionText(item.rule, chartName(item.rule)) }} · {{ recipientsText(item.rule.recipients.length) }}
                         <!-- El estado se escribe solo cuando el grupo y el punto no bastan; si no, queda para lectores de pantalla -->
                         <span :class="{ 'sr-only': item.status?.state !== 'no_data' && item.status !== null }"> · {{ stateOf(item.rule, item.status).label }}</span>
                       </span>
                     </div>
+                    <Button v-if="isFiring(item) && can('incident:manage')" class="open-incident" size="sm" :data-testid="`open-incident-${item.rule.id}`" @click="openIncident(item.rule)">{{ t("incidents.open_incident") }}</Button>
                   </div>
                 </td>
                 <td class="muted" :data-testid="`kind-${item.rule.id}`">{{ kindLabel(item.rule.metric) }}</td>
@@ -310,6 +319,8 @@ const EVENT_VERB = (kind: AlertEventDto["kind"]): string => ({ fired: t("alertsP
         <span class="muted">{{ t("alertsPage.checked_every_5_minutes") }}</span>
       </template>
     </section>
+
+    <IncidentRegister v-else-if="tab === 'incidents'" @count="openIncidents = $event" />
 
     <Card v-else block class="section" data-testid="alert-history">
       <EmptyState v-if="events.length === 0" variant="compact" icon="history">{{ t("alertsPage.nothing_has_fired_yet") }}</EmptyState>
@@ -373,6 +384,7 @@ h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 700; }
 .group th.bad { color: var(--mt-err-ink); }
 .rule-name { display: flex; align-items: center; gap: 12px; }
 .rule-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.open-incident { margin-left: auto; flex: none; }
 .dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--mt-line); }
 .dot.t-error { background: var(--mt-err-ink); }
 .dot.t-ok { background: var(--mt-ok); }

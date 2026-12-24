@@ -74,6 +74,16 @@ const type = async (selector: string, value: string) => {
 };
 
 describe("the alerts page", () => {
+  it("opens the incidents register inside the page, keeping the cards", async () => {
+    const api = new Api();
+    await openPage(api);
+    await click("tab-incidents");
+    expect(q("incident-register")).not.toBeNull();
+    expect(q("firing-count")).not.toBeNull();
+    await click("tab-alerts");
+    expect(q("incident-register")).toBeNull();
+  });
+
   it("lists each alert with its condition, status and current value", async () => {
     const api = new Api();
     api.alerts = {
