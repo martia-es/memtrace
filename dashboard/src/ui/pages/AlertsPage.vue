@@ -368,6 +368,7 @@ h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 700; }
 .bad { color: var(--mt-err-ink); }
 
 .rules { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rules :deep(.mt-table) { background: var(--mt-card); }
 .group th { background: var(--mt-soft-2); }
 .group th.bad { color: var(--mt-err-ink); }
 .rule-name { display: flex; align-items: center; gap: 12px; }
