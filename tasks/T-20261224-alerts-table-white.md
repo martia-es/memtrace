@@ -1,6 +1,6 @@
 ---
 id: T-20261224-alerts-table-white
-status: verification
+status: done
 phase: "Fase 1.95: Monitorización activa"
 files:
   - dashboard/src/ui/pages/AlertsPage.vue
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 3d929fc14c7f
 sessions: 5fd88090-ea4c-49d7-9926-1cc44c1b95a0
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Fondo blanco en la tabla de alertas
 
