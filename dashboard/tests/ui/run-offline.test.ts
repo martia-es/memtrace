@@ -36,7 +36,7 @@ describe("Run offline modal", () => {
 
     expect(document.body.querySelector('[data-testid="agent-url"]')!.textContent).toContain("https://dev.acme.test/weather/chat");
     expect(code()).toContain('json={"message": item.input}');
-    expect(code()).toContain("evaluators=[evaluation.exact_match]");
+    expect(code()).toContain("        evaluation.exact_match,\n");
     wrapper.unmount();
   });
 
@@ -46,7 +46,7 @@ describe("Run offline modal", () => {
     const wrapper = await open(api);
 
     await click('[data-testid="metric-correctness"]');
-    expect(code()).toContain("evaluation.judges.Correctness(client=AnthropicJudgeClient())");
+    expect(code()).toContain("evaluation.judges.Correctness(client=judge)");
     await click('[data-testid="tab-env"]');
     expect(code()).toContain("ANTHROPIC_API_KEY");
     expect(code()).toContain('MEMTRACE_API_URL="' + window.location.origin + '/api/v1/experiments/exp-1"');
@@ -70,6 +70,28 @@ describe("Run offline modal", () => {
 
     await click('[data-testid="metric-exact_match"]');
     expect((document.body.querySelector('[data-testid="download-both"]') as HTMLButtonElement).disabled).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("asks for the data of a metric and only then lets you download", async () => {
+    const api = new FakeAssistantApi();
+    api.card = assistantCard({ chat });
+    const wrapper = await open(api);
+    const download = () => (document.body.querySelector('[data-testid="download-both"]') as HTMLButtonElement).disabled;
+
+    await click('[data-testid="metric-regex_match"]');
+    expect(download()).toBe(true);
+    const pattern = document.body.querySelector('[data-testid="param-pattern"]') as HTMLElement;
+    const input = (pattern.matches("input") ? pattern : pattern.querySelector("input")) as HTMLInputElement;
+    input.value = "refund";
+    input.dispatchEvent(new Event("input"));
+    await flushPromises();
+    expect(download()).toBe(false);
+    expect(code()).toContain('evaluation.RegexMatch("refund"),');
+
+    await click('[data-testid="metric-criterion"]');
+    expect(document.body.querySelector('[data-testid="criterion-name"]')).not.toBeNull();
+    expect(download()).toBe(true);
     wrapper.unmount();
   });
 
