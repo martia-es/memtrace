@@ -211,3 +211,7 @@ Seis pasos, definidos en `styles/app.css`. No escribas `font-size` en px (lo imp
 
 En ECharts usa `FONT` de `ui/type-scale.ts`. Los tamaños de la librería martia se llevan a la escala en `styles/martia-type.css`.
 - **Incidents** (ADR-112): pestaña de Overview › Alerts con todos los agentes visibles de la organización; tres tarjetas, tabla ordenada por urgencia y ficha a la derecha (no es un drawer). El informe (`/incident-report/…`) va sin barra lateral para imprimirlo.
+
+## Tour de bienvenida
+
+`TourGuide.vue` recorre las entradas visibles del menú (`domain/tour.ts`); se abre solo la primera vez (marca por usuario en `localStorage`) y se repite desde «Ver tutorial» en el menú de usuario. Una entrada nueva del menú necesita su parada: id en `TOUR_STOPS` y textos `tour.<id>.title` / `tour.<id>.text`.

@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { fetchCsrfToken, postSignOut } from "@/adapters/outbound/browser-auth";
 import { useAsync } from "../composables/useAsync";
+import { useTour } from "../composables/useTour";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTheme } from "../composables/useTheme";
 import { setUserMode } from "../composables/useAssistantDisplay";
@@ -18,6 +19,7 @@ const DOCS_URL = "https://docs.memtrace.com";
 defineProps<{ collapsed: boolean }>();
 
 const identityApi = useIdentityApi();
+const { requestTour } = useTour();
 const me = useAsync((signal) => identityApi.getMe(signal));
 
 const { theme, toggle: toggleTheme } = useTheme();
@@ -89,6 +91,12 @@ function openPhoto() {
             <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
           </svg>
           {{ t("common.theme", { mode: theme === "dark" ? t("common.dark") : t("common.light") }) }}
+        </MenuItem>
+        <MenuItem data-testid="replay-tour" @click="requestTour">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" />
+          </svg>
+          {{ t("tour.replay") }}
         </MenuItem>
         <MenuItem :href="DOCS_URL">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

@@ -117,3 +117,32 @@ describe("menú en vista compacta", () => {
     expect(current?.textContent?.trim()).toBe("Data catalog");
   });
 });
+
+describe("tour de bienvenida", () => {
+  class NewUser extends FakeIdentityApi {
+    async getMe(): ReturnType<FakeIdentityApi["getMe"]> {
+      return { id: "u-1", email: "new@x.io", name: "New", image: null } as unknown as Awaited<ReturnType<FakeIdentityApi["getMe"]>>;
+    }
+    async listExperiments(): ReturnType<FakeIdentityApi["listExperiments"]> {
+      return [{ id: "exp-1", organizationId: "org-1", name: "exp", serviceName: "svc", myRole: "technical", permissions: permissionsOf("technical"), organizationTheme: EMPTY_THEME }] as Awaited<ReturnType<FakeIdentityApi["listExperiments"]>>;
+    }
+  }
+  afterEach(() => localStorage.removeItem("memtrace:tourSeen:new@x.io"));
+
+  it("se abre la primera vez, navega a cada parada y al saltarlo no vuelve solo", async () => {
+    const router = await openLayout(false, new NewUser());
+    expect(q("tour")).not.toBeNull();
+    const first = router.currentRoute.value.name;
+    q("tour-next")!.click();
+    await flushPromises();
+    expect(router.currentRoute.value.name).not.toBe(first);
+    q("tour-skip")!.click();
+    await flushPromises();
+    expect(q("tour")).toBeNull();
+    expect(localStorage.getItem("memtrace:tourSeen:new@x.io")).toBe("1");
+    mounted!.unmount();
+    document.body.innerHTML = "";
+    await openLayout(false, new NewUser());
+    expect(q("tour")).toBeNull();
+  });
+});
