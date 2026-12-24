@@ -1,6 +1,6 @@
 ---
 id: T-20261224-langsmith-orjson
-status: verification
+status: done
 phase: Maintenance (SDK and tooling)
 review: human
 files:
@@ -9,6 +9,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 9e2ac89da1d8
 sessions: 478ced4e-57ed-4614-9c68-3edc4ef1c0da
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Actualizar langsmith para quitar orjson
 
