@@ -10,6 +10,8 @@ import { useIdentityApi } from "../../composables/useIdentityApi";
 import ErrorBanner from "../ErrorBanner.vue";
 import Button from "../Button.vue";
 import Pill from "../Pill.vue";
+import SegmentedControl from "../SegmentedControl.vue";
+import DataTable from "../DataTable.vue";
 import { t } from "../../i18n";
 import { tr, lazyMessages } from "../../../domain/translate";
 
@@ -37,6 +39,17 @@ function onTargetChange() {
   form.role = roleOptions.value[0]!;
 }
 const adding = ref(false);
+
+const view = ref<"rules" | "scim">("rules");
+const viewOptions = computed(() => [
+  { value: "rules", label: t("organizationIdentity.tab_group_roles"), testid: "identity-tab-rules" },
+  { value: "scim", label: t("organizationIdentity.tab_scim"), testid: "identity-tab-scim" },
+]);
+const provider = ref<"entra" | "okta">("entra");
+const providerOptions = [
+  { value: "entra", label: "Entra ID", testid: "provider-entra" },
+  { value: "okta", label: "Okta", testid: "provider-okta" },
+];
 
 async function addMapping() {
   if (!form.externalGroup.trim()) return;
@@ -143,65 +156,69 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
   <ErrorBanner v-if="state.error.value" :error="state.error.value" @retry="state.run()" />
   <div v-else-if="!identity" class="adm-hint">{{ t("organizationIdentity.loading") }}</div>
   <div v-else class="identity" data-testid="organization-identity">
-    <section class="adm-card">
-      <h3 class="adm-section-title">{{ t("organizationIdentity.group_mappings") }}</h3>
-      <p class="adm-hint">
-        {{ t("organizationIdentity.use_the_groups_you_already_have") }}
-      </p>
-      <ol class="steps adm-hint" data-testid="identity-steps">
-        <li>{{ t("organizationIdentity.in_your_identity_provider_find_the") }}</li>
-        <li>{{ t("organizationIdentity.here_paste_it_choose_where_it") }}</li>
-        <li>{{ t("organizationIdentity.people_get_the_role_the_next") }}</li>
-      </ol>
+    <p class="adm-hint">{{ t("organizationIdentity.intro") }}</p>
+    <SegmentedControl v-model="view" tabs class="views" :options="viewOptions" />
 
-      <h4 class="sub">{{ t("organizationIdentity.current_mappings") }}</h4>
-      <ul v-if="identity.mappings.length" class="adm-list" data-testid="mappings">
-        <li v-for="m in identity.mappings" :key="m.id" class="adm-item">
-          <div class="adm-item-main">
-            <span class="adm-item-title mono">{{ m.externalGroup }}</span>
-            <span class="adm-item-meta">{{ experimentName(m.experimentId) }}</span>
+    <template v-if="view === 'rules'">
+      <section class="adm-card">
+        <div class="head">
+          <h3 class="adm-section-title">{{ t("organizationIdentity.new_rule") }}</h3>
+          <span class="adm-hint">{{ t("organizationIdentity.applies_next_sign_in") }}</span>
+        </div>
+        <form class="form" @submit.prevent="addMapping">
+          <div class="field">
+            <label class="label" for="mapping-group">{{ t("organizationIdentity.which_group") }}</label>
+            <TextInput id="mapping-group" v-model="form.externalGroup" mono :placeholder="t('organizationIdentity.paste_the_group_id')" data-testid="mapping-group" />
+            <p v-if="groupHint" class="adm-hint" data-testid="group-hint">{{ groupHint }}</p>
+            <div class="where">
+              <div class="row">
+                <span class="label">{{ t("organizationIdentity.where_do_i_find_it") }}</span>
+                <SegmentedControl v-model="provider" size="sm" :options="providerOptions" />
+              </div>
+              <p class="adm-hint" data-testid="where-help">{{ provider === "entra" ? t("organizationIdentity.where_entra") : t("organizationIdentity.where_okta") }}</p>
+            </div>
           </div>
-          <Pill :tone="roleTone(m.role)">{{ ROLE_LABEL[m.role] }}</Pill>
-          <Button variant="danger" size="sm" data-testid="remove-mapping" @click="removeMapping(m.id)">{{ t("organizationIdentity.remove") }}</Button>
-        </li>
-      </ul>
-      <p v-else class="adm-hint" data-testid="no-mappings">{{ t("organizationIdentity.no_mappings_yet_access_is_only") }}</p>
 
-      <h4 class="sub">{{ t("organizationIdentity.add_a_mapping") }}</h4>
-      <form class="form" @submit.prevent="addMapping">
-        <div class="field">
-          <label class="label" for="mapping-group">{{ t("organizationIdentity.1_group_id") }}</label>
-          <TextInput mono id="mapping-group" v-model="form.externalGroup" placeholder="e.g. 3f2a9c1e-7b4d-4e0a-9c55-1d2e8f6a0b13" :aria-label="t('organizationIdentity.group')" data-testid="mapping-group" />
-          <p v-if="groupHint" class="adm-hint" data-testid="group-hint">{{ groupHint }}</p>
-          <details class="where">
-            <summary>{{ t("organizationIdentity.where_do_i_find_it") }}</summary>
-            <ul>
-              <li><strong>{{ t("organizationIdentity.microsoft_entra_id") }}</strong>{{ " " + t("organizationIdentity.entra_admin_center_entra_id_groups") + " " }}<span class="mono">{{ t("organizationIdentity.object_id") }}</span>.</li>
-              <li><strong>{{ t("organizationIdentity.okta") }}</strong>{{ " " + t("organizationIdentity.directory_groups_use_the_group_name") }}</li>
-              <li><strong>{{ t("organizationIdentity.not_sure") }}</strong>{{ " " + t("organizationIdentity.it_must_match_exactly_the_value") }}</li>
-            </ul>
-          </details>
-        </div>
+          <div class="pair">
+            <div class="field">
+              <span class="label">{{ t("organizationIdentity.where") }}</span>
+              <Select v-model="form.target" :options="targetOptions" :aria-label="t('organizationIdentity.applies_to')" data-testid="mapping-target" @update:model-value="onTargetChange" />
+              <p class="adm-hint">{{ t("organizationIdentity.where_help") }}</p>
+            </div>
+            <div class="field">
+              <span class="label">{{ t("organizationIdentity.what_can_they_do") }}</span>
+              <Select v-model="form.role" :options="roleSelectOptions" :aria-label="t('organizationIdentity.role')" data-testid="mapping-role" />
+              <p v-if="roleDescription" class="adm-hint" data-testid="role-description">{{ roleDescription }}</p>
+            </div>
+          </div>
 
-        <div class="field">
-          <label class="label" for="mapping-target">{{ t("organizationIdentity.2_where_does_it_apply") }}</label>
-          <Select v-model="form.target" :options="targetOptions" :aria-label="t('organizationIdentity.applies_to')" data-testid="mapping-target" @update:model-value="onTargetChange" />
-          <p class="adm-hint">{{ t("organizationIdentity.an_experiment_or_the_whole_organization") }}</p>
-        </div>
+          <div class="submit">
+            <p class="adm-hint" data-testid="mapping-preview">
+              {{ t("organizationIdentity.everyone_in") + " " }}<strong :class="{ mono: previewGroup }">{{ previewGroup || t("organizationIdentity.this_group") }}</strong>{{ " " + t("organizationIdentity.will_get") + " " }}<strong>{{ ROLE_LABEL[form.role] }}</strong>{{ " " + t("organizationIdentity.in") + " " }}<strong>{{ previewTarget }}</strong>.
+            </p>
+            <Button variant="primary" type="submit" :disabled="adding || !form.externalGroup.trim()" data-testid="add-mapping">{{ t("organizationIdentity.add_rule") }}</Button>
+          </div>
+        </form>
+      </section>
 
-        <div class="field">
-          <label class="label" for="mapping-role">{{ t("organizationIdentity.3_which_role_does_it_give") }}</label>
-          <Select v-model="form.role" :options="roleSelectOptions" :aria-label="t('organizationIdentity.role')" data-testid="mapping-role" />
-          <p v-if="roleDescription" class="adm-hint" data-testid="role-description">{{ roleDescription }}</p>
-        </div>
-
-        <p v-if="previewGroup" class="preview" data-testid="mapping-preview">
-          {{ t("organizationIdentity.everyone_in") + " " }}<span class="mono">{{ previewGroup }}</span>{{ " " + t("organizationIdentity.will_get") + " " }}<strong>{{ ROLE_LABEL[form.role] }}</strong>{{ " " + t("organizationIdentity.in") + " " }}<strong>{{ previewTarget }}</strong>.
-        </p>
-        <div><Button variant="primary" type="submit" :disabled="adding || !form.externalGroup.trim()" data-testid="add-mapping">{{ t("organizationIdentity.add_mapping") }}</Button></div>
-      </form>
-
-      <details class="where advanced">
+      <section class="rules">
+        <h3 class="adm-section-title">{{ t("organizationIdentity.your_rules") }}</h3>
+        <DataTable v-if="identity.mappings.length" density="sm" data-testid="mappings">
+          <thead>
+            <tr><th>{{ t("organizationIdentity.group_id") }}</th><th>{{ t("organizationIdentity.col_where") }}</th><th>{{ t("organizationIdentity.role") }}</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="m in identity.mappings" :key="m.id">
+              <td class="mono">{{ m.externalGroup }}</td>
+              <td>{{ experimentName(m.experimentId) }}</td>
+              <td><Pill :tone="roleTone(m.role)">{{ ROLE_LABEL[m.role] }}</Pill></td>
+              <td class="num"><Button variant="danger" size="sm" data-testid="remove-mapping" @click="removeMapping(m.id)">{{ t("organizationIdentity.remove") }}</Button></td>
+            </tr>
+          </tbody>
+        </DataTable>
+        <p v-else class="adm-hint" data-testid="no-mappings">{{ t("organizationIdentity.no_mappings_yet_access_is_only") }}</p>
+        <p class="adm-hint">{{ t("organizationIdentity.hand_roles_never_changed") }}</p>
+      <details class="advanced">
         <summary>{{ t("organizationIdentity.advanced_where_the_token_carries_the") }}</summary>
         <div class="row">
           <label class="adm-hint" for="claim">{{ t("organizationIdentity.claim_name") }}</label>
@@ -212,9 +229,10 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
           {{ t("organizationIdentity.leave") + " " }}<span class="mono">groups</span>{{ " " + t("organizationIdentity.for_entra_id_and_okta_use") + " " }}<span class="mono">roles</span>{{ " " + t("organizationIdentity.if_you_use_entra_app_roles") }}
         </p>
       </details>
-    </section>
+      </section>
+    </template>
 
-    <section class="adm-card">
+    <section v-else class="adm-card">
       <h3 class="adm-section-title">{{ t("organizationIdentity.automatic_provisioning_scim") + " " }}<span class="optional">{{ t("organizationIdentity.optional") }}</span></h3>
       <p class="adm-hint">
         {{ t("organizationIdentity.without_scim_role_changes_apply_the") }}
@@ -274,6 +292,57 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
 .mono {
   font-family: var(--mt-mono);
 }
+.views {
+  align-self: flex-start;
+}
+.head,
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.head {
+  margin-bottom: 14px;
+}
+.submit {
+  padding-top: 12px;
+  border-top: 1px solid var(--mt-line-2);
+}
+.submit p {
+  margin: 0;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.where {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: var(--mt-radius-sm);
+  background: var(--mt-soft);
+}
+.where .row {
+  margin-top: 0;
+}
+.where p {
+  margin: 6px 0 0;
+}
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.advanced {
+  font-size: var(--mt-fs-md);
+  color: var(--mt-muted);
+}
+.advanced summary {
+  cursor: pointer;
+  color: var(--mt-accent);
+}
 .steps {
   margin: 10px 0 0;
   padding-left: 20px;
@@ -281,16 +350,10 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
   flex-direction: column;
   gap: 4px;
 }
-.sub {
-  margin: 18px 0 6px;
-  font-size: var(--mt-fs-md);
-  font-weight: 600;
-}
 .form {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 640px;
 }
 .field {
   display: flex;
@@ -300,32 +363,6 @@ const roleSelectOptions = computed(() => roleOptions.value.map((r) => ({ label: 
 .label {
   font-size: var(--mt-fs-md);
   font-weight: 600;
-}
-.where {
-  font-size: var(--mt-fs-md);
-  color: var(--mt-muted);
-  margin-top: 4px;
-}
-.where summary {
-  cursor: pointer;
-  color: var(--mt-accent);
-}
-.where ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.advanced {
-  margin-top: 18px;
-}
-.preview {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-soft);
-  font-size: var(--mt-fs-md);
 }
 .optional {
   margin-left: 6px;

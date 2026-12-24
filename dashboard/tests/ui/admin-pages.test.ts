@@ -190,14 +190,14 @@ describe("settings modal", () => {
 
     it("guides the admin: hints the group id, describes the role and previews the mapping", async () => {
       const { wrapper } = await open();
-      expect(wrapper.find("[data-testid=mapping-preview]").exists()).toBe(false);
+      expect(wrapper.get("[data-testid=mapping-preview]").text()).toContain("this group");
       await wrapper.get("[data-testid=mapping-group]").setValue("3f2a9c1e-7b4d-4e0a-9c55-1d2e8f6a0b13");
       expect(wrapper.get("[data-testid=group-hint]").text()).toContain("Object ID");
       await wrapper.get("[data-testid=mapping-group]").setValue("AI team");
       expect(wrapper.get("[data-testid=group-hint]").text()).toContain("not the group name");
       expect(wrapper.get("[data-testid=role-description]").text()).toContain("Invites people");
       await chooseOption(wrapper.element, "[data-testid=mapping-target]", "Support bot");
-      expect(wrapper.get("[data-testid=role-description]").text()).toContain("technical");
+      expect(wrapper.get("[data-testid=role-description]").text()).toContain("Sees traces");
       expect(wrapper.get("[data-testid=mapping-preview]").text()).toContain("Support bot");
     });
 
@@ -205,8 +205,10 @@ describe("settings modal", () => {
       const identity = new AdminFakeIdentityApi([org], [exp]);
       identity.identity.scimBaseUrl = "http://0.0.0.0:3001/api/scim/v2";
       const { wrapper } = await setup(SettingsModal, "/e/exp-1/overview?settings=org:org-1:identity", identity);
+      await wrapper.get("[data-testid=identity-tab-scim]").trigger("click");
       expect(wrapper.find("[data-testid=scim-warning]").exists()).toBe(true);
       const ok = await open();
+      await ok.wrapper.get("[data-testid=identity-tab-scim]").trigger("click");
       expect(ok.wrapper.find("[data-testid=scim-warning]").exists()).toBe(false);
     });
 
@@ -223,6 +225,7 @@ describe("settings modal", () => {
 
     it("shows a SCIM token once, at creation, and can revoke it", async () => {
       const { identity, wrapper } = await open();
+      await wrapper.get("[data-testid=identity-tab-scim]").trigger("click");
       expect(wrapper.get("[data-testid=scim-url]").text()).toBe("https://mt.test/api/scim/v2");
       await wrapper.get("[data-testid=create-token]").trigger("click");
       await flushPromises();
