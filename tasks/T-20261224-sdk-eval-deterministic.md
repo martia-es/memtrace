@@ -1,6 +1,6 @@
 ---
 id: T-20261224-sdk-eval-deterministic
-status: verification
+status: done
 phase: "Fase 1.75: Evaluación"
 review: human
 files:
@@ -23,6 +23,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 04e4c2d7fbff
 sessions: 632938b3-4da8-4150-8c51-c461ba480c33
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Evaluadores sin juez: JSON, esquema, regex, números y similitud (tanda 1 de 3)
 
@@ -78,14 +80,14 @@ TypeScript: `evaluation.isJson`, `jsonSchema(schema)`, `regexMatch(/\d{5}/)`,
 - [x] `docs-site/library/evaluation.md` explica cada evaluador y `scripts/check-md-links.py` pasa | evidence: sección nueva; "OK: 310 Markdown files, no broken relative links"
 
 ## Assumptions
-- [ ] El cliente de embeddings habla HTTP directo (httpx / fetch), sin el paquete `openai`; lee `OPENAI_API_KEY` y `OPENAI_BASE_URL`; modelo por defecto `text-embedding-3-small`
-- [ ] `IsJson` exige que todo el texto sea JSON (sin bloques ``` alrededor); un dict o lista cuenta como válido
-- [ ] Sin `expected_output`, `numeric_close` y `similarity` dan false / no dan nota: `numeric_close` false con comentario (como `exact_match`), `similarity` sin nota
-- [ ] `NumericClose` usa tolerancia absoluta (0 por defecto) y entiende números escritos como texto
-- [ ] `similarity` es el coseno recortado a 0..1; una salida vacía puntúa 0 sin llamar al proveedor
-- [ ] `numeric_close` suma un margen de 1e-9 para el redondeo binario
-- [ ] En TypeScript `ajv` es peer dependency opcional y, si falta, el error aparece al evaluar, no al crear el evaluador
-- [ ] `regex_match` compara las salidas que no son texto como JSON compacto
+- [x] El cliente de embeddings habla HTTP directo (httpx / fetch), sin el paquete `openai`; lee `OPENAI_API_KEY` y `OPENAI_BASE_URL`; modelo por defecto `text-embedding-3-small` | confirmed: Marta 2026-12-24
+- [x] `IsJson` exige que todo el texto sea JSON (sin bloques ``` alrededor); un dict o lista cuenta como válido | confirmed: Marta 2026-12-24
+- [x] Sin `expected_output`, `numeric_close` y `similarity` dan false / no dan nota: `numeric_close` false con comentario (como `exact_match`), `similarity` sin nota | confirmed: Marta 2026-12-24
+- [x] `NumericClose` usa tolerancia absoluta (0 por defecto) y entiende números escritos como texto | confirmed: Marta 2026-12-24
+- [x] `similarity` es el coseno recortado a 0..1; una salida vacía puntúa 0 sin llamar al proveedor | confirmed: Marta 2026-12-24
+- [x] `numeric_close` suma un margen de 1e-9 para el redondeo binario | confirmed: Marta 2026-12-24
+- [x] En TypeScript `ajv` es peer dependency opcional y, si falta, el error aparece al evaluar, no al crear el evaluador | confirmed: Marta 2026-12-24
+- [x] `regex_match` compara las salidas que no son texto como JSON compacto | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta prueba la rama `feat/sdk-eval-deterministic` y da su visto bueno; después fusión a main y tanda 2 (jueces).
