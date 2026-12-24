@@ -69,6 +69,7 @@ import { PromptFailureService } from "@/application/prompt-failure-service";
 import { PromptMapService } from "@/application/prompt-map-service";
 import { ChartCatalogService } from "@/application/chart-catalog-service";
 import { LessonService } from "@/application/lesson-service";
+import { LessonDraftService } from "@/application/lesson-draft-service";
 import { PostgresLessonRepository } from "@/adapters/outbound/postgres/postgres-lesson-repository";
 import { MAX_RETENTION_DAYS } from "@/domain/retention";
 import { DemoLoginService } from "@/application/demo/demo-login-service";
@@ -711,6 +712,15 @@ export function getChatClient(): ChatClient {
 export function getDatasetGeneration(): DatasetGenerationService {
   return new DatasetGenerationService(
     getIdentity().identityRepository,
+    new PostgresLlmSettingsRepository(getPostgresPool()),
+    new AesSecretBox(process.env.MEMTRACE_SECRETS_KEY),
+    new OpenAiCompatibleLlmClient(getChatClient()),
+  );
+}
+
+/** Borradores de lecciones con el LLM de la organización (ADR-111). */
+export function getLessonDrafts(): LessonDraftService {
+  return new LessonDraftService(
     new PostgresLlmSettingsRepository(getPostgresPool()),
     new AesSecretBox(process.env.MEMTRACE_SECRETS_KEY),
     new OpenAiCompatibleLlmClient(getChatClient()),

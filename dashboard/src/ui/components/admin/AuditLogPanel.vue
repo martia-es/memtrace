@@ -92,6 +92,7 @@ const ACTIONS: { value: string; label: string }[] = [
   { value: "dataset_item.delete", get label() { return t("auditLogPanel.action_dataset_item_delete"); } },
   { value: "dataset.generate", get label() { return t("auditLogPanel.action_dataset_generate"); } },
   { value: "llm_settings.update", get label() { return t("auditLogPanel.action_llm_settings_update"); } },
+  { value: "lesson.draft", get label() { return t("auditLogPanel.action_lesson_draft"); } },
   { value: "llm_settings.delete", get label() { return t("auditLogPanel.action_llm_settings_delete"); } },
   { value: "dataset_folder.delete", get label() { return t("auditLogPanel.action_dataset_folder_delete"); } },
   { value: "report.delete", get label() { return t("auditLogPanel.action_report_delete"); } },

@@ -347,7 +347,7 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 - [ ] Ajustes: clave del proveedor LLM sellada para el worker de Mem, con límites y vista previa ([ADR-101](adrs/cybersecurity/adr-101-provider-keys-held-by-memtrace.md))
 - [x] `memtrace.mem` en el SDK Python (modo sin clave guardada): `findings()`, `distill()`, `save()` (propone la lección en MemTrace) y `propose_fix()` desde un hallazgo, con el LLM del usuario; el modelo solo ve el hallazgo, nunca trazas. *Pendiente*: paridad en el SDK TypeScript (ADR-095)
 - [x] Tarjetas de Patrones: tendencia por versión de prompt, «Proponer arreglo» (código copiable de `memtrace.mem`, solo en fallos que dependen del agente) y, en límites de peticiones y timeouts, enlace a Alertas (propuesta de interfaz aprobada el 2026-11-27)
-- [ ] Pantalla *Learning* (revisar, aprobar y activar lecciones; requiere propuesta de interfaz propia)
+- [x] Pantalla *Learning* (problemas, borrador con el modelo de la organización o a mano, revisar, aprobar y activar por entorno; sustituye a Patterns). *Pendiente*: «Comprobar Mem», prueba en conversaciones pasadas y efecto de cada regla
 - [ ] `memtrace.lessons.get` y variable `{{lessons}}` en el SDK
 - [ ] Medición de efecto y reincidencia, con alerta
 - [ ] Documentación de integración con agentes

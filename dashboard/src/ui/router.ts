@@ -53,7 +53,11 @@ export const router = createRouter({
         { path: "overview/compare", redirect: (to) => ({ name: "overview", params: to.params, query: to.query }) },
         // enlaces guardados de la antigua vista «Breakdown»: sus cifras están ahora en cada prompt
         { path: "overview/breakdown", redirect: (to) => ({ name: "prompts", params: to.params }) },
-        { path: "overview/patterns", name: "overview-patterns", component: () => import("./pages/MemPatternsPage.vue"), meta: { title: "Patterns", section: "patterns" } },
+        // Learning (Mem fase 2): sustituye a Patterns; los enlaces guardados siguen valiendo
+        { path: "learning", name: "learning", component: () => import("./pages/LearningPage.vue"), meta: { title: "Learning", section: "learning" } },
+        { path: "learning/problems/:findingId", name: "learning-problem", component: () => import("./pages/LearningProblemPage.vue"), meta: { title: "Learning", section: "learning" } },
+        { path: "learning/rules/:lessonId", name: "learning-rule", component: () => import("./pages/LessonPage.vue"), meta: { title: "Learning", section: "learning", timeRange: false } },
+        { path: "overview/patterns", redirect: (to) => ({ name: "learning", params: to.params, query: to.query }) },
         // enlaces guardados de la antigua vista «Charts»: se crean y borran desde los informes
         { path: "overview/charts", redirect: (to) => ({ name: "overview-reports", params: to.params, query: to.query }) },
         { path: "overview/catalog", name: "overview-catalog", component: () => import("./pages/ChartCatalogPage.vue"), meta: { title: "Data catalog", section: "catalog" } },

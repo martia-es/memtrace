@@ -14,7 +14,7 @@ The sidebar groups its entries by what you want to do, under three small heading
 |---|---|---|
 | **Observe** | **Overview** | How the assistant is doing right now, and what needs attention |
 | | **Conversations** | Browse and read what your assistants did |
-| | **Analytics** | Dig deeper: **Patterns** and **Reports** |
+| | **Analytics** | Dig deeper: [**Learning**](/library/mem#learning-in-the-dashboard) and **Reports** |
 | **Watch** | **Alerts & budget** | Rules that warn you, the monthly cost budget and what has fired |
 | **Improve** | **Review** | Your inbox of conversations waiting for a human review |
 | | **Prompts** | Versions of your prompts and where each one runs |
@@ -76,7 +76,7 @@ Each span is a step: an LLM call, a tool, a retriever or an agent. Spans are col
 
 ## Overview
 
-The sidebar groups its pages in submenus. **Overview** is the summary page; **Analytics** opens **Patterns** and **Reports**; each one is its own page with its own link, so you can bookmark or share it. The time range applies to all of them: from 15 minutes to **1 year** (presets 15 min, 1 h, 6 h, 24 h, 7 d, 30 d, 90 d and 1 y, or a custom range of up to 365 days). The range you pick is kept while you move between pages, switch experiment or go to another section, until you change it or close the browser tab. Traces older than the [retention period](data-protection#how-long-traces-are-kept) of the agent no longer exist, so a longer range shows only what is kept. In **Errors**, the comparison with the previous period is hidden when that period is older than the retention.
+The sidebar groups its pages in submenus. **Overview** is the summary page; **Analytics** opens **Learning** and **Reports**; each one is its own page with its own link, so you can bookmark or share it. The time range applies to all of them: from 15 minutes to **1 year** (presets 15 min, 1 h, 6 h, 24 h, 7 d, 30 d, 90 d and 1 y, or a custom range of up to 365 days). The range you pick is kept while you move between pages, switch experiment or go to another section, until you change it or close the browser tab. Traces older than the [retention period](data-protection#how-long-traces-are-kept) of the agent no longer exist, so a longer range shows only what is kept. In **Errors**, the comparison with the previous period is hidden when that period is older than the retention.
 
 ### Summary
 

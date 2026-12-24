@@ -1,6 +1,6 @@
 # ADR-104: Mem Lessons — Data Model, States and Permissions
 
-* **Status**: Accepted — data model, permissions and state machine implemented (2026-11-27); repository, endpoints and screens pending (phase 2.2)
+* **Status**: Accepted — data model, permissions and state machine implemented (2026-11-27); repository, endpoints and the *Learning* screen implemented (2026-12-24)
 * **Date**: 2026-11-27
 * **Deciders**: MemTrace Core Team
 * **Related**: [ADR-052](../identity/adr-052-permission-based-roles-and-external-identity-mapping.md), [ADR-067](../prompts/adr-067-prompt-registry-immutable-versions-and-tags.md), [ADR-072](../prompts/adr-072-drafts-and-fixes-from-failures.md), [ADR-076](adr-076-prompt-approvals.md), [ADR-084](../storage/adr-084-data-protection-retention-masking-audit-and-export.md), [ADR-091](../cybersecurity/adr-091-client-boundary-for-multi-client-organizations.md), [ADR-100](../storage/adr-100-arcadedb-knowledge-store.md), [ADR-101](../cybersecurity/adr-101-provider-keys-held-by-memtrace.md), [phase 2 design](../../archive/phase_2_design.md)

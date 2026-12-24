@@ -83,6 +83,7 @@ export const AUDIT_ACTIONS = [
   "llm_settings.update",
   "llm_settings.delete",
   "dataset.generate",
+  "lesson.draft",
   /** borrados */
   "dataset.delete",
   "dataset_item.delete",

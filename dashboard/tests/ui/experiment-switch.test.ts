@@ -7,7 +7,7 @@ const go = (name: string, canSeeSecurity = true) =>
 const to = (name: string) => ({ name, params: { experimentId: "b" }, query });
 
 describe("cambiar de experimento", () => {
-  it.each(["conversations", "sandboxes", "overview", "overview-patterns", "overview-reports", "overview-catalog", "security", "alerts", "annotation-queues", "prompts", "datasets", "runs", "trends"])(
+  it.each(["conversations", "sandboxes", "overview", "learning", "overview-reports", "overview-catalog", "security", "alerts", "annotation-queues", "prompts", "datasets", "runs", "trends"])(
     "se queda en %s con el rango",
     (name) => expect(go(name)).toEqual(to(name)),
   );

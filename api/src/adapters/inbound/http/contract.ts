@@ -2087,3 +2087,31 @@ export interface IncidentBody {
   alertRuleId?: string | null;
   traceIds?: string[];
 }
+
+/** Lecciones de Mem (ADR-104). */
+export type LessonStatusDto = "proposed" | "reviewed" | "approved" | "obsolete" | "retired" | "dismissed";
+
+export interface LessonContentDto {
+  title: string;
+  situation: string;
+  failure: string;
+  guidance: string;
+  match: { tools?: string[]; errorCategories?: string[]; intents?: string[] };
+}
+
+export interface LessonSummaryDto {
+  lesson: { id: string; status: LessonStatusDto; source: "mem" | "manual"; currentVersion: number; originMetrics: Record<string, unknown>; createdAt: string; updatedAt: string };
+  current: LessonContentDto & { version: number };
+  environments: string[];
+}
+
+export interface LessonDetailDto {
+  summary: LessonSummaryDto;
+  evidence: Array<{ traceId: string; kind: "failure" | "success" }>;
+  events: Array<{ id: string; kind: string; toStatus: LessonStatusDto | null; version: number | null; environment: string | null; actorLabel: string; comment: string; at: string }>;
+}
+
+export interface LessonDraftResponse {
+  model: string;
+  draft: LessonContentDto;
+}
