@@ -1,6 +1,6 @@
 ---
 id: T-20261224-failure-funnel
-status: verification
+status: done
 phase: Dashboard UX (docs/backlog.md M12)
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 892f34b0dbf8
 sessions: 5f4b5ecc-ec50-4ef9-84be-a8c68953b4b9
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Agent page: failure-to-fix funnel (M12)
 
