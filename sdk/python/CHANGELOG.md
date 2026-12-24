@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-24
+
 ### Added
 - Agent evaluators `ToolCalls`, `NoToolLoops`, `NoToolErrors`, `MaxSteps`, `MaxLatency` and `MaxTokens`. Evaluators may declare `trajectory` (the tool and LLM calls of each item).
 - LLM judges `Criteria` (your own criterion, yes/no or 1-5), `Relevance`, `ContextPrecision`, and `OpenAIJudgeClient` for any OpenAI-compatible server.
