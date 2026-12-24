@@ -1,3 +1,4 @@
+import { auditScim } from "@/adapters/inbound/http/audit-context";
 import { noContent, scimBody, scimGuard, scimJson, scimProblem } from "@/adapters/inbound/http/scim-http";
 import { getExternalAccess } from "@/dependency-container";
 import { groupMemberPatch, groupResource, memberIds, type ScimPatchOp } from "@/domain/scim";
@@ -23,6 +24,7 @@ async function change(request: Request, context: Params, patch: (body: Record<st
     const after = await externalRepository.updateScimGroup(organizationId, id, patch(await scimBody(request)));
     if (!after) return scimProblem(409, "A group with that displayName already exists", "uniqueness");
     await externalAccessService.resyncScim(organizationId, [...new Set([...before.memberIds, ...after.memberIds])]);
+    await auditScim(organizationId, "scim_group.update", { type: "group", id: id });
     return scimJson(groupResource(baseUrl, after));
   });
 }
@@ -49,6 +51,7 @@ export async function DELETE(request: Request, context: Params) {
     const deleted = await externalRepository.deleteScimGroup(organizationId, (await context.params).id);
     if (!deleted) return scimProblem(404, "Group not found");
     await externalAccessService.resyncScim(organizationId, deleted.memberIds);
+    await auditScim(organizationId, "scim_group.delete", { type: "group", id: (await context.params).id });
     return noContent();
   });
 }

@@ -3,12 +3,14 @@
  * Cubre lo que los fakes no pueden: las restricciones de la migración 051 (rango 1-365 y suelo del AI Act), el plazo por nivel que ve
  * el worker de purga, la propia migración, las semillas de permisos y la tabla append-only de auditoría (ADR-084, ADR-102).
  */
+import { createHash } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresAuditRepository } from "@/adapters/outbound/postgres/postgres-audit-repository";
 import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
 import { PostgresRetentionRepository } from "@/adapters/outbound/postgres/postgres-retention-repository";
 import { AuditService } from "@/application/audit-service";
+import { findManifest } from "@/application/export-manifest";
 import { RetentionService } from "@/application/retention-service";
 import { ValidationError } from "@/domain/errors";
 
@@ -153,5 +155,20 @@ describe.skipIf(!url)("retention and audit (postgres)", () => {
     await pool.query(`UPDATE audit_log SET at = now() - interval '400 days' WHERE id = $1`, [found.id]);
     expect(await audit.purgeOlderThan(new Date(Date.now() - 365 * 86_400_000))).toBeGreaterThanOrEqual(1);
     expect((await audit.list(orgId, { action: "member.add" })).items.find((e) => e.targetId === ghost)).toBeUndefined();
+  });
+
+  it("downloads one organization's log in order with a manifest that matches the file", async () => {
+    const who = { organizationId: orgId, experimentId: null, actorUserId: userId, actorLabel: actor().email };
+    await audit.record({ ...who, action: "token.create", targetType: "access_token", targetId: `x-${stamp}`, metadata: {} });
+    const range = { from: new Date(Date.now() - 3_600_000).toISOString(), to: new Date(Date.now() + 3_600_000).toISOString() };
+    const started = await audit.startExport({ organizationId: orgId, actor: actor(), ...range });
+    let file = "";
+    for await (const line of started.lines) file += `${line}\n`;
+    const rows = file.trimEnd().split("\n").map((l) => JSON.parse(l) as { id: string; organizationId: string; targetId: string });
+    expect(rows).toHaveLength(started.rows);
+    expect(rows.every((r) => r.organizationId === orgId)).toBe(true);
+    expect(rows.map((r) => Number(r.id))).toEqual(rows.map((r) => Number(r.id)).sort((a, b) => a - b));
+    expect(await findManifest(audit, orgId, started.exportId)).toMatchObject({ records: rows.length, sha256: createHash("sha256").update(file).digest("hex") });
+    expect(await findManifest(audit, otherOrgId, started.exportId)).toBeNull();
   });
 });

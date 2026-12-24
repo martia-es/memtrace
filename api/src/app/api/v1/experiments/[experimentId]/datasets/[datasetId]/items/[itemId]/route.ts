@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requireUser } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -48,6 +49,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ exp
     if (!dataset || dataset.experimentId !== experimentId) return problem(404, "Not Found", "Dataset not found");
 
     await identityRepository.deleteDatasetItem(datasetId, itemId, user.id);
+    await auditExperiment(user, experimentId, "dataset_item.delete", { type: "dataset_item", id: itemId }, "best-effort", { datasetId });
     return new Response(null, { status: 204 });
   });
 }

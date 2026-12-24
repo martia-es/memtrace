@@ -1,3 +1,4 @@
+import { auditPrompt } from "@/adapters/inbound/http/audit-context";
 import { requirePromptPermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -22,6 +23,7 @@ export async function PUT(request: Request, context: { params: Promise<{ promptI
     const body = await parseJsonOrThrow(moveTagBody, request);
     const canBypass = await getIdentity().authorizationService.canInOrganization(ctx.user.id, ctx.prompt.organizationId, "governance:manage");
     const event = await getPrompts().moveTag(promptId, ctx.user.id, { tag, version: body.version, reason: body.reason, bypassReason: body.bypassReason }, ctx.canPromote, canBypass);
+    await auditPrompt(ctx.user, ctx.prompt, "prompt_tag.move", { tag, version: body.version, bypass: Boolean(body.bypassReason) });
     return json(toPromptTagEventDto(event));
   });
 }
@@ -33,6 +35,8 @@ export async function DELETE(request: Request, context: { params: Promise<{ prom
     const ctx = await requirePromptPermission(promptId, "prompt:write");
     if (ctx instanceof Response) return ctx;
     const reason = new URL(request.url).searchParams.get("reason") ?? "";
-    return json(toPromptTagEventDto(await getPrompts().moveTag(promptId, ctx.user.id, { tag, version: null, reason }, ctx.canPromote)));
+    const removed = await getPrompts().moveTag(promptId, ctx.user.id, { tag, version: null, reason }, ctx.canPromote);
+    await auditPrompt(ctx.user, ctx.prompt, "prompt_tag.delete", { tag });
+    return json(toPromptTagEventDto(removed));
   });
 }

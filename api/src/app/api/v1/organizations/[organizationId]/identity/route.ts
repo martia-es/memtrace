@@ -1,3 +1,4 @@
+import { auditOrganization } from "@/adapters/inbound/http/audit-context";
 import { requireOrgAdmin } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { identityClaimBody, parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -35,6 +36,7 @@ export async function PATCH(request: Request, context: Params) {
     if (user instanceof Response) return user;
     const { groupsClaim } = await parseJsonOrThrow(identityClaimBody, request);
     await getExternalAccess().externalRepository.setGroupsClaim(organizationId, groupsClaim);
+    await auditOrganization(user, organizationId, "sso.update", { type: "organization", id: organizationId });
     return json({ groupsClaim });
   });
 }

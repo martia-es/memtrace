@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_READ, ASSISTANT_WRITE, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toAssistantCardDto } from "@/adapters/inbound/http/assistant-mappers";
 import { updateAssistantBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -26,6 +27,8 @@ export async function PATCH(request: Request, context: Ctx) {
     const ctx = await requireAnyPermission(experimentId, ASSISTANT_WRITE);
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(updateAssistantBody, request);
-    return json(toAssistantCardDto(await getAssistantRegistry().update(experimentId, body)));
+    const card = await getAssistantRegistry().update(experimentId, body);
+    await auditExperiment(ctx.user, experimentId, "assistant.update", { type: "experiment", id: experimentId }, "best-effort", { fields: Object.keys(body) });
+    return json(toAssistantCardDto(card));
   });
 }

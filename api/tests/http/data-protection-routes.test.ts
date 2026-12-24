@@ -37,12 +37,12 @@ vi.mock("@/dependency-container", () => ({
     },
     previewLevelChange: async (_o: string, level: string, days: number) => ({ level, previousDays: 30, days, lowering: days < 30, agents: 0, spans: 0 }),
   }),
-  getAudit: () => ({ list: async (...args: unknown[]) => (state.audit.push(args), { items: [], nextCursor: null }) }),
+  getAudit: () => ({ previewExport: async () => ({ rows: 1, maxRows: 2000000 }), startExport: async () => ({ exportId: "e1", filename: "audit.jsonl", rows: 1, lines: (async function* () { yield '{"b":1}'; })() }), list: async (...args: unknown[]) => (state.audit.push(args), { items: [], nextCursor: null }) }),
   getExport: () => ({
     preview: async (input: unknown) => (state.exportPreviews.push(input), { rows: 2, maxRows: 2000000 }),
     start: async (input: unknown) => (
       state.exportStarted.push(input),
-      { filename: "weather-traces.jsonl", rows: 2, lines: (async function* () { yield '{"a":1}'; yield '{"a":2}'; })() }
+      { filename: "weather-traces.jsonl", rows: 2, exportId: "e2", lines: (async function* () { yield '{"a":1}'; yield '{"a":2}'; })() }
     ),
   }),
 }));
@@ -51,6 +51,8 @@ const { GET: getRetention } = await import("@/app/api/v1/organizations/[organiza
 const { PUT: putRetention } = await import("@/app/api/v1/organizations/[organizationId]/risk-policy/[level]/route");
 const { GET: previewRetention } = await import("@/app/api/v1/organizations/[organizationId]/risk-policy/[level]/preview/route");
 const { GET: getAudit } = await import("@/app/api/v1/organizations/[organizationId]/audit/route");
+const { GET: getAuditExport } = await import("@/app/api/v1/organizations/[organizationId]/audit/export/route");
+const { GET: getManifest } = await import("@/app/api/v1/organizations/[organizationId]/audit/export/[exportId]/manifest/route");
 const { GET: getExport } = await import("@/app/api/v1/experiments/[experimentId]/export/route");
 
 const orgCtx = { params: Promise.resolve({ organizationId: "org1" }) };
@@ -162,5 +164,21 @@ describe("export route", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.text()).toBe('{"a":1}\n{"a":2}\n');
     expect(state.exportStarted[0]).toMatchObject({ organizationId: "org1", scope: { experimentId: "exp1", serviceName: "weather" }, actor: { userId: "u1", email: "ana@example.com" }, kind: "traces" });
+  });
+});
+
+describe("audit export routes (ADR-084)", () => {
+  it("needs audit:read for the file and the manifest", async () => {
+    state.orgPermissions = ["org:manage", "data:export", "governance:manage"];
+    expect((await getAuditExport(new Request("http://x/?from=2026-10-01&to=2026-10-02"), orgCtx)).status).toBe(403);
+    expect((await getManifest(new Request("http://x/"), { params: Promise.resolve({ organizationId: "org1", exportId: "e1" }) })).status).toBe(403);
+  });
+
+  it("downloads JSON Lines with the id to ask for the manifest", async () => {
+    state.orgPermissions = ["audit:read"];
+    const res = await getAuditExport(new Request("http://x/?from=2026-10-01&to=2026-10-02"), orgCtx);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-export-id")).toBe("e1");
+    expect(await res.text()).toBe('{"b":1}\n');
   });
 });

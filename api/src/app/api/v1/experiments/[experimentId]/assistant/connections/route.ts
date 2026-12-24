@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_READ, ASSISTANT_WRITE, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toConnectionDto } from "@/adapters/inbound/http/assistant-mappers";
 import { declareConnectionBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -34,6 +35,7 @@ export async function POST(request: Request, context: Ctx) {
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(declareConnectionBody, request);
     const connection = await getAssistantRegistry().declareConnection(experimentId, body);
+    await auditExperiment(ctx.user, experimentId, "connection.declare", { type: "connection", id: connection.id });
     return json(toConnectionDto({ ...connection, usage: null }), 201);
   });
 }

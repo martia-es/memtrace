@@ -1,3 +1,4 @@
+import { auditPrompt } from "@/adapters/inbound/http/audit-context";
 import { requirePromptPermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { json } from "@/adapters/inbound/http/problem";
@@ -17,6 +18,8 @@ export async function POST(_request: Request, context: { params: Promise<{ promp
     const ctx = await requirePromptPermission(promptId, "prompt:write");
     if (ctx instanceof Response) return ctx;
     if (!/^\d+$/.test(ref)) throw new PromptNotFoundError(`Version "${ref}"`);
-    return json(toPromptVersionDto(await getPrompts().publishDraft(promptId, Number(ref))));
+    const published = await getPrompts().publishDraft(promptId, Number(ref));
+    await auditPrompt(ctx.user, ctx.prompt, "prompt_version.publish", { version: Number(ref) });
+    return json(toPromptVersionDto(published));
   });
 }

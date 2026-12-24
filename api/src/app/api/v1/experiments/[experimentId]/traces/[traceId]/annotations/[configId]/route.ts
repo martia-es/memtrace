@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requirePermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { problem } from "@/adapters/inbound/http/problem";
@@ -25,6 +26,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ expe
       annotatorId: query.data.annotatorId,
       actorIsAdmin: ctx.permissions.includes("queue:manage"),
     });
+    await auditExperiment(ctx.user, experimentId, "annotation.delete", { type: "trace", id: traceId }, "best-effort", { configId });
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   });
 }

@@ -43,7 +43,7 @@ The mask is the same fixed `****` everywhere (secrets in the SDK, Presidio, the 
 ### 3. Audit log in PostgreSQL
 
 * Table `audit_log`: when, organization, experiment, actor (id plus an email snapshot, so the entry survives deleting the user), action, target and a small JSON `metadata`. It is **append-only by construction**: the application has no update or delete path, and a purge job removes entries older than 365 days.
-* What is recorded: opening the **content** of a trace or conversation (detail, transcript), data exports, retention changes and purges, member and API key changes. List and metric views are not recorded: they carry no content and would bury the useful entries.
+* What is recorded: opening the **content** of a trace or conversation (detail, transcript), data exports, retention changes and purges, access changes (members, API keys, SSO, SCIM, tokens, deployment grants), governance decisions (connections, approvals, deployments, prompt publishing and tags) and deletions. Sign-ins, list and metric views and edits without security relevance are not recorded: they carry no content and would bury the useful entries.
 * Reading the log is permission `audit:read` (`org_admin`). It never records the content it refers to, only identifiers.
 * Writing an audit entry must not break the request that caused it for reads of content, but it **does** block data exports: an export that cannot be recorded does not happen.
 
@@ -62,6 +62,12 @@ The mask is the same fixed `****` everywhere (secrets in the SDK, Presidio, the 
 - **Migration.** `risk_policies` is seeded per organization: `minimal` and `limited` with the current organization period, `high` and `unclassified` with `max(current, 180)`. Overrides are dropped, so an agent that had a shorter one now follows its level and keeps its traces longer; each one is written to the audit log (`retention.update`, actor: system, with the old override) so the change can be traced. The two old columns stay unused for one release and are dropped afterwards.
 - **Lowering a period deletes data.** The next nightly purge applies it and what it deletes cannot be recovered. Lowering a level's period asks for confirmation and shows how many agents and how many spans it affects. Reclassifying an agent to a lower level has the same effect and the classification dialog says so.
 - **Not an absolute rule.** Art. 26.6 allows other Union or national law (the GDPR) to provide otherwise, which is why the policy has a floor and no minimum for the other levels, and why the legal review of the numbers stays outside MemTrace.
+
+### 5. Exporting the audit log, and manifests
+
+`GET /organizations/{id}/audit/export?from&to` streams the log as JSON Lines, oldest first, at most 31 days per call, with `audit:read`. The set is fixed when it starts (highest id), so it does not grow while it is being sent. It is recorded before the first byte.
+
+Every export (log or data) that sends all its lines appends an `export.completed` entry with the record count and the SHA-256 of the bytes; the manifest endpoints read that entry. No new table: the log is already append-only. A cut download has no manifest. It detects truncation or changes in transit; it is not a signature, and whoever can write to PostgreSQL can alter both.
 
 ## Considered Options
 

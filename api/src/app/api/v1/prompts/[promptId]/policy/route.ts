@@ -1,3 +1,4 @@
+import { auditPrompt } from "@/adapters/inbound/http/audit-context";
 import { requirePromptPermission } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -29,7 +30,9 @@ export async function PUT(request: Request, context: { params: Promise<{ promptI
     const ctx = await requirePromptPermission(promptId, "prompt:promote");
     if (ctx instanceof Response) return ctx;
     const body = await parseJsonOrThrow(policyBody, request);
-    return json(toPromptPolicyDto(await getPromptGate().setPolicy(ctx.prompt, ctx.user.id, body)));
+    const policy = await getPromptGate().setPolicy(ctx.prompt, ctx.user.id, body);
+    await auditPrompt(ctx.user, ctx.prompt, "prompt_policy.update");
+    return json(toPromptPolicyDto(policy));
   });
 }
 
@@ -40,6 +43,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ pro
     const ctx = await requirePromptPermission(promptId, "prompt:promote");
     if (ctx instanceof Response) return ctx;
     await getPromptGate().deletePolicy(ctx.prompt);
+    await auditPrompt(ctx.user, ctx.prompt, "prompt_policy.delete");
     return json({ deleted: true });
   });
 }

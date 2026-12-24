@@ -232,6 +232,12 @@ export interface IdentityApi {
   setLevelRetention(organizationId: string, level: RetentionLevelDto, days: number, confirmLowering: boolean, signal?: AbortSignal): Promise<RetentionPolicyDto>;
   /** Registro de auditoría de la organización, de más reciente a más antiguo (ADR-084). Exige `audit:read`. */
   listAuditLog(organizationId: string, filter: { action?: string; experimentId?: string; from?: string; to?: string; cursor?: string; limit?: number }, signal?: AbortSignal): Promise<AuditPageDto>;
+  /** Cuántas entradas tendría la descarga del registro, sin descargar ni registrar nada (ADR-084). Lanza si el rango no vale. */
+  previewAuditExport(organizationId: string, range: { from: string; to: string }, signal?: AbortSignal): Promise<{ rows: number; maxRows: number }>;
+  /** Dirección de descarga del registro en JSON Lines. Exige `audit:read`. */
+  auditExportUrl(organizationId: string, range: { from: string; to: string }): string;
+  /** Dirección del comprobante de una descarga terminada (nº de registros y SHA-256). */
+  exportManifestUrl(organizationId: string, exportId: string): string;
   /** Consultoras con acceso a la organización y las personas concretas con su rol (ADR-091). Solo org_admin. */
   listPartnerships(organizationId: string, signal?: AbortSignal): Promise<PartnershipDto[]>;
   /** La consultora se identifica por el id de SU organización, que ella facilita. Por sí sola no da acceso a nada. */

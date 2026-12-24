@@ -18,7 +18,7 @@ const entry = (over: Partial<AuditEntryInput> = {}): AuditEntryInput => ({
 
 describe("AuditService", () => {
   it("record fails loudly, recordBestEffort does not", async () => {
-    const repo: AuditRepository = { append: async () => Promise.reject(new Error("db down")), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 };
+    const repo: AuditRepository = { append: async () => Promise.reject(new Error("db down")), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 };
     const service = new AuditService(repo);
     await expect(service.record(entry())).rejects.toThrow("db down");
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -29,14 +29,14 @@ describe("AuditService", () => {
 
   it("refuses metadata that looks like content instead of a summary", async () => {
     const appended: AuditEntryInput[] = [];
-    const service = new AuditService({ append: async (e) => void appended.push(e), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 });
+    const service = new AuditService({ append: async (e) => void appended.push(e), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 });
     await expect(service.record(entry({ metadata: { text: "x".repeat(MAX_METADATA_CHARS + 1) } }))).rejects.toBeInstanceOf(ValidationError);
     expect(appended).toHaveLength(0);
   });
 
   it("caps the page size", async () => {
     const limits: number[] = [];
-    const service = new AuditService({ append: async () => undefined, list: async (_o, _f, limit) => (limits.push(limit), { items: [], nextCursor: null }), purgeOlderThan: async () => 0 });
+    const service = new AuditService({ append: async () => undefined, list: async (_o, _f, limit) => (limits.push(limit), { items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 });
     await service.list("org1", {}, { limit: 100000 });
     await service.list("org1", {}, { limit: 0 });
     await service.list("org1", {});

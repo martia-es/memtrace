@@ -72,6 +72,7 @@ export class PostgresAuditRepository implements AuditRepository {
     if (filter.action) add("action = ?", filter.action);
     if (filter.experimentId && UUID.test(filter.experimentId)) add("experiment_id = ?", filter.experimentId);
     if (filter.actorUserId && UUID.test(filter.actorUserId)) add("actor_user_id = ?", filter.actorUserId);
+    if (filter.targetId) add("target_id = ?", filter.targetId);
     if (cursor && /^\d+$/.test(cursor)) add("id < ?", cursor);
     params.push(limit + 1);
     const { rows } = await this.pool.query<Row>(
@@ -81,6 +82,25 @@ export class PostgresAuditRepository implements AuditRepository {
     );
     const page = rows.slice(0, limit).map(toEntry);
     return { items: page, nextCursor: rows.length > limit ? page[page.length - 1]!.id : null };
+  }
+
+  async snapshot(organizationId: string, from: Date, to: Date): Promise<{ rows: number; maxId: string }> {
+    if (!UUID.test(organizationId)) return { rows: 0, maxId: "0" };
+    const { rows } = await this.pool.query<{ rows: string; max_id: string }>(
+      "SELECT count(*) AS rows, COALESCE(max(id), 0) AS max_id FROM audit_log WHERE organization_id = $1 AND at >= $2 AND at < $3",
+      [organizationId, from, to],
+    );
+    return { rows: Number(rows[0]!.rows), maxId: String(rows[0]!.max_id) };
+  }
+
+  async scan(organizationId: string, range: { from: Date; to: Date; afterId: string; maxId: string }, limit: number): Promise<AuditEntry[]> {
+    if (!UUID.test(organizationId)) return [];
+    const { rows } = await this.pool.query<Row>(
+      `SELECT id, at, organization_id, experiment_id, actor_user_id, actor_label, action, target_type, target_id, metadata
+         FROM audit_log WHERE organization_id = $1 AND at >= $2 AND at < $3 AND id > $4 AND id <= $5 ORDER BY id LIMIT $6`,
+      [organizationId, range.from, range.to, range.afterId, range.maxId, limit],
+    );
+    return rows.map(toEntry);
   }
 
   async purgeOlderThan(cutoff: Date): Promise<number> {

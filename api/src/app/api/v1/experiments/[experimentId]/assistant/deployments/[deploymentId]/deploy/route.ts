@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { ASSISTANT_READ, DEPLOY_RUN, requireAnyPermission } from "@/adapters/inbound/http/auth-context";
 import { toDeployRunDto } from "@/adapters/inbound/http/assistant-mappers";
 import { deployBody } from "@/adapters/inbound/http/assistant-schemas";
@@ -34,6 +35,7 @@ export async function POST(request: Request, context: Ctx) {
     const body = await parseJsonOrThrow(deployBody, request);
     const canBypass = ctx.permissions.includes("governance:manage");
     const run = await getDeploy().deploy(experimentId, deploymentId, { userId: ctx.user.id, canBypass, bypassReason: body.bypassReason });
+    await auditExperiment(ctx.user, experimentId, "deployment.run", { type: "deployment", id: deploymentId }, "best-effort", { runId: run.id, bypass: Boolean(body.bypassReason) });
     return json(toDeployRunDto(run), 202);
   });
 }

@@ -30,7 +30,7 @@ vi.mock("@/adapters/inbound/http/auth-context", () => ({
 
 vi.mock("@/dependency-container", () => ({
   getModelQuality: () =>
-    new ModelQualityService(state.traces, state.decisions, new AuditService({ append: async (e) => void state.audit.push(e), list: async () => ({ items: [], nextCursor: null }), purgeOlderThan: async () => 0 })),
+    new ModelQualityService(state.traces, state.decisions, new AuditService({ append: async (e) => void state.audit.push(e), list: async () => ({ items: [], nextCursor: null }), snapshot: async () => ({ rows: 0, maxId: "0" }), scan: async () => [], purgeOlderThan: async () => 0 })),
   getIdentity: () => ({ identityRepository: { listExperimentsForUser: async () => state.experiments } }),
 }));
 

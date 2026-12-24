@@ -174,6 +174,19 @@ export class HttpIdentityApi implements IdentityApi {
     return this.get(`/organizations/${encodeURIComponent(organizationId)}/audit${query ? `?${query}` : ""}`, signal);
   }
 
+  previewAuditExport(organizationId: string, range: { from: string; to: string }, signal?: AbortSignal): Promise<{ rows: number; maxRows: number }> {
+    const params = new URLSearchParams({ ...range, dryRun: "1" });
+    return this.get(`/organizations/${encodeURIComponent(organizationId)}/audit/export?${params.toString()}`, signal);
+  }
+
+  auditExportUrl(organizationId: string, range: { from: string; to: string }): string {
+    return `${this.baseUrl}/organizations/${encodeURIComponent(organizationId)}/audit/export?${new URLSearchParams(range).toString()}`;
+  }
+
+  exportManifestUrl(organizationId: string, exportId: string): string {
+    return `${this.baseUrl}/organizations/${encodeURIComponent(organizationId)}/audit/export/${encodeURIComponent(exportId)}/manifest`;
+  }
+
   async listPartnerships(organizationId: string, signal?: AbortSignal): Promise<PartnershipDto[]> {
     const { items } = await this.get<{ items: PartnershipDto[] }>(`/organizations/${encodeURIComponent(organizationId)}/partnerships`, signal);
     return items;

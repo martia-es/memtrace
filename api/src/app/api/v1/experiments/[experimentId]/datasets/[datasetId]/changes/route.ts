@@ -1,3 +1,4 @@
+import { auditExperiment } from "@/adapters/inbound/http/audit-context";
 import { requireUser } from "@/adapters/inbound/http/auth-context";
 import { identityGuard } from "@/adapters/inbound/http/identity-guard";
 import { parseJsonOrThrow } from "@/adapters/inbound/http/identity-schemas";
@@ -32,6 +33,7 @@ export async function POST(request: Request, context: { params: Promise<{ experi
       update: body.update.map(({ id, ...patch }) => ({ id, patch: patch as { input?: unknown; expectedOutput?: unknown; metadata?: Record<string, unknown> | null } })),
       remove: body.remove,
     });
+    if (body.remove.length > 0) await auditExperiment(user, experimentId, "dataset_item.delete", { type: "dataset", id: datasetId }, "best-effort", { items: body.remove.length });
     return json(toDatasetItemsListResponse(await identityRepository.listDatasetItems(version.id), version), 201);
   });
 }
