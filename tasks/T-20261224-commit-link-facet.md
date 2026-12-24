@@ -1,6 +1,6 @@
 ---
 id: T-20261224-commit-link-facet
-status: verification
+status: done
 phase: Dashboard UX
 files:
   - dashboard/src/ui/components/ConversationFacets.vue
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: a53397217c15
 sessions: 0315ddbf-eb92-4944-b925-d3ee2433becc
+accepted_by: Marta
+accepted_on: 2026-12-24
 ---
 # Enlace al commit en el filtro «Code version»
 
@@ -39,7 +41,7 @@ Sin Repository URL no hay ↗ y el filtro queda como hoy.
 - [x] `npm run typecheck`, `npm test` y `npm run build` en dashboard pasan | evidence: typecheck y build sin errores; test 1221/1222, el fallo fue un timeout de `CustomChartsPanel` que pasa solo (4/4)
 
 ## Assumptions
-- [ ] Los atributos crudos `vcs.*` del detalle de un span se quedan como texto
+- [x] Los atributos crudos `vcs.*` del detalle de un span se quedan como texto | confirmed: Marta 2026-12-24
 
 ## Next step
 Marta prueba en el navegador y da `/confirm` y `/accept`; después, fusión a main.
