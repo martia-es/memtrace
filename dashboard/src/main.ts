@@ -10,7 +10,7 @@ import "./styles/martia-type.css";
 import { Dark, Notify, Quasar } from "quasar";
 import { createApp } from "vue";
 import App from "./App.vue";
-import { ASSISTANT_API, getContainer, IDENTITY_API, PROMPT_API, TRACE_API } from "./dependency-container";
+import { ASSISTANT_API, getContainer, IDENTITY_API, LESSON_API, PROMPT_API, TRACE_API } from "./dependency-container";
 import { router } from "./ui/router";
 import "./ui/composables/useTheme"; // aplica el tema persistido (ADR-017) antes del primer render
 
@@ -25,4 +25,5 @@ createApp(App)
   .provide(IDENTITY_API, container.identityApi)
   .provide(ASSISTANT_API, container.assistantApi)
   .provide(PROMPT_API, container.promptApi)
+  .provide(LESSON_API, container.lessonApi)
   .mount("#app");

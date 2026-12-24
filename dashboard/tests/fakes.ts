@@ -1,3 +1,4 @@
+import type { LessonApi, NewLessonInput } from "@/application/lesson-api";
 import type { IncidentBody, IncidentDetailDto, IncidentDto, IncidentListDto } from "@contract";
 import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
@@ -66,6 +67,10 @@ import type {
   ModelPricingResponse,
   OverviewResponse,
   MemPatternsResponse,
+  LessonDetailDto,
+  LessonSummaryDto,
+  LessonContentDto,
+  LessonStatusDto,
   RevisionsResponse,
   ServicesResponse,
   SpanListResponse,
@@ -1188,4 +1193,47 @@ export class FakeAssistantApi implements AssistantApi {
 
 export function emptySecurity(): AgentSecurityDto {
   return { days: 30, events: { total: 0, blocked: 0, byDetector: [], byCategory: [], bySeverity: [], byAction: [], daily: [{ date: "2026-10-24", count: 0 }, { date: "2026-10-25", count: 0 }] }, redteam: { runs: [] } };
+}
+
+export class FakeLessonApi implements LessonApi {
+  items: LessonSummaryDto[] = [];
+  draftError: Error | null = null;
+  calls: unknown[][] = [];
+  detail: LessonDetailDto | null = null;
+  async list() {
+    return this.items;
+  }
+  async get() {
+    return this.detail!;
+  }
+  async draft(_experimentId: string, input: { findingId: string }) {
+    if (this.draftError) throw this.draftError;
+    this.calls.push(["draft", input.findingId]);
+    return { model: "test-model", draft: { title: "Ask for the city", situation: "", failure: "", guidance: "Ask for the city first.", match: { tools: ["search_flights"] } } };
+  }
+  async propose(_experimentId: string, input: NewLessonInput): Promise<LessonSummaryDto> {
+    this.calls.push(["propose", input]);
+    return lessonSummary("proposed", input);
+  }
+  async edit(_experimentId: string, _lessonId: string, content: LessonContentDto) {
+    this.calls.push(["edit", content]);
+    return lessonSummary("proposed", content);
+  }
+  async transition(_experimentId: string, _lessonId: string, to: LessonStatusDto) {
+    this.calls.push(["transition", to]);
+  }
+  async activate(_experimentId: string, _lessonId: string, environment: string) {
+    this.calls.push(["activate", environment]);
+  }
+  async deactivate(_experimentId: string, _lessonId: string, environment: string) {
+    this.calls.push(["deactivate", environment]);
+  }
+}
+
+export function lessonSummary(status: LessonStatusDto, content: Partial<LessonContentDto> = {}, environments: string[] = []): LessonSummaryDto {
+  return {
+    lesson: { id: "l1", status, source: "mem", currentVersion: 1, originMetrics: { findingId: "f1" }, createdAt: "2026-12-24T00:00:00Z", updatedAt: "2026-12-24T00:00:00Z" },
+    current: { title: "Ask for the city", situation: "", failure: "", guidance: "Ask for the city first.", match: { tools: ["get_forecast"] }, ...content, version: 1 },
+    environments,
+  };
 }

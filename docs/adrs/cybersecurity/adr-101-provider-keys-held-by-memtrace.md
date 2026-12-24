@@ -98,3 +98,8 @@ A monthly spend limit and a cap on tokens per run per organization, enforced by 
 2. The worker path with limits, preview and network policy.
 3. The distillation step of phase 2.2 on top.
 4. Mode C (a reference to the installer's secret manager) when a self-hosted user asks for it.
+
+## Amendment (2026-12-24): the organization's AI model is used instead
+
+[ADR-111](../datasets/adr-111-llm-generated-dataset-items.md) already stores one model and key per organization, sealed, used by the API. The *Learning* screen reuses it to draft a lesson on demand (`POST …/lessons/draft`, permission `lesson:review`, audited as `lesson.draft`), sending only the finding. The worker-only sealed box, `provider_key:manage`, the spend limits and automatic drafting described above remain **not implemented**; they would be needed before a background worker calls a model on its own.
+

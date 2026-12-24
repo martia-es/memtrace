@@ -71,7 +71,7 @@ const NAV: readonly NavGroup[] = [
     label: "nav.analytics",
     icon: "M4 20V10M10 20V4M16 20v-8M22 20H2",
     children: [
-      { name: "overview-patterns", label: "nav.patterns", sections: ["patterns"] },
+      { name: "learning", label: "nav.learning", sections: ["learning"] },
       { name: "overview-reports", label: "nav.reports", sections: ["reports"] },
       { name: "overview-catalog", label: "nav.dataCatalog", sections: ["catalog"] },
     ],

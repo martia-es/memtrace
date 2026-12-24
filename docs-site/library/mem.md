@@ -1,6 +1,6 @@
 # Mem: lessons and fixes from recurring failures
 
-MemTrace's discovery worker finds **rules that explain recurring failures** of your agent (shown in Analytics › Patterns, with how often each fails per prompt version). On a finding that depends on your agent, **Propose a fix** shows the code below with that finding's id, ready to copy; a rate limit or a timeout is not fixed in the prompt, so the card offers an alert instead. `memtrace.mem` turns one of those findings into a short **lesson** or into a **prompt draft**, written by **your own LLM**: MemTrace never holds your provider key.
+MemTrace's discovery worker finds **rules that explain recurring failures** of your agent (shown in Analytics › Learning, with how often each fails per prompt version). `memtrace.mem` turns one of those findings into a short **lesson** or into a **prompt draft**, written by **your own LLM**: MemTrace never holds your provider key.
 
 ```python
 from memtrace import mem
@@ -30,6 +30,17 @@ print(f"Draft v{draft.version} saved: review it in MemTrace")
 - `mem.propose_fix(finding, name, llm)` distills the lesson and applies it to the prompt through the same flow as [`prompts.propose_fix`](prompts#propose-a-fix-with-your-own-model): a **draft** with the example traces as its origin. A person tests it and publishes it; it still goes through the promotion policy.
 - **What the model sees**: only the finding (rule, counts, decisive step, normalized error), never a trace or a user's message. The lesson is generated text and never quotes users.
 - Not every finding is a prompt problem: a rate limit or an expired key is fixed outside the prompt. Review the finding before proposing a fix.
+
+## Learning in the dashboard
+
+**Analytics › Learning** lists the problems found, the rules waiting for review and the rules you already have.
+
+- On a problem, **Suggest a rule** drafts one with your organization's AI model (Settings › AI model). Only the finding is sent (rule, counts, failing step and error), never a trace. Nothing is saved until you press Save.
+- Without an AI model, **Write it myself** opens the same form, and **Draft it from your own code** shows the `memtrace.mem` code for that problem.
+- **Approve** asks where the rule starts (`dev`, `pre` or `pro`). You can turn each environment on or off, pause all of them or retire the rule. Editing the text sends it back to review and turns it off.
+- A rate limit or a timeout is not fixed with a rule, so the problem offers an alert instead.
+
+Approved rules are **not sent to your agent yet**: that arrives with the `{{lessons}}` variable in the SDK.
 
 ## Tell Mem how a run ended
 
