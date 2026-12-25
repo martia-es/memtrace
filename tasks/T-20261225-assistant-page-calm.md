@@ -1,6 +1,6 @@
 ---
 id: T-20261225-assistant-page-calm
-status: verification
+status: done
 phase: Fase 1 (Trace, dashboard)
 depends_on: T-20261225-assistant-page-redesign
 review: human
@@ -15,6 +15,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: 6ac9b40f5a02
 sessions: bd09329a-aaf0-4d29-8d5a-1b8d3e3295e0
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Ficha del asistente: menos color, acorde con el resto
 
@@ -51,7 +53,7 @@ Tablero 174, `AsistenteFichaEquilibrada`, en https://claude.ai/artifact/6gwybELr
 - [x] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: typecheck sin errores, 1253 tests pasan, build correcto
 
 ## Assumptions
-- [ ] Una conexión por revisar muestra a la vez el chip «Por revisar» y el botón Aprobar, como en el tablero
+- [x] Una conexión por revisar muestra a la vez el chip «Por revisar» y el botón Aprobar, como en el tablero | confirmed: Marta 2026-12-25
 
 ## Next step
 Marta la ve en marcha. Las capturas son con datos de ejemplo, no con los del clúster.
