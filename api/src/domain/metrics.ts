@@ -1,5 +1,6 @@
 import type { AttributeStats } from "./attribute-classification";
 import type { TenantScope } from "@/domain/tenant";
+import type { BoardConfig } from "@/domain/board";
 
 export interface MetricsQuery {
   fromMs: number;
@@ -102,7 +103,7 @@ export type CustomMetricType = "count" | "avg_duration" | "p50_duration" | "p95_
 export function isAttributeMetric(metric: CustomMetricType): metric is AttributeMetricType {
   return (ATTRIBUTE_METRICS as readonly string[]).includes(metric);
 }
-export type CustomChartType = "bar" | "pie" | "line" | "area" | "number" | "table";
+export type CustomChartType = "bar" | "pie" | "line" | "area" | "number" | "table" | "board";
 
 export interface CustomMetricFilter {
   attribute: string;
@@ -121,6 +122,8 @@ export interface CustomMetricDefinition {
   filters: CustomMetricFilter[];
   /** desglosa el resultado por los valores de este atributo, en vez de por step type */
   groupByAttribute: string | null;
+  /** solo en `chartType: "board"` (backlog F12) */
+  board?: BoardConfig | null;
 }
 
 /**
@@ -149,6 +152,19 @@ export interface CustomMetricQuery extends CustomMetricDefinition {
   scope: TenantScope;
   /** solo para chartType "line": tamaño del bucket temporal */
   bucketSeconds?: number;
+}
+
+export interface BoardQuery {
+  board: BoardConfig;
+  /** solo para `source: "spans"`; vacío = todos los pasos */
+  stepTypes: string[];
+  filters: CustomMetricFilter[];
+  /** con `column` se pide una página más de esa columna ("Ver más") */
+  column?: string;
+  offset?: number;
+  fromMs: number;
+  toMs: number;
+  scope: TenantScope;
 }
 
 export interface CustomMetricPoint {
