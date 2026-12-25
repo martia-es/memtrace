@@ -8,6 +8,7 @@ import { ApiError } from "@/application/trace-api";
 import { CURRENT_EXPERIMENT, IDENTITY_API, TRACE_API } from "@/dependency-container";
 import type { ExperimentDto } from "@/application/identity-api";
 import AnnotationQueuesPage from "@/ui/pages/AnnotationQueuesPage.vue";
+import AnnotationQueuePage from "@/ui/pages/AnnotationQueuePage.vue";
 import AnnotationQueueReviewPage from "@/ui/pages/AnnotationQueueReviewPage.vue";
 import { chooseOption } from "./select";
 import { FakeIdentityApi, FakeTraceApi, node, queueDetail, queueItemDto, queueResultItem, queueSummary, scoreConfigDto, traceDetail } from "../fakes";
@@ -17,6 +18,8 @@ async function setup(component: object, api: FakeTraceApi, path: string, props: 
     history: createMemoryHistory(),
     routes: [
       { path: "/e/:experimentId/annotation-queues", name: "annotation-queues", component: { template: "<div />" } },
+      { path: "/e/:experimentId/annotation-queues/:queueId", name: "annotation-queue", component: { template: "<div />" } },
+      { path: "/e/:experimentId/runs", name: "runs", component: { template: "<div />" } },
       { path: "/e/:experimentId/annotation-queues/:queueId/review", name: "annotation-queue-review", component: { template: "<div />" } },
       { path: "/e/:experimentId/traces/:traceId", name: "trace", component: { template: "<div />" } },
       { path: "/datasets/:datasetId", name: "dataset", component: { template: "<div />" } },
@@ -219,139 +222,192 @@ describe("AnnotationQueuesPage", () => {
     expect(sent.fromFilter).not.toHaveProperty("limit");
   });
 
-  it("opens the details with progress, reviewers and the items, and lets admins retire an item", async () => {
+  it("opens the queue's own page from Details and from the results button", async () => {
     const api = new FakeTraceApi();
-    api.queues = [queueSummary()];
-    api.queueDetail = queueDetail({ reviewers: [{ userId: "u1", name: "Ana", completed: 2, skipped: 1, inProgress: 0 }] });
-    api.queueItems = [queueItemDto({ id: "i1" })];
-    const { wrapper } = await setup(AnnotationQueuesPage, api, "/e/e1/annotation-queues");
-    await menuAction(wrapper, "Details");
-    await flushPromises();
-    expect(body().querySelector('[data-testid="reviewer-row"]')!.textContent).toContain("Ana");
-    await click(body().querySelector('[data-testid="tab-settings"]'));
-    expect(body().querySelector('[data-testid="queue-item-row"]')!.textContent).toContain("Trace");
-    await click([...body().querySelectorAll("button")].find((b) => b.textContent === "Mark unreviewable"));
-    expect(api.unreviewable).toEqual(["i1"]);
+    api.queues = [queueSummary({ progress: { pending: 0, completed: 4, skipped: 0 }, toCurate: 3 })];
+    const { wrapper, router } = await setup(AnnotationQueuesPage, api, "/e/e1/annotation-queues");
+    expect(wrapper.get("[data-testid=curate-inbox]").text()).toContain("3 reviewed items are waiting for your decision");
+    expect(wrapper.get("[data-testid=queue-to-curate]").text()).toContain("3 to review");
+    for (const open of [() => menuAction(wrapper, "Details"), () => click(wrapper.get("[data-testid=queue-results-btn]").element), () => click(wrapper.get("[data-testid=open-results]").element)]) {
+      await router.push("/e/e1/annotation-queues");
+      await open();
+      await flushPromises();
+      expect(router.currentRoute.value.fullPath).toBe("/e/e1/annotation-queues/q-1");
+    }
   });
 });
 
-describe("Queue results (ADR-050)", () => {
-  // los modales de pruebas anteriores siguen en el body: sin esto `querySelector` encontraría los viejos
+describe("AnnotationQueuePage", () => {
+  // los paneles de pruebas anteriores siguen en el body: sin esto `querySelector` encontraría los viejos
   beforeEach(() => {
     document.body.innerHTML = "";
   });
 
   const cfg = scoreConfigDto({ id: "cfg-1", name: "correct", dataType: "categorical", minValue: null, maxValue: null, categories: [{ label: "good", value: null }, { label: "bad", value: null }] });
   const label = (userId: string, name: string, value: string, comment: string | null = null) => ({ userId, name, value, comment, createdAt: "", isReviewer: true });
-  const agreed = queueResultItem({ id: "i1", traceId: "trace-ok", criteria: [{ configId: "cfg-1", status: "consensus", labels: [label("a", "Ana", "good"), label("b", "Luis", "good")], resolution: null }] });
+  const agreed = queueResultItem({ id: "i1", traceId: "trace-ok", question: "Will it rain?", criteria: [{ configId: "cfg-1", status: "consensus", labels: [label("a", "Ana", "good"), label("b", "Luis", "good")], resolution: null }] });
   const split = queueResultItem({
     id: "i2",
     traceId: "trace-split",
+    question: "Do I need an umbrella?",
     needsResolution: true,
     criteria: [{ configId: "cfg-1", status: "disagreement", labels: [label("a", "Ana", "good", "looks right"), label("b", "Luis", "bad", "wrong hour")], resolution: null }],
   });
+  const pending = queueResultItem({ id: "i3", traceId: "0123456789abcdef", status: "pending" });
+  const me = { id: "u-me", name: "Me", email: "me@x.com" } as Awaited<ReturnType<FakeIdentityApi["getMe"]>>;
+  const golden = { datasetId: "d1", datasetName: "Regression", version: "3.0" };
 
-  async function openResults(role: ExperimentDto["myRole"] = "technical") {
+  async function open(rows = [agreed, split, pending], { role = "technical" as ExperimentDto["myRole"], path = "/e/e1/annotation-queues/q-1", reviewerIds = ["someone"] } = {}) {
     const api = new FakeTraceApi();
     api.queues = [queueSummary()];
-    api.queueDetail = queueDetail({ configs: [cfg] });
-    api.queueResults = { configs: [cfg], total: 2, items: [agreed, split] };
-    const { wrapper } = await setup(AnnotationQueuesPage, api, "/e/e1/annotation-queues", {}, role);
-    await menuAction(wrapper, "Details");
-    await flushPromises();
-    return api;
-  }
-
-  it("tells the technical profile which reviewed items wait for their decision, and opens Results directly", async () => {
-    const api = new FakeTraceApi();
-    api.queues = [queueSummary({ progress: { pending: 0, completed: 4, skipped: 0 }, toCurate: 3 })];
-    api.queueDetail = queueDetail({ configs: [cfg] });
-    api.queueResults = { configs: [cfg], total: 0, items: [] };
-    const { wrapper } = await setup(AnnotationQueuesPage, api, "/e/e1/annotation-queues");
-    expect(wrapper.get("[data-testid=curate-inbox]").text()).toContain("3 reviewed items are waiting for your decision");
-    expect(wrapper.get("[data-testid=queue-to-curate]").text()).toContain("3 to review");
-    await wrapper.get("[data-testid=open-results]").trigger("click");
-    await flushPromises();
-    expect(body().querySelector('[data-testid="queue-results"]')).not.toBeNull();
-  });
-
-  it("shows each reviewer's answer per item and flags the disagreement", async () => {
-    await openResults();
-    await click(body().querySelector('[data-testid="tab-results"]'));
-    const rows = [...body().querySelectorAll('[data-testid="result-row"]')];
-    expect(rows).toHaveLength(2);
-    expect(rows[0]!.textContent).toContain("Ana: good");
-    expect(rows[1]!.textContent).toContain("Luis: bad");
-    expect(rows[1]!.textContent).toContain("disagreement");
-  });
-
-  it("does not offer Results to people who only review", async () => {
-    await openResults("business");
-    expect(body().querySelector('[data-testid="tab-results"]')).toBeNull();
-    expect(body().querySelector('[data-testid="queue-results"]')).toBeNull();
-  });
-
-  it("saves the technician's decision apart from the labels", async () => {
-    const api = await openResults();
-    await click(body().querySelector('[data-testid="tab-results"]'));
-    await click([...body().querySelectorAll('[data-testid="resolve-btn"]')][1]);
-    await click([...body().querySelectorAll('[data-testid="choice"]')].find((b) => b.textContent === "bad"));
-    await setValue(body().querySelector('textarea[aria-label="Correct answer"]'), "Mañana a las 18h");
-    await click(body().querySelector('[data-testid="save-resolution"]'));
-    expect(api.resolutions).toEqual([{ queueId: "q-1", itemId: "i2", configId: "cfg-1", body: { value: "bad", expectedOutput: "Mañana a las 18h" } }]);
-  });
-
-  it("only lets resolved or agreed rows be selected, and promotes just those with the typed answer", async () => {
-    const api = await openResults();
+    api.queueDetail = queueDetail({ configs: [cfg], reviewerIds, requiredAnnotations: 2, instructions: "Be strict", reviewers: [{ userId: "a", name: "Ana", completed: 2, skipped: 1, inProgress: 0 }] });
+    api.queueResults = { configs: [cfg], total: rows.length, items: rows };
+    api.datasets = { items: [{ id: "d1", name: "Regression" }] } as never;
     const promoted: unknown[] = [];
     api.promoteTracesToDataset = async (_datasetId, bodyArg) => {
       promoted.push(bodyArg);
       return { added: bodyArg.items.map(() => ({}) as never), skipped: [], version: null } as never;
     };
-    api.datasets = { items: [{ id: "d1", name: "Regression" }] } as never;
-    await click(body().querySelector('[data-testid="tab-results"]'));
-    const boxes = [...body().querySelectorAll<HTMLInputElement>('[data-testid="result-select"]')];
-    expect(boxes.map((b) => b.disabled)).toEqual([false, true]);
-    await click(body().querySelector('[data-testid="select-ready"]'));
+    const identity = new FakeIdentityApi();
+    identity.getMe = async () => me;
+    const page = await setup(AnnotationQueuePage, api, path, { queueId: "q-1" }, role, identity);
+    return { api, promoted, ...page };
+  }
+  const column = (id: string) => body().querySelector(`[data-testid="column-${id}"]`);
+
+  it("puts each conversation in the column of its real state, and the counts add up", async () => {
+    const done = queueResultItem({ id: "i4", traceId: "t4", promotedTo: [golden] });
+    const skipped = queueResultItem({ id: "i5", traceId: "t5", status: "skipped" });
+    await open([agreed, split, pending, done, skipped]);
+    expect(column("ready")!.textContent).toContain("Will it rain?");
+    expect(column("decide")!.textContent).toContain("Do I need an umbrella?");
+    expect(column("to_review")!.textContent).toContain("0 of 2 reviews");
+    expect(column("in_dataset")!.textContent).toContain("Regression v3.0");
+    expect(column("reviewed")).toBeNull();
+    const counts = [...body().querySelectorAll('[data-testid="column-count"]')].map((c) => Number(c.textContent));
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(5);
+    expect(body().querySelector('[data-testid="dataset-progress"]')!.textContent).toContain("1 of 5 in the dataset");
+    // las no revisables empiezan plegadas
+    expect(column("unreviewable")!.querySelector('[data-testid="queue-card"]')).toBeNull();
+    await click(body().querySelector('[data-testid="toggle-unreviewable"]'));
+    expect(column("unreviewable")!.querySelector('[data-testid="queue-card"]')).not.toBeNull();
+  });
+
+  it("falls back to the trace id when no content was captured", async () => {
+    await open([pending]);
+    expect(column("to_review")!.querySelector('[data-testid="card-open"]')!.textContent).toContain("Trace 01234567");
+  });
+
+  it("loads every page of a long queue", async () => {
+    const api = new FakeTraceApi();
+    api.queueDetail = queueDetail({ configs: [cfg] });
+    const offsets: unknown[] = [];
+    api.getQueueResults = (async (_id: string, params: { offset?: number }) => {
+      offsets.push(params.offset);
+      return { configs: [cfg], total: 2, items: [params.offset ? split : agreed] };
+    }) as never;
+    await setup(AnnotationQueuePage, api, "/e/e1/annotation-queues/q-1", { queueId: "q-1" });
+    expect(offsets).toEqual([undefined, 1]);
+    expect(body().querySelectorAll('[data-testid="queue-card"]')).toHaveLength(2);
+  });
+
+  it("only lets Ready cards be ticked and needs a dataset before adding", async () => {
+    const { api, promoted } = await open();
+    const boxes = [...body().querySelectorAll('[data-testid="card-select"]')];
+    expect(boxes).toHaveLength(1);
+    expect(column("ready")!.contains(boxes[0]!)).toBe(true);
+    expect(body().querySelector('[data-testid="promote-bar"]')).toBeNull();
+    await click(boxes[0]);
+    expect(body().querySelector<HTMLButtonElement>('[data-testid="promote-run"]')!.disabled).toBe(true);
     await chooseOption(body(), '[data-testid="promote-dataset"]', "Regression");
-    await chooseOption(body(), '[data-testid="promote-config"]', "Expected output: the label of “correct” (unless I typed one)");
+    await chooseOption(body(), '[data-testid="promote-config"]', "The label of “correct”");
     await flushPromises();
+    api.queueResults = { configs: [cfg], total: 1, items: [{ ...agreed, promotedTo: [golden] }] };
     await click(body().querySelector('[data-testid="promote-run"]'));
     expect(promoted).toEqual([{ items: [{ traceId: "trace-ok", expectedOutput: "good", queueId: "q-1" }] }]);
+    expect(column("in_dataset")!.textContent).toContain("Will it rain?");
+    expect(body().querySelector('[data-testid="promote-bar"]')).toBeNull();
   });
 
-  it("can ask for the reviewed reply as the expected output of rows without a typed answer", async () => {
-    const api = await openResults();
-    const promoted: unknown[] = [];
-    api.promoteTracesToDataset = async (_datasetId, bodyArg) => {
-      promoted.push(bodyArg);
-      return { added: bodyArg.items.map(() => ({}) as never), skipped: [], version: null } as never;
-    };
-    api.datasets = { items: [{ id: "d1", name: "Regression" }] } as never;
-    await click(body().querySelector('[data-testid="tab-results"]'));
-    await click(body().querySelector('[data-testid="select-ready"]'));
+  it("can use the reviewed reply as the expected output", async () => {
+    const { promoted } = await open();
+    await click(body().querySelector('[data-testid="card-select"]'));
     await chooseOption(body(), '[data-testid="promote-dataset"]', "Regression");
-    await chooseOption(body(), '[data-testid="promote-config"]', "Expected output: the reply that was reviewed (unless I typed one)");
+    await chooseOption(body(), '[data-testid="promote-config"]', "The reply that was reviewed");
     await flushPromises();
     await click(body().querySelector('[data-testid="promote-run"]'));
     expect(promoted).toEqual([{ items: [{ traceId: "trace-ok", useObservedOutput: true, queueId: "q-1" }] }]);
   });
 
-  it("links each row to the dataset that already holds an item promoted from it", async () => {
-    const api = await openResults();
-    api.queueResults = { ...api.queueResults, items: [queueResultItem({ ...agreed, promotedTo: [{ datasetId: "d1", datasetName: "Regression", version: "3.0" }] }), split] };
-    await click(body().querySelector('[data-testid="tab-summary"]'));
-    await click(body().querySelector('[data-testid="tab-results"]'));
-    const badges = [...body().querySelectorAll('[data-testid="promoted-to"]')];
-    expect(badges).toHaveLength(1);
-    expect(badges[0]!.textContent).toContain("Regression v3.0");
+  it("settles a disagreement in the panel, apart from the labels, and the card moves to Ready", async () => {
+    const { api, router } = await open();
+    await click(column("decide")!.querySelector('[data-testid="card-open"]'));
+    expect(router.currentRoute.value.query.item).toBe("i2");
+    const panel = body().querySelector('[data-testid="queue-item-panel"]')!;
+    expect(panel.textContent).toContain("Luis: bad");
+    expect(panel.textContent).toContain("wrong hour");
+    await click([...panel.querySelectorAll('[data-testid="choice"]')].find((b) => b.textContent === "bad"));
+    await setValue(panel.querySelector('textarea[aria-label="Correct answer"]'), "Mañana a las 18h");
+    api.queueResults = { ...api.queueResults, items: [agreed, { ...split, needsResolution: false }, pending] };
+    await click(panel.querySelector('[data-testid="save-resolution"]'));
+    expect(api.resolutions).toEqual([{ queueId: "q-1", itemId: "i2", configId: "cfg-1", body: { value: "bad", expectedOutput: "Mañana a las 18h" } }]);
+    expect(router.currentRoute.value.query.item).toBeUndefined();
+    expect(column("ready")!.textContent).toContain("Do I need an umbrella?");
   });
 
-  it("filters to disagreements", async () => {
-    await openResults();
-    await click(body().querySelector('[data-testid="tab-results"]'));
-    await click(body().querySelector('[data-testid="only-disagreements"]'));
-    expect(body().querySelector('[data-testid="queue-results"]')).not.toBeNull();
+  it("types only the correct answer of an agreed conversation, keeping the agreed value", async () => {
+    const { api } = await open(undefined, { path: "/e/e1/annotation-queues/q-1?item=i1" });
+    const save = () => body().querySelector<HTMLButtonElement>('[data-testid="save-resolution"]')!;
+    expect(save().disabled).toBe(true);
+    await setValue(body().querySelector('textarea[aria-label="Correct answer"]'), "Yes");
+    await click(save());
+    expect(api.resolutions[0]).toMatchObject({ itemId: "i1", body: { value: "good", expectedOutput: "Yes" } });
+  });
+
+  it("marks what I still have to review, sends me to the review screen and filters to my work", async () => {
+    const mineDone = queueResultItem({ id: "i6", traceId: "t6", question: "Already mine", status: "pending", criteria: [{ configId: "cfg-1", status: "consensus", labels: [label("u-me", "Me", "good")], resolution: null }] });
+    const { router } = await open([agreed, split, pending, mineDone], { reviewerIds: ["u-me"] });
+    expect(column("to_review")!.querySelectorAll('[data-testid="your-turn"]')).toHaveLength(1);
+    await click(body().querySelector('[data-testid="scope-mine"]'));
+    expect(body().textContent).not.toContain("Already mine");
+    expect(body().querySelectorAll('[data-testid="queue-card"]')).toHaveLength(3);
+    await click(column("to_review")!.querySelector('[data-testid="card-open"]'));
+    expect(router.currentRoute.value.name).toBe("annotation-queue-review");
+  });
+
+  it("keeps the summary and the settings of the queue in two side panels", async () => {
+    const { api } = await open();
+    await click(body().querySelector('[data-testid="queue-open-summary"]'));
+    expect(body().querySelector('[data-testid="reviewer-row"]')!.textContent).toContain("Ana");
+    expect(body().querySelector('[data-testid="inter-annotator-agreement"]')).not.toBeNull();
+    await click(body().querySelector('[data-testid="drawer-close"]'));
+    await click(body().querySelector('[data-testid="queue-open-settings"]'));
+    expect(body().querySelectorAll('[data-testid="queue-item-row"]')).toHaveLength(3);
+    await click([...body().querySelectorAll("button")].find((b) => b.textContent === "Mark unreviewable"));
+    expect(api.unreviewable).toEqual(["i1"]);
+    await setValue(body().querySelector('input[aria-label="Reviews required per item"]'), "3");
+    await click(body().querySelector('[data-testid="save-required"]'));
+    expect(api.queuePatches).toEqual([{ queueId: "q-1", patch: { requiredAnnotations: 3 } }]);
+  });
+
+  it("shows people who only review their progress and rubric, and never asks for the results", async () => {
+    const calls: string[] = [];
+    const original = FakeTraceApi.prototype.getQueueResults;
+    FakeTraceApi.prototype.getQueueResults = async function (this: FakeTraceApi) {
+      calls.push("results");
+      return original.call(this);
+    };
+    try {
+      const { router } = await open(undefined, { role: "business", reviewerIds: ["u-me"] });
+      expect(calls).toEqual([]);
+      expect(body().querySelector('[data-testid="queue-board"]')).toBeNull();
+      expect(body().querySelector('[data-testid="queue-open-settings"]')).toBeNull();
+      expect(body().querySelector('[data-testid="reviewer-view"]')!.textContent).toContain("Be strict");
+      await click(body().querySelector('[data-testid="start-review"]'));
+      expect(router.currentRoute.value.name).toBe("annotation-queue-review");
+    } finally {
+      FakeTraceApi.prototype.getQueueResults = original;
+    }
   });
 });
 

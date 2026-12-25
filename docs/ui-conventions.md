@@ -178,6 +178,16 @@ Pantalla `AnnotationQueueReviewPage` (sin endpoint ni almacén nuevos; propuesta
 - **Traza técnica**: ya no se despliega en la pantalla; el enlace «Technical trace ↗» (solo con `trace:read_technical`) abre el detalle de la traza en otra pestaña.
 - **Sin selector de fechas**: la ruta lleva `timeRange: false` porque el rango no afecta a lo que se revisa.
 
+### La cola como tablero
+
+`AnnotationQueuePage` (`/annotation-queues/:queueId`, bocetos 172 y 173; componentes en `components/queue/`) enseña qué falta, qué hay y cómo va.
+
+- **La columna es el estado real** (`columnOf`, `domain/queue-board.ts`, función pura): To review, You decide, Ready, In dataset y, solo si tienen algo, Reviewed (items de run) y Unreviewable (plegada). No se arrastran tarjetas ni hay «añadir todas»: la pantalla no ofrece lo que la herramienta no hace.
+- **La tarjeta** lleva la pregunta del usuario (tres líneas como mucho; sin contenido, el id de la traza) y un solo criterio: el que está en desacuerdo o el primero. Toda la tarjeta abre el panel; la casilla solo existe en Ready.
+- **Barra de envío**: aparece al marcar algo, con el único botón primario de la pantalla.
+- **Paneles laterales** (`SideDrawer` con `initialWidth`): la conversación (`?item=` en la URL), Summary y Settings. En vista compacta las columnas se apilan y los botones de la cabecera bajan a la página.
+- **Quien solo revisa** (sin `queue:curate`) ve progreso, instrucciones, rúbrica y «Review»; no se piden los resultados.
+
 - Reglas de aprobación (`ApprovalRulesPanel`, pestaña Approvals de la organización y del experimento): una frase de resumen arriba («A change reaches pro after N approvals») con la explicación larga tras un «?»; cada paso es una tarjeta sin borde con la cifra grande de aprobaciones; «Set up» abre un **panel lateral** (`position: fixed`, sin Teleport para que se pueda probar dentro del componente) con el interruptor de tres modos, perfiles, personas y una frase de lo que significa. Sin bordes ni degradados: filas con relleno suave, activas en `--mt-accent-soft`.
 
 ## 12. Estados vacíos y muestras pequeñas

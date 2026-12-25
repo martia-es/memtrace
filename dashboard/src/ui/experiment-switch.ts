@@ -6,6 +6,7 @@ const PARENT_LIST: Record<string, string> = {
   dataset: "datasets",
   "dataset-run": "runs",
   "overview-report": "overview-reports",
+  "annotation-queue": "annotation-queues",
   "annotation-queue-review": "annotation-queues",
   "trends-compare": "trends",
 };

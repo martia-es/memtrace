@@ -12,7 +12,7 @@ import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import Modal from "../components/Modal.vue";
 import PageHeader from "../components/PageHeader.vue";
-import QueueDetailModal from "../components/QueueDetailModal.vue";
+import AddTracesToQueueModal from "../components/AddTracesToQueueModal.vue";
 import { useAsync } from "../composables/useAsync";
 import { useIdentityApi } from "../composables/useIdentityApi";
 import { useTraceApi } from "../composables/useTraceApi";
@@ -99,13 +99,7 @@ const continueReviewing = () => {
 };
 const review = (queueId: string) => void router.push({ name: "annotation-queue-review", params: { experimentId: experimentId.value, queueId } });
 
-// ---- details ----
-const detailQueueId = ref<string | null>(null);
-const detailTab = ref<"summary" | "results">("summary");
-function openDetail(queueId: string, tab: "summary" | "results" = "summary") {
-  detailTab.value = tab;
-  detailQueueId.value = queueId;
-}
+const openQueue = (queueId: string) => void router.push({ name: "annotation-queue", params: { experimentId: experimentId.value, queueId } });
 
 // ---- create ----
 const showCreate = ref(false);
@@ -160,42 +154,7 @@ async function setArchived(queue: AnnotationQueueSummaryDto, archived: boolean) 
   }
 }
 
-// ---- add traces matching a filter (a snapshot: the queue keeps ids, it is not a live search) ----
 const addTo = ref<AnnotationQueueSummaryDto | null>(null);
-const filter = reactive({ status: "" as "" | "ok" | "error", hasErrors: false, minDurationMs: null as number | null, hours: 24, limit: 100, random: false });
-const adding = ref(false);
-
-async function addByFilter() {
-  if (!addTo.value) return;
-  adding.value = true;
-  try {
-    const to = new Date();
-    const from = new Date(to.getTime() - filter.hours * 3_600_000);
-    const result = await api.addAnnotationQueueItems(addTo.value.id, {
-      fromFilter: {
-        from: from.toISOString(),
-        to: to.toISOString(),
-        ...(filter.status ? { status: filter.status } : {}),
-        ...(filter.hasErrors ? { hasErrors: true } : {}),
-        ...(filter.minDurationMs ? { minDurationMs: filter.minDurationMs } : {}),
-        ...(filter.random ? { sample: { size: filter.limit } } : { limit: filter.limit }),
-      },
-    });
-    const note = result.sample?.truncated ? ` ${t("annotationQueuesPage.sampled_from_the_count_most_recent", { count: result.sample.poolSize })}` : "";
-    $q.notify({ message: `${t("annotationQueuesPage.count_added", { count: result.added })}${result.duplicates ? `, ${t("annotationQueuesPage.count_already_in_the_queue", { count: result.duplicates })}` : ""}${note}`, color: "positive", timeout: 3500 });
-    addTo.value = null;
-    await queues.run();
-  } catch (error) {
-    notifyError(t("annotationQueuesPage.could_not_add_traces"), error);
-  } finally {
-    adding.value = false;
-  }
-}
-const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
-  { get label() { return t("annotationQueuesPage.any"); }, value: "" },
-  { get label() { return t("annotationQueuesPage.ok"); }, value: "ok" },
-  { get label() { return t("annotationQueuesPage.error"); }, value: "error" },
-];
 </script>
 
 <template>
@@ -223,7 +182,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
         <h2>{{ tp("annotationQueuesPage.curate", curateTotal) }}</h2>
         <p>{{ tp("annotationQueuesPage.curateNote", curateTotal, { queues: tp("annotationQueuesPage.queuesCount", curateQueues.length) }) }}</p>
       </div>
-      <Button data-testid="open-results" @click="openDetail(curateQueues[0]!.id, 'results')">{{ t("annotationQueuesPage.open_results") }}</Button>
+      <Button data-testid="open-results" @click="openQueue(curateQueues[0]!.id)">{{ t("annotationQueuesPage.open_results") }}</Button>
     </section>
 
     <p v-if="pendingTotal === 0 && curateTotal === 0 && queues.data.value?.items.length" class="hint muted">{{ t("annotationQueuesPage.you_are_all_caught_up") }}</p>
@@ -269,15 +228,14 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
         </div>
         <div class="actions">
           <Button variant="primary" size="sm" v-if="q.isReviewer && q.progress.pending > 0 && !q.archivedAt" @click="review(q.id)">{{ t("annotationQueuesPage.review") }}</Button>
-          <Button size="sm" v-else-if="canCurate && !q.archivedAt" data-testid="queue-results-btn" @click="openDetail(q.id, 'results')">{{ t("annotationQueuesPage.view_results") }}</Button>
-          <Button size="sm" v-else @click="openDetail(q.id)">{{ t("annotationQueuesPage.details") }}</Button>
+          <Button size="sm" v-else-if="canCurate && !q.archivedAt" data-testid="queue-results-btn" @click="openQueue(q.id)">{{ t("annotationQueuesPage.view_results") }}</Button>
+          <Button size="sm" v-else @click="openQueue(q.id)">{{ t("annotationQueuesPage.details") }}</Button>
           <Button variant="icon" size="sm" class="more" :aria-label="t('annotationQueuesPage.more_actions')" data-testid="queue-more">
             ⋯
             <Menu auto-close anchor="bottom right" self="top right" :offset="[0, 6]" class="queue-menu">
               <div class="menu-list">
                 <MenuItem v-if="!q.archivedAt" @click="addTo = q">{{ t("annotationQueuesPage.add_traces") }}</MenuItem>
-                <MenuItem v-if="canCurate && q.toCurate > 0" @click="openDetail(q.id, 'results')">{{ t("annotationQueuesPage.review_results") }}</MenuItem>
-                <MenuItem @click="openDetail(q.id)">{{ t("annotationQueuesPage.details") }}</MenuItem>
+                <MenuItem @click="openQueue(q.id)">{{ t("annotationQueuesPage.details") }}</MenuItem>
                 <MenuItem v-if="canManage && !q.archivedAt" @click="setArchived(q, true)">{{ t("annotationQueuesPage.archive") }}</MenuItem>
                 <MenuItem v-if="canManage && q.archivedAt" @click="setArchived(q, false)">{{ t("annotationQueuesPage.restore") }}</MenuItem>
               </div>
@@ -287,8 +245,6 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
       </div>
     </Card>
     <p class="footnote muted">{{ t("annotationQueuesPage.a_queue_is_a_batch_of") }}</p>
-
-    <QueueDetailModal v-if="detailQueueId" :queue-id="detailQueueId" :can-manage="canManage" :initial-tab="detailTab" @close="detailQueueId = null" @changed="queues.run()" />
 
     <Modal v-if="showCreate" :title="t('annotationQueuesPage.new_review_queue')" @close="showCreate = false">
       <form class="modal-form" @submit.prevent="create">
@@ -323,21 +279,7 @@ const STATUS_OPTIONS: { label: string; value: "" | "ok" | "error" }[] = [
       </form>
     </Modal>
 
-    <Modal v-if="addTo" :title="t('annotationQueuesPage.add_traces_to_name', { name: addTo.name })" @close="addTo = null">
-      <form class="modal-form" @submit.prevent="addByFilter">
-        <p class="muted">{{ t("annotationQueuesPage.adds_the_traces_that_match") + " " }}<em>{{ t("annotationQueuesPage.now") }}</em>{{ t("annotationQueuesPage.the_queue_keeps_their_ids_it") }}</p>
-        <label class="inline">{{ t("annotationQueuesPage.last") + " " }}<TextInput v-model="filter.hours" type="number" min="1" max="720" :aria-label="t('annotationQueuesPage.hours2')" />{{ " " + t("annotationQueuesPage.hours") }}</label>
-        <label class="inline">
-          {{ t("annotationQueuesPage.root_status") }}
-          <Select v-model="filter.status" :options="STATUS_OPTIONS" :aria-label="t('annotationQueuesPage.root_status')" />
-        </label>
-        <Checkbox class="inline" v-model="filter.hasErrors">{{ " " + t("annotationQueuesPage.only_traces_with_a_failed_span") }}</Checkbox>
-        <label class="inline">{{ t("annotationQueuesPage.slower_than_ms") + " " }}<TextInput v-model="filter.minDurationMs" type="number" min="0" :aria-label="t('annotationQueuesPage.minimum_duration')" /></label>
-        <label class="inline">{{ filter.random ? t("annotationQueuesPage.sample_of") : t("annotationQueuesPage.at_most") }} <TextInput v-model="filter.limit" type="number" min="1" max="500" :aria-label="t('annotationQueuesPage.limit')" />{{ " " + t("annotationQueuesPage.traces") }}</label>
-        <Checkbox class="inline" v-model="filter.random" :aria-label="t('annotationQueuesPage.random_sample')">{{ " " + t("annotationQueuesPage.pick_them_at_random_from_all") }}</Checkbox>
-        <Button variant="primary" type="submit" :disabled="adding">{{ t("annotationQueuesPage.add_traces") }}</Button>
-      </form>
-    </Modal>
+    <AddTracesToQueueModal v-if="addTo" :queue="addTo" @close="addTo = null" @added="queues.run()" />
   </div>
 </template>
 
