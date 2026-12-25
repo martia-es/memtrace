@@ -1,6 +1,6 @@
 ---
 id: T-20261225-queue-conversation-copy
-status: verification
+status: done
 phase: review queues (ADR-039, ADR-050)
 review: human
 files:
@@ -21,6 +21,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: 1cb239a9f640
 sessions: cc03525e-d05c-49f6-a969-2848037e3201
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # La cola de revisión guarda su copia de la conversación
 
@@ -50,14 +52,14 @@ sessions: cc03525e-d05c-49f6-a969-2848037e3201
 - [x] Ningún título muestra el id de una traza | evidence: dashboard test 'never shows a trace id as the title'
 
 ## Assumptions
-- [ ] La copia incluye mensajes de usuario y agente; no el system prompt ni los datos de herramientas
-- [ ] La copia ya sale enmascarada (la traza lo está) y se borra al quitar el item, la cola o el experimento; no hay otro plazo de caducidad
-- [ ] Los items ya existentes con traza viva se copian la primera vez que se leen
-- [ ] Los items de runs de datasets quedan fuera
-- [ ] Si no hay forma de quitar un item de una cola, se añade
+- [x] La copia incluye mensajes de usuario y agente; no el system prompt ni los datos de herramientas | confirmed: Marta 2026-12-25
+- [x] La copia ya sale enmascarada (la traza lo está) y se borra al quitar el item, la cola o el experimento; no hay otro plazo de caducidad | confirmed: Marta 2026-12-25
+- [x] Los items ya existentes con traza viva se copian la primera vez que se leen | confirmed: Marta 2026-12-25
+- [x] Los items de runs de datasets quedan fuera | confirmed: Marta 2026-12-25
+- [x] Si no hay forma de quitar un item de una cola, se añade | confirmed: Marta 2026-12-25
 
-- [ ] La copia caducada para dataset es la conversación (sin system prompt) y la respuesta es el último mensaje del agente
-- [ ] Abrir una copia se audita como `trace.view`
+- [x] La copia caducada para dataset es la conversación (sin system prompt) y la respuesta es el último mensaje del agente | confirmed: Marta 2026-12-25
+- [x] Abrir una copia se audita como `trace.view` | confirmed: Marta 2026-12-25
 
 ## Next step
 Desplegado en el clúster local (api 1605 tests, dashboard 1265). Falta la prueba manual de Marta, /confirm y /accept, y fusionar.
