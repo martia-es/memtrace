@@ -1,6 +1,6 @@
 ---
 id: T-20261225-chart-board
-status: verification
+status: done
 phase: Fase 1 (backlog F12)
 review: human
 files:
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: b2be4bbccbf4
 sessions: c6b7062b-0148-4ab8-9c18-ab2aa56141aa
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Tablero de tarjetas en Custom charts
 
@@ -49,11 +51,11 @@ Pulsar una tarjeta abre su detalle. Es un bloque de gráfica dentro de un Inform
 - [x] Las alertas y los bloques de cifra (KPI) no ofrecen tableros. | evidence: alert-service.ts rechaza `board`, AlertRuleModal lo filtra y el selector KPI solo admite `number`; npm test api 1589 passed
 
 ## Assumptions
-- [ ] Como máximo 8 columnas; con más valores, 7 y «Otros».
-- [ ] En conversaciones y sandboxes se ignoran los pasos; el constructor del tablero no tiene filtros.
-- [ ] El título de la tarjeta es la primera entrada; si no hay, el nombre del paso o el id.
-- [ ] En sandboxes, «Estado» es en marcha / parado / sin señal.
-- [ ] El tablero se elige con un selector «Gráfica | Tablero de tarjetas» encima del constructor.
+- [x] Como máximo 8 columnas; con más valores, 7 y «Otros». | confirmed: Marta 2026-12-25
+- [x] En conversaciones y sandboxes se ignoran los pasos; el constructor del tablero no tiene filtros. | confirmed: Marta 2026-12-25
+- [x] El título de la tarjeta es la primera entrada; si no hay, el nombre del paso o el id. | confirmed: Marta 2026-12-25
+- [x] En sandboxes, «Estado» es en marcha / parado / sin señal. | confirmed: Marta 2026-12-25
+- [x] El tablero se elige con un selector «Gráfica | Tablero de tarjetas» encima del constructor. | confirmed: Marta 2026-12-25
 
 ## Next step
 Marta valida en el dashboard, `/confirm` y `/accept`; después, fusionar a main.
