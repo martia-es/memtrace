@@ -11,6 +11,10 @@ export type Turn =
   /** consecutive tool calls and their data folded into one row (only `foldForReview` produces it) */
   | { kind: "steps"; actions: string[]; data: Array<{ source: string | null; json: string }> };
 
+/** The copy a queue item keeps once the trace is gone (only what the user and the agent said). */
+export const copiedTurns = (messages: Array<{ role: "user" | "assistant"; text: string }>): Turn[] =>
+  conversationTurns(messages.map((m) => ({ label: m.role, text: m.text, structured: false, role: m.role })));
+
 /** "get_weather" → "Get weather" */
 export const humanizeName = (name: string): string => {
   const words = name.replace(/[_.-]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim().toLowerCase();

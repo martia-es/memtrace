@@ -6,7 +6,7 @@ import { useQuasar } from "quasar";
 import type { AnnotationQueueDetailResponse, QueueItemDto, ScoreConfigDto } from "@contract";
 import { ApiError } from "@/application/trace-api";
 import { shortId } from "@/domain/format";
-import { conversationTurns, foldForReview } from "@/domain/review-thread";
+import { conversationTurns, copiedTurns, foldForReview } from "@/domain/review-thread";
 import { traceThread } from "@/domain/trace-thread";
 import ConversationThread from "../components/ConversationThread.vue";
 import EmptyState from "../components/EmptyState.vue";
@@ -45,6 +45,10 @@ const busy = ref(false);
 const trace = useAsync((signal) => api.getTrace(item.value!.traceId!, signal));
 const roots = computed(() => trace.data.value?.roots ?? []);
 const traceGone = computed(() => trace.error.value instanceof ApiError && trace.error.value.status === 404);
+// la traza caducó: se revisa sobre la copia que guardó la cola
+const copy = useAsync((signal) => api.getQueueItemConversation(props.queueId, item.value!.id, signal));
+const copied = computed(() => copy.data.value?.messages ?? null);
+watch(traceGone, (gone) => gone && void copy.run());
 const traceHref = computed(() => (item.value?.traceId ? router.resolve({ name: "trace", params: { experimentId: experimentId.value, traceId: item.value.traceId } }).href : null));
 
 // ---- one draft per rubric config, reset for each item ----
@@ -63,7 +67,7 @@ const openNotes = reactive<Record<string, boolean>>({});
 const editing = reactive<Record<string, boolean>>({});
 const earlierOpen = ref(false);
 const instructionsOpen = ref(true);
-const turns = computed(() => conversationTurns(traceThread(roots.value)));
+const turns = computed(() => (traceGone.value ? copiedTurns(copied.value ?? []) : conversationTurns(traceThread(roots.value))));
 const folded = computed(() => foldForReview(turns.value));
 const earlierCount = computed(() => folded.value.earlier.filter((turn) => turn.kind === "user" || turn.kind === "message").length || folded.value.earlier.length);
 const hasAnswer = computed(() => turns.value.some((t) => t.kind === "answer"));
@@ -223,10 +227,12 @@ const progress = computed(() => {
       <Card as="section" padding="none" block class="main" :aria-label="t('annotationQueueReviewPage.item_to_review')">
         <template v-if="item.targetType === 'trace'">
           <ErrorBanner v-if="trace.error.value && !traceGone" :error="trace.error.value" @retry="trace.run()" />
-          <p v-else-if="traceGone" class="gone" data-testid="trace-gone">
+          <LoadingState v-else-if="traceGone && !copy.data.value && !copy.error.value" size="md" />
+          <ErrorBanner v-else-if="traceGone && copy.error.value" :error="copy.error.value" @retry="copy.run()" />
+          <p v-else-if="traceGone && !copied?.length" class="gone" data-testid="trace-gone">
             {{ t("annotationQueueReviewPage.this_trace_is_no_longer_available") }}
           </p>
-          <LoadingState v-else-if="!trace.data.value" size="md" />
+          <LoadingState v-else-if="!traceGone && !trace.data.value" size="md" />
           <template v-else>
             <div class="convo">
               <template v-if="folded.earlier.length">
@@ -238,7 +244,7 @@ const progress = computed(() => {
               <ConversationThread :turns="folded.recent" answer-label="Reply to review">
                 <div v-if="turns.length && !hasAnswer" class="no-answer" data-testid="no-answer">
                   <q-icon name="warning" size="18px" />
-                  <span v-if="trace.data.value && trace.data.value.errorCount > 0" data-testid="agent-failed">
+                  <span v-if="!traceGone && trace.data.value && trace.data.value.errorCount > 0" data-testid="agent-failed">
                     {{ t("annotationQueueReviewPage.the_agent_failed_before_replying_to") }}
                   </span>
                   <span v-else>{{ t("annotationQueueReviewPage.the_assistant_s_final_reply_was") }}</span>
@@ -246,7 +252,7 @@ const progress = computed(() => {
                 <p v-if="!turns.length" class="gone">{{ t("annotationQueueReviewPage.this_trace_has_no_content_saved") }}</p>
               </ConversationThread>
             </div>
-            <footer v-if="traceHref && can('trace:read_technical')" class="main-foot">
+            <footer v-if="traceHref && !traceGone && can('trace:read_technical')" class="main-foot">
               <a :href="traceHref" target="_blank" rel="noopener" data-testid="trace-link">{{ t("annotationQueueReviewPage.technical_trace") }}</a>
             </footer>
           </template>

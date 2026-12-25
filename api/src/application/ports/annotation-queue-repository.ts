@@ -9,6 +9,7 @@ import type {
   QueueTarget,
   ReviewerProgress,
 } from "@/domain/annotation-queue";
+import type { QueueConversation } from "@/domain/queue-conversation";
 import type { QueueResolution } from "@/domain/queue-results";
 
 export interface QueueWithProgress {
@@ -69,6 +70,14 @@ export interface AnnotationQueueRepository {
   skipClaim(queue: AnnotationQueue, itemId: string, userId: string): Promise<QueueItem>;
   /** Acción de admin: el item pasa a `skipped` y deja de repartirse. */
   markUnreviewable(queueId: string, itemId: string): Promise<QueueItem | null>;
+
+  /** Copias de conversación ya guardadas, por id de item; los que no tienen no aparecen. */
+  conversations(queueId: string, itemIds: string[]): Promise<Map<string, QueueConversation>>;
+  /** Copia de una traza promovida desde un experimento, esté en la cola que esté; null si no hay. */
+  conversationForTrace(experimentId: string, traceId: string): Promise<QueueConversation | null>;
+  saveConversation(itemId: string, conversation: QueueConversation): Promise<void>;
+  /** Saca el item de la cola con sus claims, resoluciones y copia; las etiquetas se conservan. true si existía. */
+  deleteItem(queueId: string, itemId: string): Promise<boolean>;
 
   /** Colas del experimento que contienen la traza como item. */
   listQueuesForTrace(experimentId: string, traceId: string): Promise<TraceQueueMembership[]>;

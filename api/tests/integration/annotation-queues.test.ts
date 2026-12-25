@@ -197,4 +197,18 @@ describe.skipIf(!url)("annotation queues (postgres)", () => {
     const patched = await repo.update(experimentId, fifo.id, { prioritization: "uncertainty" });
     expect(patched?.prioritization).toBe("uncertainty");
   });
+
+  it("keeps a copy of the conversation per item and drops it with the item", async () => {
+    const queue = await repo.create(experimentId, users[0]!, { name: "copies", instructions: null, requiredAnnotations: 1, reviewerIds: [], rubric: [] });
+    const conversation = { messages: [{ role: "user" as const, text: "Will it rain?" }] };
+    await repo.addItems(queue.id, users[0]!, [{ targetType: "trace", traceId: "t-copy", conversation }, { targetType: "trace", traceId: "t-bare" }]);
+    const items = await repo.listItems(queue.id, undefined, 10);
+    const ids = items.map((i) => i.id);
+    expect(await repo.conversations(queue.id, ids)).toEqual(new Map([[ids[items.findIndex((i) => i.traceId === "t-copy")]!, conversation]]));
+    expect(await repo.conversationForTrace(experimentId, "t-copy")).toEqual(conversation);
+    await repo.saveConversation(ids[items.findIndex((i) => i.traceId === "t-bare")]!, { messages: [] });
+    expect((await repo.conversations(queue.id, ids)).size).toBe(2);
+    for (const id of ids) expect(await repo.deleteItem(queue.id, id)).toBe(true);
+    expect(await repo.conversationForTrace(experimentId, "t-copy")).toBeNull();
+  });
 });

@@ -27,12 +27,15 @@ import { AnnotationQueueInvariantError, AnnotationQueueNotFoundError, Annotation
 import type { Member } from "@/domain/identity";
 import type { ScoreConfig } from "@/domain/score-config";
 import { criterionStatus, type CriterionStatus, type QueueResolution, type ResultLabel } from "@/domain/queue-results";
+import { conversationOf, questionOf, type QueueConversation } from "@/domain/queue-conversation";
 import { sampleWithSeed } from "@/domain/sampling";
 import { resolveTimeRange } from "@/domain/time-range";
-import { lastOf, parseMessages } from "@/domain/transcript";
 
 /** Spans pedidos por traza al comprobar pertenencia al tenant: basta con ver uno del servicio del experimento. */
 const TENANT_CHECK_SPANS_PER_TRACE = 20;
+/** Para copiar la conversación se lee la traza entera, en tandas para no cargar cientos a la vez. */
+const COPY_SPANS_PER_TRACE = 5000;
+const COPY_BATCH = 20;
 /** Tamaño de página al resolver un `fromFilter` (el máximo que admite el listado de trazas). */
 const FILTER_PAGE_SIZE = 200;
 const MAX_LIST_ITEMS = 500;
@@ -129,8 +132,10 @@ export interface QueueResultItem {
   needsResolution: boolean;
   /** datasets (última versión) que ya contienen un item promovido desde esta traza */
   promotedTo: PromotedTraceLocation[];
-  /** último mensaje del usuario en la traza, recortado; null si no se capturó contenido o es un item de run */
+  /** último mensaje del usuario, recortado; null si no se capturó contenido, caducó sin copia o es un item de run */
   question: string | null;
+  /** la traza ya no existe y no quedó copia */
+  expired: boolean;
 }
 
 export interface QueueResults {
@@ -269,7 +274,7 @@ export class AnnotationQueueService {
         .map((a) => ({ userId: a.annotatorId, value: a.value, comment: a.comment, createdAt: a.createdAt, name: users.get(a.annotatorId) ?? null, isReviewer: reviewerIds.has(a.annotatorId) }));
     };
 
-    const rows: Array<Omit<QueueResultItem, "question">> = items.map((item) => {
+    const rows: Array<Omit<QueueResultItem, "question" | "expired">> = items.map((item) => {
       const criteria: ResultCriterion[] = [...queue.rubric]
         .sort((a, b) => a.position - b.position)
         .filter((r) => rubricIds.has(r.configId) && dataTypes.has(r.configId))
@@ -291,10 +296,55 @@ export class AnnotationQueueService {
     const offset = Math.max(query.offset ?? 0, 0);
     const page = filtered.slice(offset, offset + limit);
     // el texto solo de la página que se devuelve
-    const pageTraces = [...new Set(page.flatMap((r) => (r.item.traceId ? [r.item.traceId] : [])))];
-    const inputs = pageTraces.length ? await this.traces.getTraceInputs(tenantOf(actor), pageTraces) : new Map<string, string>();
-    const question = (traceId: string | null) => (traceId && lastOf(parseMessages(inputs.get(traceId) ?? null), "user")?.replace(/\s+/g, " ").trim().slice(0, QUESTION_CHARS)) || null;
-    return { configs, total: filtered.length, items: page.map((r) => ({ ...r, question: question(r.item.traceId) })) };
+    const copies = await this.copiesFor(actor, queue.id, page.map((r) => r.item));
+    return {
+      configs,
+      total: filtered.length,
+      items: page.map((r) => {
+        const copy = copies.get(r.item.id);
+        const question = (copy && questionOf(copy)?.replace(/\s+/g, " ").trim().slice(0, QUESTION_CHARS)) || null;
+        return { ...r, question, expired: r.item.targetType === "trace" && !copy };
+      }),
+    };
+  }
+
+  /** La copia de la conversación de un item; null si es de un run o la traza caducó antes de copiarse. */
+  async conversation(actor: QueueActor, queueId: string, itemId: string): Promise<QueueConversation | null> {
+    const queue = await this.requireQueue(actor.experimentId, queueId);
+    const item = await this.requireItem(queue.id, itemId);
+    return (await this.copiesFor(actor, queue.id, [item])).get(item.id) ?? null;
+  }
+
+  async removeItem(experimentId: string, queueId: string, itemId: string): Promise<void> {
+    const queue = await this.requireQueue(experimentId, queueId);
+    if (!(await this.queues.deleteItem(queue.id, itemId))) throw new AnnotationQueueNotFoundError(queueId, itemId);
+  }
+
+  /** Lee las copias y hace ahora las que faltan (items anteriores a la copia) si su traza sigue viva. */
+  private async copiesFor(actor: QueueActor, queueId: string, items: QueueItem[]): Promise<Map<string, QueueConversation>> {
+    const traced = items.filter((i) => i.targetType === "trace" && i.traceId);
+    const copies = await this.queues.conversations(queueId, traced.map((i) => i.id));
+    const missing = traced.filter((i) => !copies.has(i.id));
+    const fresh = await this.copyTraces(actor, missing.map((i) => i.traceId!));
+    for (const item of missing) {
+      const copy = fresh.get(item.traceId!);
+      if (!copy) continue;
+      await this.queues.saveConversation(item.id, copy);
+      copies.set(item.id, copy);
+    }
+    return copies;
+  }
+
+  private async copyTraces(actor: QueueActor, traceIds: string[]): Promise<Map<string, QueueConversation>> {
+    const copies = new Map<string, QueueConversation>();
+    for (let i = 0; i < traceIds.length; i += COPY_BATCH) {
+      const found = await this.traces.getTraceSpansForTraces(tenantOf(actor), traceIds.slice(i, i + COPY_BATCH), COPY_SPANS_PER_TRACE);
+      for (const [traceId, { spans }] of found) {
+        const own = spans.filter((s) => s.serviceName === actor.serviceName);
+        if (own.length) copies.set(traceId, conversationOf(own));
+      }
+    }
+    return copies;
   }
 
   /** Colas del experimento que contienen la traza, para mostrarlo en su detalle (ADR-050). Cualquier miembro. */
@@ -331,7 +381,9 @@ export class AnnotationQueueService {
   async addItems(actor: QueueActor, queueId: string, input: AddItemsInput): Promise<AddItemsResult> {
     const queue = await this.requireOpenQueue(actor.experimentId, queueId);
     const { targets, provenance, sample } = await this.resolveTargets(actor, input);
-    const prioritized = queue.prioritization === "uncertainty" ? await this.withPriority(actor, targets) : targets;
+    const copies = await this.copyTraces(actor, targets.flatMap((t) => (t.targetType === "trace" ? [t.traceId] : [])));
+    const copied = targets.map((t) => (t.targetType === "trace" ? { ...t, conversation: copies.get(t.traceId) } : t));
+    const prioritized = queue.prioritization === "uncertainty" ? await this.withPriority(actor, copied) : copied;
     const { added, duplicates } = await this.queues.addItems(queue.id, actor.userId, prioritized, provenance);
     return { added, duplicates, ...(sample ? { sample } : {}) };
   }

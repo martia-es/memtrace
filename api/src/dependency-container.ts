@@ -403,6 +403,8 @@ export function getDatasetPromotion(): DatasetPromotionService {
       getIdentity().identityRepository,
       getTraceRepository(),
       new ClickHouseAnnotationRepository(createEvaluationWriteClient(config), createReadOnlyClient(config), config.database, config.maxConcurrentQueries),
+      undefined,
+      new PostgresAnnotationQueueRepository(getPostgresPool()),
     );
   }
   return globalForContainer.__memtracePromotion;

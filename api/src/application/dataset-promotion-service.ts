@@ -1,9 +1,11 @@
 import { tenantOf } from "@/domain/tenant";
+import type { AnnotationQueueRepository } from "@/application/ports/annotation-queue-repository";
 import type { AnnotationRepository } from "@/application/ports/annotation-repository";
 import type { IdentityRepository } from "@/application/ports/identity-repository";
 import type { TraceRepository } from "@/application/ports/trace-repository";
 import type { Annotation } from "@/domain/annotation";
 import { buildPromotedItem, extractTraceContent, resolveExpectedOutput, type PromotionSkipReason } from "@/domain/dataset-promotion";
+import { contentOfCopy } from "@/domain/queue-conversation";
 import type { DatasetItem, DatasetVersion } from "@/domain/identity";
 
 /** Techo de spans al leer una traza para promoverla: el mismo que usa el detalle de traza. */
@@ -45,6 +47,8 @@ export class DatasetPromotionService {
     private readonly traces: TraceRepository,
     private readonly annotations: AnnotationRepository,
     private readonly now: () => Date = () => new Date(),
+    /** Copias de las colas de revisión: permiten promover una traza que la retención ya borró. */
+    private readonly copies?: Pick<AnnotationQueueRepository, "conversationForTrace">,
   ) {}
 
   async promoteTraces(actor: PromotionActor, datasetId: string, requests: PromotionRequest[]): Promise<PromotionResult> {
@@ -69,11 +73,12 @@ export class DatasetPromotionService {
     for (const request of unique) {
       const found = spansByTrace.get(request.traceId);
       const own = found?.spans.filter((s) => s.serviceName === actor.serviceName) ?? [];
-      if (own.length === 0) {
+      const copy = own.length === 0 ? await this.copies?.conversationForTrace(actor.experimentId, request.traceId) : null;
+      if (own.length === 0 && !copy) {
         skipped.push({ traceId: request.traceId, reason: "not_found" });
         continue;
       }
-      const extracted = extractTraceContent(own);
+      const extracted = copy ? contentOfCopy(copy) : extractTraceContent(own);
       const content = request.input !== undefined ? { input: request.input, output: extracted?.output ?? null } : extracted;
       if (!content) {
         skipped.push({ traceId: request.traceId, reason: "no_content" });

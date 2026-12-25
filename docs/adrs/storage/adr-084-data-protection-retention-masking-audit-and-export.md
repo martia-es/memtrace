@@ -40,6 +40,8 @@ The mask is the same fixed `****` everywhere (secrets in the SDK, Presidio, the 
 * Scope: spans and what is derived from them (Mem episodes and findings). Scores, annotations and end-user feedback are not traces and keep their own lifecycle (feedback must outlive trace retention, ADR-062).
 * Changing a retention is permission `retention:manage` (organization role `org_admin`) and is written to the audit log; so is every purge.
 
+**Amendment (2026-12-25): review queues keep a copy.** A trace added to a review queue must stay readable after retention deletes it, so `annotation_queue_items.conversation` (PostgreSQL) stores what the user and the agent said: no system prompt, no tool data, already masked because it is read from the stored trace. It is written when the trace is added (or on first read, for older items), is deleted with the item, the queue or the experiment, and is **not** subject to trace retention. Dataset promotion falls back to it. Rejected: exempting queued traces from the purge (keeps every span, prompts included) and keeping only the id (the queue becomes unreadable).
+
 ### 3. Audit log in PostgreSQL
 
 * Table `audit_log`: when, organization, experiment, actor (id plus an email snapshot, so the entry survives deleting the user), action, target and a small JSON `metadata`. It is **append-only by construction**: the application has no update or delete path, and a purge job removes entries older than 365 days.

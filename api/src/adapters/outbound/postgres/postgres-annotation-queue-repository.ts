@@ -17,6 +17,7 @@ import {
   type ReviewerProgress,
 } from "@/domain/annotation-queue";
 import { AnnotationQueueInvariantError } from "@/domain/errors";
+import type { QueueConversation } from "@/domain/queue-conversation";
 import type { QueueResolution } from "@/domain/queue-results";
 
 const QUEUE_COLUMNS = `id, experiment_id, name, instructions, required_annotations, prioritization, created_by, created_at, archived_at`;
@@ -225,13 +226,14 @@ export class PostgresAnnotationQueueRepository implements AnnotationQueueReposit
     const runIds = targets.map((t) => (t.targetType === "run_item" ? t.datasetRunId : null));
     const indexes = targets.map((t) => (t.targetType === "run_item" ? t.itemIndex : null));
     const priorities = targets.map((t) => (t.targetType === "trace" ? (t.priority ?? null) : null));
+    const copies = targets.map((t) => (t.targetType === "trace" && t.conversation ? JSON.stringify(t.conversation) : null));
     // `unnest` inserta el lote entero en una sola sentencia; ON CONFLICT descarta los ya presentes (NULLS NOT DISTINCT)
     const { rowCount } = await this.pool.query(
-      `INSERT INTO annotation_queue_items (queue_id, target_type, trace_id, dataset_run_id, item_index, added_by, population, sample_seed, priority)
-       SELECT $1::uuid, t.target_type, t.trace_id, t.dataset_run_id, t.item_index, $6::uuid, $7::text, $8::text, t.priority
-         FROM unnest($2::text[], $3::text[], $4::uuid[], $5::int[], $9::real[]) AS t(target_type, trace_id, dataset_run_id, item_index, priority)
+      `INSERT INTO annotation_queue_items (queue_id, target_type, trace_id, dataset_run_id, item_index, added_by, population, sample_seed, priority, conversation)
+       SELECT $1::uuid, t.target_type, t.trace_id, t.dataset_run_id, t.item_index, $6::uuid, $7::text, $8::text, t.priority, t.conversation::jsonb
+         FROM unnest($2::text[], $3::text[], $4::uuid[], $5::int[], $9::real[], $10::text[]) AS t(target_type, trace_id, dataset_run_id, item_index, priority, conversation)
        ON CONFLICT DO NOTHING`,
-      [queueId, types, traceIds, runIds, indexes, addedBy, provenance.population, provenance.seed, priorities],
+      [queueId, types, traceIds, runIds, indexes, addedBy, provenance.population, provenance.seed, priorities, copies],
     );
     const added = rowCount ?? 0;
     return { added, duplicates: targets.length - added };
@@ -337,6 +339,35 @@ export class PostgresAnnotationQueueRepository implements AnnotationQueueReposit
       [itemId, queueId],
     );
     return rows[0] ? toItem(rows[0]) : null;
+  }
+
+  async conversations(queueId: string, itemIds: string[]): Promise<Map<string, QueueConversation>> {
+    const ids = itemIds.filter((id) => UUID.test(id));
+    if (ids.length === 0) return new Map();
+    const { rows } = await this.pool.query<{ id: string; conversation: QueueConversation }>(
+      `SELECT id, conversation FROM annotation_queue_items WHERE queue_id = $1 AND id = ANY($2::uuid[]) AND conversation IS NOT NULL`,
+      [queueId, ids],
+    );
+    return new Map(rows.map((r) => [r.id, r.conversation]));
+  }
+
+  async conversationForTrace(experimentId: string, traceId: string): Promise<QueueConversation | null> {
+    const { rows } = await this.pool.query<{ conversation: QueueConversation }>(
+      `SELECT i.conversation FROM annotation_queue_items i JOIN annotation_queues q ON q.id = i.queue_id
+        WHERE q.experiment_id = $1 AND i.target_type = 'trace' AND i.trace_id = $2 AND i.conversation IS NOT NULL LIMIT 1`,
+      [experimentId, traceId],
+    );
+    return rows[0]?.conversation ?? null;
+  }
+
+  async saveConversation(itemId: string, conversation: QueueConversation): Promise<void> {
+    await this.pool.query(`UPDATE annotation_queue_items SET conversation = $2::jsonb WHERE id = $1`, [itemId, JSON.stringify(conversation)]);
+  }
+
+  async deleteItem(queueId: string, itemId: string): Promise<boolean> {
+    if (!UUID.test(itemId)) return false;
+    const { rowCount } = await this.pool.query(`DELETE FROM annotation_queue_items WHERE id = $1 AND queue_id = $2`, [itemId, queueId]);
+    return (rowCount ?? 0) > 0;
   }
 
   async listQueuesForTrace(experimentId: string, traceId: string): Promise<TraceQueueMembership[]> {

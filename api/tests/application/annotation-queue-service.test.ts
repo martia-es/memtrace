@@ -267,12 +267,13 @@ describe("AnnotationQueueService (ADR-039)", () => {
     });
 
     it("gives each item the user's question, and null when the trace has no content", async () => {
-      const id = await twoReviewedItems();
-      traces.traceInputs.set("t1", JSON.stringify([
+      const messages = JSON.stringify([
         { role: "user", content: "Hola" },
         { role: "assistant", content: "¿En qué te ayudo?" },
         { role: "user", content: "¿Llueve\n mañana?" },
-      ]));
+      ]);
+      traces.traces.set("t1", { spans: [span({ serviceName: SERVICE, attributes: { "gen_ai.input.messages": messages } })], truncated: false });
+      const id = await twoReviewedItems();
       const [t1, t2] = (await service.getResults(ana, id)).items;
       expect(t1!.question).toBe("¿Llueve mañana?");
       expect(t2!.question).toBeNull();
