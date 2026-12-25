@@ -23,6 +23,13 @@
   --mt-highlight-soft: #ffe3db;
   --mt-highlight-ink: #a8321a;
 
+  /* cabecera de la ficha del asistente: el acento (también el de la organización) oscurecido, con texto claro */
+  --mt-hero-bg: color-mix(in srgb, var(--mt-accent) 72%, black);
+  --mt-hero-soft: color-mix(in srgb, var(--mt-accent) 88%, black);
+  --mt-hero-ink: #ffffff;
+  --mt-hero-muted: #d3f1ef;
+  --mt-hero-up: #7ce0b0;
+
   --mt-ok: #16a34a;
   --mt-ok-bg: #dcfce7;
   --mt-ok-ink: #15803d;
@@ -94,6 +101,9 @@ body.body--dark {
   --mt-highlight: #ff8a6b;
   --mt-highlight-soft: #3a1f17;
   --mt-highlight-ink: #ffb4a0;
+
+  --mt-hero-bg: color-mix(in srgb, var(--mt-accent) 28%, var(--mt-bg));
+  --mt-hero-soft: color-mix(in srgb, var(--mt-accent) 42%, var(--mt-bg));
 
   --mt-ok: #4ade80;
   --mt-ok-bg: #0f2a1b;

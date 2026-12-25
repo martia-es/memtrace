@@ -1,4 +1,4 @@
-import type { AgentSecurityDto, AlertsOverviewDto, DeployRunDto, ErrorOverviewResponse, OverviewResponse, RunListItemDto } from "@contract";
+import type { AgentSecurityDto, AlertsOverviewDto, AssistantCardDto, DeployRunDto, ErrorOverviewResponse, OverviewResponse, RunListItemDto } from "@contract";
 import { tr } from "./translate";
 
 /** Fewer executions than this say little about a percentage (same threshold as Overview › Summary). */
@@ -65,7 +65,7 @@ export interface SummaryHealth {
   text: string;
 }
 
-export type SummaryCardId = "reliability" | "cost" | "quality" | "security" | "alerts";
+export type SummaryCardId = "reliability" | "cost" | "quality" | "security";
 
 export interface SummaryCard {
   id: SummaryCardId;
@@ -73,6 +73,8 @@ export interface SummaryCard {
   value: string;
   sub: string;
   tone: SummaryTone;
+  /** 0-100 when the figure is a share of something (a rate, a budget); null when a bar would mean nothing */
+  progress: number | null;
   /** change against the previous period; null when there is nothing to compare */
   delta: { text: string; tone: SummaryTone } | null;
 }
@@ -97,6 +99,10 @@ export interface SummaryCause {
 
 export interface AgentSummary {
   health: SummaryHealth | null;
+  /** names of the rules firing right now; null if the alerts could not be read */
+  firing: string[] | null;
+  /** failed executions of the period when their share is above the warning threshold; 0 otherwise */
+  failing: number;
   cards: SummaryCard[];
   events: SummaryEvent[];
   causes: SummaryCause[];
@@ -145,6 +151,7 @@ function reliabilityCard(input: AgentSummaryInput): SummaryCard | null {
     value: none ? "–" : pct(1 - o.totals.errorRate),
     sub: none ? tr("agentSummary.no_executions") : tr("agentSummary.failed_of", { failed: o.totals.errorTraces, total: o.totals.traces }),
     tone: none ? "neutral" : failing || o.totals.errorRate > WARN_ERROR_RATE ? "error" : "ok",
+    progress: none ? null : (1 - o.totals.errorRate) * 100,
     delta: change,
   };
 }
@@ -166,7 +173,7 @@ function costCard(input: AgentSummaryInput): SummaryCard | null {
   }
   const before = input.previousOverview?.totals.costUsd ?? null;
   const change = o && before !== null && before > 0 ? compare(spent - before, `${Math.abs(((spent - before) / before) * 100).toFixed(0)}%`, "none", 0.005) : null;
-  return { id: "cost", label: tr("agentSummary.cost"), value: usd(spent), sub, tone, delta: change };
+  return { id: "cost", label: tr("agentSummary.cost"), value: usd(spent), sub, tone, progress: b?.budget.enabled ? Math.min(100, b.percent) : null, delta: change };
 }
 
 /** Mean of the pass rates of the boolean evaluators of a run; falls back to nothing if it only has numeric ones. */
@@ -179,12 +186,12 @@ function qualityCard(input: AgentSummaryInput): SummaryCard | null {
   if (!input.runs) return null;
   const from = input.period.from.getTime();
   const run = input.runs.find((r) => r.status === "completed" && runScore(r) !== null && Date.parse(r.createdAt) >= from);
-  if (!run) return { id: "quality", label: tr("agentSummary.quality"), value: "–", sub: tr("agentSummary.no_evaluation"), tone: "neutral", delta: null };
+  if (!run) return { id: "quality", label: tr("agentSummary.quality"), value: "–", sub: tr("agentSummary.no_evaluation"), tone: "neutral", progress: null, delta: null };
   const score = runScore(run)!;
   const previous = input.runs.find((r) => r !== run && r.datasetId === run.datasetId && r.status === "completed" && runScore(r) !== null);
   const delta = previous ? score - runScore(previous)! : null;
   const change = delta === null ? null : compare(delta * 100, `${Math.abs(delta * 100).toFixed(1)} pt`, "up", 0.1);
-  return { id: "quality", label: tr("agentSummary.quality"), value: pct(score, 0), sub: run.name, tone: delta !== null && delta < -0.02 ? "warn" : "neutral", delta: change };
+  return { id: "quality", label: tr("agentSummary.quality"), value: pct(score, 0), sub: run.name, tone: delta !== null && delta < -0.02 ? "warn" : "neutral", progress: score * 100, delta: change };
 }
 
 function securityCard(input: AgentSummaryInput): SummaryCard | null {
@@ -195,18 +202,11 @@ function securityCard(input: AgentSummaryInput): SummaryCard | null {
     id: "security",
     label: tr("agentSummary.security"),
     value: String(s.events.total),
-    sub: tr("agentSummary.blocked_in", { blocked: s.events.blocked }),
+    sub: [tr("agentSummary.blocked_in", { blocked: s.events.blocked }), input.alerts && firingRules(input.alerts).length === 0 ? tr("agentSummary.no_alerts_firing") : ""].filter(Boolean).join(" · "),
     tone: s.events.blocked > 0 ? "warn" : "neutral",
+    progress: null,
     delta: before === null ? null : compare(s.events.total - before, String(Math.abs(s.events.total - before)), "down", 1),
   };
-}
-
-function alertsCard(input: AgentSummaryInput): SummaryCard | null {
-  const a = input.alerts;
-  if (!a) return null;
-  const firing = firingRules(a);
-  if (firing.length === 0) return { id: "alerts", label: tr("agentSummary.alerts"), value: tr("agentSummary.none_firing"), sub: tr(a.rules.length === 1 ? "agentSummary.rules_count.one" : "agentSummary.rules_count.other", { count: a.rules.length }), tone: a.rules.length > 0 ? "ok" : "neutral", delta: null };
-  return { id: "alerts", label: tr("agentSummary.alerts"), value: tr("agentSummary.n_firing", { count: firing.length }), sub: firing[0]!.rule.name, tone: "error", delta: null };
 }
 
 function events(input: AgentSummaryInput): SummaryEvent[] {
@@ -268,6 +268,27 @@ function trendOf(now: number, before: number, hasPrevious: boolean): SummaryCaus
 
 /** Everything the agent page summary shows, from the already-loaded DTOs. No model call: fixed rules only. */
 export function buildAgentSummary(input: AgentSummaryInput): AgentSummary {
-  const cards = [reliabilityCard(input), costCard(input), qualityCard(input), securityCard(input), alertsCard(input)].filter((c): c is SummaryCard => c !== null);
-  return { health: health(input), cards, events: events(input), causes: causes(input) };
+  const cards = [reliabilityCard(input), costCard(input), qualityCard(input), securityCard(input)].filter((c): c is SummaryCard => c !== null);
+  const verdict = health(input);
+  return { health: verdict, firing: input.alerts ? firingRules(input.alerts).map((r) => r.rule.name) : null, failing: verdict?.tone === "warn" ? (input.overview?.totals.errorTraces ?? 0) : 0, cards, events: events(input), causes: causes(input) };
+}
+
+export interface AttentionItem {
+  id: "health" | "alerts" | "review" | "failing";
+  count: number;
+  /** names of the environments or alerts, when there are any to give */
+  names: string;
+}
+
+/** What needs a person on the assistant page, most urgent first. Empty = everything is in order. */
+export function attentionItems(card: Pick<AssistantCardDto, "deployments" | "connectionCounts">, summary: Pick<AgentSummary, "firing" | "failing"> | null): AttentionItem[] {
+  const unhealthy = card.deployments.filter((d) => d.healthStatus === "down" || d.healthStatus === "degraded");
+  const firing = summary?.firing ?? [];
+  const items: AttentionItem[] = [
+    { id: "health", count: unhealthy.length, names: unhealthy.map((d) => d.environment.label).join(", ") },
+    { id: "alerts", count: firing.length, names: firing.join(", ") },
+    { id: "review", count: card.connectionCounts.toReview, names: "" },
+    { id: "failing", count: summary?.failing ?? 0, names: "" },
+  ];
+  return items.filter((i) => i.count > 0);
 }

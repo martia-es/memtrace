@@ -1,7 +1,7 @@
 import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
 import { Dark, Notify, QLayout, QPageContainer, Quasar } from "quasar";
 import { defineComponent, h } from "vue";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { ASSISTANT_API, IDENTITY_API, TRACE_API } from "@/dependency-container";
 import { EMPTY_THEME, type ExperimentDto, type OrganizationDto } from "@/application/identity-api";
@@ -17,6 +17,26 @@ const THEME = EMPTY_THEME;
 const org = (role: string): OrganizationDto => ({ id: "org-1", name: "Acme", myRole: role === "org_admin" ? "org_admin" : null, permissions: permissionsOf(role), theme: THEME });
 const exp = (role: string): ExperimentDto => ({ id: "exp-1", organizationId: "org-1", name: "weather", serviceName: "weather-assistant", myRole: role, permissions: permissionsOf(role), organizationTheme: THEME });
 
+const body = () => new DOMWrapper(document.body);
+type Page = Awaited<ReturnType<typeof setup>>["wrapper"];
+/** the menus are painted in the body: opens one and returns where its options are */
+async function openMenu(wrapper: Page, selector: string) {
+  await wrapper.get(selector).trigger("click");
+  await flushPromises();
+  return body();
+}
+const envMenu = (wrapper: Page, key: string) => openMenu(wrapper, `[data-testid='deployment-${key}'] [data-testid='env-menu']`);
+async function openAccess(wrapper: Page, key: string) {
+  await wrapper.get(`[data-testid='deployment-${key}'] [data-testid='open-access']`).trigger("click");
+  await flushPromises();
+  return body();
+}
+// menus, panels and modals live in the body: a page left mounted would keep reacting to the clicks of the next test
+afterEach(() => {
+  for (const page of mounted.splice(0)) if (page.exists()) page.unmount();
+  document.body.innerHTML = "";
+});
+
 /** what the person did: the summary of the page also reads (security) on load, which is not an action */
 const actions = (api: FakeAssistantApi) => api.calls.filter((c) => c.method !== "getSecurity");
 
@@ -26,6 +46,7 @@ class Identity extends FakeIdentityApi {
   override async listExperiments() { return this.exps; }
 }
 
+const mounted: ReturnType<typeof mount>[] = [];
 async function setup(component: object, path: string, assistants: FakeAssistantApi, identity: FakeIdentityApi, props: Record<string, unknown> = {}, trace = new FakeTraceApi()) {
   const stub = { template: "<div />" };
   const router = createRouter({
@@ -48,6 +69,7 @@ async function setup(component: object, path: string, assistants: FakeAssistantA
     attachTo: document.body,
     global: { plugins: [[Quasar, { plugins: { Dark, Notify } }], router], provide: { [TRACE_API as symbol]: trace, [IDENTITY_API as symbol]: identity, [ASSISTANT_API as symbol]: assistants } },
   });
+  mounted.push(wrapper);
   await flushPromises();
   return { wrapper, router };
 }
@@ -98,13 +120,14 @@ describe("assistants catalog (ADR-053)", () => {
     expect(dev.text()).toContain("DEV · last 24 h");
   });
 
-  it("guides the setup of an assistant with no deployments and keeps Edit inside the card", async () => {
+  it("guides the setup of an assistant with no deployments and keeps Edit in the menu of the header", async () => {
     const api = new FakeAssistantApi();
     api.card = assistantCard({ experimentId: "exp-3", name: "just-created", deployments: [], status: null });
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-3", api, new Identity([org("org_admin")], []), { experimentId: "exp-3" });
     expect(wrapper.get("[data-testid='setup-guide']").text()).toContain("Add a deployment");
     expect(wrapper.find("[data-testid='setup-add']").exists()).toBe(true);
-    expect(wrapper.get("[data-testid='edit-assistant']").text()).toBe("Edit details");
+    const menu = await openMenu(wrapper, "[data-testid='assistant-menu']");
+    expect(menu.get("[data-testid='edit-assistant']").text()).toBe("Edit details");
   });
 
   it("shows the MCP servers by name, the last 24 hours as bars and who can call it", async () => {
@@ -210,13 +233,14 @@ describe("assistant detail (ADR-053)", () => {
     expect(wrapper.get("[data-testid='summary-health']").text()).toContain("in the last 30 days");
   });
 
-  it("shows one card per environment and who can call the production one", async () => {
+  it("shows one row per environment and opens who can call it in a side panel", async () => {
     const api = new FakeAssistantApi();
     api.grants = [{ id: "g1", deploymentId: "dep-pro", subjectType: "group", userId: null, user: null, externalGroup: "Support-Agents", memberCount: 214, source: "scim", syncedAt: "2026-10-05T10:00:00.000Z" }];
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], [exp("technical")]), { experimentId: "exp-1" });
     expect(wrapper.find("[data-testid='deployment-dev']").exists()).toBe(true);
     expect(wrapper.find("[data-testid='deployment-pro']").exists()).toBe(true);
-    const access = wrapper.get("[data-testid='access-panel']").text();
+    expect(body().find("[data-testid='access-panel']").exists()).toBe(false);
+    const access = (await openAccess(wrapper, "pro")).get("[data-testid='access-panel']").text();
     expect(access).toContain("Who can call it in PRO");
     expect(access).toContain("Support-Agents");
     expect(access).toContain("Synced by SCIM");
@@ -226,27 +250,30 @@ describe("assistant detail (ADR-053)", () => {
   it("shows who is in the experiment, and links to choose them only for people who can manage members", async () => {
     const withLink = await setup(AssistantDetailPage, "/assistants/exp-1", new FakeAssistantApi(), new Identity([org("org_admin")], [{ ...exp("technical"), permissions: [...permissionsOf("technical"), "member:manage"] }]), { experimentId: "exp-1" });
     const people = withLink.wrapper.get("[data-testid='people']");
-    expect(people.text()).toContain("Marta Fernández Technical");
-    expect(people.text()).toContain("luis@acme.test Business");
+    expect(people.attributes("aria-label")).toContain("Marta Fernández (Technical)");
+    expect(people.attributes("aria-label")).toContain("luis@acme.test (Business)");
     expect(people.findAll("img")).toHaveLength(1);
-    expect(withLink.wrapper.find("[data-testid='manage-people']").exists()).toBe(true);
+    expect((await openMenu(withLink.wrapper, "[data-testid='assistant-menu']")).find("[data-testid='manage-people']").exists()).toBe(true);
     withLink.wrapper.unmount();
 
     const without = await setup(AssistantDetailPage, "/assistants/exp-1", new FakeAssistantApi(), new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
-    expect(without.wrapper.find("[data-testid='manage-people']").exists()).toBe(false);
+    expect((await openMenu(without.wrapper, "[data-testid='assistant-menu']")).find("[data-testid='manage-people']").exists()).toBe(false);
     expect(without.wrapper.text()).not.toContain("Team");
   });
 
   it("checks a deployment's health on demand, only for people who can manage it", async () => {
     const api = new FakeAssistantApi();
     const owner = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
-    await owner.wrapper.get("[data-testid='deployment-pro'] [data-testid='check-now']").trigger("click");
+    await (await envMenu(owner.wrapper, "pro")).get("[data-testid='check-now']").trigger("click");
     await flushPromises();
     expect(actions(api)).toEqual([{ method: "checkDeploymentNow", args: ["exp-1", "dep-pro"] }]);
     owner.wrapper.unmount();
 
     const reader = await setup(AssistantDetailPage, "/assistants/exp-1", new FakeAssistantApi(), new Identity([org("governance_reader")], []), { experimentId: "exp-1" });
-    expect(reader.wrapper.find("[data-testid='check-now']").exists()).toBe(false);
+    const menu = await envMenu(reader.wrapper, "pro");
+    expect(menu.find("[data-testid='env-details']").exists()).toBe(true);
+    expect(menu.find("[data-testid='check-now']").exists()).toBe(false);
+    expect(menu.find("[data-testid='edit-deployment']").exists()).toBe(false);
   });
 
   it("lets governance remove an access but not an owner without governance:manage", async () => {
@@ -254,8 +281,9 @@ describe("assistant detail (ADR-053)", () => {
     const governed = new FakeAssistantApi();
     governed.grants = grants;
     const a = await setup(AssistantDetailPage, "/assistants/exp-1", governed, new Identity([org("org_admin")], []), { experimentId: "exp-1" });
-    expect(a.wrapper.text()).toContain("Add access");
-    const remove = a.wrapper.findAll("button").find((b) => b.text() === "Remove")!;
+    const governedPanel = await openAccess(a.wrapper, "pro");
+    expect(governedPanel.text()).toContain("Add access");
+    const remove = governedPanel.findAll("button").find((b) => b.text() === "Remove")!;
     await remove.trigger("click");
     await flushPromises();
     expect(actions(governed)).toEqual([{ method: "removeGrant", args: ["exp-1", "dep-pro", "g1"] }]);
@@ -264,16 +292,19 @@ describe("assistant detail (ADR-053)", () => {
     const owner = new FakeAssistantApi();
     owner.grants = grants;
     const b = await setup(AssistantDetailPage, "/assistants/exp-1", owner, new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
-    expect(b.wrapper.text()).not.toContain("Add access");
-    expect(b.wrapper.findAll("button").some((x) => x.text() === "Remove")).toBe(false);
-    expect(b.wrapper.text()).toContain("Edit");
+    const ownerPanel = await openAccess(b.wrapper, "pro");
+    expect(ownerPanel.find("[data-testid='access-panel']").exists()).toBe(true);
+    expect(ownerPanel.text()).not.toContain("Add access");
+    expect(ownerPanel.findAll("button").some((x) => x.text() === "Remove")).toBe(false);
+    expect((await envMenu(b.wrapper, "pro")).find("[data-testid='edit-deployment']").exists()).toBe(true);
+    b.wrapper.unmount();
   });
 
   it("picks a person by searching name or email, and grants access by their user id", async () => {
     const api = new FakeAssistantApi();
     api.people = [{ userId: "u-luis", name: "Luis Pérez", email: "luis@acme.test", image: "https://photos.example/luis.png" }];
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], []), { experimentId: "exp-1" });
-    await wrapper.findAll("button").find((b) => b.text() === "Add access")!.trigger("click");
+    await (await openAccess(wrapper, "pro")).findAll("button").find((b) => b.text() === "Add access")!.trigger("click");
     await flushPromises();
     const modal = new DOMWrapper(document.body);
     await chooseOption(document.body, "[data-testid='grant-type']", "One person");
@@ -306,7 +337,9 @@ describe("assistant detail (ADR-053)", () => {
     const { router } = { router: wrapper.vm.$router };
     await router.replace({ query: { tab: "connections" } });
     await flushPromises();
-    expect(wrapper.get("[data-testid='attention-review']").text()).toContain("Drift: 1 connection in use was never approved");
+    expect(wrapper.get("[data-testid='attention-review']").text()).toContain("connection is waiting for an OK");
+    expect(wrapper.get("[data-testid='attention-card']").classes()).toContain("todo");
+    expect(wrapper.findAll(".conn")[0]!.attributes("data-testid")).toBe("connection-c2"); // pending first
     expect(wrapper.get("[data-testid='connection-c2']").text()).toContain("search_web");
     expect(wrapper.get("[data-testid='connection-c3']").text()).toContain("Not in catalog");
     const approve = wrapper.findAll("button").find((b) => b.text() === "Approve")!;
@@ -320,9 +353,68 @@ describe("assistant detail (ADR-053)", () => {
     api.connections = [connectionDto({ id: "c9", kind: "agent", name: "packing-advisor", via: null, declared: false, status: "pending", evidenceTraceId: "t-1", usage: { calls: 3, errors: 0 } })];
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], []), { experimentId: "exp-1" });
     await flushPromises();
-    expect(wrapper.get("[data-testid='evidence-c9']").text()).toContain("Open evidence trace");
+    const options = await openMenu(wrapper, "[data-testid='connection-menu-c9']");
+    expect(options.get("[data-testid='evidence-c9']").text()).toContain("Open evidence trace");
     expect(wrapper.get("[data-testid='connection-c9']").text()).not.toContain("not measured");
-    expect(wrapper.get("[data-testid='drift-recipients']").text()).toContain("Add recipients");
+    expect((await openMenu(wrapper, "[data-testid='connections-menu']")).get("[data-testid='drift-recipients']").text()).toContain("Add recipients");
+    wrapper.unmount();
+  });
+
+  it("links an agent to one of the catalog and approves it in one step", async () => {
+    const api = new FakeAssistantApi();
+    api.catalog = [assistantCard({ experimentId: "exp-2", name: "packing-agent" })];
+    api.connections = [connectionDto({ id: "c9", kind: "agent", name: "packing-advisor", via: null, declared: false, status: "pending", usage: null })];
+    const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], [exp("technical")]), { experimentId: "exp-1" });
+    await (await openMenu(wrapper, "[data-testid='connection-menu-c9']")).get("[data-testid='link-c9']").trigger("click");
+    await flushPromises();
+    expect((body().get("[data-testid='link-approve']").element as HTMLButtonElement).disabled).toBe(true);
+    await chooseOption(document.body, "[data-testid='peer-c9']", "packing-agent");
+    await body().get("[data-testid='link-approve']").trigger("click");
+    await flushPromises();
+    expect(api.calls.find((c) => c.method === "decideConnection")?.args.slice(0, 3)).toEqual(["exp-1", "c9", "approved"]);
+    wrapper.unmount();
+  });
+
+  it("blocks a connection from its menu, only for governance", async () => {
+    const connection = connectionDto({ id: "c2", name: "search_web", declared: false, status: "pending" });
+    const api = new FakeAssistantApi();
+    api.connections = [connection];
+    const governed = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], []), { experimentId: "exp-1" });
+    await (await openMenu(governed.wrapper, "[data-testid='connection-menu-c2']")).get("[data-testid='block-c2']").trigger("click");
+    await flushPromises();
+    expect(actions(api)).toEqual([{ method: "decideConnection", args: ["exp-1", "c2", "blocked", null] }]);
+    governed.wrapper.unmount();
+
+    const other = new FakeAssistantApi();
+    other.connections = [connection];
+    const owner = await setup(AssistantDetailPage, "/assistants/exp-1", other, new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
+    expect((await openMenu(owner.wrapper, "[data-testid='connection-menu-c2']")).find("[data-testid='block-c2']").exists()).toBe(false);
+    expect(owner.wrapper.findAll("button").some((b) => b.text() === "Approve")).toBe(false);
+    owner.wrapper.unmount();
+  });
+
+  it("the attention card is green with nothing pending, and names the environments that are down", async () => {
+    const fine = new FakeAssistantApi();
+    fine.card = assistantCard({ deployments: [deploymentDto("pro", "up")], connectionCounts: { mcpServers: 0, tools: 1, agents: 0, toReview: 0 } });
+    const a = await setup(AssistantDetailPage, "/assistants/exp-1", fine, new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
+    expect(a.wrapper.get("[data-testid='attention-card']").classes()).toContain("fine");
+    expect(a.wrapper.get("[data-testid='attention-card']").text()).toContain("All in order");
+    a.wrapper.unmount();
+
+    const down = new FakeAssistantApi();
+    down.card = assistantCard({ deployments: [deploymentDto("dev", "up"), deploymentDto("pro", "down")] });
+    const b = await setup(AssistantDetailPage, "/assistants/exp-1", down, new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
+    expect(b.wrapper.get("[data-testid='attention-card']").classes()).toContain("todo");
+    expect(b.wrapper.get("[data-testid='attention-health']").text()).toContain("PRO");
+  });
+
+  it("opens the causes and the recent changes in a side panel", async () => {
+    const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", new FakeAssistantApi(), new Identity([org("technical")], [exp("technical")]), { experimentId: "exp-1" });
+    expect(body().find("[data-testid='summary-events']").exists()).toBe(false);
+    await wrapper.get("[data-testid='open-activity']").trigger("click");
+    await flushPromises();
+    expect(body().find("[data-testid='summary-events']").exists()).toBe(true);
+    expect(body().find("[data-testid='summary-causes']").exists()).toBe(true);
     wrapper.unmount();
   });
 
@@ -368,19 +460,25 @@ describe("chat with an agent (ADR-055)", () => {
     const api = new FakeAssistantApi();
     api.card = assistantCard({ chat, deployments: [open("dev"), open("pro")] });
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, owner(), { experimentId: "exp-1" });
-    expect(wrapper.findAll("[data-testid='talk']")).toHaveLength(2);
-    expect(wrapper.get("[data-testid='deployment-pro']").text()).toContain("/api/chat");
+    for (const key of ["dev", "pro"]) {
+      const menu = await envMenu(wrapper, key);
+      expect(menu.findAll("[data-testid='talk']")).toHaveLength(1);
+      await wrapper.get(`[data-testid='deployment-${key}'] [data-testid='env-menu']`).trigger("click"); // close it
+    }
+    expect((await openAccess(wrapper, "pro")).get("[data-testid='deployment-details']").text()).toContain("/api/chat");
   });
 
   it("hides Talk when the agent has no chat path or the deployment needs credentials", async () => {
     const none = await setup(AssistantDetailPage, "/assistants/exp-1", new FakeAssistantApi(), owner(), { experimentId: "exp-1" });
-    expect(none.wrapper.find("[data-testid='talk']").exists()).toBe(false);
+    expect((await envMenu(none.wrapper, "pro")).find("[data-testid='talk']").exists()).toBe(false);
+    expect(none.wrapper.find("[data-testid='chat-main']").exists()).toBe(false);
     none.wrapper.unmount();
 
     const api = new FakeAssistantApi();
     api.card = assistantCard({ chat, deployments: [deploymentDto("dev", "up", { authMethod: "oauth2" }), open("pro")] });
     const mixed = await setup(AssistantDetailPage, "/assistants/exp-1", api, owner(), { experimentId: "exp-1" });
-    expect(mixed.wrapper.findAll("[data-testid='talk']")).toHaveLength(1);
+    expect((await envMenu(mixed.wrapper, "dev")).find("[data-testid='talk']").exists()).toBe(false);
+    expect((await envMenu(mixed.wrapper, "pro")).find("[data-testid='talk']").exists()).toBe(true);
   });
 
   it("opens the dock from Talk and sends messages to that environment, keeping the session", async () => {
@@ -389,7 +487,10 @@ describe("chat with an agent (ADR-055)", () => {
     useChatDock().close();
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, owner(), { experimentId: "exp-1" });
     const dock = await setup(AssistantChatDock, "/assistants/exp-1", api, owner());
-    await wrapper.get("[data-testid='deployment-pro'] [data-testid='talk']").trigger("click");
+    await (await envMenu(wrapper, "dev")).get("[data-testid='talk']").trigger("click");
+    await flushPromises();
+    expect(dock.wrapper.get("[data-testid='chat-dock']").text()).toContain("DEV");
+    await wrapper.get("[data-testid='chat-main']").trigger("click"); // the main button prefers production
     await flushPromises();
     expect(dock.wrapper.get("[data-testid='chat-dock']").text()).toContain("PRO");
 
@@ -462,7 +563,6 @@ describe("chat with an agent (ADR-055)", () => {
 });
 
 describe("deploy from MemTrace (ADR-064)", () => {
-  beforeEach(() => void (document.body.innerHTML = "")); // los modales de otros tests quedan en el body
   const repo = { url: "https://github.com/acme/weather", provider: "github" as const, deployWorkflow: "deploy.yml", prGate: false };
   const card = (over = {}) => assistantCard({ repo, deployments: [deploymentDto("pro", "up", { deployRef: "main" })], ...over });
   const technical = () => new Identity([org("technical")], [{ ...exp("technical"), permissions: permissionsOf("technical") }]);
@@ -470,12 +570,16 @@ describe("deploy from MemTrace (ADR-064)", () => {
   it("offers Deploy only with a repository, a workflow and a branch for the environment", async () => {
     const full = new FakeAssistantApi();
     full.card = card();
-    expect((await setup(AssistantDetailPage, "/assistants/exp-1", full, technical(), { experimentId: "exp-1" })).wrapper.find("[data-testid='deploy']").exists()).toBe(true);
+    const ok = await setup(AssistantDetailPage, "/assistants/exp-1", full, technical(), { experimentId: "exp-1" });
+    expect((await envMenu(ok.wrapper, "pro")).find("[data-testid='deploy']").exists()).toBe(true);
+    ok.wrapper.unmount();
 
     for (const missing of [{ repo: null }, { repo: { ...repo, deployWorkflow: null, prGate: false } }, { deployments: [deploymentDto("pro", "up")] }, { repo: { ...repo, provider: "bitbucket" as const, url: "https://bitbucket.org/a/b" } }]) {
       const api = new FakeAssistantApi();
       api.card = card(missing);
-      expect((await setup(AssistantDetailPage, "/assistants/exp-1", api, technical(), { experimentId: "exp-1" })).wrapper.find("[data-testid='deploy']").exists()).toBe(false);
+      const page = await setup(AssistantDetailPage, "/assistants/exp-1", api, technical(), { experimentId: "exp-1" });
+      expect((await envMenu(page.wrapper, "pro")).find("[data-testid='deploy']").exists()).toBe(false);
+      page.wrapper.unmount();
     }
   });
 
@@ -483,14 +587,15 @@ describe("deploy from MemTrace (ADR-064)", () => {
     const api = new FakeAssistantApi();
     api.card = card();
     const business = new Identity([org("business")], [{ ...exp("business"), permissions: permissionsOf("business") }]);
-    expect((await setup(AssistantDetailPage, "/assistants/exp-1", api, business, { experimentId: "exp-1" })).wrapper.find("[data-testid='deploy']").exists()).toBe(false);
+    const page = await setup(AssistantDetailPage, "/assistants/exp-1", api, business, { experimentId: "exp-1" });
+    expect((await envMenu(page.wrapper, "pro")).find("[data-testid='deploy']").exists()).toBe(false);
   });
 
   it("shows the commit and the verdict, and deploys when the evaluation passed", async () => {
     const api = new FakeAssistantApi();
     api.card = card();
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, technical(), { experimentId: "exp-1" });
-    await wrapper.get("[data-testid='deploy']").trigger("click");
+    await (await envMenu(wrapper, "pro")).get("[data-testid='deploy']").trigger("click");
     await flushPromises();
     const modal = new DOMWrapper(document.body).get("[data-testid='deploy-modal']");
     expect(modal.text()).toContain("3a08213");
@@ -505,7 +610,7 @@ describe("deploy from MemTrace (ADR-064)", () => {
     api.card = card();
     api.preview = { ref: "main", sha: "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901", environment: "pro", gate: { allowed: false, verdict: "no_evaluation", sha: "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901", requiredRuns: 1, reason: "No offline evaluation was run on this commit.", runs: [] } };
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, technical(), { experimentId: "exp-1" });
-    await wrapper.get("[data-testid='deploy']").trigger("click");
+    await (await envMenu(wrapper, "pro")).get("[data-testid='deploy']").trigger("click");
     await flushPromises();
     const modal = new DOMWrapper(document.body).get("[data-testid='deploy-modal']");
     expect(modal.get("[data-testid='gate-verdict']").text()).toBe("Not evaluated");
@@ -519,7 +624,7 @@ describe("deploy from MemTrace (ADR-064)", () => {
     api.card = card();
     api.preview = { ref: "main", sha: "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901", environment: "pro", gate: { allowed: false, verdict: "failed", sha: "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901", requiredRuns: 1, reason: "The evaluation does not pass.", runs: [{ runId: "r1", name: "weather", passed: false, failures: [{ evaluator: "exact_match", passRate: 0.6, target: 0.8 }] }] } };
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, new Identity([org("org_admin")], [{ ...exp("technical"), permissions: [...permissionsOf("technical"), "governance:manage"] }]), { experimentId: "exp-1" });
-    await wrapper.get("[data-testid='deploy']").trigger("click");
+    await (await envMenu(wrapper, "pro")).get("[data-testid='deploy']").trigger("click");
     await flushPromises();
     const modal = new DOMWrapper(document.body).get("[data-testid='deploy-modal']");
     expect(modal.text()).toContain("exact_match");
@@ -540,6 +645,9 @@ describe("deploy from MemTrace (ADR-064)", () => {
     api.card = card();
     api.deploys = [{ id: "d1", deploymentId: "dep-pro", commitSha: "3a08213f9b1c2d4e5f60718293a4b5c6d7e8f901", ref: "main", requestedBy: "u1", status: "succeeded", gateVerdict: "allowed", gateBypassed: false, bypassReason: null, providerRunUrl: null, error: null, createdAt: "2026-10-05T11:00:00.000Z", finishedAt: "2026-10-05T11:05:00.000Z" }];
     const { wrapper } = await setup(AssistantDetailPage, "/assistants/exp-1", api, technical(), { experimentId: "exp-1" });
-    expect(wrapper.get("[data-testid='deployment-pro']").text()).toMatch(/Deployed · 3a08213/);
+    await (await envMenu(wrapper, "pro")).get("[data-testid='env-details']").trigger("click");
+    await flushPromises();
+    expect(body().get("[data-testid='deployment-details']").text()).toMatch(/Deployed · 3a08213/);
+    expect(body().get("[data-testid='deployed-commit']").text()).toContain("3a08213");
   });
 });
