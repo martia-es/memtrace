@@ -1,3 +1,4 @@
+import type { BoardConfigDto, BoardResponse, CustomMetricFilterDto } from "@contract";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
 import type {
   AddQueueItemsResponse,
@@ -71,6 +72,14 @@ export interface GeneratedDraftsDto {
   model: string;
   drafts: Array<{ input: unknown; expectedOutput: unknown }>;
   seedItemIds: string[];
+}
+
+export interface BoardQueryInput {
+  board: BoardConfigDto;
+  stepTypes: string[];
+  filters: CustomMetricFilterDto[];
+  column?: string;
+  offset?: number;
 }
 
 export interface RangeParams {
@@ -278,6 +287,9 @@ export interface TraceApi {
   getAttributeKeys(params: RangeParams & { stepTypes: string[] }, signal?: AbortSignal): Promise<AttributeKeysResponse>;
   /** calcula un gráfico custom sin persistirlo (ADR-027) */
   queryCustomMetric(definition: CustomMetricDefinitionDto, range: RangeParams, signal?: AbortSignal): Promise<CustomMetricResultResponse>;
+
+  /** tarjetas de un tablero (backlog F12); con `column` y `offset`, la página siguiente de esa columna */
+  getBoard(query: BoardQueryInput, range: RangeParams, signal?: AbortSignal): Promise<BoardResponse>;
 
   /** datasets de evaluación offline del experimento (ADR-028) */
   listDatasets(signal?: AbortSignal): Promise<DatasetsListResponse>;

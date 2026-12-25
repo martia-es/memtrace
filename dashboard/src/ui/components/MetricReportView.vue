@@ -89,6 +89,11 @@ async function loadTrendFor(id: string, definition: CustomMetricDefinitionDto) {
 }
 
 async function loadResultFor(id: string, definition: CustomMetricDefinitionDto) {
+  // un tablero carga sus propias tarjetas
+  if (definition.chartType === "board") {
+    results[id] = { points: [], timeseries: [] };
+    return;
+  }
   if (definition.chartType === "number") void loadTrendFor(id, definition);
   try {
     results[id] = presentResult(await api.queryCustomMetric(definition, props.range), definition, names.value);
@@ -397,6 +402,8 @@ async function sendEmail() {
               :result="block.customMetricId ? results[block.customMetricId] : undefined"
               :trend="block.customMetricId ? trends[block.customMetricId] : undefined"
               :edit-mode="editMode"
+              :experiment-id="experimentId"
+              :range="range"
               :destinations="allSections.filter((o) => o.value !== section.id)"
               @remove="removeBlock(section, block.id)"
               @move="moveBlock(layout, block.id, $event)"

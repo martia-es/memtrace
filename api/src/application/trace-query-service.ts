@@ -1,3 +1,4 @@
+import type { BoardQuery } from "@/domain/metrics";
 import type { ConnectionSpans } from "@/domain/assistant-registry";
 import type { ConversationMetricFilter, ConversationSort, SearchScope } from "@/domain/conversation-filter";
 import type { ConversationCursor, ConversationListItem, ConversationSummary } from "@/domain/conversation";
@@ -16,7 +17,7 @@ import {
 import { summarizeErrors, type ErrorOverview } from "@/domain/error-categories";
 import { MAX_RETENTION_DAYS } from "@/domain/retention";
 import { MAX_RANGE_MS, resolveTimeRange, type TimeRange } from "@/domain/time-range";
-import { toSpanRow, type SpanCursor, type SpanRow } from "@/domain/span-row";
+import { previewOf, toSpanRow, type SpanCursor, type SpanRow } from "@/domain/span-row";
 import { buildTranscript, lastOf, parseMessages, type Transcript } from "@/domain/transcript";
 import type { Page, PageCursor, TraceDetail, TraceSummary } from "@/domain/trace";
 import { buildTraceDetail } from "@/domain/tree";
@@ -360,6 +361,15 @@ export class TraceQueryService {
     const { fromMs, toMs } = resolveTimeRange(input, this.now());
     const items = await this.repository.getAttributeKeys({ fromMs, toMs, scope: input.scope, stepTypes: input.stepTypes });
     return { fromMs, toMs, items };
+  }
+
+  /** Tarjetas de un tablero (backlog F12), con el texto de entrada ya recortado. */
+  async getBoard(input: Omit<BoardQuery, "fromMs" | "toMs"> & { from?: Date; to?: Date }) {
+    const columns = await this.repository.getBoard({ ...input, ...resolveTimeRange(input, this.now()) });
+    return columns.map((column) => ({
+      ...column,
+      cards: column.cards.map(({ inputRaw, chat, ...card }) => ({ ...card, input: previewOf(inputRaw, "input", chat) })),
+    }));
   }
 
   /** Calcula un gráfico custom (ADR-027) sin persistirlo — guardarlo es responsabilidad de la identidad (Postgres). */

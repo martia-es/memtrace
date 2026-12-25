@@ -546,4 +546,27 @@ describe.skipIf(!enabled)("ClickHouseTraceRepository (integration)", () => {
       });
     });
   });
+
+  describe("board of cards", () => {
+    const board = (source: "conversations" | "spans" | "sandboxes", columnBy: string) =>
+      repo.getBoard({ board: { source, columnBy, fields: [] }, stepTypes: [], filters: [], scope: sc(CONV_SERVICE), ...range });
+
+    it("groups conversations by status with their cards", async () => {
+      const columns = await board("conversations", "status");
+      expect(Object.fromEntries(columns.map((c) => [c.value, c.total]))).toEqual({ error: 2, ok: 1 });
+      expect(columns.find((c) => c.value === "ok")!.cards[0]).toMatchObject({ conversationId: CONV3, status: "ok" });
+    });
+
+    it("groups steps by model and by attribute, and pages one column", async () => {
+      expect((await board("spans", "model")).map((c) => c.value)).toContain("gpt-4o");
+      expect((await board("spans", "attribute:gen_ai.operation.name")).length).toBeGreaterThan(1);
+      const page = await repo.getBoard({ board: { source: "spans", columnBy: "status", fields: [] }, stepTypes: [], filters: [], column: "ok", offset: 1, scope: sc(CONV_SERVICE), ...range });
+      expect(page).toHaveLength(1);
+      expect(page[0]!.cards).toHaveLength(page[0]!.total - 1);
+    });
+
+    it("runs on sandboxes", async () => {
+      expect(await board("sandboxes", "status")).toEqual([]);
+    });
+  });
 });
