@@ -235,10 +235,6 @@ export class FakeTraceRepository implements TraceRepository {
     this.check();
     return [];
   }
-  async getBoard() {
-    this.check();
-    return [];
-  }
   async getCustomMetric() {
     this.check();
     return { points: [], timeseries: [] };

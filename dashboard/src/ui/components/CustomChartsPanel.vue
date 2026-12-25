@@ -40,7 +40,6 @@ import Button from "./Button.vue";
 import LoadingState from "./LoadingState.vue";
 import ToggleChip from "./ToggleChip.vue";
 import SegmentedControl from "./SegmentedControl.vue";
-import BoardBuilder from "./BoardBuilder.vue";
 import { t, tp } from "../i18n";
 
 // el constructor vive en el editor de informes; `numberOnly`: para un bloque KPI, la gráfica es siempre una cifra
@@ -127,13 +126,6 @@ const QUESTIONS_COLLAPSED = 6;
 const showAllQuestions = ref(false);
 const questionsOpen = ref(false);
 const visibleQuestions = computed(() => (showAllQuestions.value ? templates.value : templates.value.slice(0, QUESTIONS_COLLAPSED)));
-
-// el tablero de tarjetas no mide nada: tiene su propio constructor
-const mode = ref<"chart" | "board">("chart");
-const modes = computed(() => [
-  { value: "chart", label: t("chartBoard.mode_chart"), testid: "mode-chart" },
-  { value: "board", label: t("chartBoard.mode_board"), testid: "mode-board" },
-]);
 
 // ---- estado del builder ----
 const chartType = ref<CustomMetricDefinitionDto["chartType"]>(props.numberOnly ? "number" : "line");
@@ -454,9 +446,7 @@ const groupHeader = (def: Pick<CustomMetricDefinitionDto, "groupByAttribute">) =
   <section class="custom-charts embedded">
     <LoadingState v-if="!ready" data-testid="charts-loading" />
     <template v-else>
-    <SegmentedControl v-if="!numberOnly" class="self-start" :options="modes" :model-value="mode" @update:model-value="mode = $event as typeof mode" />
-    <BoardBuilder v-if="mode === 'board'" :experiment-id="experimentId" :range="range" @created="emit('created', $event)" />
-    <div v-else class="cc-grid">
+    <div class="cc-grid">
       <div class="cc-builder">
         <template v-if="templates.length && !hasSteps">
           <div class="eyebrow">{{ t("customChartsPanel.step_question") }}</div>

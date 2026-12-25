@@ -6,7 +6,7 @@ import { tr, lazyMessages } from "./translate";
  * funciones, de modo que cuando exista un catálogo editable en servidor (iteración 2) solo
  * cambia el origen del nombre, no los componentes. */
 
-export type ChartKind = "bar" | "pie" | "line" | "area" | "number" | "table" | "board";
+export type ChartKind = "bar" | "pie" | "line" | "area" | "number" | "table";
 export type AttributeMetricKind = "sum_attribute" | "avg_attribute" | "min_attribute" | "max_attribute";
 export type MetricKind = "count" | "avg_duration" | "p50_duration" | "p95_duration" | "error_rate" | AttributeMetricKind;
 

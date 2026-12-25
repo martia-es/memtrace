@@ -8,8 +8,6 @@ import { blockHeight, type ReportBlock } from "@/domain/report-layout";
 import { breakdownRows, customMetricChartOption, sparklineOption } from "../custom-metric-chart-option";
 import Button from "./Button.vue";
 import Card from "./Card.vue";
-import ChartBoard from "./ChartBoard.vue";
-import type { RangeParams } from "@/application/trace-api";
 import EChart from "./EChart.vue";
 import MarkdownText from "./MarkdownText.vue";
 import Menu from "./Menu.vue";
@@ -24,8 +22,6 @@ const props = defineProps<{
   result?: { points: CustomMetricPointDto[]; timeseries: { bucketStart: string; points: CustomMetricPointDto[] }[] } | null;
   trend?: { previous: number; values: number[] } | null;
   editMode: boolean;
-  experimentId: string;
-  range: RangeParams;
   destinations: { value: string; label: string }[];
 }>();
 defineEmits<{ remove: []; move: [sectionId: string]; "update:markdown": [value: string] }>();
@@ -70,7 +66,6 @@ const heading = computed(() => (props.block.type === "text" ? t("reportBlockCard
     <div v-else class="body">
       <div v-if="!chart || result === null" class="hint">{{ t("reportBlockCard.could_not_load") }}</div>
       <div v-else-if="!result" class="loading"><Spinner size="sm" /></div>
-      <ChartBoard v-else-if="definition!.chartType === 'board'" :definition="definition!" :experiment-id="experimentId" :range="range" />
       <div v-else-if="isNumber" class="kpi">
         <strong>{{ number }}</strong>
         <EChart v-if="block.h >= 3 && trend && trend.values.length > 1" class="spark" :option="sparklineOption(trend.values, $q.dark.isActive)" height="32px" :label="t('reportBlockCard.trend')" />

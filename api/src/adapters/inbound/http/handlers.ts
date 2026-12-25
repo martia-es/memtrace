@@ -28,7 +28,7 @@ import {
   attributeKeysQuery,
   attributeValuesQuery,
   conversationIdParam,
-  boardQueryBody, customMetricQueryBody,
+  customMetricQueryBody,
   decodeConversationCursor,
   decodeCursor,
   decodeSpanCursor,
@@ -203,15 +203,6 @@ export function createHandlers(service: TraceQueryService) {
         const input = parseOrThrow(customMetricQueryBody, await jsonBody(request));
         const result = await service.getCustomMetric({ ...input, scope });
         return json(toCustomMetricResultResponse(result));
-      }),
-
-    boardQuery: (request: Request, scope: TenantScope) =>
-      guard(async () => {
-        const input = parseOrThrow(boardQueryBody, await jsonBody(request));
-        const columns = await service.getBoard({ ...input, scope });
-        return json({
-          columns: columns.map((c) => ({ ...c, cards: c.cards.map(({ startTimeUs, ...card }) => ({ ...card, startTime: new Date(startTimeUs / 1000).toISOString() })) })),
-        });
       }),
 
     /** liveness: no toca el almacén */

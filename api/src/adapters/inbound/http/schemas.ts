@@ -1,4 +1,3 @@
-import { BOARD_CARD_FIELDS, BOARD_SOURCES, isBoardColumn } from "@/domain/board";
 import { SANDBOX_SORTS } from "@/domain/sandbox";
 import { z } from "zod";
 import { MAX_GENERATED_ITEMS, MAX_INSTRUCTION_CHARS, MAX_SEED_ITEMS } from "@/domain/dataset-generation";
@@ -125,16 +124,8 @@ const customMetricFilterBody = z.object({ attribute: nonEmpty, values: z.array(z
 
 /** Forma del builder de gráficos custom: enum cerrado a propósito, nunca SQL del usuario (ADR-027/030). */
 const customMetricDefinitionShape = {
-  chartType: z.enum(["bar", "pie", "line", "area", "number", "table", "board"]),
-  stepTypes: z.array(nonEmpty).max(20),
-  board: z
-    .object({
-      source: z.enum(BOARD_SOURCES),
-      columnBy: z.string().max(300).refine(isBoardColumn, "Pick the field that makes the columns"),
-      fields: z.array(z.enum(BOARD_CARD_FIELDS)).max(BOARD_CARD_FIELDS.length),
-    })
-    .nullable()
-    .optional(),
+  chartType: z.enum(["bar", "pie", "line", "area", "number", "table"]),
+  stepTypes: z.array(nonEmpty).min(1).max(20),
   metric: z.enum(["count", "avg_duration", "p50_duration", "p95_duration", "error_rate", ...ATTRIBUTE_METRICS]),
   /** el atributo numérico de las métricas `*_attribute` (ADR-078); null en el resto */
   metricAttribute: nonEmpty.nullable().optional().default(null),
@@ -149,27 +140,9 @@ function checkMetricAttribute(value: { metric: (typeof customMetricDefinitionSha
   if (!needs && value.metricAttribute) ctx.addIssue({ code: "custom", path: ["metricAttribute"], message: "Only the metrics over a number take an attribute" });
 }
 
-/** Un tablero necesita su configuración; el resto, al menos un paso que medir. */
-function checkShape(value: { chartType: string; stepTypes: string[]; board?: unknown }, ctx: z.RefinementCtx) {
-  if (value.chartType === "board") {
-    if (!value.board) ctx.addIssue({ code: "custom", path: ["board"], message: "Set up the board" });
-  } else if (value.stepTypes.length === 0) {
-    ctx.addIssue({ code: "custom", path: ["stepTypes"], message: "Pick at least one step" });
-  }
-}
+export const customMetricDefinitionBody = z.object(customMetricDefinitionShape).superRefine(checkMetricAttribute);
 
-export const customMetricDefinitionBody = z.object(customMetricDefinitionShape).superRefine(checkMetricAttribute).superRefine(checkShape);
-
-export const customMetricQueryBody = z.object({ ...timeRangeShape, ...customMetricDefinitionShape }).superRefine(checkMetricAttribute).superRefine(checkShape);
-
-export const boardQueryBody = z.object({
-  ...timeRangeShape,
-  board: customMetricDefinitionShape.board.unwrap().unwrap(),
-  stepTypes: customMetricDefinitionShape.stepTypes,
-  filters: customMetricDefinitionShape.filters,
-  column: z.string().max(500).optional(),
-  offset: z.number().int().min(0).max(10_000).optional(),
-});
+export const customMetricQueryBody = z.object({ ...timeRangeShape, ...customMetricDefinitionShape }).superRefine(checkMetricAttribute);
 
 export const saveCustomMetricBody = z.object({
   name: z.string().trim().min(1).max(200),
