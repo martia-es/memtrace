@@ -1,6 +1,6 @@
 ---
 id: T-20261225-lesson-effect
-status: verification
+status: done
 phase: Fase 2 (Mem, 2.4)
 review: human
 files:
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: f1ce62144083
 sessions: cbcc730f-45ea-4754-af67-98e302eb73c4
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Medir si una regla de Mem funciona
 
@@ -60,10 +62,10 @@ Campana: «Una regla de <agente> no está funcionando».
 - [x] Tests y tipos de `api/` y `dashboard/` en verde | evidence: api 1603 pasan, dashboard 1247, tipos sin errores
 
 ## Assumptions
-- [ ] Hacen falta 30 conversaciones tras activarla; antes pone «Midiendo»
-- [ ] «Antes» es la tasa medida cuando se propuso la regla a partir del hallazgo, recalculada sobre los 30 días previos a activarla si hay datos
-- [ ] El aviso es solo en la campana, sin correo
-- [ ] Al editar el texto o reactivar, la medición empieza de cero
+- [x] Hacen falta 30 conversaciones tras activarla; antes pone «Midiendo» | confirmed: Marta 2026-12-25
+- [x] «Antes» es la tasa medida cuando se propuso la regla a partir del hallazgo, recalculada sobre los 30 días previos a activarla si hay datos | confirmed: Marta 2026-12-25
+- [x] El aviso es solo en la campana, sin correo | confirmed: Marta 2026-12-25
+- [x] Al editar el texto o reactivar, la medición empieza de cero | confirmed: Marta 2026-12-25
 
 ## Next step
 Marta prueba en pantalla: lista y página de una regla creada desde un problema, y el aviso de la campana. Sin probar en navegador ni el aislamiento entre agentes contra Postgres real.
