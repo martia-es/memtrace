@@ -1,6 +1,6 @@
 ---
 id: T-20261225-review-kanban
-status: verification
+status: done
 phase: Fase 1 (Trace, dashboard)
 review: human
 files:
@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: bc2c04906414
 sessions: 1c81ccc2-2d92-4c41-a74a-c8aa4f45424c
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # La cola de Review como tablero kanban a pantalla completa
 
@@ -67,15 +69,15 @@ To review 3      You decide 1     Ready 4          In dataset 3        Unreviewa
 - [x] Tests y tipos de `api/` y `dashboard/` en verde, y probado en el navegador | evidence: api 1601 tests, dashboard 1257 tests, `typecheck` de ambos y `vite build` bien; Chrome con API simulada (no con la desplegada en el clúster)
 
 ## Assumptions
-- [ ] La etiqueta «Waiting for Alex» del boceto pasa a «1 of 2 reviews»: las conversaciones no se asignan a una persona, las coge cualquier revisor
-- [ ] «Your turn» sale en las que yo puedo revisar y aún no he revisado; abre la pantalla de revisión, que sirve la siguiente de la cola (no se puede elegir cuál)
-- [ ] «Only mine» deja las tarjetas con algo pendiente para mí: revisar, decidir o añadir
-- [ ] Unreviewable empieza plegada y se abre al pulsarla
-- [ ] Una conversación que ya está en un dataset no se puede marcar otra vez desde el tablero
-- [ ] Si a una conversación le faltan revisiones se queda en To review, aunque ya haya desacuerdo o su traza esté en un dataset por otra vía
-- [ ] En el panel hay una sola respuesta correcta por conversación y un solo botón de guardar (antes, una por criterio); el valor acordado viene ya elegido
-- [ ] No se puede decidir sobre una conversación a la que le faltan revisiones (el popup lo permitía)
-- [ ] La tarjeta enseña un solo criterio (el que está en desacuerdo o el primero); el resto se ve al abrirla
+- [x] La etiqueta «Waiting for Alex» del boceto pasa a «1 of 2 reviews»: las conversaciones no se asignan a una persona, las coge cualquier revisor | confirmed: Marta 2026-12-25
+- [x] «Your turn» sale en las que yo puedo revisar y aún no he revisado; abre la pantalla de revisión, que sirve la siguiente de la cola (no se puede elegir cuál) | confirmed: Marta 2026-12-25
+- [x] «Only mine» deja las tarjetas con algo pendiente para mí: revisar, decidir o añadir | confirmed: Marta 2026-12-25
+- [x] Unreviewable empieza plegada y se abre al pulsarla | confirmed: Marta 2026-12-25
+- [x] Una conversación que ya está en un dataset no se puede marcar otra vez desde el tablero | confirmed: Marta 2026-12-25
+- [x] Si a una conversación le faltan revisiones se queda en To review, aunque ya haya desacuerdo o su traza esté en un dataset por otra vía | confirmed: Marta 2026-12-25
+- [x] En el panel hay una sola respuesta correcta por conversación y un solo botón de guardar (antes, una por criterio); el valor acordado viene ya elegido | confirmed: Marta 2026-12-25
+- [x] No se puede decidir sobre una conversación a la que le faltan revisiones (el popup lo permitía) | confirmed: Marta 2026-12-25
+- [x] La tarjeta enseña un solo criterio (el que está en desacuerdo o el primero); el resto se ve al abrirla | confirmed: Marta 2026-12-25
 
 ## Next step
 Marta prueba la rama en su entorno, confirma los supuestos (`/confirm`) y acepta (`/accept`). Después, fusionar a main.
