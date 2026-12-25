@@ -30,7 +30,7 @@ const route = useRoute();
 const $q = useQuasar();
 const experimentId = computed(() => route.params.experimentId as string);
 const column = computed(() => columnOf(props.row));
-const gone = ref(props.row.expired);
+const gone = ref(false);
 const canDecide = computed(() => column.value !== "to_review" && column.value !== "unreviewable");
 const criteria = computed(() => props.row.criteria.flatMap((c) => {
   const config = props.configs.find((x) => x.id === c.configId);

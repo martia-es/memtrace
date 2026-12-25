@@ -40,15 +40,31 @@ describe("copy of the conversation in a review queue (ADR-084)", () => {
     await service.addItems(actor, queueId, { traceIds: ["t1"] });
     traces.traces.clear();
     const [row] = (await service.getResults(actor, queueId)).items;
-    expect(row).toMatchObject({ question: "Will it rain?", expired: false });
+    expect(row).toMatchObject({ question: "Will it rain?" });
     expect(await service.conversation(actor, queueId, row!.item.id)).toEqual(copy);
   });
 
-  it("copies older items the first time they are read, and marks the ones already gone", async () => {
+  it("copies older items the first time they are read, and drops the ones already gone", async () => {
     await queues.addItems(queueId, "ana", [{ targetType: "trace", traceId: "t1" }, { targetType: "trace", traceId: "gone" }]);
-    const rows = (await service.getResults(actor, queueId)).items;
-    expect(rows.map((r) => r.expired)).toEqual([false, true]);
-    expect(queues.copies.size).toBe(1);
+    const results = await service.getResults(actor, queueId);
+    expect(results.total).toBe(1);
+    expect(results.items.map((r) => r.item.traceId)).toEqual(["t1"]);
+    expect(queues.items.map((i) => i.traceId)).toEqual(["t1"]);
+  });
+
+  it("deletes nothing when the traces cannot be read", async () => {
+    await queues.addItems(queueId, "ana", [{ targetType: "trace", traceId: "gone" }]);
+    traces.getTraceSpansForTraces = async () => {
+      throw new Error("clickhouse down");
+    };
+    await expect(service.getResults(actor, queueId)).rejects.toThrow("clickhouse down");
+    expect(queues.items).toHaveLength(1);
+  });
+
+  it("never drops an item that has its copy", async () => {
+    await service.addItems(actor, queueId, { traceIds: ["t1"] });
+    traces.traces.clear();
+    expect((await service.getResults(actor, queueId)).total).toBe(1);
   });
 
   it("removes an item with its copy", async () => {

@@ -1065,10 +1065,8 @@ export interface QueueResultItemDto extends QueueItemDto {
   promotedTo: PromotedToDto[];
   /** algún criterio con desacuerdo y sin resolver */
   needsResolution: boolean;
-  /** último mensaje del usuario, recortado; null si no hay contenido, caducó sin copia o es un item de run */
+  /** último mensaje del usuario, recortado; null si no hay contenido capturado o es un item de run */
   question: string | null;
-  /** la traza ya no existe y no quedó copia de la conversación */
-  expired: boolean;
 }
 
 /** La copia de la conversación que guarda el item; `messages` es null si no hay copia. */

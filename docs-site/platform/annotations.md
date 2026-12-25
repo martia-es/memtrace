@@ -107,7 +107,7 @@ Open a queue from **Review → View results**. Each conversation is a card with 
 
 ### Conversations kept by a queue
 
-The copy stays until you remove the conversation from the queue (open the card, **Remove from queue**; answers already given are kept). It is kept longer than your trace retention, so remove conversations you should not keep. A conversation that was deleted before the queue could copy it shows as **Expired conversation** with the date it was added.
+The copy stays until you remove the conversation from the queue (open the card, **Remove from queue**; answers already given are kept). It is kept longer than your trace retention, so remove conversations you should not keep. A conversation that was deleted before the queue could copy it is removed from the queue automatically the next time the board is opened; the reviewers' scores are kept.
 
 Open a card to see the conversation, what each reviewer answered and their comments. You can set two things:
 
