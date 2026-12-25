@@ -1,6 +1,6 @@
 import type { AlertsOverviewDto, ErrorOverviewResponse, OverviewResponse } from "@contract";
 import { describe, expect, it } from "vitest";
-import { buildAgentSummary, periodRange, type AgentSummaryInput } from "@/domain/agent-summary";
+import { attentionItems, buildAgentSummary, periodRange, type AgentSummaryInput } from "@/domain/agent-summary";
 
 const overview = (traces: number, errorTraces: number, costUsd = 0): OverviewResponse =>
   ({ totals: { traces, errorTraces, errorRate: traces ? errorTraces / traces : 0, costUsd } }) as OverviewResponse;
@@ -20,7 +20,8 @@ describe("buildAgentSummary", () => {
     const s = build({ overview: overview(1000, 20), alerts: alerts([rule("errors", "ok")]) });
     expect(s.health?.tone).toBe("ok");
     expect(s.cards.find((c) => c.id === "reliability")?.value).toBe("98.0%");
-    expect(s.cards.find((c) => c.id === "alerts")?.tone).toBe("ok");
+    expect(s.firing).toEqual([]);
+    expect(s.failing).toBe(0);
   });
 
   it("a firing alert makes the health an error and names the rule", () => {
@@ -93,6 +94,32 @@ describe("buildAgentSummary", () => {
     const s = build({ overview: overview(1000, 20, 30), previousOverview: overview(0, 0, 0) });
     expect(s.cards.find((c) => c.id === "reliability")?.delta).toBeNull();
     expect(s.cards.find((c) => c.id === "cost")?.delta).toBeNull();
+  });
+});
+
+describe("progress of the figures", () => {
+  it("has a bar only when the figure is a real percentage", () => {
+    const s = build({ overview: overview(1000, 20, 12), security: { days: 7, events: { total: 5, blocked: 0 } } as never });
+    const progress = Object.fromEntries(s.cards.map((c) => [c.id, c.progress]));
+    expect(progress.reliability).toBeCloseTo(98);
+    expect(progress.cost).toBeNull(); // no budget
+    expect(progress.security).toBeNull();
+    expect(build({ overview: overview(0, 0) }).cards.find((c) => c.id === "reliability")?.progress).toBeNull();
+  });
+});
+
+describe("attentionItems", () => {
+  const card = (statuses: string[], toReview = 0) =>
+    ({ deployments: statuses.map((healthStatus, i) => ({ healthStatus, environment: { label: `E${i}` } })), connectionCounts: { mcpServers: 0, tools: 0, agents: 0, toReview } }) as never;
+
+  it("is empty when everything is fine or could not be read", () => {
+    expect(attentionItems(card(["up", "unknown"]), null)).toEqual([]);
+    expect(attentionItems(card(["up"]), { firing: [], failing: 0 })).toEqual([]);
+  });
+
+  it("puts what is broken before what waits for a decision", () => {
+    const items = attentionItems(card(["up", "down", "degraded"], 3), { firing: ["Errors"], failing: 8 });
+    expect(items.map((i) => [i.id, i.count, i.names])).toEqual([["health", 2, "E1, E2"], ["alerts", 1, "Errors"], ["review", 3, ""], ["failing", 8, ""]]);
   });
 });
 

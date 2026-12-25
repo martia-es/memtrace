@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { AssistantCardDto, DeployRunDto } from "@contract";
-import { DEFAULT_PERIOD, SUMMARY_PERIODS, buildAgentSummary, periodRange, type SummaryPeriod, type SummaryTone } from "@/domain/agent-summary";
+import { DEFAULT_PERIOD, SUMMARY_PERIODS, buildAgentSummary, periodRange, type AgentSummary, type SummaryCardId, type SummaryPeriod, type SummaryTone } from "@/domain/agent-summary";
 import { formatRelativeTime } from "@/domain/format";
 import { useAsync } from "../../composables/useAsync";
 import { useAssistantApi } from "../../composables/useAssistantApi";
@@ -12,15 +12,19 @@ import { t } from "../../i18n";
 import Card from "../Card.vue";
 import FailureFunnel from "./FailureFunnel.vue";
 import LoadingState from "../LoadingState.vue";
+import Button from "../Button.vue";
+import SideDrawer from "../SideDrawer.vue";
 import SegmentedControl from "../SegmentedControl.vue";
 import EmptyState from "../EmptyState.vue";
 
 /**
- * Resumen de un agente (ficha del asistente): salud, coste, calidad, seguridad y alertas de un vistazo, qué cambió y por qué
- * fallan las ejecuciones. Todo habla del mismo periodo (por defecto, este mes) y se compara con el anterior. Cada parte se
+ * Resumen de un agente (ficha del asistente): fiabilidad, coste, calidad y seguridad de un vistazo y, junto al contenido del
+ * slot, el embudo de fallos. Qué cambió y por qué fallan las ejecuciones se abren en un panel lateral. Todo habla del mismo periodo (por defecto, este mes) y se compara con el anterior. Cada parte se
  * carga por separado y se omite si falla o si la persona no tiene permiso para verla.
  */
 const props = defineProps<{ card: AssistantCardDto; experimentId: string }>();
+/** la tarjeta de avisos de la página necesita las alertas y el estado del periodo */
+const emit = defineEmits<{ loaded: [AgentSummary] }>();
 
 const route = useRoute();
 const router = useRouter();
@@ -90,39 +94,61 @@ watch(
 );
 
 const data = computed(() => summary.data.value);
-const empty = computed(() => data.value !== null && data.value.health === null && data.value.cards.length === 0);
+watch(data, (v) => v && emit("loaded", v), { immediate: true });
+const empty = computed(() => data.value !== null && data.value.cards.length === 0);
 
-const LINK: Record<string, string> = { reliability: "conversations", cost: "alerts", quality: "runs", security: "security", alerts: "alerts" };
+const activityOpen = ref(false);
+defineExpose({ openActivity: () => (activityOpen.value = true) });
+
+const LINK: Record<SummaryCardId, string> = { reliability: "conversations", cost: "alerts", quality: "runs", security: "security" };
+const ICON: Record<SummaryCardId, string> = { reliability: "check", cost: "payments", quality: "star_outline", security: "shield" };
 const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", error: "t-error", neutral: "t-neutral" };
 </script>
 
 <template>
-  <section v-if="!empty" class="summary" data-testid="agent-summary" :aria-label="t('agentSummary.title')">
-    <div class="bar-top">
-      <h2>{{ t("agentSummary.title") }}</h2>
-      <span class="note muted">{{ t(period === "month" ? "agentSummary.compare_note_month" : "agentSummary.compare_note_rolling") }}</span>
-      <SegmentedControl size="sm" :aria-label="t('agentSummary.period_label')" :options="periodOptions" :model-value="period" data-testid="summary-period" @update:model-value="setPeriod" />
-    </div>
-
-    <LoadingState v-if="!data" size="md" />
-    <template v-else>
-      <div v-if="data.health" class="health" :class="TONE_CLASS[data.health.tone]" role="status" data-testid="summary-health">
-        <div class="health-text">
-          <strong>{{ data.health.title }}</strong>
-          <span>{{ data.health.text }}</span>
-        </div>
+  <section class="summary" data-testid="agent-summary" :aria-label="t('agentSummary.title')">
+    <template v-if="!empty">
+      <div class="bar-top">
+        <h2>{{ t("agentSummary.title") }}</h2>
+        <span class="note muted">{{ t(period === "month" ? "agentSummary.compare_note_month" : "agentSummary.compare_note_rolling") }}</span>
+        <SegmentedControl size="sm" :aria-label="t('agentSummary.period_label')" :options="periodOptions" :model-value="period" data-testid="summary-period" @update:model-value="setPeriod" />
       </div>
-
-      <div class="cards">
-        <Card v-for="c in data.cards" :key="c.id" as="router-link" :to="{ name: LINK[c.id], params: { experimentId } }" class="kpi" :data-testid="`summary-card-${c.id}`">
-          <span class="kpi-label">{{ c.label }}</span>
+      <LoadingState v-if="!data" size="md" />
+      <div v-else class="cards">
+        <Card v-for="c in data.cards" :key="c.id" as="router-link" :to="{ name: LINK[c.id], params: { experimentId } }" class="kpi" :class="`k-${c.id}`" :data-testid="`summary-card-${c.id}`">
+          <span class="kpi-label"><span class="kpi-icon" aria-hidden="true"><q-icon :name="ICON[c.id]" size="18px" /></span>{{ c.label }}</span>
           <span class="kpi-value" :class="TONE_CLASS[c.tone]">{{ c.value }}</span>
-          <span v-if="c.delta" class="kpi-delta" :class="TONE_CLASS[c.delta.tone]" :data-testid="`summary-delta-${c.id}`">{{ c.delta.text }}</span>
+          <span v-if="c.progress !== null" class="bar" aria-hidden="true"><span class="fill" :class="TONE_CLASS[c.tone]" :style="{ width: `${c.progress}%` }" /></span>
           <span class="kpi-sub">{{ c.sub }}</span>
+          <span v-if="c.delta" class="kpi-delta" :class="TONE_CLASS[c.delta.tone]" :data-testid="`summary-delta-${c.id}`">{{ c.delta.text }}</span>
         </Card>
       </div>
+    </template>
 
-      <div class="columns">
+    <div class="columns">
+      <slot />
+      <FailureFunnel v-if="funnel.data.value" class="side" :funnel="funnel.data.value" :experiment-id="experimentId" :now-ms="nowMs">
+        <Button variant="link" class="activity" data-testid="open-activity" @click="activityOpen = true">{{ t("agentSummary.activity") }} →</Button>
+      </FailureFunnel>
+      <Card v-else class="side"><Button variant="link" class="activity" data-testid="open-activity" @click="activityOpen = true">{{ t("agentSummary.activity") }} →</Button></Card>
+    </div>
+
+    <SideDrawer v-if="activityOpen" :title="t('agentSummary.activity')" @close="activityOpen = false">
+      <LoadingState v-if="!data" size="md" />
+      <div v-else class="drawer">
+        <Card as="section" class="panel" data-testid="summary-causes">
+          <header class="panel-head">
+            <h3>{{ t("agentSummary.causes_title") }}</h3>
+            <router-link :to="{ name: 'overview', params: { experimentId } }" class="link">{{ t("agentSummary.all_errors") }} →</router-link>
+          </header>
+          <p v-if="data.causes.length === 0" class="muted">{{ t("agentSummary.causes_empty") }}</p>
+          <ul v-else class="causes">
+            <li v-for="c in data.causes" :key="c.id">
+              <span class="cause-line"><b>{{ c.title }}</b><small class="muted">{{ t("agentSummary.cause_count", { count: c.occurrences, share: c.share }) }} · {{ t(`agentSummary.trend_${c.trend}`) }}</small></span>
+              <span class="bar"><span class="fill t-error" :style="{ width: `${c.share}%` }"></span></span>
+            </li>
+          </ul>
+        </Card>
         <Card as="section" class="panel" data-testid="summary-events">
           <header class="panel-head"><h3>{{ t("agentSummary.events_title") }}</h3></header>
           <EmptyState v-if="data.events.length === 0" variant="compact" icon="history">{{ t("agentSummary.events_empty") }}</EmptyState>
@@ -134,42 +160,25 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
             </li>
           </ol>
         </Card>
-
-        <Card v-if="data.causes.length > 0" as="section" class="panel" data-testid="summary-causes">
-          <header class="panel-head">
-            <h3>{{ t("agentSummary.causes_title") }}</h3>
-            <router-link :to="{ name: 'overview', params: { experimentId } }" class="link">{{ t("agentSummary.all_errors") }} →</router-link>
-          </header>
-          <ul class="causes">
-            <li v-for="c in data.causes" :key="c.id">
-              <span class="cause-line"><b>{{ c.title }}</b><small class="muted">{{ t("agentSummary.cause_count", { count: c.occurrences, share: c.share }) }} · {{ t(`agentSummary.trend_${c.trend}`) }}</small></span>
-              <span class="bar"><span class="fill" :style="{ width: `${c.share}%` }"></span></span>
-            </li>
-          </ul>
-        </Card>
-
-        <FailureFunnel v-if="funnel.data.value && funnel.data.value.counts.failed > 0" :funnel="funnel.data.value" :experiment-id="experimentId" :now-ms="nowMs" />
       </div>
-    </template>
+    </SideDrawer>
   </section>
 </template>
 
 <style scoped>
-.summary { display: flex; flex-direction: column; gap: 12px; }
+.summary { display: flex; flex-direction: column; gap: 16px; }
 .bar-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.bar-top h2 { margin: 0; font-size: var(--mt-fs-read); font-weight: 800; }
+.bar-top h2 { margin: 0; font-size: var(--mt-fs-lg); font-weight: 800; }
 .note { flex: 1; }
-.health { padding: 12px 16px; border-radius: var(--mt-radius); }
-.health-text { display: flex; flex-direction: column; gap: 2px; font-size: var(--mt-fs-md); }
-.health strong { font-size: var(--mt-fs-read); font-weight: 800; }
-.health.t-ok { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
-.health.t-warn { background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
-.health.t-error { background: var(--mt-err-bg); color: var(--mt-err-ink); }
-.health.t-neutral { background: var(--mt-card); color: var(--mt-muted); border: 1px solid var(--mt-line); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.kpi { gap: 4px; text-decoration: none; color: inherit; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(180px, 22%), 1fr)); gap: 16px; }
+.kpi { gap: 8px; text-decoration: none; color: inherit; }
 .kpi:hover { border-color: var(--mt-accent); }
-.kpi-label { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-muted); }
+.kpi-label { display: flex; align-items: center; gap: 10px; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-muted); }
+.kpi-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+.k-reliability .kpi-icon { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
+.k-cost .kpi-icon { background: var(--mt-accent-soft); color: var(--mt-accent-text); }
+.k-quality .kpi-icon { background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
+.k-security .kpi-icon { background: var(--mt-highlight-soft); color: var(--mt-highlight-ink); }
 .kpi-value { font-size: var(--mt-fs-kpi); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .kpi-value.t-error { color: var(--mt-err-ink); }
 .kpi-value.t-warn { color: var(--mt-warn-ink); }
@@ -177,12 +186,18 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
 .kpi-delta.t-ok { color: var(--mt-ok-ink); }
 .kpi-delta.t-error { color: var(--mt-err-ink); }
 .kpi-sub { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+.bar { display: block; height: 6px; border-radius: 3px; background: var(--mt-line-2); }
+.fill { display: block; height: 100%; border-radius: 3px; background: var(--mt-brand); }
+.fill.t-ok { background: var(--mt-ok); }
+.fill.t-warn { background: var(--mt-warn); }
+.fill.t-error { background: var(--mt-err); }
+.columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+.columns .activity { align-self: flex-start; }
+.drawer { display: flex; flex-direction: column; gap: 14px; }
 .panel { gap: 10px; }
 .panel-head { display: flex; align-items: center; gap: 10px; }
 .panel-head h3 { margin: 0; flex: 1; font-size: var(--mt-fs-md); font-weight: 800; }
-.muted { color: var(--mt-muted); font-size: var(--mt-fs-sm); }
-.empty { margin: 0; }
+.muted { margin: 0; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
 .link { font-size: var(--mt-fs-sm); font-weight: 700; color: var(--mt-accent-text); text-decoration: none; }
 .link:hover { text-decoration: underline; }
 .events, .causes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -194,7 +209,11 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
 .dot.t-warn { background: var(--mt-warn); }
 .what { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .what small { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
-.cause-line { display: flex; justify-content: space-between; gap: 12px; font-size: var(--mt-fs-md); }
-.bar { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--mt-bg); }
-.fill { display: block; height: 100%; border-radius: 3px; background: var(--mt-err); }
+.cause-line { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: var(--mt-fs-md); }
+@media (max-width: 1099px) {
+  .cards { grid-template-columns: repeat(auto-fit, minmax(max(200px, 40%), 1fr)); }
+}
+@media (max-width: 899px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+}
 </style>
