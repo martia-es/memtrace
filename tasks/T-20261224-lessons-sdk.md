@@ -1,6 +1,6 @@
 ---
 id: T-20261224-lessons-sdk
-status: verification
+status: done
 phase: Fase 2 (Mem, 2.3)
 review: human
 files:
@@ -17,6 +17,8 @@ approved_by: Marta
 approved_on: 2026-12-24
 fingerprint: 9861251c6a80
 sessions: 3d5fc439-4937-4d0c-9a54-c1a0015468b3
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Las reglas aprobadas llegan al agente (`lessons.get`)
 
@@ -62,11 +64,11 @@ API, con la clave del agente (`Authorization: Bearer`) o con sesión:
 - [x] Tests, tipos y lint de `api/`, `dashboard/` y los dos SDK en verde | evidence: api 1592 pasan, dashboard 1244, Python 486, TypeScript 157; tipos y lint sin errores
 
 ## Assumptions
-- [ ] Como mucho 10 reglas y 2.000 caracteres; primero las activadas más recientemente
-- [ ] El SDK guarda la respuesta 60 segundos; si falla usa la última conocida
-- [ ] Sin filtros llegan todas las activas; con filtros, las que coinciden en alguno de ellos
-- [ ] El SDK de TypeScript ya tenía `mem.findings` y `mem.save`; el arreglo de la clave les sirve igual, sin cambiarlos
-- [ ] El aviso de Learning cambia a «el agente recibe las reglas activas llamando a `lessons.get()`»
+- [x] Como mucho 10 reglas y 2.000 caracteres; primero las activadas más recientemente | confirmed: Marta 2026-12-25
+- [x] El SDK guarda la respuesta 60 segundos; si falla usa la última conocida | confirmed: Marta 2026-12-25
+- [x] Sin filtros llegan todas las activas; con filtros, las que coinciden en alguno de ellos | confirmed: Marta 2026-12-25
+- [x] El SDK de TypeScript ya tenía `mem.findings` y `mem.save`; el arreglo de la clave les sirve igual, sin cambiarlos | confirmed: Marta 2026-12-25
+- [x] El aviso de Learning cambia a «el agente recibe las reglas activas llamando a `lessons.get()`» | confirmed: Marta 2026-12-25
 
 ## Next step
 Fusionada a main; faltan `/confirm` y `/accept` de Marta.
