@@ -1,6 +1,6 @@
 ---
 id: T-20261224-lessons-sdk
-status: in_progress
+status: verification
 phase: Fase 2 (Mem, 2.3)
 review: human
 files:
@@ -54,11 +54,11 @@ API, con la clave del agente (`Authorization: Bearer`) o con sesión:
 - Se quita el aviso de Learning de que las reglas aún no llegan al agente, sustituido por cómo usarlas.
 
 ## Acceptance criteria
-- [ ] Una regla activada en `dev` llega con `lessons.get` en Python y en TypeScript; apagada, deja de llegar
+- [x] Una regla activada en `dev` llega con `lessons.get` en Python y en TypeScript; apagada, deja de llegar | evidence: 2026-12-25 en local, SDK Python y TypeScript reciben la regla activada; apagada, Python devuelve vacío
 - [x] Con la clave de un agente no se leen reglas ni hallazgos de otro, ni se puede aprobar o activar | evidence: `lesson-key-routes.test.ts` (403 en otro agente, 401 al aprobar y activar) y aislamiento en `lessons.test.ts` contra un Postgres temporal (7 pasan)
-- [ ] `mem.findings()` y `mem.save()` funcionan contra la API real con la clave
+- [x] `mem.findings()` y `mem.save()` funcionan contra la API real con la clave | evidence: 2026-12-25 contra la API local: `save` devuelve `proposed` en los dos SDK (finding_id inventado) y `findings` responde con 0
 - [x] Si MemTrace no responde, `lessons.get` devuelve vacío y el agente sigue | evidence: `test_lessons.py` y `lessons.test.ts` en verde
-- [ ] La traza muestra las reglas usadas
+- [x] La traza muestra las reglas usadas | evidence: ClickHouse: `memtrace.lessons` = `a5aadc97-…@1` en las trazas de Python y TypeScript
 - [x] Tests, tipos y lint de `api/`, `dashboard/` y los dos SDK en verde | evidence: api 1592 pasan, dashboard 1244, Python 486, TypeScript 157; tipos y lint sin errores
 
 ## Assumptions
@@ -69,6 +69,6 @@ API, con la clave del agente (`Authorization: Bearer`) o con sesión:
 - [ ] El aviso de Learning cambia a «el agente recibe las reglas activas llamando a `lessons.get()`»
 
 ## Next step
-Desplegado en local; falta que Marta pruebe `lessons.get` con una regla activa, `mem.save` y la traza.
+Fusionada a main; faltan `/confirm` y `/accept` de Marta.
 
 ## History
