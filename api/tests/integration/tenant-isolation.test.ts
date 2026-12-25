@@ -34,7 +34,8 @@ const T0 = Date.now() - 10 * 60_000;
 const ts = (offsetMs: number) => new Date(T0 + offsetMs).toISOString().replace("T", " ").replace("Z", "000");
 const range = { fromMs: T0 - 30 * 60_000, toMs: Date.now() + 60_000 };
 
-const llm = (tokens: number) => ({ "gen_ai.operation.name": "chat", "gen_ai.request.model": "gpt-x", "gen_ai.usage.input_tokens": String(tokens), "gen_ai.usage.output_tokens": "1", "gen_ai.conversation.id": SHARED_CONV, "memtrace.step_type": "llm", "memtrace.prompt.name": "iso-prompt", "memtrace.prompt.version": "1", "gen_ai.input.messages": "[]" });
+const question = (n: number) => JSON.stringify([{ role: "user", content: `question ${n}` }]);
+const llm = (tokens: number) => ({ "gen_ai.operation.name": "chat", "gen_ai.request.model": "gpt-x", "gen_ai.usage.input_tokens": String(tokens), "gen_ai.usage.output_tokens": "1", "gen_ai.conversation.id": SHARED_CONV, "memtrace.step_type": "llm", "memtrace.prompt.name": "iso-prompt", "memtrace.prompt.version": "1", "gen_ai.input.messages": question(tokens) });
 const row = (scope: TenantScope | null, trace: string, name: string, attrs: Record<string, string> = {}, status = "OK", parent = "") => ({
   Timestamp: ts(0), TraceId: trace, SpanId: hex8(), ParentSpanId: parent, SpanName: name, SpanKind: "SPAN_KIND_INTERNAL", ServiceName: SERVICE,
   SpanAttributes: attrs, ResourceAttributes: scope ? { "memtrace.experiment_id": scope.experimentId, "vcs.repository.ref.revision": scope === A ? "a".repeat(40) : "b".repeat(40) } : {},
@@ -123,6 +124,8 @@ describe.skipIf(!enabled)("tenant isolation in ClickHouse (ADR-088)", () => {
       const stats = await traces.getTraceStatsForTraces(B, [SHARED_TRACE, A_ONLY_TRACE]);
       expect([...stats.keys()]).toEqual([SHARED_TRACE]);
       expect(stats.get(SHARED_TRACE)!.byModel[0]!.inputTokens).toBe(7);
+      const inputs = await traces.getTraceInputs(B, [SHARED_TRACE, A_ONLY_TRACE]);
+      expect([...inputs]).toEqual([[SHARED_TRACE, question(7)]]);
     });
 
     it("lists spans and filters sub-queries (hasErrors) without crossing tenants", async () => {

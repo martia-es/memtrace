@@ -121,6 +121,11 @@ export class FakeTraceRepository implements TraceRepository {
     this.check();
     return new Map(traceIds.flatMap((id) => (this.traceStats.has(id) ? [[id, this.traceStats.get(id)!] as const] : [])));
   }
+  traceInputs = new Map<string, string>();
+  async getTraceInputs(_scope: TenantScope, traceIds: string[]) {
+    this.check();
+    return new Map(traceIds.flatMap((id) => (this.traceInputs.has(id) ? [[id, this.traceInputs.get(id)!] as const] : [])));
+  }
   async getOverview(query: MetricsQuery) {
     this.check();
     this.lastOverviewQuery = query;

@@ -45,6 +45,11 @@ export function valueChoices(config: Pick<ScoreConfigDto, "dataType" | "minValue
   return numericChoices(config)?.map((n) => ({ value: String(n), label: String(n) })) ?? null;
 }
 
+/** Cómo se lee un valor guardado: la etiqueta de su opción o, si no hay opciones, el propio valor. */
+export function valueLabel(config: Pick<ScoreConfigDto, "dataType" | "minValue" | "maxValue" | "categories">, value: string): string {
+  return valueChoices(config)?.find((c) => c.value === value)?.label ?? value;
+}
+
 /** Porcentaje escrito en el formulario ("90") → fracción 0-1 para la API; vacío = sin objetivo propio. NaN si no es válido. */
 export function parseTargetPercent(text: string): number | null {
   if (text.trim() === "") return null;
