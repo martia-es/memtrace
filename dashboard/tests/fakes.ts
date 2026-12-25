@@ -1079,7 +1079,7 @@ export function queueItemDto(overrides: Partial<QueueItemDto> = {}): QueueItemDt
 }
 
 export function queueResultItem(overrides: Partial<QueueResultItemDto> = {}): QueueResultItemDto {
-  return { ...queueItemDto({ status: "completed" }), criteria: [], needsResolution: false, promotedTo: [], question: null, expired: false, ...overrides };
+  return { ...queueItemDto({ status: "completed" }), criteria: [], needsResolution: false, promotedTo: [], question: null, ...overrides };
 }
 
 export function queueSummary(overrides: Partial<AnnotationQueueListItemDto> = {}): AnnotationQueueListItemDto {

@@ -148,7 +148,7 @@ async function promote() {
 </template>
 
 <style scoped>
-.board-wrap { flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.board-wrap { flex: 1 0 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .progress { display: flex; align-items: center; gap: 16px; font-size: var(--mt-fs-md); }
 .progress-bar { width: 220px; }

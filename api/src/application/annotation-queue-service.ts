@@ -132,10 +132,8 @@ export interface QueueResultItem {
   needsResolution: boolean;
   /** datasets (última versión) que ya contienen un item promovido desde esta traza */
   promotedTo: PromotedTraceLocation[];
-  /** último mensaje del usuario, recortado; null si no se capturó contenido, caducó sin copia o es un item de run */
+  /** último mensaje del usuario, recortado; null si no se capturó contenido o es un item de run */
   question: string | null;
-  /** la traza ya no existe y no quedó copia */
-  expired: boolean;
 }
 
 export interface QueueResults {
@@ -249,7 +247,11 @@ export class AnnotationQueueService {
    */
   async getResults(actor: QueueActor, queueId: string, query: QueueResultsQuery = {}): Promise<QueueResults> {
     const queue = await this.requireQueue(actor.experimentId, queueId);
-    const [configs, items] = await Promise.all([this.rubricConfigs(queue), this.queues.listItems(queue.id, query.status, MAX_LIST_ITEMS)]);
+    const [configs, listed] = await Promise.all([this.rubricConfigs(queue), this.queues.listItems(queue.id, query.status, MAX_LIST_ITEMS)]);
+    // antes de contar y paginar: lo que caducó sin copia sale de la cola (ADR-084)
+    const { copies, gone } = await this.copiesFor(actor, queue.id, listed);
+    for (const item of gone) await this.queues.deleteItem(queue.id, item.id);
+    const items = listed.filter((i) => !gone.includes(i));
     const rubricIds = new Set(queue.rubric.map((r) => r.configId));
     const dataTypes = new Map(configs.map((c) => [c.id, c.dataType]));
 
@@ -274,7 +276,7 @@ export class AnnotationQueueService {
         .map((a) => ({ userId: a.annotatorId, value: a.value, comment: a.comment, createdAt: a.createdAt, name: users.get(a.annotatorId) ?? null, isReviewer: reviewerIds.has(a.annotatorId) }));
     };
 
-    const rows: Array<Omit<QueueResultItem, "question" | "expired">> = items.map((item) => {
+    const rows: Array<Omit<QueueResultItem, "question">> = items.map((item) => {
       const criteria: ResultCriterion[] = [...queue.rubric]
         .sort((a, b) => a.position - b.position)
         .filter((r) => rubricIds.has(r.configId) && dataTypes.has(r.configId))
@@ -296,14 +298,13 @@ export class AnnotationQueueService {
     const offset = Math.max(query.offset ?? 0, 0);
     const page = filtered.slice(offset, offset + limit);
     // el texto solo de la página que se devuelve
-    const copies = await this.copiesFor(actor, queue.id, page.map((r) => r.item));
     return {
       configs,
       total: filtered.length,
       items: page.map((r) => {
         const copy = copies.get(r.item.id);
         const question = (copy && questionOf(copy)?.replace(/\s+/g, " ").trim().slice(0, QUESTION_CHARS)) || null;
-        return { ...r, question, expired: r.item.targetType === "trace" && !copy };
+        return { ...r, question };
       }),
     };
   }
@@ -312,7 +313,7 @@ export class AnnotationQueueService {
   async conversation(actor: QueueActor, queueId: string, itemId: string): Promise<QueueConversation | null> {
     const queue = await this.requireQueue(actor.experimentId, queueId);
     const item = await this.requireItem(queue.id, itemId);
-    return (await this.copiesFor(actor, queue.id, [item])).get(item.id) ?? null;
+    return (await this.copiesFor(actor, queue.id, [item])).copies.get(item.id) ?? null;
   }
 
   async removeItem(experimentId: string, queueId: string, itemId: string): Promise<void> {
@@ -320,19 +321,26 @@ export class AnnotationQueueService {
     if (!(await this.queues.deleteItem(queue.id, itemId))) throw new AnnotationQueueNotFoundError(queueId, itemId);
   }
 
-  /** Lee las copias y hace ahora las que faltan (items anteriores a la copia) si su traza sigue viva. */
-  private async copiesFor(actor: QueueActor, queueId: string, items: QueueItem[]): Promise<Map<string, QueueConversation>> {
+  /**
+   * Lee las copias y hace ahora las que faltan (items anteriores a la copia). `gone` son los que no la tienen y cuya
+   * traza ya no existe. Si la lectura de trazas falla, lanza: nunca se da por caducado algo que no se ha podido leer.
+   */
+  private async copiesFor(actor: QueueActor, queueId: string, items: QueueItem[]): Promise<{ copies: Map<string, QueueConversation>; gone: QueueItem[] }> {
     const traced = items.filter((i) => i.targetType === "trace" && i.traceId);
     const copies = await this.queues.conversations(queueId, traced.map((i) => i.id));
     const missing = traced.filter((i) => !copies.has(i.id));
     const fresh = await this.copyTraces(actor, missing.map((i) => i.traceId!));
+    const gone: QueueItem[] = [];
     for (const item of missing) {
       const copy = fresh.get(item.traceId!);
-      if (!copy) continue;
+      if (!copy) {
+        gone.push(item);
+        continue;
+      }
       await this.queues.saveConversation(item.id, copy);
       copies.set(item.id, copy);
     }
-    return copies;
+    return { copies, gone };
   }
 
   private async copyTraces(actor: QueueActor, traceIds: string[]): Promise<Map<string, QueueConversation>> {

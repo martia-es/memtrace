@@ -20,7 +20,7 @@ const title = computed(() => {
   if (props.row.question) return props.row.question;
   if (!props.row.traceId) return t("queueResults.run_id_item_index", { id: shortId(props.row.datasetRunId ?? ""), index: props.row.itemIndex });
   // nunca el id de la traza: no le dice nada a nadie
-  return t(props.row.expired ? "queueBoard.expired_title" : "queueBoard.no_text_title", { date: formatDay(props.row.addedAt) });
+  return t("queueBoard.no_text_title", { date: formatDay(props.row.addedAt) });
 });
 // en la tarjeta cabe un criterio: el que está en desacuerdo o, si no, el primero con respuestas
 const criterion = computed(() => props.row.criteria.find((c) => c.status === "disagreement" && !c.resolution) ?? props.row.criteria.find((c) => c.labels.length));

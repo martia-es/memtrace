@@ -1428,7 +1428,6 @@ const es: Record<keyof typeof en, string> = {
   "queueBoard.version_note": "Cada vez que añades se crea una versión nueva del dataset.",
   "queueBoard.instructions": "Instrucciones",
   "queueBoard.pending_note": "Los revisores aún no han terminado esta.",
-  "queueBoard.expired_title": "Conversación caducada · {date}",
   "queueBoard.no_text_title": "Conversación sin texto guardado · {date}",
   "traceThreadPreview.conversation_expired": "Esta conversación caducó antes de que la cola pudiera copiarla.",
   "queueBoard.remove_from_queue": "Quitar de la cola",

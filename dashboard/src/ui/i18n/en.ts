@@ -1427,7 +1427,6 @@ export default {
   "queueBoard.version_note": "Each time you add creates a new version of the dataset.",
   "queueBoard.instructions": "Instructions",
   "queueBoard.pending_note": "Reviewers have not finished this one yet.",
-  "queueBoard.expired_title": "Expired conversation · {date}",
   "queueBoard.no_text_title": "Conversation with no saved text · {date}",
   "traceThreadPreview.conversation_expired": "This conversation expired before the queue could copy it.",
   "queueBoard.remove_from_queue": "Remove from queue",

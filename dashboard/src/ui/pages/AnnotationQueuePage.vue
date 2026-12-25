@@ -57,7 +57,11 @@ const results = useAsync(allResults);
 const me = useAsync(() => identityApi.getMe());
 // solo para las fotos de los revisores: si falla, se ven sus iniciales
 const queues = useAsync((signal) => api.listAnnotationQueues(true, signal));
-const reload = () => Promise.all([queue.run(), canCurate.value ? results.run() : null]);
+// primero los resultados: al leerlos el API saca lo caducado, y el progreso debe contarlo ya sin eso
+const reload = async () => {
+  if (canCurate.value) await results.run();
+  await queue.run();
+};
 void reload();
 void me.run();
 if (canCurate.value) void queues.run();
@@ -148,7 +152,8 @@ function open(row: QueueResultItemDto) {
 </template>
 
 <style scoped>
-.page { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 24px; background: var(--mt-bg); }
+.page { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 24px; overflow: auto; background: var(--mt-bg); }
+.page > * { flex-shrink: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .reviewer { width: 100%; max-width: 720px; font-size: var(--mt-fs-md); }
 .reviewer h2 { margin: 0 0 8px; font-size: var(--mt-fs-read); line-height: 1.4; font-weight: 800; }
