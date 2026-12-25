@@ -1,6 +1,6 @@
 ---
 id: T-20261225-chart-board
-status: in_progress
+status: verification
 phase: Fase 1 (backlog F12)
 review: human
 files:
@@ -43,16 +43,20 @@ Pulsar una tarjeta abre su detalle. Es un bloque de gráfica dentro de un Inform
 - Tipo de gráfica `board` sobre las gráficas guardadas existentes; las tarjetas son un listado, no una agregación.
 
 ## Acceptance criteria
-- [ ] Se puede crear, guardar y reabrir un tablero de conversaciones, pasos o sandboxes.
-- [ ] Las columnas salen del campo elegido; cada una muestra 20 tarjetas, su total y «Ver más».
-- [ ] El tablero se añade a un informe como bloque; su correo muestra el total por columna.
-- [ ] Las alertas y los bloques de cifra (KPI) no ofrecen tableros.
+- [x] Se puede crear, guardar y reabrir un tablero de conversaciones, pasos o sandboxes. | evidence: api: tests/integration/clickhouse.test.ts en ClickHouse desechable (37 passed) y tests/adapters/board-schema.test.ts. Sin probar en navegador
+- [x] Las columnas salen del campo elegido; cada una muestra 20 tarjetas, su total y «Ver más». | evidence: integración (columnas, total, paginación) y dashboard/tests/ui/chart-board.test.ts (1245 passed). Sin probar en navegador
+- [x] El tablero se añade a un informe como bloque; su correo muestra el total por columna. | evidence: typecheck y build del dashboard; el correo con tablero compila (typecheck api) pero no está probado
+- [x] Las alertas y los bloques de cifra (KPI) no ofrecen tableros. | evidence: alert-service.ts rechaza `board`, AlertRuleModal lo filtra y el selector KPI solo admite `number`; npm test api 1589 passed
 
 ## Assumptions
-- [ ] Como máximo 8 columnas; el resto va a «Otros».
+- [ ] Como máximo 8 columnas; con más valores, 7 y «Otros».
+- [ ] En conversaciones y sandboxes se ignoran los pasos; el constructor del tablero no tiene filtros.
+- [ ] El título de la tarjeta es la primera entrada; si no hay, el nombre del paso o el id.
+- [ ] En sandboxes, «Estado» es en marcha / parado / sin señal.
+- [ ] El tablero se elige con un selector «Gráfica | Tablero de tarjetas» encima del constructor.
 
 ## Next step
-Esperar `/approve` de la definición actualizada e implementar.
+Marta valida en el dashboard, `/confirm` y `/accept`; después, fusionar a main.
 
 ## History
 - 2026-12-25 creada en `.worktrees/chart-board`, rama `feat/chart-board`.

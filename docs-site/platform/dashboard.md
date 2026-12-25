@@ -140,6 +140,8 @@ Or build one from the panel on the left, with the result on the right. The four 
 2. **See it** — the chart updates as you go. Choose over time, bars, pie, area, a single number or a table from the selector above the chart; one is suggested for you, and a sentence under the name describes exactly what the chart shows.
 3. **Save it** — the name is suggested for you; edit it at the top of the chart and click **Save and add**. The chart goes into the section and is kept under **Saved**, so any report can use it.
 
+**Card board.** At the top of the builder, switch from **Chart** to **Card board** to see individual runs instead of a figure. Choose what each card is (**Conversations**, **Steps** or **Sandboxes**), the field that makes the columns (status, model, user, service or any detail your agent reports) and what each card shows. Each column lists its 20 most recent cards with **Show more**; after 7 columns the remaining values are grouped under **Others**. Clicking a card opens it. In the report email a board shows the total of each column, and alerts cannot use it.
+
 **Delete a saved chart** with the bin next to it under **Saved**. After you confirm, it disappears from every report that uses it and alerts on it stop measuring. This cannot be undone.
 
 **Rename things.** The names come from your agent's code, so a step called `input_guardrail` shows as "Input guardrail". If your team calls it something else you can change it in three places, all editing the same names:

@@ -900,6 +900,11 @@ export class FakeTraceApi implements TraceApi {
     return { points: [], timeseries: [] };
   }
 
+  board: import("@contract").BoardResponse = { columns: [] };
+  async getBoard(): Promise<import("@contract").BoardResponse> {
+    return structuredClone(this.board);
+  }
+
   datasets: DatasetsListResponse = { items: [] };
   async listDatasets(): Promise<DatasetsListResponse> {
     return this.datasets;
