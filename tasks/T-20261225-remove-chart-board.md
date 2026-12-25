@@ -1,6 +1,6 @@
 ---
 id: T-20261225-remove-chart-board
-status: verification
+status: done
 phase: Fase 1
 files:
   - api/
@@ -11,6 +11,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: e89ad953854d
 sessions: c6b7062b-0148-4ab8-9c18-ab2aa56141aa
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Quitar el tablero de tarjetas
 
