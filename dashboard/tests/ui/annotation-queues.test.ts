@@ -293,9 +293,15 @@ describe("AnnotationQueuePage", () => {
     expect(column("unreviewable")!.querySelector('[data-testid="queue-card"]')).not.toBeNull();
   });
 
-  it("falls back to the trace id when no content was captured", async () => {
+  it("never shows a trace id as the title: says whether it has no text or has expired", async () => {
     await open([pending]);
-    expect(column("to_review")!.querySelector('[data-testid="card-open"]')!.textContent).toContain("Trace 01234567");
+    expect(column("to_review")!.querySelector('[data-testid="card-open"]')!.textContent).toContain("Conversation with no saved text");
+    expect(body().textContent).not.toContain("Trace 01234567");
+  });
+
+  it("titles an expired conversation with no copy by its date", async () => {
+    await open([{ ...pending, expired: true }]);
+    expect(column("to_review")!.querySelector('[data-testid="card-open"]')!.textContent).toContain("Expired conversation");
   });
 
   it("loads every page of a long queue", async () => {

@@ -1,3 +1,4 @@
+import type { QueueConversation } from "@/domain/queue-conversation";
 import type { SandboxListQuery } from "@/application/ports/trace-repository";
 import type { TokenUsage } from "@/domain/model-savings";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
@@ -401,7 +402,27 @@ export class FakeAnnotationQueueRepository implements AnnotationQueueRepository 
   items: QueueItem[] = [];
   claims: Array<{ itemId: string; userId: string; completed: boolean; skipped: boolean }> = [];
   failCompleteWith?: Error;
+  copies = new Map<string, QueueConversation>();
   private seq = 0;
+
+  async conversations(queueId: string, itemIds: string[]) {
+    const mine = itemIds.filter((id) => this.items.some((i) => i.id === id && i.queueId === queueId) && this.copies.has(id));
+    return new Map(mine.map((id) => [id, this.copies.get(id)!]));
+  }
+  async conversationForTrace(experimentId: string, traceId: string) {
+    const item = this.items.find((i) => i.traceId === traceId && this.copies.has(i.id) && this.queues.some((q) => q.id === i.queueId && q.experimentId === experimentId));
+    return item ? this.copies.get(item.id)! : null;
+  }
+  async saveConversation(itemId: string, conversation: QueueConversation) {
+    this.copies.set(itemId, conversation);
+  }
+  async deleteItem(queueId: string, itemId: string) {
+    const index = this.items.findIndex((i) => i.id === itemId && i.queueId === queueId);
+    if (index < 0) return false;
+    this.items.splice(index, 1);
+    this.copies.delete(itemId);
+    return true;
+  }
 
   private id(prefix: string) {
     this.seq += 1;
@@ -491,6 +512,7 @@ export class FakeAnnotationQueueRepository implements AnnotationQueueRepository 
       const dup = this.items.some((i) => i.queueId === queueId && i.traceId === item.traceId && i.datasetRunId === item.datasetRunId && i.itemIndex === item.itemIndex);
       if (!dup) {
         this.items.push(item);
+        if (t.targetType === "trace" && t.conversation) this.copies.set(item.id, t.conversation);
         added += 1;
       }
     }

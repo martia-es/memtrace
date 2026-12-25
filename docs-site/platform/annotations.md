@@ -90,7 +90,7 @@ To promote many at once, use the board of a queue.
 
 ## The queue board
 
-Open a queue from **Review → View results**. Each conversation is a card with the user's question, in the column of its real state. Cards are not dragged: they move by themselves when someone reviews, decides or adds them to a dataset.
+Open a queue from **Review → View results**. Each conversation is a card with the user's question, in the column of its real state. When you add a trace, the queue keeps its own copy of what the user and the agent said (no system prompt or tool data), so you can still read it, review it and add it to a dataset after the trace is deleted by [retention](#conversations-kept-by-a-queue).  Cards are not dragged: they move by themselves when someone reviews, decides or adds them to a dataset.
 
 | Column | What is in it | What to do |
 |---|---|---|
@@ -104,6 +104,10 @@ Open a queue from **Review → View results**. Each conversation is a card with 
 **Only mine** leaves the cards that need something from you: to review, to decide or to add. Without captured content, a card shows the trace id instead of the question.
 
 ### Step 5: Settle a disagreement
+
+### Conversations kept by a queue
+
+The copy stays until you remove the conversation from the queue (open the card, **Remove from queue**; answers already given are kept). It is kept longer than your trace retention, so remove conversations you should not keep. A conversation that was deleted before the queue could copy it shows as **Expired conversation** with the date it was added.
 
 Open a card to see the conversation, what each reviewer answered and their comments. You can set two things:
 

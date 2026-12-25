@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { QueueResultItemDto, ScoreConfigDto } from "@contract";
-import { shortId } from "@/domain/format";
+import { formatDay, shortId } from "@/domain/format";
 import { columnOf, reviewedBy } from "@/domain/queue-board";
 import { valueLabel } from "../../score-config-form";
 import PersonAvatar from "../assistants/PersonAvatar.vue";
@@ -18,7 +18,9 @@ defineEmits<{ open: []; toggle: [] }>();
 const column = computed(() => columnOf(props.row));
 const title = computed(() => {
   if (props.row.question) return props.row.question;
-  return props.row.traceId ? t("queueResults.trace_id", { id: shortId(props.row.traceId) }) : t("queueResults.run_id_item_index", { id: shortId(props.row.datasetRunId ?? ""), index: props.row.itemIndex });
+  if (!props.row.traceId) return t("queueResults.run_id_item_index", { id: shortId(props.row.datasetRunId ?? ""), index: props.row.itemIndex });
+  // nunca el id de la traza: no le dice nada a nadie
+  return t(props.row.expired ? "queueBoard.expired_title" : "queueBoard.no_text_title", { date: formatDay(props.row.addedAt) });
 });
 // en la tarjeta cabe un criterio: el que está en desacuerdo o, si no, el primero con respuestas
 const criterion = computed(() => props.row.criteria.find((c) => c.status === "disagreement" && !c.resolution) ?? props.row.criteria.find((c) => c.labels.length));

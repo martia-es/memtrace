@@ -7,6 +7,7 @@ import { shortId } from "@/domain/format";
 import { finalValue } from "@/domain/queue-promotion";
 import { columnOf } from "@/domain/queue-board";
 import { useTraceApi } from "../../composables/useTraceApi";
+import { usePermissions } from "../../composables/usePermissions";
 import { valueChoices, valueLabel } from "../../score-config-form";
 import PersonAvatar from "../assistants/PersonAvatar.vue";
 import Button from "../Button.vue";
@@ -29,6 +30,7 @@ const route = useRoute();
 const $q = useQuasar();
 const experimentId = computed(() => route.params.experimentId as string);
 const column = computed(() => columnOf(props.row));
+const gone = ref(props.row.expired);
 const canDecide = computed(() => column.value !== "to_review" && column.value !== "unreviewable");
 const criteria = computed(() => props.row.criteria.flatMap((c) => {
   const config = props.configs.find((x) => x.id === c.configId);
@@ -53,6 +55,21 @@ const changes = computed(() =>
 );
 const settles = computed(() => column.value === "decide" && props.row.criteria.every((c) => c.status !== "disagreement" || !!values[c.configId]));
 const busy = ref(false);
+
+const { can } = usePermissions();
+const confirming = ref(false);
+async function remove() {
+  busy.value = true;
+  try {
+    await api.removeQueueItem(props.queueId, props.row.id);
+    emit("saved");
+    emit("close");
+  } catch (error) {
+    notifyError(t("queueBoard.could_not_remove"), error);
+  } finally {
+    busy.value = false;
+  }
+}
 
 function notifyError(action: string, error: unknown) {
   $q.notify({ message: `${action}: ${error instanceof Error ? error.message : String(error)}`, color: "negative", timeout: 5000 });
@@ -92,11 +109,11 @@ async function clear(configId: string) {
       <div class="top">
         <Pill :tone="column === 'decide' ? 'error' : column === 'ready' ? 'ok' : 'neutral'">{{ t(`queueBoard.${column}`) }}</Pill>
         <router-link v-for="p in row.promotedTo" :key="p.datasetId" :to="{ name: 'dataset', params: { datasetId: p.datasetId } }">{{ p.datasetName }} v{{ p.version }}</router-link>
-        <router-link v-if="row.traceId" class="push" :to="{ name: 'trace', params: { experimentId, traceId: row.traceId } }">{{ t("queueBoard.open_trace") }}</router-link>
-        <router-link v-else class="push" :to="{ name: 'runs', params: { experimentId } }">{{ t("queueResults.run_id_item_index", { id: shortId(row.datasetRunId ?? ""), index: row.itemIndex }) }}</router-link>
+        <router-link v-if="row.traceId && !gone" class="push" :to="{ name: 'trace', params: { experimentId, traceId: row.traceId } }">{{ t("queueBoard.open_trace") }}</router-link>
+        <router-link v-else-if="!row.traceId" class="push" :to="{ name: 'runs', params: { experimentId } }">{{ t("queueResults.run_id_item_index", { id: shortId(row.datasetRunId ?? ""), index: row.itemIndex }) }}</router-link>
       </div>
 
-      <TraceThreadPreview v-if="row.traceId" :trace-id="row.traceId" class="thread" />
+      <TraceThreadPreview v-if="row.traceId" :trace-id="row.traceId" :item="{ queueId, id: row.id }" class="thread" @gone="gone = true" />
 
       <p v-if="column === 'unreviewable'" class="muted">{{ t("queueResults.marked_unreviewable_by_a_reviewer_not") }}</p>
       <p v-else-if="column === 'to_review'" class="muted">{{ t("queueBoard.pending_note") }}</p>
@@ -130,6 +147,15 @@ async function clear(configId: string) {
         <Button variant="primary" :disabled="!changes.length" :loading="busy" data-testid="save-resolution" @click="save">{{ settles ? t("queueBoard.save_to_ready") : t("queueResults.save_decision") }}</Button>
         <p class="muted">{{ t("queueResults.each_reviewer_s_answer_and_your") }}</p>
       </template>
+
+      <div v-if="can('queue:manage')" class="choices">
+        <Button v-if="!confirming" variant="link" size="sm" data-testid="remove-item" @click="confirming = true">{{ t("queueBoard.remove_from_queue") }}</Button>
+        <template v-else>
+          <span class="muted">{{ t("queueBoard.remove_warning") }}</span>
+          <Button size="sm" :disabled="busy" data-testid="remove-confirm" @click="remove">{{ t("queueBoard.remove_from_queue") }}</Button>
+          <Button variant="link" size="sm" @click="confirming = false">{{ t("queueBoard.keep") }}</Button>
+        </template>
+      </div>
     </div>
   </SideDrawer>
 </template>

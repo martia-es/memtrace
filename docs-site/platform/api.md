@@ -216,6 +216,8 @@ Review workflow over traces, under `/api/v1/experiments/{experimentId}/annotatio
 | `POST /{queueId}/next` | Claim the next item for you, or get back the one you already had open. `{ item: null }` when nothing is left for you |
 | `POST /{queueId}/items/{itemId}/complete` | Send your labels: `{ labels: [{ configId, value, comment? }] }`. All `required` rubric configs must be present and each value valid. Retrying the same request is safe |
 | `POST /{queueId}/items/{itemId}/skip` | Give the item back to the pool for other reviewers |
+| `GET /{queueId}/items/{itemId}/conversation` | The copy of the conversation the queue keeps (`messages`, null if there is none) |
+| `DELETE /{queueId}/items/{itemId}` | Admin: remove the item and its copy; saved labels are kept |
 | `POST /{queueId}/items/{itemId}/unreviewable` | Admin: mark the item `skipped` so it is no longer handed out |
 | `GET /{queueId}/results` | Admin: for each item, every reviewer's label per rubric criterion `{ configId, status: "no_labels" \| "consensus" \| "disagreement", labels: [{ userId, name, value, comment, createdAt, isReviewer }], resolution }`, plus `needsResolution` (a disagreement without a decision) and `promotedTo: [{ datasetId, datasetName, version }]` (datasets whose latest version already holds an item promoted from the trace), the rubric `configs` and `total`. `?status=`, `?onlyDisagreements=true`, `?limit=` (max 200, default 50), `?offset=`. Numeric labels more than 1 apart count as a disagreement, like in [Agreement](#agreement-adr-040) |
 | `PUT /{queueId}/items/{itemId}/resolution/{configId}` | Admin: the technician's decision for one criterion, `{ value, expectedOutput? }`; creates or replaces it. Reviewers' labels are never modified |

@@ -1,6 +1,7 @@
 /** Colas de anotación (ADR-039). Lógica pura, sin I/O. */
 import { AnnotationQueueInvariantError, ValidationError } from "@/domain/errors";
 import { validateAnnotationValue, type AnnotationValue } from "@/domain/annotation";
+import type { QueueConversation } from "@/domain/queue-conversation";
 import type { ScoreConfig } from "@/domain/score-config";
 
 /** Tras este tiempo, un claim sin completar deja de contar y el item vuelve al pool. Constante global, no por cola. */
@@ -77,7 +78,7 @@ export interface QueueItem {
 
 /** Qué se añade a la cola. Los `run_item` identifican el resultado de una run por (run, posición). */
 export type QueueTarget =
-  | { targetType: "trace"; traceId: string; priority?: number | null }
+  | { targetType: "trace"; traceId: string; priority?: number | null; conversation?: QueueConversation }
   | { targetType: "run_item"; datasetRunId: string; itemIndex: number };
 
 export interface NewAnnotationQueue {

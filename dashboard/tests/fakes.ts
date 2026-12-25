@@ -810,6 +810,17 @@ export class FakeTraceApi implements TraceApi {
   }
 
   traceQueues: TraceQueuesResponse = { items: [] };
+  removedItems: string[] = [];
+  queueConversation: Array<{ role: "user" | "assistant"; text: string }> | null = null;
+
+  async getQueueItemConversation() {
+    return { messages: this.queueConversation };
+  }
+
+  async removeQueueItem(_queueId: string, itemId: string): Promise<void> {
+    this.removedItems.push(itemId);
+  }
+
   async listTraceQueues(): Promise<TraceQueuesResponse> {
     return this.traceQueues;
   }
@@ -1068,7 +1079,7 @@ export function queueItemDto(overrides: Partial<QueueItemDto> = {}): QueueItemDt
 }
 
 export function queueResultItem(overrides: Partial<QueueResultItemDto> = {}): QueueResultItemDto {
-  return { ...queueItemDto({ status: "completed" }), criteria: [], needsResolution: false, promotedTo: [], question: null, ...overrides };
+  return { ...queueItemDto({ status: "completed" }), criteria: [], needsResolution: false, promotedTo: [], question: null, expired: false, ...overrides };
 }
 
 export function queueSummary(overrides: Partial<AnnotationQueueListItemDto> = {}): AnnotationQueueListItemDto {

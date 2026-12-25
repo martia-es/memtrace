@@ -11,6 +11,7 @@ import type {
   AnnotationQueuesListResponse,
   ReviewerCandidatesResponse,
   NextQueueItemResponse,
+  QueueConversationResponse,
   QueueItemDto,
   QueueItemsResponse,
   QueueResolutionDto,
@@ -228,6 +229,14 @@ export class HttpTraceApi implements TraceApi {
 
   async markAnnotationQueueItemUnreviewable(queueId: string, itemId: string, signal?: AbortSignal) {
     return (await this.post<{ item: QueueItemDto }>(`${this.queueBase(queueId)}/items/${encodeURIComponent(itemId)}/unreviewable`, {}, signal)).item;
+  }
+
+  getQueueItemConversation(queueId: string, itemId: string, signal?: AbortSignal) {
+    return this.get<QueueConversationResponse>(`${this.queueBase(queueId)}/items/${encodeURIComponent(itemId)}/conversation`, {}, signal);
+  }
+
+  removeQueueItem(queueId: string, itemId: string, signal?: AbortSignal) {
+    return this.del(`${this.queueBase(queueId)}/items/${encodeURIComponent(itemId)}`, signal);
   }
 
   getOverview(params: RangeParams & { service?: string }, signal?: AbortSignal) {

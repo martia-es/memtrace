@@ -1,4 +1,4 @@
-import { perLocale } from "./translate";
+import { currentLocale, perLocale } from "./translate";
 
 // Números y fechas siguen el idioma activo de la interfaz (inglés por defecto).
 const number = perLocale((l) => new Intl.NumberFormat(l));
@@ -49,6 +49,11 @@ export function formatClock(iso: string, seconds = true): string {
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   return (date.getFullYear() === new Date().getFullYear() ? dateTimeThisYear() : dateTimeOtherYear()).format(date);
+}
+
+/** "Oct 10" */
+export function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString(currentLocale(), { day: "numeric", month: "short" });
 }
 
 export function shortId(id: string): string {

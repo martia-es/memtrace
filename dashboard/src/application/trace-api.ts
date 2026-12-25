@@ -9,6 +9,7 @@ import type {
   AnnotationQueuesListResponse,
   ReviewerCandidatesResponse,
   NextQueueItemResponse,
+  QueueConversationResponse,
   QueueItemDto,
   QueueItemsResponse,
   QueueResolutionDto,
@@ -236,6 +237,9 @@ export interface TraceApi {
   skipAnnotationQueueItem(queueId: string, itemId: string, signal?: AbortSignal): Promise<QueueItemDto>;
   /** Solo admin: el item deja de repartirse. */
   markAnnotationQueueItemUnreviewable(queueId: string, itemId: string, signal?: AbortSignal): Promise<QueueItemDto>;
+  /** La copia de la conversación que guarda el item, para cuando la traza ya caducó. */
+  getQueueItemConversation(queueId: string, itemId: string, signal?: AbortSignal): Promise<QueueConversationResponse>;
+  removeQueueItem(queueId: string, itemId: string, signal?: AbortSignal): Promise<void>;
   /** Colas de revisión que contienen la traza y el estado de su item (ADR-050). */
   listTraceQueues(traceId: string, signal?: AbortSignal): Promise<TraceQueuesResponse>;
   /** Solo admin (ADR-050): qué respondió cada revisor por item y criterio, con desacuerdos y resoluciones. */

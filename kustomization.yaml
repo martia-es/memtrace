@@ -133,6 +133,7 @@ configMapGenerator:
       - migrations/postgres/066_llm_settings.sql
       - migrations/postgres/067_incidents.sql
       - migrations/postgres/068_lesson_effects.sql
+      - migrations/postgres/069_queue_item_conversation.sql
     options:
       disableNameSuffixHash: true   # el Job referencia el nombre fijo del ConfigMap
   - name: clickhouse-config
