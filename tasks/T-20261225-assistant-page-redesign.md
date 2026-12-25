@@ -1,6 +1,6 @@
 ---
 id: T-20261225-assistant-page-redesign
-status: verification
+status: done
 phase: Fase 1 (Trace, dashboard)
 review: human
 files:
@@ -17,6 +17,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: 5da75e8e14c1
 sessions: bd09329a-aaf0-4d29-8d5a-1b8d3e3295e0
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Ficha del asistente con menos carga y más color
 
@@ -69,13 +71,13 @@ Paneles laterales: accesos de un entorno · causas y cambios
 - [x] `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: typecheck sin errores, 1253 tests pasan, build correcto
 
 ## Assumptions
-- [ ] Las alertas dejan de tener su propia cifra: las activas van a la tarjeta de avisos y «ninguna activa» se lee en Security
-- [ ] Editar, repositorio, CI, personas y trazas van en el «⋯» de la cabecera; desplegar, sincronizar, editar y detalles, en el «⋯» de cada entorno
-- [ ] El botón Chat de la cabecera abre producción si se puede hablar con ella; si no, el primer entorno disponible
-- [ ] Bloquear, evidencia, quitar declaración y vincular al catálogo van en el «⋯» de cada conexión; Approve queda a la vista
-- [ ] El icono del asistente es genérico, igual para todos; el sol y nube del diseño era solo un ejemplo
-- [ ] La tarjeta de avisos también se pone coral si falla más del 5 % de las ejecuciones del periodo; si no, diría «Todo en orden» junto a «Algunas ejecuciones están fallando»
-- [ ] El estado general (Sano, Caído en PRO, Sin desplegar) pasa a la cabecera, junto al responsable; los nombres y roles del equipo se leen al pasar el ratón por las fotos
+- [x] Las alertas dejan de tener su propia cifra: las activas van a la tarjeta de avisos y «ninguna activa» se lee en Security | confirmed: Marta 2026-12-25
+- [x] Editar, repositorio, CI, personas y trazas van en el «⋯» de la cabecera; desplegar, sincronizar, editar y detalles, en el «⋯» de cada entorno | confirmed: Marta 2026-12-25
+- [x] El botón Chat de la cabecera abre producción si se puede hablar con ella; si no, el primer entorno disponible | confirmed: Marta 2026-12-25
+- [x] Bloquear, evidencia, quitar declaración y vincular al catálogo van en el «⋯» de cada conexión; Approve queda a la vista | confirmed: Marta 2026-12-25
+- [x] El icono del asistente es genérico, igual para todos; el sol y nube del diseño era solo un ejemplo | confirmed: Marta 2026-12-25
+- [x] La tarjeta de avisos también se pone coral si falla más del 5 % de las ejecuciones del periodo; si no, diría «Todo en orden» junto a «Algunas ejecuciones están fallando» | confirmed: Marta 2026-12-25
+- [x] El estado general (Sano, Caído en PRO, Sin desplegar) pasa a la cabecera, junto al responsable; los nombres y roles del equipo se leen al pasar el ratón por las fotos | confirmed: Marta 2026-12-25
 
 ## Next step
 Marta prueba la rama. La página se vio pintada en Chrome con datos de ejemplo, no con los del clúster: la extensión de Chrome no conectaba.
