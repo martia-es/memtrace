@@ -88,3 +88,7 @@ The text is produced either by the user's own LLM from the SDK (`memtrace.mem.di
 * **Trace stamp**: span attribute `memtrace.lessons` = `id@version,…`, the input of the effect measurement (phase 2.4).
 * **Agent API key** (the security boundary): it can read findings, **propose** lessons and read the active ones of **its own** agent. Every transition, edit and activation still requires a signed-in person. A proposal made with the key records the key's creator and the label `api-key`.
 
+
+## Amendment (2026-12-25): measuring whether a rule works
+
+For each rule turned on, per environment, MemTrace counts the share of conversations that fail for the cause of the finding it came from, before and after `activated_at`. The rule works if the share is at most half; it is judged from 30 conversations on. A rule that does not work raises one bell notice per activation and is **never turned off automatically**. Rules written by hand have no cause and are not measured. The counts come from `mem_episodes` (environment from the spans of each trace); the cause, baseline and notice are kept in Postgres `lesson_effects`, so they outlive the discovery run. The worker is the alerts CronJob. Considered and rejected: a control group without the rule (keeps failing for those users) and counting the stamp `memtrace.lessons` only (no "before").

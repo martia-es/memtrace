@@ -1,4 +1,4 @@
-import type { LessonContentDto, LessonDetailDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto } from "@contract";
+import type { LessonContentDto, LessonDetailDto, LessonEffectDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto } from "@contract";
 import type { LessonApi, NewLessonInput } from "@/application/lesson-api";
 import { ApiError } from "@/application/trace-api";
 
@@ -18,6 +18,9 @@ export class HttpLessonApi implements LessonApi {
 
   async list(experimentId: string, signal?: AbortSignal): Promise<LessonSummaryDto[]> {
     return (await this.request<{ items: LessonSummaryDto[] }>("GET", this.base(experimentId), undefined, signal)).items;
+  }
+  async effects(experimentId: string, signal?: AbortSignal): Promise<LessonEffectDto[]> {
+    return (await this.request<{ items: LessonEffectDto[] }>("GET", `${this.base(experimentId)}/effects`, undefined, signal)).items;
   }
   get(experimentId: string, lessonId: string, signal?: AbortSignal): Promise<LessonDetailDto> {
     return this.request("GET", `${this.base(experimentId)}/${e(lessonId)}`, undefined, signal);
