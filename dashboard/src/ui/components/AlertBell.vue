@@ -69,6 +69,11 @@ onBeforeUnmount(() => clearInterval(timer));
 /** «Manage alerts» abre las del agente que se está mirando, o las del primero que dispara. */
 const manageExperimentId = computed(() => (route.params.experimentId as string | undefined) ?? items.value[0]?.experimentId ?? earlier.value[0]?.experimentId ?? "");
 
+function openNotification(n: { kind: string; experimentId: string; ruleId: string | null }) {
+  if (n.kind !== "lesson_not_working" || !n.ruleId) return go(n.experimentId);
+  menu.value?.hide();
+  void router.push({ name: "learning-rule", params: { experimentId: n.experimentId, lessonId: n.ruleId } });
+}
 function go(experimentId: string) {
   menu.value?.hide();
   void router.push({ name: "alerts", params: { experimentId } });
@@ -184,7 +189,7 @@ const label = computed(() => {
 
         <template v-if="showEarlier && earlierShown.length > 0">
           <p class="title">{{ t("bell.earlier") }}</p>
-          <MenuItem v-for="n in earlierShown" :key="n.id" data-testid="bell-notification" @click="go(n.experimentId)">
+          <MenuItem v-for="n in earlierShown" :key="n.id" data-testid="bell-notification" @click="openNotification(n)">
             <span class="icon" :class="`t-${notificationView(n).tone}`" aria-hidden="true">
               <svg v-if="n.kind === 'resolved'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
               <svg v-else-if="n.kind.startsWith('budget_')" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>

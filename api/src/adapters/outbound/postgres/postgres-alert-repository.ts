@@ -225,6 +225,13 @@ export class PostgresAlertRepository implements AlertRepository {
            FROM budget_notifications bn JOIN experiments ex ON ex.id = bn.experiment_id LEFT JOIN cost_budgets b ON b.experiment_id = bn.experiment_id
           WHERE bn.experiment_id = ANY($1::uuid[]) AND bn.notified_at >= $2
             AND NOT (bn.level = 'warning' AND EXISTS (SELECT 1 FROM budget_notifications x WHERE x.experiment_id = bn.experiment_id AND x.month = bn.month AND x.level = 'exceeded'))
+         UNION ALL
+         SELECT 'l:' || le.lesson_id::text || ':' || le.environment || ':' || le.version::text, 'lesson_not_working', le.not_working_at, l.experiment_id, ex.name,
+                le.lesson_id, v.title, NULL::text, NULL::text, NULL::float8, NULL::float8, NULL::float8, NULL::int,
+                NULL::int, NULL::float8, 0, NULL::jsonb
+           FROM lesson_effects le JOIN lessons l ON l.id = le.lesson_id JOIN experiments ex ON ex.id = l.experiment_id
+           JOIN lesson_versions v ON v.lesson_id = le.lesson_id AND v.version = le.version
+          WHERE l.experiment_id = ANY($1::uuid[]) AND le.not_working_at >= $2
        ) n ORDER BY n.at DESC, n.id DESC LIMIT $3`,
       [ids, since, limit],
     );

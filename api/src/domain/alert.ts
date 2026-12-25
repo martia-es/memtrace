@@ -131,7 +131,7 @@ export interface AlertEvent {
   emailed: number;
 }
 
-export type NotificationKind = "fired" | "resolved" | "budget_warning" | "budget_exceeded" | "budget_forecast";
+export type NotificationKind = "fired" | "resolved" | "budget_warning" | "budget_exceeded" | "budget_forecast" | "lesson_not_working";
 
 /**
  * Un aviso de la campana (ADR-094): una alerta que se disparó o se resolvió, o un aviso de presupuesto. Los campos de la alerta son

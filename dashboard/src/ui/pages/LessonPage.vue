@@ -5,6 +5,7 @@ import type { LessonContentDto, LessonStatusDto } from "@contract";
 import Button from "../components/Button.vue";
 import Card from "../components/Card.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
+import LessonEffectCard from "../components/LessonEffectCard.vue";
 import LessonFormModal from "../components/LessonFormModal.vue";
 import LoadingState from "../components/LoadingState.vue";
 import Modal from "../components/Modal.vue";
@@ -25,7 +26,12 @@ const { can } = usePermissions();
 const experimentId = computed(() => String(route.params.experimentId));
 const lessonId = computed(() => String(route.params.lessonId));
 const detail = useAsync((signal) => api.get(experimentId.value, lessonId.value, signal));
-watch(lessonId, () => void detail.run(), { immediate: true });
+const effects = useAsync((signal) => api.effects(experimentId.value, signal));
+watch(lessonId, () => {
+  void detail.run();
+  void effects.run();
+}, { immediate: true });
+const ownEffects = computed(() => (effects.data.value ?? []).filter((e) => e.lessonId === lessonId.value));
 
 const summary = computed(() => detail.data.value?.summary);
 const status = computed(() => summary.value?.lesson.status);
@@ -45,7 +51,7 @@ async function act(change: () => Promise<unknown>): Promise<boolean> {
     actionError.value = describeApiError(error as Error);
     return false;
   } finally {
-    await detail.run();
+    await Promise.all([detail.run(), effects.run()]);
     busy.value = false;
   }
 }
@@ -115,6 +121,8 @@ const canApprove = computed(() => can("lesson:approve"));
           <Button v-if="canApprove && (status === 'approved' || status === 'obsolete')" variant="danger" :disabled="busy" @click="retiring = true">{{ t('learning.retire') }}</Button>
         </div>
       </Card>
+
+      <LessonEffectCard v-for="effect in ownEffects" :key="effect.environment" :effect="effect" />
 
       <Card v-if="status === 'approved'" padding="lg" gap="md">
         <h3>{{ t('learning.environments') }}</h3>

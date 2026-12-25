@@ -69,6 +69,9 @@ import { PromptFailureService } from "@/application/prompt-failure-service";
 import { PromptMapService } from "@/application/prompt-map-service";
 import { ChartCatalogService } from "@/application/chart-catalog-service";
 import { LessonService } from "@/application/lesson-service";
+import { LessonEffectService } from "@/application/lesson-effect-service";
+import { PostgresLessonEffectRepository } from "@/adapters/outbound/postgres/postgres-lesson-effect-repository";
+import { ClickHouseLessonOutcomeReader } from "@/adapters/outbound/clickhouse/clickhouse-lesson-outcome-reader";
 import { LessonDraftService } from "@/application/lesson-draft-service";
 import { PostgresLessonRepository } from "@/adapters/outbound/postgres/postgres-lesson-repository";
 import { MAX_RETENTION_DAYS } from "@/domain/retention";
@@ -136,6 +139,7 @@ const globalForContainer = globalThis as unknown as {
   __memtracePrompts?: PromptService;
   __memtraceChartCatalog?: ChartCatalogService;
   __memtraceLessons?: LessonService;
+  __memtraceLessonEffects?: LessonEffectService;
   __memtraceAudit?: AuditService;
   __memtraceRetention?: RetentionService;
   __memtraceModelQuality?: ModelQualityService;
@@ -588,6 +592,22 @@ export function getExport(): ExportService {
 export function getLessons(): LessonService {
   if (!globalForContainer.__memtraceLessons) globalForContainer.__memtraceLessons = new LessonService(new PostgresLessonRepository(getPostgresPool()));
   return globalForContainer.__memtraceLessons;
+}
+
+export function getLessonEffects(): LessonEffectService {
+  if (!globalForContainer.__memtraceLessonEffects) {
+    const config = configFromEnv();
+    const identity = new PostgresIdentityRepository(getPostgresPool());
+    globalForContainer.__memtraceLessonEffects = new LessonEffectService(
+      new PostgresLessonEffectRepository(getPostgresPool()),
+      new ClickHouseLessonOutcomeReader(createReadOnlyClient(config), config.database, config.maxConcurrentQueries),
+      async (experimentId) => {
+        const found = await identity.getExperiment(experimentId);
+        return found ? { experimentId: found.id, serviceName: found.serviceName } : null;
+      },
+    );
+  }
+  return globalForContainer.__memtraceLessonEffects;
 }
 
 export function getChartCatalog(): ChartCatalogService {

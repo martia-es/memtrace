@@ -12,6 +12,9 @@ import { NoopEmailSender, ResendEmailSender } from "@/adapters/outbound/email/re
 import { PostgresAlertRepository } from "@/adapters/outbound/postgres/postgres-alert-repository";
 import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
 import { configFromEnv, createPool } from "@/adapters/outbound/postgres/client";
+import { PostgresLessonEffectRepository } from "@/adapters/outbound/postgres/postgres-lesson-effect-repository";
+import { ClickHouseLessonOutcomeReader } from "@/adapters/outbound/clickhouse/clickhouse-lesson-outcome-reader";
+import { LessonEffectService } from "@/application/lesson-effect-service";
 import { AlertEvaluator } from "@/application/alert-evaluator";
 import { TraceAlertMetricSource } from "@/application/alert-metric-source";
 import { TraceQueryService } from "@/application/trace-query-service";
@@ -54,6 +57,16 @@ async function main() {
     const incidents = await new IncidentNotifier(new PostgresIncidentRepository(pool), email, appUrl).run();
     if (incidents.notices > 0 || incidents.failed > 0) console.log(`[incidents] notices=${incidents.notices} failed=${incidents.failed}`);
     if (incidents.failed > 0) process.exitCode = 1;
+    const effects = await new LessonEffectService(
+      new PostgresLessonEffectRepository(pool),
+      new ClickHouseLessonOutcomeReader(read, clickhouse.database, clickhouse.maxConcurrentQueries),
+      async (experimentId) => {
+        const found = await identity.getExperiment(experimentId);
+        return found ? { experimentId: found.id, serviceName: found.serviceName } : null;
+      },
+    ).evaluate();
+    if (effects.notWorking > 0 || effects.failed > 0) console.log(`[lesson-effect] rules=${effects.rules} notWorking=${effects.notWorking} failed=${effects.failed}`);
+    if (effects.failed > 0) process.exitCode = 1;
     const purged = await repo.purgeEventsOlderThan(new Date(Date.now() - EVENT_RETENTION_DAYS * 86_400_000));
     if (purged > 0) console.log(`[alerts] history entries purged=${purged}`);
     if (summary.failed > 0) process.exitCode = 1;

@@ -1,4 +1,4 @@
-import type { LessonContentDto, LessonDetailDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto } from "@contract";
+import type { LessonContentDto, LessonDetailDto, LessonEffectDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto } from "@contract";
 
 export interface NewLessonInput extends LessonContentDto {
   findingId?: string;
@@ -9,6 +9,7 @@ export interface NewLessonInput extends LessonContentDto {
 /** Puerto de las lecciones de Mem (ADR-104). */
 export interface LessonApi {
   list(experimentId: string, signal?: AbortSignal): Promise<LessonSummaryDto[]>;
+  effects(experimentId: string, signal?: AbortSignal): Promise<LessonEffectDto[]>;
   get(experimentId: string, lessonId: string, signal?: AbortSignal): Promise<LessonDetailDto>;
   draft(experimentId: string, input: { findingId: string; from: string; to: string }): Promise<LessonDraftResponse>;
   propose(experimentId: string, input: NewLessonInput): Promise<LessonSummaryDto>;

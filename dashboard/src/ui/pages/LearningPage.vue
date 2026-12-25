@@ -6,6 +6,8 @@ import Button from "../components/Button.vue";
 import Card from "../components/Card.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
+import LessonEffectBars from "../components/LessonEffectBars.vue";
+import LessonEffectPill from "../components/LessonEffectPill.vue";
 import LessonFormModal from "../components/LessonFormModal.vue";
 import LoadingState from "../components/LoadingState.vue";
 import PageHeader from "../components/PageHeader.vue";
@@ -17,6 +19,7 @@ import { usePermissions } from "../composables/usePermissions";
 import { useTraceApi } from "../composables/useTraceApi";
 import { describeApiError } from "@/application/describe-api-error";
 import { formatCount, formatPercent } from "@/domain/format";
+import { worstEffect } from "@/domain/lesson-effect";
 import { presentFinding } from "@/domain/mem-finding";
 import { t } from "../i18n";
 
@@ -31,7 +34,12 @@ const experimentId = computed(() => String(route.params.experimentId));
 const patterns = useAsync((signal) => api.getMemPatterns(filters.resolve(), signal));
 const lessons = useAsync((signal) => lessonApi.list(experimentId.value, signal));
 watch(filters.rangeSig, () => void patterns.run(), { immediate: true });
-watch(experimentId, () => void lessons.run(), { immediate: true });
+const effects = useAsync((signal) => lessonApi.effects(experimentId.value, signal));
+watch(experimentId, () => {
+  void lessons.run();
+  void effects.run();
+}, { immediate: true });
+const effectOf = (lessonId: string) => worstEffect(effects.data.value ?? [], lessonId);
 
 const all = computed(() => lessons.data.value ?? []);
 const waiting = computed(() => all.value.filter((l) => l.lesson.status === "proposed" || l.lesson.status === "reviewed"));
@@ -113,7 +121,11 @@ const ruleLink = (lessonId: string) => ({ name: "learning-rule", params: { exper
           <p class="muted">{{ item.environments.length > 0 ? t('learning.where', { envs: item.environments.join(', ') }) : t('learning.nowhere') }}</p>
         </div>
         <div class="actions">
-          <Pill :tone="item.lesson.status === 'approved' ? 'ok' : 'neutral'">{{ t(`learning.status_${item.lesson.status}`) }}</Pill>
+          <template v-if="effectOf(item.lesson.id)">
+            <LessonEffectBars :effect="effectOf(item.lesson.id)!" />
+            <LessonEffectPill :status="effectOf(item.lesson.id)!.status" />
+          </template>
+          <Pill v-else :tone="item.lesson.status === 'approved' ? 'ok' : 'neutral'">{{ t(`learning.status_${item.lesson.status}`) }}</Pill>
           <Button size="sm" :to="ruleLink(item.lesson.id)">{{ t('learning.open') }}</Button>
         </div>
       </article>

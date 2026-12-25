@@ -349,5 +349,5 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 - [x] Tarjetas de Patrones: tendencia por versión de prompt, «Proponer arreglo» (código copiable de `memtrace.mem`, solo en fallos que dependen del agente) y, en límites de peticiones y timeouts, enlace a Alertas (propuesta de interfaz aprobada el 2026-11-27)
 - [x] Pantalla *Learning* (problemas, borrador con el modelo de la organización o a mano, revisar, aprobar y activar por entorno; sustituye a Patterns). *Pendiente*: «Comprobar Mem», prueba en conversaciones pasadas y efecto de cada regla
 - [x] `lessons.get` en los SDK Python y TypeScript, para rellenar `{{lessons}}`, con la regla usada sellada en la traza ([ADR-104](adrs/governance/adr-104-mem-lessons-data-model-states-and-permissions.md), ampliación)
-- [ ] Medición de efecto y reincidencia, con alerta
+- [x] Medición de efecto y reincidencia, con aviso en la campana (antes y después por regla y entorno, [ADR-104](adrs/governance/adr-104-mem-lessons-data-model-states-and-permissions.md))
 - [ ] Documentación de integración con agentes

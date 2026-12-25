@@ -64,6 +64,17 @@ const system = prompt.compile({ city, lessons: rules.text });
 - Answers are cached for a minute. If MemTrace cannot be reached you get the last known rules, or none: it never raises.
 - Call it inside the turn so the trace records which rules were used (`memtrace.lessons`). In Python async code use `await lessons.aget(...)`.
 
+## Is the rule working?
+
+For every rule that comes from a detected problem, MemTrace counts how often that failure happens in each environment before and after turning the rule on.
+
+- **Working**: it happens at most half as often as before.
+- **Not working**: it does not drop that much. You get a notice in the bell; the rule stays on until you decide.
+- **Measuring**: fewer than 30 conversations with the rule.
+- **Not measured**: rules written by hand have no failure to count.
+
+"Before" is the 30 days before you turned it on, or what was measured when the problem was found if there are too few conversations. Turning it on again or changing its text starts over. It needs `MEMTRACE_ENVIRONMENT` set in your agent.
+
 ## Tell Mem how a run ended
 
 Mem estimates whether a run failed from errors, retry loops, evaluator scores and 👍/👎. A run with **none of those signals is `unknown`**, not "ok": an agent that answers badly without an error would otherwise look correct and distort the rules. If your agent knows the result, put it on the root span of the trace (OpenTelemetry attribute, any language):

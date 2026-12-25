@@ -168,6 +168,7 @@ export function notificationView(
   }
   if (n.kind === "budget_exceeded") return { title: t("alertFmt.budgetExceeded"), text: spent(t("alertFmt.wentOver", { budget: budget ?? "" })), detail: estimate, tone: "error", cta };
   if (n.kind === "budget_forecast") return { title: t("alertFmt.forecastTitle"), text: budget === null ? gone : t("alertFmt.forecast", { budget }), detail: "", tone: "warn", cta };
+  if (n.kind === "lesson_not_working") return { title: t("learning.effect.notice"), text: n.ruleName ?? "", detail: "", tone: "warn", cta: t("learning.effect.seeRule") };
   const name = n.ruleName ?? t("alertFmt.anAlert");
   const metric = n.metric ?? "custom";
   const comparator = n.comparator ?? "above";

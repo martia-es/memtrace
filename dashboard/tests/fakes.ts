@@ -68,6 +68,7 @@ import type {
   OverviewResponse,
   MemPatternsResponse,
   LessonDetailDto,
+  LessonEffectDto,
   LessonSummaryDto,
   LessonContentDto,
   LessonStatusDto,
@@ -1200,6 +1201,10 @@ export class FakeLessonApi implements LessonApi {
   draftError: Error | null = null;
   calls: unknown[][] = [];
   detail: LessonDetailDto | null = null;
+  effectItems: LessonEffectDto[] = [];
+  async effects(): Promise<LessonEffectDto[]> {
+    return this.effectItems;
+  }
   async list() {
     return this.items;
   }

@@ -1997,9 +1997,24 @@ export interface OpenAlertsDto {
   items: OpenAlertDto[];
 }
 
+/** ¿Funciona una regla activa? Fallos de su causa antes y después, por entorno (ADR-104). */
+export interface LessonEffectDto {
+  lessonId: string;
+  environment: string;
+  version: number;
+  activatedAt: string;
+  status: "measuring" | "working" | "not_working" | "unmeasured";
+  before: { total: number; failed: number } | null;
+  after: { total: number; failed: number };
+  /** tasa máxima (0–1) para darla por buena */
+  targetRate: number | null;
+  minSample: number;
+  daily: Array<{ day: string; total: number; failed: number }>;
+}
+
 export interface NotificationDto {
   id: string;
-  kind: "fired" | "resolved" | "budget_warning" | "budget_exceeded" | "budget_forecast";
+  kind: "fired" | "resolved" | "budget_warning" | "budget_exceeded" | "budget_forecast" | "lesson_not_working";
   at: string;
   experimentId: string;
   experimentName: string;
