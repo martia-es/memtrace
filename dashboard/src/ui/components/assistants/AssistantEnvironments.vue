@@ -36,7 +36,7 @@ const talk = (d: DeploymentSummaryDto) =>
 
 <template>
   <div class="envs">
-    <EmptyState v-if="card.deployments.length === 0" class="guide" icon="cloud_off" :title="t('assistantEnvironments.no_deployments_yet')">
+    <EmptyState v-if="card.deployments.length === 0" icon="cloud_off" :title="t('assistantEnvironments.no_deployments_yet')">
       {{ t("assistantEnvironments.add_the_api_of_this_assistant") }}
       <section class="setup" data-testid="setup-guide">
         <h3>{{ t("assistantEnvironments.set_up") }}</h3>
@@ -81,13 +81,10 @@ const talk = (d: DeploymentSummaryDto) =>
 </template>
 
 <style scoped>
-.envs { display: flex; flex-direction: column; gap: 14px; }
-/* el texto del estado vacío, legible sobre el fondo de la cabecera */
-.guide :deep(.martia-empty__title), .guide :deep(.martia-empty__body) { color: var(--mt-hero-ink); }
-.guide .setup { color: var(--mt-ink); }
+.envs { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; border-top: 1px solid var(--mt-line-2); }
 /* columnas compartidas por todas las filas, para que las barras de los entornos se comparen de un vistazo */
-.rows { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto auto; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.envs .add { align-self: flex-start; color: var(--mt-hero-ink); }
+.rows { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto auto; gap: 14px 16px; margin: 0; padding: 0; list-style: none; }
+.envs .add { align-self: flex-start; }
 .panel { display: flex; flex-direction: column; gap: 14px; }
 .muted { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
 .setup { max-width: 520px; margin: 18px auto 0; padding: 14px 18px; text-align: left; background: var(--mt-card); border: 1px solid var(--mt-line); border-radius: var(--mt-radius); color: var(--mt-ink); }

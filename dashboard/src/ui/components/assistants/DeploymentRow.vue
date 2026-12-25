@@ -52,7 +52,7 @@ async function checkNow() {
       <span v-if="deployment.healthLatencyMs !== null">{{ t("assistantHero.latency", { value: formatDuration(deployment.healthLatencyMs) }) }}</span>
       <Button variant="link" class="access" :title="t('deploymentCard.show_who_can_call_it')" data-testid="open-access" @click="emit('open')">{{ accessSummary(deployment) }}</Button>
     </div>
-    <Button variant="icon" size="sm" class="more" :loading="checking" :aria-label="t('assistantHero.env_more', { env: deployment.environment.label })" aria-haspopup="menu" data-testid="env-menu">
+    <Button size="sm" class="more" :loading="checking" :aria-label="t('assistantHero.env_more', { env: deployment.environment.label })" aria-haspopup="menu" data-testid="env-menu">
       <q-icon v-if="!checking" name="more_horiz" size="18px" />
       <Menu auto-close anchor="bottom right" self="top right" :offset="[0, 6]">
         <MenuItem v-if="deployable" data-testid="deploy" @click="emit('deploy')">{{ t("deploymentCard.deploy") }}</MenuItem>
@@ -69,16 +69,16 @@ async function checkNow() {
 .env { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; row-gap: 6px; }
 .name { display: flex; align-items: center; gap: 10px; }
 .name b { font-weight: 800; }
-.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; color: var(--mt-hero-muted); font-size: var(--mt-fs-sm); }
-.facts b { color: var(--mt-hero-ink); font-size: var(--mt-fs-md); font-weight: 800; }
-.facts .access { color: var(--mt-hero-ink); font-size: var(--mt-fs-sm); text-decoration: underline; text-underline-offset: 3px; }
-.env .more, .env .more:hover { background: var(--mt-hero-soft); color: var(--mt-hero-ink); }
-/* sobre el fondo oscuro la altura también dice el estado, no solo el color */
-.health { height: 36px; }
-.health :deep(.bar) { border-radius: 2px; background: var(--mt-hero-up); }
-.health :deep(.bar.degraded) { height: 70%; background: var(--mt-warn); }
-.health :deep(.bar.down) { height: 40%; background: var(--mt-highlight); }
-.health :deep(.bar.unknown), .health :deep(.bar.none) { height: 14%; background: color-mix(in srgb, var(--mt-hero-ink) 35%, transparent); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
+.facts b { color: var(--mt-ink); font-size: var(--mt-fs-md); font-weight: 800; }
+.facts .access { font-size: var(--mt-fs-sm); }
+.env .more { padding: 0 6px; }
+/* la altura también dice el estado, no solo el color */
+.health { height: 24px; }
+.health :deep(.bar) { border-radius: 2px; background: color-mix(in srgb, var(--mt-ok) 65%, var(--mt-card)); }
+.health :deep(.bar.degraded) { height: 75%; background: var(--mt-warn); }
+.health :deep(.bar.down) { height: 45%; background: var(--mt-err); }
+.health :deep(.bar.unknown), .health :deep(.bar.none) { height: 20%; background: var(--mt-line); }
 @media (max-width: 899px) {
   .env .more { grid-column: 2; grid-row: 1; }
   .health { grid-column: 1 / -1; grid-row: 2; }

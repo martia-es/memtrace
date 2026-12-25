@@ -33,7 +33,7 @@ const toggle = (stage: FunnelStageDto) => (selected.value = selected.value === s
     <p v-if="funnel.counts.failed === 0" class="muted">{{ t("agentSummary.funnel_none") }}</p>
     <template v-else>
       <div class="steps">
-        <Button v-for="s in STAGES" :key="s" variant="link" class="step" :class="[`s-${s}`, { on: selected === s }]" :aria-pressed="selected === s" :data-testid="`funnel-${s}`" @click="toggle(s)">
+        <Button v-for="s in STAGES" :key="s" variant="link" class="step" :class="{ on: selected === s }" :aria-pressed="selected === s" :data-testid="`funnel-${s}`" @click="toggle(s)">
           <span class="label">{{ t(`agentSummary.funnel_${s}`) }}</span><span class="track"><span class="fill" :style="{ width: width(s) }" /></span><b>{{ funnel.counts[s] }}</b>
         </Button>
       </div>
@@ -57,7 +57,7 @@ const toggle = (stage: FunnelStageDto) => (selected.value = selected.value === s
 </template>
 
 <style scoped>
-.funnel { gap: 10px; }
+.funnel { gap: 10px; padding: 20px; }
 .head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .head h3 { margin: 0; flex: 1 0 auto; font-size: var(--mt-fs-lg); font-weight: 800; }
 .muted { margin: 0; color: var(--mt-muted); font-size: var(--mt-fs-sm); }
@@ -65,13 +65,9 @@ const toggle = (stage: FunnelStageDto) => (selected.value = selected.value === s
 .steps .step { display: flex; align-items: center; gap: 12px; width: 100%; padding: 4px 6px; color: var(--mt-ink); text-decoration: none; }
 .steps .step:hover, .steps .step.on { background: var(--mt-bg); }
 .label { width: 92px; flex: none; text-align: left; color: var(--mt-muted); }
-.track { flex: 1; min-width: 0; height: 28px; }
-.fill { display: block; height: 100%; border-radius: var(--mt-radius-sm); }
+.track { flex: 1; min-width: 0; height: 14px; }
+.fill { display: block; height: 100%; border-radius: var(--mt-radius-xs); background: var(--mt-brand); }
 .step b { min-width: 28px; text-align: right; font-size: var(--mt-fs-lg); font-weight: 800; }
-.s-failed .fill { background: var(--mt-highlight); }
-.s-reviewed .fill { background: var(--mt-warn); }
-.s-in_dataset .fill { background: var(--mt-brand); }
-.s-fixed .fill { background: var(--mt-ok); }
 .list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .list li { display: flex; align-items: center; gap: 12px; font-size: var(--mt-fs-md); }
 .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }

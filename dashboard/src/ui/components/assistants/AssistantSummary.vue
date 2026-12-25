@@ -115,7 +115,7 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
       </div>
       <LoadingState v-if="!data" size="md" />
       <div v-else class="cards">
-        <Card v-for="c in data.cards" :key="c.id" as="router-link" :to="{ name: LINK[c.id], params: { experimentId } }" class="kpi" :class="`k-${c.id}`" :data-testid="`summary-card-${c.id}`">
+        <Card v-for="c in data.cards" :key="c.id" as="router-link" :to="{ name: LINK[c.id], params: { experimentId } }" class="kpi" :data-testid="`summary-card-${c.id}`">
           <span class="kpi-label"><span class="kpi-icon" aria-hidden="true"><q-icon :name="ICON[c.id]" size="18px" /></span>{{ c.label }}</span>
           <span class="kpi-value" :class="TONE_CLASS[c.tone]">{{ c.value }}</span>
           <span v-if="c.progress !== null" class="bar" aria-hidden="true"><span class="fill" :class="TONE_CLASS[c.tone]" :style="{ width: `${c.progress}%` }" /></span>
@@ -173,12 +173,8 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(180px, 22%), 1fr)); gap: 16px; }
 .kpi { gap: 8px; text-decoration: none; color: inherit; }
 .kpi:hover { border-color: var(--mt-accent); }
-.kpi-label { display: flex; align-items: center; gap: 10px; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-muted); }
-.kpi-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; }
-.k-reliability .kpi-icon { background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
-.k-cost .kpi-icon { background: var(--mt-accent-soft); color: var(--mt-accent-text); }
-.k-quality .kpi-icon { background: var(--mt-warn-bg); color: var(--mt-warn-ink); }
-.k-security .kpi-icon { background: var(--mt-highlight-soft); color: var(--mt-highlight-ink); }
+.kpi-label { display: flex; align-items: center; gap: 8px; font-size: var(--mt-fs-md); font-weight: 700; color: var(--mt-muted); }
+.kpi-icon { display: flex; color: var(--mt-accent); }
 .kpi-value { font-size: var(--mt-fs-kpi); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 .kpi-value.t-error { color: var(--mt-err-ink); }
 .kpi-value.t-warn { color: var(--mt-warn-ink); }
@@ -186,9 +182,8 @@ const TONE_CLASS: Record<SummaryTone, string> = { ok: "t-ok", warn: "t-warn", er
 .kpi-delta.t-ok { color: var(--mt-ok-ink); }
 .kpi-delta.t-error { color: var(--mt-err-ink); }
 .kpi-sub { font-size: var(--mt-fs-sm); color: var(--mt-muted); }
-.bar { display: block; height: 6px; border-radius: 3px; background: var(--mt-line-2); }
-.fill { display: block; height: 100%; border-radius: 3px; background: var(--mt-brand); }
-.fill.t-ok { background: var(--mt-ok); }
+.bar { display: block; height: 4px; border-radius: 2px; background: var(--mt-line-2); }
+.fill { display: block; height: 100%; border-radius: 2px; background: var(--mt-accent); }
 .fill.t-warn { background: var(--mt-warn); }
 .fill.t-error { background: var(--mt-err); }
 .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 16px; }

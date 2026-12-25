@@ -57,7 +57,7 @@ const KIND_ICON: Record<ConnectionKindDto, string> = { mcp_server: "dns", tool: 
 const kindLabel = (k: ConnectionKindDto) => (k === "mcp_server" ? t("assistantConnections.kind_mcp_server") : k === "tool" ? t("assistantConnections.kind_tool") : t("assistantConnections.kind_agent"));
 const STATUS = {
   approved: { tone: "ok", get label() { return t("assistantConnections.approved"); } },
-  pending: { tone: "warn", get label() { return t("assistantConnections.pending_review"); } },
+  pending: { tone: "highlight", get label() { return t("assistantConnections.pending_review"); } },
   blocked: { tone: "error", get label() { return t("assistantConnections.blocked"); } },
 } as const;
 
@@ -179,14 +179,14 @@ const sync = () =>
             </Menu>
           </Button>
         </div>
+        <p class="muted">
+          <template v-if="c.usage">{{ t("assistantConnections.calls_count", { count: formatCount(c.usage.calls) }) }}<template v-if="errorRate(c.usage) !== null"> · <span :class="{ bad: errorRate(c.usage)! >= 0.02 }">{{ t("assistantConnections.error_rate", { rate: formatPercent(errorRate(c.usage)!) }) }}</span></template></template>
+          <template v-else-if="c.kind === 'agent'">{{ t("assistantConnections.not_measured_yet") }}</template>
+          <template v-else>–</template>
+        </p>
         <div class="foot">
-          <span class="muted">
-            <template v-if="c.usage">{{ t("assistantConnections.calls_count", { count: formatCount(c.usage.calls) }) }}<template v-if="errorRate(c.usage) !== null"> · <span :class="{ bad: errorRate(c.usage)! >= 0.02 }">{{ t("assistantConnections.error_rate", { rate: formatPercent(errorRate(c.usage)!) }) }}</span></template></template>
-            <template v-else-if="c.kind === 'agent'">{{ t("assistantConnections.not_measured_yet") }}</template>
-            <template v-else>–</template>
-          </span>
-          <Button v-if="canGovern && c.status === 'pending'" size="sm" class="approve" :disabled="busy" @click="decide(c, 'approved')">{{ t("assistantConnections.approve") }}</Button>
-          <StatusChip v-else :tone="STATUS[c.status].tone" :label="STATUS[c.status].label" />
+          <StatusChip :tone="STATUS[c.status].tone" :label="STATUS[c.status].label" />
+          <Button v-if="canGovern && c.status === 'pending'" size="sm" :disabled="busy" @click="decide(c, 'approved')">{{ t("assistantConnections.approve") }}</Button>
         </div>
       </li>
     </ul>
@@ -219,16 +219,13 @@ const sync = () =>
 .custom { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 10px 6px 4px; border-top: 1px solid var(--mt-line); font-size: var(--mt-fs-sm); }
 .custom label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.conn { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; padding: 14px; background: var(--mt-bg); border-radius: var(--mt-radius); }
-.conn.pending { background: var(--mt-highlight-soft); }
+.conn { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--mt-line); border-radius: var(--mt-radius); }
 .top { display: flex; align-items: flex-start; gap: 10px; }
-.icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--mt-radius); background: var(--mt-accent); color: var(--mt-accent-ink); }
-.pending .icon { background: var(--mt-highlight-ink); color: var(--mt-highlight-soft); }
-.blocked .icon { background: var(--mt-muted); color: var(--mt-card); }
+.icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--mt-radius); background: var(--mt-accent-tint); color: var(--mt-accent-text); }
+.blocked .icon { background: var(--mt-bg); color: var(--mt-muted); }
 .id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .name { font-weight: 700; font-size: var(--mt-fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
-.foot .approve, .foot .approve:hover { background: var(--mt-highlight-ink); border-color: var(--mt-highlight-ink); color: var(--mt-highlight-soft); }
 .bad { font-weight: 700; color: var(--mt-err-ink); }
 p.muted { margin: 0; }
 .about { margin: 0; padding: 8px 12px; font-size: var(--mt-fs-sm); line-height: 1.5; color: var(--mt-muted); }

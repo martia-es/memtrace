@@ -9,6 +9,7 @@ import { useChatDock } from "../../composables/useChatDock";
 import { settingsLocation } from "../../composables/useSettingsModal";
 import { t } from "../../i18n";
 import Button from "../Button.vue";
+import Card from "../Card.vue";
 import Menu from "../Menu.vue";
 import MenuItem from "../MenuItem.vue";
 import Pill from "../Pill.vue";
@@ -43,9 +44,9 @@ const managePeople = () => void router.push(settingsLocation(route.query, { scop
 </script>
 
 <template>
-  <section class="hero">
+  <Card as="section" class="hero">
     <div class="who">
-      <span class="face" aria-hidden="true"><q-icon name="smart_toy" size="34px" /></span>
+      <span class="face" aria-hidden="true"><q-icon name="smart_toy" size="26px" /></span>
       <div class="id">
         <h1>{{ card.name }}</h1>
         <p v-if="card.description" class="desc">{{ card.description }}</p>
@@ -67,8 +68,8 @@ const managePeople = () => void router.push(settingsLocation(route.query, { scop
         </ul>
       </div>
       <div class="actions">
-        <Button v-if="talkable" class="chat" data-testid="chat-main" @click="talk"><q-icon name="chat_bubble_outline" size="16px" />{{ t("assistantHero.chat") }}</Button>
-        <Button variant="icon" class="more" :aria-label="t('assistantHero.more')" aria-haspopup="menu" data-testid="assistant-menu">
+        <Button v-if="talkable" variant="primary" data-testid="chat-main" @click="talk"><q-icon name="chat_bubble_outline" size="16px" />{{ t("assistantHero.chat") }}</Button>
+        <Button class="more" :aria-label="t('assistantHero.more')" aria-haspopup="menu" data-testid="assistant-menu">
           <q-icon name="more_horiz" size="20px" />
           <Menu auto-close anchor="bottom right" self="top right" :offset="[0, 6]">
             <MenuItem v-if="canManage" data-testid="edit-assistant" @click="emit('edit')">{{ t("assistantDetailPage.edit_details") }}</MenuItem>
@@ -82,23 +83,21 @@ const managePeople = () => void router.push(settingsLocation(route.query, { scop
     </div>
     <slot />
     <SideDrawer v-if="ciOpen" :title="t('ciSetup.show_the_code_version_on_every')" @close="ciOpen = false"><CiSetup :repo="card.repo" open /></SideDrawer>
-  </section>
+  </Card>
 </template>
 
 <style scoped>
-.hero { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 22px; padding: 24px; border-radius: var(--mt-radius); background: var(--mt-hero-bg); color: var(--mt-hero-ink); font-size: var(--mt-fs-md); }
-.who { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
-.face { width: 60px; height: 60px; flex: none; display: grid; place-items: center; border-radius: var(--mt-radius); background: var(--mt-highlight); color: var(--mt-hero-bg); }
+.hero { gap: 18px; padding: 20px; font-size: var(--mt-fs-md); }
+.who { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
+.face { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: var(--mt-radius); background: var(--mt-accent-tint); color: var(--mt-accent-text); }
 .id { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-h1 { margin: 0; font-size: var(--mt-fs-kpi); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
-.desc { margin: 0; max-width: 72ch; line-height: 1.5; color: var(--mt-hero-muted); }
-.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--mt-hero-muted); }
+h1 { margin: 0; font-size: var(--mt-fs-xl); font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.desc { margin: 0; max-width: 72ch; line-height: 1.5; color: var(--mt-muted); }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--mt-muted); }
 .facts li { display: inline-flex; align-items: center; gap: 7px; }
 .facts a { display: inline-flex; }
 .people :deep(.person + .person) { margin-left: -11px; }
-.facts :deep(.person) { border-color: var(--mt-hero-bg); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .actions { display: flex; align-items: center; gap: 8px; }
-.actions .chat, .actions .chat:hover { background: var(--mt-hero-ink); border-color: var(--mt-hero-ink); color: #00403d; }
-.actions .more, .actions .more:hover { background: var(--mt-hero-soft); color: var(--mt-hero-ink); }
+.actions .more { padding: 0 8px; }
 </style>

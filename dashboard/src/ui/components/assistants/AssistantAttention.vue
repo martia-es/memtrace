@@ -4,9 +4,10 @@ import type { AssistantCardDto } from "@contract";
 import { attentionItems, type AgentSummary, type AttentionItem } from "@/domain/agent-summary";
 import { t, tp } from "../../i18n";
 import Button from "../Button.vue";
+import Card from "../Card.vue";
 import LoadingState from "../LoadingState.vue";
 
-/** Lo que necesita a una persona, lo más urgente en grande; en verde si no hay nada. `summary` es null mientras carga. */
+/** Lo que necesita a una persona, lo más urgente primero; con un tic verde si no hay nada. El color va en el dato, no en el fondo. `summary` es null mientras carga. */
 const props = defineProps<{ card: AssistantCardDto; summary: AgentSummary | null; experimentId: string }>();
 const emit = defineEmits<{ review: []; causes: [] }>();
 
@@ -15,7 +16,7 @@ const detail = (i: AttentionItem) => (i.id === "review" ? t("assistantAttention.
 </script>
 
 <template>
-  <section class="attention" :class="items.length > 0 ? 'todo' : 'fine'" role="status" data-testid="attention-card">
+  <Card as="section" class="attention" :class="items.length > 0 ? 'todo' : 'fine'" role="status" data-testid="attention-card">
     <template v-if="items.length > 0">
       <div v-for="(i, n) in items" :key="i.id" class="item" :class="{ first: n === 0 }" :data-testid="`attention-${i.id}`">
         <p class="line"><b class="num">{{ i.count }}</b> <span class="what">{{ tp(`assistantAttention.${i.id}`, i.count) }}</span></p>
@@ -27,29 +28,26 @@ const detail = (i: AttentionItem) => (i.id === "review" ? t("assistantAttention.
     </template>
     <LoadingState v-else-if="!summary" size="md" />
     <template v-else>
-      <span class="check" aria-hidden="true"><q-icon name="check" size="30px" /></span>
-      <h2>{{ t("assistantAttention.ok") }}</h2>
+      <h2><span class="check" aria-hidden="true"><q-icon name="check" size="20px" /></span>{{ t("assistantAttention.ok") }}</h2>
       <p class="detail">{{ t("assistantAttention.ok_text") }}</p>
     </template>
     <p v-if="summary?.health" class="health" data-testid="summary-health"><b v-if="items.length === 0">{{ summary.health.title }}. </b>{{ summary.health.text }}</p>
-  </section>
+  </Card>
 </template>
 
 <style scoped>
-.attention { box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: var(--mt-radius); font-size: var(--mt-fs-md); }
-.todo { background: var(--mt-highlight-soft); color: var(--mt-ink); }
-.fine { background: var(--mt-ok-bg); color: var(--mt-ink); }
+.attention { gap: 12px; padding: 20px; font-size: var(--mt-fs-md); }
 p { margin: 0; }
 .item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.item:not(.first) { padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--mt-highlight) 35%, transparent); }
+.item:not(.first) { padding-top: 12px; border-top: 1px solid var(--mt-line-2); }
+.line { display: flex; align-items: baseline; gap: 8px; }
 .num { color: var(--mt-highlight-ink); font-weight: 800; }
 .what { font-weight: 700; }
-.first .line { display: flex; flex-direction: column; gap: 6px; }
-.first .num { font-size: calc(var(--mt-fs-kpi) * 2); line-height: 1; letter-spacing: -0.03em; }
-.first .what { font-size: var(--mt-fs-xl); font-weight: 800; line-height: 1.25; }
-.item .cta { color: var(--mt-highlight-ink); }
-.item.first .cta { margin-top: 6px; background: var(--mt-highlight-ink); border-color: var(--mt-highlight-ink); color: var(--mt-highlight-soft); }
-.check { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--mt-ok-ink); color: var(--mt-ok-bg); }
-h2 { margin: 0; font-size: var(--mt-fs-xl); font-weight: 800; line-height: 1.25; }
+.first .num { font-size: var(--mt-fs-kpi); line-height: 1.1; letter-spacing: -0.02em; }
+.first .what { font-size: var(--mt-fs-lg); font-weight: 800; line-height: 1.3; }
+.item.first .cta { margin-top: 6px; }
+.detail, .health { color: var(--mt-muted); }
+h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--mt-fs-lg); font-weight: 800; }
+.check { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: var(--mt-radius); background: var(--mt-ok-bg); color: var(--mt-ok-ink); }
 .health { margin-top: auto; font-size: var(--mt-fs-sm); }
 </style>
