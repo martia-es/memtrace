@@ -348,6 +348,6 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 - [x] `memtrace.mem` en el SDK Python (modo sin clave guardada): `findings()`, `distill()`, `save()` (propone la lección en MemTrace) y `propose_fix()` desde un hallazgo, con el LLM del usuario; el modelo solo ve el hallazgo, nunca trazas. *Pendiente*: paridad en el SDK TypeScript (ADR-095)
 - [x] Tarjetas de Patrones: tendencia por versión de prompt, «Proponer arreglo» (código copiable de `memtrace.mem`, solo en fallos que dependen del agente) y, en límites de peticiones y timeouts, enlace a Alertas (propuesta de interfaz aprobada el 2026-11-27)
 - [x] Pantalla *Learning* (problemas, borrador con el modelo de la organización o a mano, revisar, aprobar y activar por entorno; sustituye a Patterns). *Pendiente*: «Comprobar Mem», prueba en conversaciones pasadas y efecto de cada regla
-- [ ] `memtrace.lessons.get` y variable `{{lessons}}` en el SDK
+- [x] `lessons.get` en los SDK Python y TypeScript, para rellenar `{{lessons}}`, con la regla usada sellada en la traza ([ADR-104](adrs/governance/adr-104-mem-lessons-data-model-states-and-permissions.md), ampliación)
 - [ ] Medición de efecto y reincidencia, con alerta
 - [ ] Documentación de integración con agentes

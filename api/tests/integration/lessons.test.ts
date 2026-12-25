@@ -100,4 +100,16 @@ describe.skipIf(!url)("lessons (postgres)", () => {
     const { rows } = await pool.query(`SELECT 1 FROM lessons WHERE id = $1`, [lesson.id]);
     expect(rows).toHaveLength(0);
   });
+
+  it("serves only what is approved and on in that environment, to its own agent", async () => {
+    const { lesson } = await service.propose(experimentA, actor, { ...body, title: "served", guidance: "Served rule." });
+    await service.transition(experimentA, lesson.id, actor, TECH, { to: "reviewed" });
+    await service.transition(experimentA, lesson.id, actor, TECH, { to: "approved" });
+    await service.activate(experimentA, lesson.id, "qa", actor);
+    const served = await service.active(experimentA, "qa", {});
+    expect(served).toMatchObject([{ id: lesson.id, version: 1, guidance: "Served rule." }]);
+    expect(await service.active(experimentB, "qa", {})).toEqual([]);
+    await service.deactivate(experimentA, lesson.id, "qa", actor);
+    expect(await service.active(experimentA, "qa", {})).toEqual([]);
+  });
 });

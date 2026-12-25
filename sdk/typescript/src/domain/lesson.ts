@@ -8,3 +8,16 @@ export interface Lesson {
 }
 export class LessonError extends Error {}
 export interface SavedLesson { lessonId: string; status: string; version: number }
+
+/** A rule that is turned on for this agent, in the version that was activated. */
+export interface ActiveLesson { id: string; version: number; title: string; guidance: string }
+
+export interface ActiveLessons {
+  items: ActiveLesson[];
+  /** One `- rule` per line, ready for the `{{lessons}}` variable of a prompt. Empty when there are none. */
+  text: string;
+}
+
+export function activeLessons(items: ActiveLesson[] = []): ActiveLessons {
+  return { items, text: items.map((i) => `- ${i.guidance}`).join("\n") };
+}

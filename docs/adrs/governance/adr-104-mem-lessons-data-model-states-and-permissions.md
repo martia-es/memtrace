@@ -79,3 +79,12 @@ The text is produced either by the user's own LLM from the SDK (`memtrace.mem.di
 * **Good**: no new store; every change has an actor and a version; an unapproved or edited text can never be served; the injected text is bounded.
 * **Cost**: five tables and a trigger to maintain; activations must be cleaned in the repository when a lesson leaves `approved` or its text changes (documented in the migration, to be covered by repository tests).
 * **Pending**: `LessonRepository` and endpoints, the SDK call that saves a lesson, the *Learning* screen (UI proposal first), and the shape of `memtrace.lessons.get` / `{{lessons}}`, which gets its own SDK ADR before phase 2.3.
+
+## Amendment (2026-12-24): how the agent receives lessons
+
+* **Explicit, not injected.** `lessons.get(...)` returns the text and the agent passes it to `prompt.compile(lessons=…)`. Rejected: filling `{{lessons}}` inside `compile()`, which would hide what reaches the model.
+* **Server-side selection** (`GET …/lessons/active`): only `approved` lessons activated in the environment, in the **activated** version; optional filters match any of tools, intents or error categories; at most 10 and 2,000 characters, most recently activated first.
+* **Never fails the agent**: cached 60 s, then last known value or nothing.
+* **Trace stamp**: span attribute `memtrace.lessons` = `id@version,…`, the input of the effect measurement (phase 2.4).
+* **Agent API key** (the security boundary): it can read findings, **propose** lessons and read the active ones of **its own** agent. Every transition, edit and activation still requires a signed-in person. A proposal made with the key records the key's creator and the label `api-key`.
+

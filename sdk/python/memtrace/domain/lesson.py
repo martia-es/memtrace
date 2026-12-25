@@ -81,3 +81,26 @@ class SavedLesson:
     lesson_id: str
     status: str
     version: int
+
+
+LESSONS_ATTRIBUTE = "memtrace.lessons"
+
+
+@dataclass(frozen=True)
+class ActiveLesson:
+    """A rule that is turned on for this agent, in the version that was activated."""
+
+    id: str
+    version: int
+    title: str
+    guidance: str
+
+
+@dataclass(frozen=True)
+class ActiveLessons:
+    items: Tuple[ActiveLesson, ...] = ()
+
+    @property
+    def text(self) -> str:
+        """One `- rule` per line, ready for the `{{lessons}}` variable of a prompt. Empty when there are none."""
+        return "\n".join(f"- {item.guidance}" for item in self.items)

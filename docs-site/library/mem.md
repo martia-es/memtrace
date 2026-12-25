@@ -25,7 +25,7 @@ print(f"Draft v{draft.version} saved: review it in MemTrace")
 
 - `mem.findings()` returns the findings with the rule, the failure rate, the step and error where it breaks, the occurrence per prompt version and example trace ids. `since=` / `until=` (ISO dates) narrow the range.
 - `mem.distill(finding, llm)` returns a `Lesson` (`title`, `guidance`, `situation`, `failure`, `rationale`, the `match` and the example traces as evidence). An answer that is not valid JSON, empty or too long raises `LessonError`.
-- `mem.save(lesson)` proposes it in MemTrace (state `proposed`) with the finding's metrics and example traces. A person reviews it and a technical person approves it; **nothing reaches the agent yet**. `match` says when the lesson applies (`{"tools": [...]}`, also `errorCategories` and `intents`) and by default is the tool where the finding breaks, taken from the finding and not from the model. If the finding has no tool (a silent failure or a model error), pass it: `mem.save(lesson, match={"intents": ["booking"]})`. There is one lesson per finding: saving it again raises `MemSourceError`, also after someone dismissed it.
+- `mem.save(lesson)` proposes it in MemTrace (state `proposed`) with the finding's metrics and example traces. A person reviews it and a technical person approves it; **nothing reaches the agent until it is approved and turned on**. `match` says when the lesson applies (`{"tools": [...]}`, also `errorCategories` and `intents`) and by default is the tool where the finding breaks, taken from the finding and not from the model. If the finding has no tool (a silent failure or a model error), pass it: `mem.save(lesson, match={"intents": ["booking"]})`. There is one lesson per finding: saving it again raises `MemSourceError`, also after someone dismissed it.
 - **`source=`**: `findings` and `save` read from and write to MemTrace by default. Pass any `MemSource` (a subclass implementing `findings`, `save_lesson` and `close`) to use another store, or `mem.InMemoryMemSource([...])` to work locally and in tests.
 - `mem.propose_fix(finding, name, llm)` distills the lesson and applies it to the prompt through the same flow as [`prompts.propose_fix`](prompts#propose-a-fix-with-your-own-model): a **draft** with the example traces as its origin. A person tests it and publishes it; it still goes through the promotion policy.
 - **What the model sees**: only the finding (rule, counts, decisive step, normalized error), never a trace or a user's message. The lesson is generated text and never quotes users.
@@ -40,7 +40,29 @@ print(f"Draft v{draft.version} saved: review it in MemTrace")
 - **Approve** asks where the rule starts (`dev`, `pre` or `pro`). You can turn each environment on or off, pause all of them or retire the rule. Editing the text sends it back to review and turns it off.
 - A rate limit or a timeout is not fixed with a rule, so the problem offers an alert instead.
 
-Approved rules are **not sent to your agent yet**: that arrives with the `{{lessons}}` variable in the SDK.
+## Use the rules in your agent
+
+Put `{{lessons}}` in your prompt and fill it with the rules that are on in the agent's environment:
+
+```python
+from memtrace import lessons, prompts
+
+prompt = prompts.get("weather-system")
+rules = lessons.get(tools=["get_forecast"])  # every filter is optional
+system = prompt.compile(city=city, lessons=rules.text)
+```
+
+```ts
+import { lessons, prompts } from "@memtrace-ai/sdk";
+
+const rules = await lessons.get({ tools: ["get_forecast"] });
+const system = prompt.compile({ city, lessons: rules.text });
+```
+
+- `rules.text` has one `- rule` per line and is empty when there are none; `rules.items` has each rule's `id`, `version`, `title` and `guidance`.
+- The environment is `MEMTRACE_ENVIRONMENT`; pass `environment=` to choose another. Filters: `tools`, `intents`, `error_categories` (`errorCategories` in TypeScript). Without filters you get every rule that is on; with them, those matching at least one. At most 10 rules and 2,000 characters, the most recently turned on first.
+- Answers are cached for a minute. If MemTrace cannot be reached you get the last known rules, or none: it never raises.
+- Call it inside the turn so the trace records which rules were used (`memtrace.lessons`). In Python async code use `await lessons.aget(...)`.
 
 ## Tell Mem how a run ended
 

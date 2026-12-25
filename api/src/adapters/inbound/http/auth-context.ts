@@ -108,7 +108,7 @@ export async function requireExperimentRead(experimentId: string): Promise<{ ser
  * `createdByUserId` es quien queda como autor de lo creado vía esta ruta: el usuario de la sesión,
  * o quien creó la API key si no hay sesión (un agente no tiene usuario propio).
  */
-export async function requireExperimentAccess(experimentId: string, request: Request, writePermission: Permission = "dataset:write"): Promise<{ serviceName: string; scope: TenantScope; createdByUserId: string } | Response> {
+export async function requireExperimentAccess(experimentId: string, request: Request, writePermission: Permission = "dataset:write"): Promise<{ serviceName: string; scope: TenantScope; createdByUserId: string; actorLabel: string } | Response> {
   const { identityRepository } = getIdentity();
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (bearer) {
@@ -123,12 +123,12 @@ export async function requireExperimentAccess(experimentId: string, request: Req
     const experiment = await identityRepository.getExperiment(experimentId);
     const limited = (await limitApiKey(bearer)) ?? (experiment ? await limitOrganization(experiment.organizationId) : null);
     if (limited) return limited;
-    return { serviceName: access.serviceName, scope: { experimentId: access.experimentId, serviceName: access.serviceName }, createdByUserId: access.createdByUserId };
+    return { serviceName: access.serviceName, scope: { experimentId: access.experimentId, serviceName: access.serviceName }, createdByUserId: access.createdByUserId, actorLabel: "api-key" };
   }
 
   const ctx = await requirePermission(experimentId, request.method === "GET" || request.method === "HEAD" ? "experiment:read" : writePermission);
   if (ctx instanceof Response) return ctx;
-  return { serviceName: ctx.serviceName, scope: ctx.scope, createdByUserId: ctx.user.id };
+  return { serviceName: ctx.serviceName, scope: ctx.scope, createdByUserId: ctx.user.id, actorLabel: ctx.user.email };
 }
 
 /**

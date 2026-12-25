@@ -10,6 +10,9 @@ import {
   validateEnvironment,
   validateMessage,
   MAX_COMMENT,
+  selectActive,
+  type ActiveLesson,
+  type LessonMatch,
   type Lesson,
   type LessonActivation,
   type LessonStatus,
@@ -54,6 +57,11 @@ export class LessonService {
   list(experimentId: string, status?: string): Promise<LessonSummary[]> {
     if (status !== undefined && !(LESSON_STATUSES as readonly string[]).includes(status)) throw new ValidationError(`status must be one of ${LESSON_STATUSES.join(", ")}`);
     return this.repo.list(experimentId, status as LessonStatus | undefined);
+  }
+
+  /** Lo que se entrega al agente en un entorno. */
+  async active(experimentId: string, environment: unknown, filters: LessonMatch): Promise<ActiveLesson[]> {
+    return selectActive(await this.repo.active(experimentId, validateEnvironment(environment)), filters);
   }
 
   async get(experimentId: string, lessonId: string): Promise<LessonDetail> {

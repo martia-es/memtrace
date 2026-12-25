@@ -1,5 +1,5 @@
 from memtrace._version import __version__
-from memtrace.adapters.inbound import evaluation, mem, pii, prompts, redteam, security
+from memtrace.adapters.inbound import evaluation, lessons, mem, pii, prompts, redteam, security
 from memtrace.adapters.inbound.feedback import current_trace_id, feedback, retract_feedback
 from memtrace.adapters.inbound.langchain import (
     MemTraceCallbackHandler,
@@ -41,6 +41,7 @@ __all__ = [
     "retract_feedback",
     "prompts",
     "mem",
+    "lessons",
     "security",
     "redteam",
     "evaluation",

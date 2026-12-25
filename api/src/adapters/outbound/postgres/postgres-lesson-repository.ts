@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import type { LessonDetail, LessonRepository, NewEvidence } from "@/application/ports/lesson-repository";
 import { LessonInvariantError } from "@/domain/errors";
 import type {
+  ActiveLesson,
   Lesson,
   LessonActivation,
   LessonContent,
@@ -239,6 +240,19 @@ export class PostgresLessonRepository implements LessonRepository {
       ]);
       return toLesson(updated.rows[0]!);
     });
+  }
+
+  async active(experimentId: string, environment: string): Promise<ActiveLesson[]> {
+    if (!UUID.test(experimentId)) return [];
+    const { rows } = await this.pool.query<{ id: string; version: number; title: string; guidance: string; match: LessonMatch; activated_at: Ts }>(
+      `SELECT l.id, a.version, v.title, v.guidance, v.match, a.activated_at
+         FROM lessons l
+         JOIN lesson_activations a ON a.lesson_id = l.id AND a.environment = $2
+         JOIN lesson_versions v ON v.lesson_id = l.id AND v.version = a.version
+        WHERE l.experiment_id = $1 AND l.status = 'approved'`,
+      [experimentId, environment],
+    );
+    return rows.map((r) => ({ id: r.id, version: r.version, title: r.title, guidance: r.guidance, match: r.match, activatedAt: iso(r.activated_at) }));
   }
 
   async activate(experimentId: string, lessonId: string, environment: string, actor: Actor): Promise<LessonActivation | null> {

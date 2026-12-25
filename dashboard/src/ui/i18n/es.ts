@@ -3704,7 +3704,7 @@ const es: Record<keyof typeof en, string> = {
   "securityPage.col_count": "Detecciones",
   "nav.learning": "Aprendizaje",
   "auditLogPanel.action_lesson_draft": "Redactó una regla con el modelo de IA",
-  "learning.notServed": "Las reglas todavía no llegan a tu agente: llegará con la variable {variable} del SDK.",
+  "learning.howToUse": "Tu agente recibe las reglas activas llamando a lessons.get() del SDK.",
   "learning.newRule": "Nueva regla",
   "learning.waiting": "Esperando tu revisión",
   "learning.problems": "Problemas encontrados",

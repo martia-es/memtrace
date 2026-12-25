@@ -36,6 +36,7 @@ export const sc = {
   MEMTRACE_RETRIEVER_CHUNKS: "memtrace.retriever.chunks",
   MEMTRACE_PROMPT_NAME: "memtrace.prompt.name",
   MEMTRACE_PROMPT_VERSION: "memtrace.prompt.version",
+  MEMTRACE_LESSONS: "memtrace.lessons",
   MEMTRACE_PLAYGROUND: "memtrace.playground",
   MEMTRACE_REDACTION_FAILED: "memtrace.redaction_failed",
 } as const;
