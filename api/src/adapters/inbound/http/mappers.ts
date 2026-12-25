@@ -605,8 +605,9 @@ export function toQueueResultsResponse(results: QueueResults): QueueResultsRespo
   return {
     configs: results.configs.map(toScoreConfigDto),
     total: results.total,
-    items: results.items.map(({ item, criteria, needsResolution, promotedTo }) => ({
+    items: results.items.map(({ item, criteria, needsResolution, promotedTo, question }) => ({
       ...toQueueItemDto(item),
+      question,
       needsResolution,
       promotedTo: promotedTo.map((p) => ({ datasetId: p.datasetId, datasetName: p.datasetName, version: p.version })),
       criteria: criteria.map((c) => ({ configId: c.configId, status: c.status, labels: c.labels, resolution: c.resolution ? toQueueResolutionDto(c.resolution) : null })),

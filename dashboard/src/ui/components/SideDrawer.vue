@@ -3,12 +3,12 @@
 import { ref } from "vue";
 import Button from "./Button.vue";
 import { t } from "../i18n";
-defineProps<{ title: string }>();
+const props = defineProps<{ title: string; /** ancho inicial en px; 1000 por defecto */ initialWidth?: number }>();
 const emit = defineEmits<{ close: [] }>();
 
 // el ancho se cambia arrastrando el borde izquierdo (o con las flechas); no se recuerda al cerrar
 const MIN = 420;
-const width = ref(Math.min(1000, window.innerWidth));
+const width = ref(Math.min(props.initialWidth ?? 1000, window.innerWidth));
 const setWidth = (px: number) => (width.value = Math.max(Math.min(MIN, window.innerWidth), Math.min(px, window.innerWidth)));
 function startResize(event: PointerEvent) {
   event.preventDefault();

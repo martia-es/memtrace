@@ -1259,6 +1259,47 @@ export class ClickHouseTraceRepository implements TraceRepository {
     return result;
   }
 
+  async getTraceInputs(scope: TenantScope, traceIds: string[]): Promise<Map<string, string>> {
+    const result = new Map<string, string>();
+    if (traceIds.length === 0) return result;
+
+    const [bounds] = await this.rows(
+      `SELECT toUnixTimestamp64Micro(min(Start)) AS startUs, toUnixTimestamp64Micro(max(End)) + 1 AS endUs
+       FROM ${this.traceIndex} WHERE TraceId IN {ids:Array(String)}`,
+      { ids: traceIds },
+    );
+    if (!bounds || bounds.startUs == null) return result;
+
+    const input = "SpanAttributes['gen_ai.input.messages']";
+    const step = "SpanAttributes['memtrace.input']";
+    const us = "toUnixTimestamp64Micro(Timestamp)";
+    const chat = `${OP} = 'chat' AND ${input} != ''`;
+    const agent = `${OP} = 'invoke_agent' AND ${input} != ''`;
+    const blocked = `${BLOCKED_TURN} AND ${step} != ''`;
+    // mismas fuentes que el título de una conversación (`getConversationUsage`), agrupadas por traza
+    const rows = await this.rows(
+      `SELECT TraceId,
+              argMinIf(${input}, Timestamp, ${chat}) AS chatInput, minIf(${us}, ${chat}) AS chatInputAt,
+              argMinIf(${input}, Timestamp, ${agent}) AS agentInput, minIf(${us}, ${agent}) AS agentInputAt,
+              argMinIf(${step}, Timestamp, ${blocked}) AS blockedInput, minIf(${us}, ${blocked}) AS blockedInputAt
+       FROM ${this.spans}
+       WHERE TraceId IN {ids:Array(String)} AND (${OP} IN ('chat', 'invoke_agent') OR ${BLOCKED_TURN}) AND ${TENANT_SQL}
+         AND Timestamp >= fromUnixTimestamp64Micro({startUs:Int64}) AND Timestamp <= fromUnixTimestamp64Micro({endUs:Int64})
+       GROUP BY TraceId`,
+      { ...tenantParams(scope), ids: traceIds, startUs: num(bounds.startUs), endUs: num(bounds.endUs) },
+    );
+    for (const r of rows) {
+      const { firstInput } = pickConversationText({
+        chatInput: String(r.chatInput ?? ""), chatInputAt: num(r.chatInputAt),
+        agentInput: String(r.agentInput ?? ""), agentInputAt: num(r.agentInputAt),
+        blockedInput: String(r.blockedInput ?? ""), blockedInputAt: num(r.blockedInputAt),
+        chatOutput: "", chatOutputAt: 0, blockedOutput: "", blockedOutputAt: 0,
+      });
+      if (firstInput) result.set(String(r.TraceId), firstInput);
+    }
+    return result;
+  }
+
   /** Igual que `getTraceSpans` pero para varias trazas en una sola consulta (vista de árbol de conversación). */
   async getTraceSpansForTraces(scope: TenantScope, traceIds: string[], maxSpansPerTrace: number): Promise<Map<string, TraceSpans>> {
     const result = new Map<string, TraceSpans>();

@@ -29,6 +29,7 @@ import type { ScoreConfig } from "@/domain/score-config";
 import { criterionStatus, type CriterionStatus, type QueueResolution, type ResultLabel } from "@/domain/queue-results";
 import { sampleWithSeed } from "@/domain/sampling";
 import { resolveTimeRange } from "@/domain/time-range";
+import { lastOf, parseMessages } from "@/domain/transcript";
 
 /** Spans pedidos por traza al comprobar pertenencia al tenant: basta con ver uno del servicio del experimento. */
 const TENANT_CHECK_SPANS_PER_TRACE = 20;
@@ -128,6 +129,8 @@ export interface QueueResultItem {
   needsResolution: boolean;
   /** datasets (última versión) que ya contienen un item promovido desde esta traza */
   promotedTo: PromotedTraceLocation[];
+  /** último mensaje del usuario en la traza, recortado; null si no se capturó contenido o es un item de run */
+  question: string | null;
 }
 
 export interface QueueResults {
@@ -146,6 +149,7 @@ export interface ResolutionInput {
 
 const RESULTS_PAGE_DEFAULT = 50;
 const RESULTS_PAGE_MAX = 200;
+const QUESTION_CHARS = 160;
 
 /**
  * Colas de anotación (ADR-039): estado del flujo de trabajo en PostgreSQL, etiquetas en ClickHouse. La
@@ -265,7 +269,7 @@ export class AnnotationQueueService {
         .map((a) => ({ userId: a.annotatorId, value: a.value, comment: a.comment, createdAt: a.createdAt, name: users.get(a.annotatorId) ?? null, isReviewer: reviewerIds.has(a.annotatorId) }));
     };
 
-    const rows: QueueResultItem[] = items.map((item) => {
+    const rows: Array<Omit<QueueResultItem, "question">> = items.map((item) => {
       const criteria: ResultCriterion[] = [...queue.rubric]
         .sort((a, b) => a.position - b.position)
         .filter((r) => rubricIds.has(r.configId) && dataTypes.has(r.configId))
@@ -285,7 +289,12 @@ export class AnnotationQueueService {
     const filtered = query.onlyDisagreements ? rows.filter((r) => r.criteria.some((c) => c.status === "disagreement")) : rows;
     const limit = Math.min(Math.max(query.limit ?? RESULTS_PAGE_DEFAULT, 1), RESULTS_PAGE_MAX);
     const offset = Math.max(query.offset ?? 0, 0);
-    return { configs, total: filtered.length, items: filtered.slice(offset, offset + limit) };
+    const page = filtered.slice(offset, offset + limit);
+    // el texto solo de la página que se devuelve
+    const pageTraces = [...new Set(page.flatMap((r) => (r.item.traceId ? [r.item.traceId] : [])))];
+    const inputs = pageTraces.length ? await this.traces.getTraceInputs(tenantOf(actor), pageTraces) : new Map<string, string>();
+    const question = (traceId: string | null) => (traceId && lastOf(parseMessages(inputs.get(traceId) ?? null), "user")?.replace(/\s+/g, " ").trim().slice(0, QUESTION_CHARS)) || null;
+    return { configs, total: filtered.length, items: page.map((r) => ({ ...r, question: question(r.item.traceId) })) };
   }
 
   /** Colas del experimento que contienen la traza, para mostrarlo en su detalle (ADR-050). Cualquier miembro. */

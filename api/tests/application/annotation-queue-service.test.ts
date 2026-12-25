@@ -266,6 +266,18 @@ describe("AnnotationQueueService (ADR-039)", () => {
       expect(t2!.needsResolution).toBe(true);
     });
 
+    it("gives each item the user's question, and null when the trace has no content", async () => {
+      const id = await twoReviewedItems();
+      traces.traceInputs.set("t1", JSON.stringify([
+        { role: "user", content: "Hola" },
+        { role: "assistant", content: "¿En qué te ayudo?" },
+        { role: "user", content: "¿Llueve\n mañana?" },
+      ]));
+      const [t1, t2] = (await service.getResults(ana, id)).items;
+      expect(t1!.question).toBe("¿Llueve mañana?");
+      expect(t2!.question).toBeNull();
+    });
+
     it("says which dataset already holds an item promoted from each trace", async () => {
       const id = await twoReviewedItems();
       promoted = [{ traceId: "t1", datasetId: "d1", datasetName: "Regression", version: "3.0" }];

@@ -1065,6 +1065,8 @@ export interface QueueResultItemDto extends QueueItemDto {
   promotedTo: PromotedToDto[];
   /** algún criterio con desacuerdo y sin resolver */
   needsResolution: boolean;
+  /** último mensaje del usuario en la traza, recortado; null si no hay contenido capturado o es un item de run */
+  question: string | null;
 }
 
 /** Cola que contiene una traza, con el estado del item (ADR-050). */

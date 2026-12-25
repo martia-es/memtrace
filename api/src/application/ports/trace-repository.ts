@@ -149,6 +149,8 @@ export interface TraceRepository {
   getTraceSpansForTraces(scope: TenantScope, traceIds: string[], maxSpansPerTrace: number): Promise<Map<string, TraceSpans>>;
   /** latencia y tokens por modelo de varias trazas en una sola consulta; las trazas que no existen (aún, o ya expiradas) no aparecen */
   getTraceStatsForTraces(scope: TenantScope, traceIds: string[]): Promise<Map<string, TraceStats>>;
+  /** entrada capturada (mensajes en crudo) de la primera llamada al modelo de cada traza; las trazas sin contenido no aparecen */
+  getTraceInputs(scope: TenantScope, traceIds: string[]): Promise<Map<string, string>>;
   /** serie temporal *dispersa* (solo buckets con datos); el servicio la rellena */
   getOverview(query: MetricsQuery): Promise<MetricsOverview>;
   /** Tools, servidores MCP y agentes nombrados por los spans del rango (ADR-053). */
