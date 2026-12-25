@@ -225,3 +225,11 @@ En ECharts usa `FONT` de `ui/type-scale.ts`. Los tamaños de la librería martia
 ## Tour de bienvenida
 
 `TourGuide.vue` recorre las entradas visibles del menú (`domain/tour.ts`); se abre solo la primera vez (marca por usuario en `localStorage`) y se repite desde «Ver tutorial» en el menú de usuario. Una entrada nueva del menú necesita su parada: id en `TOUR_STOPS` y textos `tour.<id>.title` / `tour.<id>.text`.
+
+## 13. Ficha del asistente
+
+- Orden fijo: cabecera (`AssistantHero` con una `DeploymentRow` por entorno) y tarjeta de avisos (`AssistantAttention`), cuatro cifras, y conexiones junto al embudo de fallos. Sin pestañas (ADR-053).
+- **Una cosa, un sitio**: a la vista queda lo que se mira a diario. Las acciones ocasionales van en el «⋯» de su elemento (asistente, entorno o conexión) y el detalle en `SideDrawer` (accesos y datos de un entorno; causas y cambios recientes). Una función nueva sigue esa regla en vez de añadir otro bloque.
+- La tarjeta de avisos sale de `attentionItems` (`domain/agent-summary.ts`): lo más urgente en grande, el resto debajo, y verde si no hay nada.
+- Una cifra lleva barra solo si es un porcentaje real (`SummaryCard.progress`; `null` = sin barra).
+- La cabecera usa los tokens `--mt-hero-*`, que salen de `--mt-accent` y por eso siguen el color de cada organización. Colores planos, sin degradados.
