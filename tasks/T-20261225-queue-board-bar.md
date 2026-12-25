@@ -1,6 +1,6 @@
 ---
 id: T-20261225-queue-board-bar
-status: verification
+status: done
 phase: review queues (ADR-050)
 depends_on: T-20261225-queue-conversation-copy
 files:
@@ -15,6 +15,8 @@ approved_by: Marta
 approved_on: 2026-12-25
 fingerprint: 85c08ab37739
 sessions: cc03525e-d05c-49f6-a969-2848037e3201
+accepted_by: Marta
+accepted_on: 2026-12-25
 ---
 # Barra de selección abajo del todo y borrado automático de las caducadas
 
@@ -49,8 +51,8 @@ Después: Ready 0  (se borran solas al abrir la cola)
 - [x] La barra queda en el borde inferior de la ventana aunque el tablero tenga pocas tarjetas | evidence: CSS (página a altura completa + sticky); dashboard 1264 tests ok; falta comprobarlo en pantalla (Marta)
 
 ## Assumptions
-- [ ] Se borran al abrir la cola, sin tarea programada ni aviso en pantalla
-- [ ] El botón «Remove from queue» del panel se mantiene
+- [x] Se borran al abrir la cola, sin tarea programada ni aviso en pantalla | confirmed: Marta 2026-12-25
+- [x] El botón «Remove from queue» del panel se mantiene | confirmed: Marta 2026-12-25
 
 ## Next step
 Desplegado en local. Falta la prueba de Marta, /confirm, /accept y fusionar.
