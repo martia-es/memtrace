@@ -483,42 +483,11 @@ export interface AttributeKeysResponse {
 }
 
 export type CustomMetricTypeDto = "count" | "avg_duration" | "p50_duration" | "p95_duration" | "error_rate" | "sum_attribute" | "avg_attribute" | "min_attribute" | "max_attribute";
-export type CustomChartTypeDto = "bar" | "pie" | "line" | "area" | "number" | "table" | "board";
+export type CustomChartTypeDto = "bar" | "pie" | "line" | "area" | "number" | "table";
 
 export interface CustomMetricFilterDto {
   attribute: string;
   values: string[];
-}
-
-export type BoardSourceDto = "conversations" | "spans" | "sandboxes";
-export type BoardCardFieldDto = "duration" | "cost" | "tokens" | "model" | "user" | "service" | "date";
-
-/** Tablero de tarjetas: `columnBy` es `status`, `model`, `user`, `service` o `attribute:<clave>`. */
-export interface BoardConfigDto {
-  source: BoardSourceDto;
-  columnBy: string;
-  fields: BoardCardFieldDto[];
-}
-
-export interface BoardCardDto {
-  id: string;
-  traceId: string | null;
-  conversationId: string | null;
-  name: string;
-  service: string;
-  startTime: string;
-  durationMs: number;
-  status: string;
-  model: string | null;
-  userId: string | null;
-  totalTokens: number;
-  costUsd: number | null;
-  input: string | null;
-}
-
-export interface BoardResponse {
-  /** `value` `__other__` reúne los valores que no caben en columnas propias */
-  columns: { value: string; total: number; cards: BoardCardDto[] }[];
 }
 
 /** Forma cerrada y declarativa de un gráfico custom: nunca SQL, ver ADR-027. */
@@ -530,7 +499,6 @@ export interface CustomMetricDefinitionDto {
   metricAttribute: string | null;
   groupByAttribute: string | null;
   filters: CustomMetricFilterDto[];
-  board?: BoardConfigDto | null;
 }
 
 export interface CustomMetricPointDto {

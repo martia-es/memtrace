@@ -6,7 +6,6 @@ import { sendMetricReportEmailBody } from "@/adapters/inbound/http/schemas";
 import { getChartCatalog, getIdentity, getTraceQueryService } from "@/dependency-container";
 import type { StepNames } from "@/domain/chart-presentation";
 import type { CustomMetricDefinition } from "@/domain/metrics";
-import { BOARD_OTHER } from "@/domain/board";
 import type { EmailBlock, EmailChart, ReportEmail } from "@/domain/report-email";
 import { resolveTimeRange } from "@/domain/time-range";
 
@@ -39,15 +38,8 @@ export async function POST(request: Request, context: { params: Promise<{ experi
         report.charts.map(async (c): Promise<[string, EmailChart]> => {
           const definition = c.definition as unknown as CustomMetricDefinition; // validada al guardar el gráfico
           const chart = { name: c.name, chartType: definition.chartType, metric: definition.metric, groupByAttribute: definition.groupByAttribute };
-          const scope = { experimentId: experiment.id, serviceName: experiment.serviceName };
           try {
-            if (definition.chartType === "board" && definition.board) {
-              // en el correo un tablero es su total por columna
-              const columns = await traceQueryService.getBoard({ board: definition.board, stepTypes: definition.stepTypes, filters: definition.filters, from: new Date(fromMs), to: new Date(toMs), scope });
-              const points = columns.map((col) => ({ label: col.value === BOARD_OTHER ? "Otros" : col.value || "Sin valor", value: col.total }));
-              return [c.customMetricId, { name: c.name, chartType: "table", metric: "count", groupByAttribute: definition.board.columnBy, result: { points, timeseries: [] } }];
-            }
-            const result = await traceQueryService.getCustomMetric({ ...definition, metricAttribute: definition.metricAttribute ?? null, from: new Date(fromMs), to: new Date(toMs), scope });
+            const result = await traceQueryService.getCustomMetric({ ...definition, metricAttribute: definition.metricAttribute ?? null, from: new Date(fromMs), to: new Date(toMs), scope: { experimentId: experiment.id, serviceName: experiment.serviceName } });
             return [c.customMetricId, { ...chart, result }];
           } catch (err) {
             console.error("[report-email] could not compute a chart:", err);

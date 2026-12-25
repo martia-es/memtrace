@@ -175,9 +175,6 @@ export class AlertService {
     const chart = (await this.customMetrics(experimentId)).find((c) => c.id === customMetricId);
     if (!chart) throw new ValidationError("Invalid alert rule", { customMetricId: "That chart does not exist in this experiment" });
     const definition = chart.definition as unknown as Partial<CustomMetricDefinition>;
-    if (definition.chartType === "board") {
-      throw new ValidationError("Invalid alert rule", { customMetricId: "An alert needs a single number; this is a board of cards" });
-    }
     if (!Array.isArray(definition.stepTypes) || definition.stepTypes.length !== 1) {
       throw new ValidationError("Invalid alert rule", { customMetricId: "An alert needs a chart about one step; this one covers several" });
     }

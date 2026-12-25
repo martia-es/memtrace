@@ -1,5 +1,3 @@
-import { ATTRIBUTE_PREFIX, BOARD_MAX_COLUMNS, BOARD_OTHER, BOARD_PAGE_SIZE, type BoardCardRecord, type BoardColumnRecord } from "@/domain/board";
-import type { BoardQuery } from "@/domain/metrics";
 import type { ConnectionSpans } from "@/domain/assistant-registry";
 import { NO_SIGNAL_MS, type SandboxSort, type SandboxState } from "@/domain/sandbox";
 import type { ClickHouseClient } from "@clickhouse/client";
@@ -151,23 +149,6 @@ function promptRefs(raw: unknown): PromptRef[] {
     .filter((p) => p.name !== "")
     .sort((a, b) => a.name.localeCompare(b.name) || b.version - a.version);
 }
-
-const toBoardCard = (r: Row): BoardCardRecord => ({
-  id: String(r.cardId),
-  traceId: r.cardTrace ? String(r.cardTrace) : null,
-  conversationId: r.cardConv ? String(r.cardConv) : null,
-  name: String(r.cardName),
-  service: String(r.cardService),
-  startTimeUs: num(r.startUs),
-  durationMs: nsToMs(r.durationNs),
-  status: String(r.cardStatus),
-  model: r.cardModel ? String(r.cardModel) : null,
-  userId: r.cardUser ? String(r.cardUser) : null,
-  totalTokens: num(r.tokens),
-  costUsd: costOrNull(r.cost),
-  inputRaw: r.inputRaw ? String(r.inputRaw) : null,
-  chat: Boolean(r.isChat),
-});
 
 export class ClickHouseTraceRepository implements TraceRepository {
   private readonly spans: string;
@@ -549,87 +530,6 @@ export class ClickHouseTraceRepository implements TraceRepository {
       p,
     );
     return { points: rows.map((r) => ({ label: r.label, value: num(r.value) })), timeseries: [] };
-  }
-
-  /**
-   * Tablero de tarjetas (backlog F12): una fila por conversación, paso o sandbox con la columna a la que pertenece. Primero se
-   * cuentan las columnas y después se traen las tarjetas más recientes de cada una; las que no caben se juntan en "otros".
-   */
-  async getBoard(q: BoardQuery): Promise<BoardColumnRecord[]> {
-    const { clause, params } = ClickHouseTraceRepository.range(q.fromMs, q.toMs);
-    const p: Params = { ...params, ...tenantParams(q.scope) };
-    const { source, columnBy } = q.board;
-    const filters = q.filters.map((f, i) => {
-      p[`filterAttr${i}`] = f.attribute;
-      p[`filterVals${i}`] = f.values;
-      return `SpanAttributes[{filterAttr${i}:String}] IN {filterVals${i}:Array(String)}`;
-    });
-    const attribute = columnBy.startsWith(ATTRIBUTE_PREFIX) ? "SpanAttributes[{boardAttr:String}]" : null;
-    if (attribute) p.boardAttr = columnBy.slice(ATTRIBUTE_PREFIX.length);
-    const input = firstOf(["gen_ai.input.messages", "gen_ai.tool.call.arguments", "memtrace.input"]);
-    const chat = `${OP} = 'chat'`;
-    const where = [TENANT_SQL, clause];
-
-    let inner: string;
-    if (source === "spans") {
-      if (q.stepTypes.length) {
-        where.push(`${KIND} IN {stepTypes:Array(String)}`);
-        p.stepTypes = q.stepTypes;
-      }
-      where.push(...filters);
-      const column = attribute ?? { status: `if(StatusCode = ${ERROR}, 'error', 'ok')`, model: "RequestModel", user: "UserId", service: "ServiceName" }[columnBy as "status"];
-      inner = `SELECT SpanId AS cardId, TraceId AS cardTrace, ConversationId AS cardConv, SpanName AS cardName, ServiceName AS cardService,
-          toUnixTimestamp64Micro(Timestamp) AS startUs, Duration AS durationNs, if(StatusCode = ${ERROR}, 'error', 'ok') AS cardStatus,
-          RequestModel AS cardModel, UserId AS cardUser, if(${chat}, TotalTokens, 0) AS tokens, CostUsd AS cost, ${input} AS inputRaw,
-          ${chat} AS isChat, ${column} AS col
-        FROM ${this.spans} WHERE ${where.join(" AND ")}`;
-    } else {
-      const sandbox = source === "sandboxes";
-      const key = sandbox ? "SandboxId" : "ConversationId";
-      where.push(`${key} != ''`);
-      const having = filters.length ? `HAVING countIf(${filters.join(" AND ")}) > 0` : "";
-      const status = `if(countIf(StatusCode = ${ERROR}) > 0, 'error', 'ok')`;
-      if (sandbox) p.staleUs = (Date.now() - NO_SIGNAL_MS) * 1000;
-      const column = attribute
-        ? `anyIf(${attribute}, ${attribute} != '')`
-        : {
-            // en un sandbox "estado" es si sigue vivo, igual que en su pantalla
-            status: sandbox ? `multiIf(argMaxIf(${EVENT}, Timestamp, ${EVENT} != '') = 'stopped', 'stopped', max(toUnixTimestamp64Micro(Timestamp)) < {staleUs:Int64}, 'no_signal', 'running')` : status,
-            model: "anyIf(RequestModel, RequestModel != '')",
-            user: "anyIf(UserId, UserId != '')",
-            service: "any(ServiceName)",
-          }[columnBy as "status"];
-      inner = `SELECT ${key} AS cardId, '' AS cardTrace, ${sandbox ? "anyIf(ConversationId, ConversationId != '')" : "ConversationId"} AS cardConv, '' AS cardName,
-          any(ServiceName) AS cardService, max(toUnixTimestamp64Micro(Timestamp)) AS startUs, sumIf(Duration, ParentSpanId = '') AS durationNs,
-          ${status} AS cardStatus, anyIf(RequestModel, RequestModel != '') AS cardModel, anyIf(UserId, UserId != '') AS cardUser,
-          sumIf(TotalTokens, ${chat}) AS tokens, sumIf(CostUsd, ${chat}) AS cost, argMinIf(${input}, Timestamp, ${input} != '') AS inputRaw,
-          1 AS isChat, ${column} AS col
-        FROM ${this.spans} WHERE ${where.join(" AND ")} GROUP BY ${key} ${having}`;
-    }
-
-    const totals = (await this.rows(`SELECT col, count() AS total FROM (${inner}) GROUP BY col ORDER BY total DESC, col`, p)).map((r) => ({
-      value: String(r.col),
-      total: num(r.total),
-    }));
-    if (!totals.length) return [];
-    const kept = totals.length > BOARD_MAX_COLUMNS ? totals.slice(0, BOARD_MAX_COLUMNS - 1) : totals;
-    const rest = totals.slice(kept.length);
-    const columns = rest.length ? [...kept, { value: BOARD_OTHER, total: rest.reduce((sum, c) => sum + c.total, 0) }] : kept;
-
-    const bucketed = `SELECT *, if(col IN {kept:Array(String)}, col, {other:String}) AS bucket FROM (${inner})`;
-    const cardParams: Params = { ...p, kept: kept.map((c) => c.value), other: BOARD_OTHER, size: BOARD_PAGE_SIZE };
-    const rows =
-      q.column === undefined
-        ? await this.rows(`SELECT * FROM (${bucketed}) ORDER BY startUs DESC, cardId DESC LIMIT {size:UInt32} BY bucket`, cardParams)
-        : await this.rows(`SELECT * FROM (${bucketed}) WHERE bucket = {column:String} ORDER BY startUs DESC, cardId DESC LIMIT {size:UInt32} OFFSET {offset:UInt32}`, {
-            ...cardParams,
-            column: q.column,
-            offset: q.offset ?? 0,
-          });
-
-    return columns
-      .filter((c) => q.column === undefined || c.value === q.column)
-      .map((c) => ({ ...c, cards: rows.filter((r) => String(r.bucket) === c.value).map(toBoardCard) }));
   }
 
   private async rows<T = Row>(query: string, params: Params): Promise<T[]> {

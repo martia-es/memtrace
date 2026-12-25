@@ -1,5 +1,3 @@
-import type { BoardQueryInput } from "@/application/trace-api";
-import type { BoardResponse } from "@contract";
 import type { GeneratedDraftsDto, GenerationInfoDto } from "@/application/trace-api";
 import type { SandboxListParams } from "@/application/trace-api";
 import type { SandboxDetailResponse, SandboxListResponse } from "@contract";
@@ -300,10 +298,6 @@ export class HttpTraceApi implements TraceApi {
 
   queryCustomMetric(definition: CustomMetricDefinitionDto, range: RangeParams, signal?: AbortSignal) {
     return this.post<CustomMetricResultResponse>(`${this.scopedBase()}/metrics/custom`, { ...definition, ...range }, signal);
-  }
-
-  getBoard(query: BoardQueryInput, range: RangeParams, signal?: AbortSignal) {
-    return this.post<BoardResponse>(`${this.scopedBase()}/metrics/board`, { ...query, ...range }, signal);
   }
 
   listDatasets(signal?: AbortSignal) {

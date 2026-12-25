@@ -92,7 +92,7 @@ const COMPARATORS = [
 ];
 
 // una alerta mide UN número: gráficas con un solo paso y sin desglose por un detalle
-const usableCharts = computed(() => props.charts.filter((c) => c.definition.chartType !== "board" && c.definition.stepTypes.length === 1 && !c.definition.groupByAttribute));
+const usableCharts = computed(() => props.charts.filter((c) => c.definition.stepTypes.length === 1 && !c.definition.groupByAttribute));
 const chartOptions = computed(() => usableCharts.value.map((c) => ({ label: c.name, value: c.id })));
 const unit = computed(() => metricUnit(form.metric));
 const metricHint = computed(() => METRICS.find((m) => m.value === form.metric)?.hint ?? "");

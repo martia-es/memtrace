@@ -1,5 +1,3 @@
-import type { BoardColumnRecord } from "@/domain/board";
-import type { BoardQuery } from "@/domain/metrics";
 import type { ConnectionSpans } from "@/domain/assistant-registry";
 import type { ConversationMetricFilter, ConversationSort, SearchScope } from "@/domain/conversation-filter";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
@@ -197,8 +195,6 @@ export interface TraceRepository {
   getAttributeKeys(query: TimeRange & { scope: TenantScope; stepTypes: string[] }): Promise<AttributeKeyCount[]>;
   /** calcula un gráfico custom (ADR-027); la forma de la consulta es un enum cerrado, nunca SQL del usuario */
   getCustomMetric(query: CustomMetricQuery): Promise<CustomMetricResult>;
-  /** tarjetas de un tablero agrupadas en columnas (backlog F12) */
-  getBoard(query: BoardQuery): Promise<BoardColumnRecord[]>;
 
   /** spans fallidos más profundos (los que no tienen un hijo fallido) agrupados por señal técnica, más los totales del rango (ADR-066) */
   listErrorGroups(query: TimeRange & { scope: TenantScope; stored?: boolean }): Promise<ErrorGroupsResult>;
