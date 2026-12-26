@@ -1,6 +1,6 @@
 ---
 id: T-20261226-docs-tool-policy-scope
-status: verification
+status: done
 phase: docs
 files:
   - docs-site/library/security.md
@@ -8,6 +8,8 @@ approved_by: Marta
 approved_on: 2026-12-26
 fingerprint: eb5e91725e49
 sessions: 3e218849-cabe-4a05-aaa9-1cc5f7a9a5e6
+accepted_by: Marta
+accepted_on: 2026-12-26
 ---
 # Docs: what the tool allow list covers (MCP, subagents, dashboard)
 
