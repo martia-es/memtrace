@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import data from "../data/permissions.json";
+import { useData } from "vitepress";
+import dataEn from "../data/permissions.json";
+import dataEs from "../data/permissions.es.json";
+
+const { lang } = useData();
+const es = computed(() => lang.value === "es");
+const t = (en: string, spanish: string) => (es.value ? spanish : en);
+// Ids and structure are the same in both files; only the words change.
+const data = es.value ? dataEs : dataEn;
 
 /** Permission × role matrix. Click a permission for what it unlocks, a role header to highlight its column. */
 const selected = ref<string>(data.permissions[0]!.id);
@@ -24,7 +32,7 @@ const groups = computed(() => {
       <table>
         <thead>
           <tr>
-            <th>Permission</th>
+            <th>{{ t('Permission', 'Permiso') }}</th>
             <th v-for="r in data.roles" :key="r.id" class="c" :class="{ hl: role === r.id }">
               <button type="button" @click="role = role === r.id ? null : r.id">{{ r.id }}</button>
             </th>
@@ -35,7 +43,7 @@ const groups = computed(() => {
           <tr v-for="p in g.items" :key="p.id" class="perm" :class="{ sel: selected === p.id }" tabindex="0" @click="selected = p.id" @keydown.enter="selected = p.id">
             <td><code>{{ p.id }}</code><small>{{ p.description }}</small></td>
             <td v-for="r in data.roles" :key="r.id" class="c" :class="{ hl: role === r.id }">
-              <span v-if="r.permissions.includes(p.id)" class="yes" aria-label="yes">✓</span>
+              <span v-if="r.permissions.includes(p.id)" class="yes" :aria-label="t('yes', 'sí')">✓</span>
               <span v-else class="no" aria-label="no">—</span>
             </td>
           </tr>
@@ -45,8 +53,8 @@ const groups = computed(() => {
     <div class="pm-detail">
       <h4><code>{{ current.id }}</code></h4>
       <p>{{ current.description }}</p>
-      <p class="held">Held by: <code v-for="h in holders" :key="h">{{ h }}</code><span v-if="!holders.length">—</span></p>
-      <strong>Unlocks</strong>
+      <p class="held">{{ t('Held by:', 'Lo tienen:') }} <code v-for="h in holders" :key="h">{{ h }}</code><span v-if="!holders.length">—</span></p>
+      <strong>{{ t('Unlocks', 'Desbloquea') }}</strong>
       <ul><li v-for="u in current.unlocks" :key="u">{{ u }}</li></ul>
     </div>
   </div>

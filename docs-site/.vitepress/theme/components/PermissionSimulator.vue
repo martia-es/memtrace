@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import data from "../data/permissions.json";
+import { useData } from "vitepress";
+import dataEn from "../data/permissions.json";
+import dataEs from "../data/permissions.es.json";
+
+const { lang } = useData();
+const es = computed(() => lang.value === "es");
+const t = (en: string, spanish: string) => (es.value ? spanish : en);
+// Ids and structure are the same in both files; only the words change.
+const data = es.value ? dataEs : dataEn;
 
 /** Pick an organization role and an experiment role and see what the person can do (the union of both). */
 const orgRoles = data.roles.filter((r) => r.scope === "Organization");
@@ -15,10 +23,10 @@ const effective = computed(() => {
 });
 
 const note = computed(() => {
-  if (!org.value && !experiment.value) return "With no role at all the person does not even see the experiment (403).";
-  if (!effective.value.has("experiment:read")) return "Without experiment:read the person cannot enter the experiment dashboard: in the app they land on Admin only, where they manage what their role allows.";
-  if (org.value && experiment.value) return "Permissions are the union of both roles: the organization role applies to every experiment in the organization, the experiment role only to this one.";
-  if (experiment.value === "business") return "A business profile reads traces as a conversation; the technical span tree and curation stay with the technical profile.";
+  if (!org.value && !experiment.value) return t("With no role at all the person does not even see the experiment (403).", "Sin ningún rol, la persona ni siquiera ve el experimento (403).");
+  if (!effective.value.has("experiment:read")) return t("Without experiment:read the person cannot enter the experiment dashboard: in the app they land on Admin only, where they manage what their role allows.", "Sin experiment:read la persona no puede entrar en el dashboard del experimento: en la app solo llega a Admin, donde gestiona lo que su rol permite.");
+  if (org.value && experiment.value) return t("Permissions are the union of both roles: the organization role applies to every experiment in the organization, the experiment role only to this one.", "Los permisos son la unión de ambos roles: el rol de organización se aplica a todos sus experimentos y el de experimento solo a este.");
+  if (experiment.value === "business") return t("A business profile reads traces as a conversation; the technical span tree and curation stay with the technical profile.", "Un perfil business lee las traces como una conversación; el árbol técnico de spans y la curación quedan para el perfil technical.");
   return "";
 });
 
@@ -31,20 +39,20 @@ function preset(p: { org: string; experiment: string }) {
 <template>
   <div class="ps">
     <div class="ps-pick">
-      <label>Organization role
-        <select v-model="org"><option value="">(none)</option><option v-for="r in orgRoles" :key="r.id">{{ r.id }}</option></select>
+      <label>{{ t('Organization role', 'Rol en la organización') }}
+        <select v-model="org"><option value="">{{ t('(none)', '(ninguno)') }}</option><option v-for="r in orgRoles" :key="r.id">{{ r.id }}</option></select>
       </label>
-      <label>Role in the experiment
-        <select v-model="experiment"><option value="">(none)</option><option v-for="r in experimentRoles" :key="r.id">{{ r.id }}</option></select>
+      <label>{{ t('Role in the experiment', 'Rol en el experimento') }}
+        <select v-model="experiment"><option value="">{{ t('(none)', '(ninguno)') }}</option><option v-for="r in experimentRoles" :key="r.id">{{ r.id }}</option></select>
       </label>
       <span class="ps-presets">
         <button v-for="p in data.presets" :key="p.name" type="button" @click="preset(p)">{{ p.name }}</button>
       </span>
     </div>
-    <div class="ps-label">Effective permissions</div>
+    <div class="ps-label">{{ t('Effective permissions', 'Permisos efectivos') }}</div>
     <div class="ps-chips">
       <code v-for="p in effective" :key="p">{{ p }}</code>
-      <span v-if="!effective.size" class="ps-muted">None: no access to anything.</span>
+      <span v-if="!effective.size" class="ps-muted">{{ t('None: no access to anything.', 'Ninguno: sin acceso a nada.') }}</span>
     </div>
     <ul class="ps-acts">
       <li v-for="a in data.actions" :key="a.label" :class="effective.has(a.permission) ? 'ok' : 'no'">

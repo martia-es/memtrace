@@ -3,7 +3,7 @@
 Por cada código que vayas a implementar tienes que:
 
 1. Leer docs/roadmap.md donde se define el roadmap completo de este proyecto. No debes perder el foco ni tomar decisiones que no sean escalables con la visión final de este proyecto.
-2. Actualizar docs-site/ solo con la información que sea relevante para un usuario de esta libreria + herramienta.
+2. Actualizar docs-site/ solo con la información que sea relevante para un usuario de esta libreria + herramienta. Todo cambio en docs-site/ se hace en inglés y en español (`docs-site/es/`, y las copias `*.es.*` de `.vitepress/theme/data/`).
 
 Además:
 - Solo crea un ADR para decisiones de arquitectura difíciles de revertir (un almacén nuevo, un protocolo, un modelo de datos, una frontera de seguridad, un contrato público) que afecten a más de un componente y tengan alternativas reales. Lee antes docs/adrs/README.md: ahí están los criterios, el índice y la numeración. Si ya existe un ADR del mismo tema, amplíalo en vez de crear otro. El ADR va en docs/adrs/<tema>/, con el título en inglés, por ejemplo: docs/adrs/sdk/adr-001-use-fastapi.md, y no debe contener más de 500 líneas. Los temas son: infra, storage, sdk, api, identity, governance, observability, evaluation, datasets, prompts, pricing, ui. Actualiza la tabla de docs/adrs/README.md.

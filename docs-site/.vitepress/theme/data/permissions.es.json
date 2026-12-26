@@ -1,0 +1,564 @@
+{
+  "permissions": [
+    {
+      "id": "experiment:read",
+      "group": "Lectura",
+      "description": "Ver todo el dashboard, en solo lectura.",
+      "unlocks": [
+        "Overview, Conversations, Review, Evaluations y Costs",
+        "Conversaciones y traces mostrados como un chat",
+        "Métricas, costes, evaluaciones automáticas y acuerdo entre juez y humanos",
+        "Lectura de rúbricas, colas y datasets"
+      ]
+    },
+    {
+      "id": "trace:read_technical",
+      "group": "Lectura",
+      "description": "Ver el trace a nivel de span.",
+      "unlocks": [
+        "La pestaña “Technical trace” y el inspector de spans",
+        "Los endpoints de spans y del árbol de la conversación",
+        "El árbol de spans desde la pantalla de revisión"
+      ]
+    },
+    {
+      "id": "annotation:write",
+      "group": "Revisión",
+      "description": "Etiquetar traces y revisar en las colas en las que la persona es revisora.",
+      "unlocks": [
+        "El panel Annotate de un trace",
+        "Coger el siguiente elemento, completarlo u omitirlo",
+        "Además, requiere figurar como revisor de esa cola"
+      ]
+    },
+    {
+      "id": "queue:manage",
+      "group": "Revisión",
+      "description": "Configurar y mantener colas.",
+      "unlocks": [
+        "Crear, editar y archivar colas",
+        "Añadir traces a una cola y elegir revisores",
+        "Marcar elementos como no revisables",
+        "Retirar etiquetas de otras personas (moderación)"
+      ]
+    },
+    {
+      "id": "queue:curate",
+      "group": "Revisión",
+      "description": "Decidir qué se acepta y llevarlo a datasets.",
+      "unlocks": [
+        "La pestaña Results: las respuestas de todos los revisores",
+        "Resolver desacuerdos y fijar la respuesta correcta",
+        "Promover traces a un dataset",
+        "Acuerdo entre anotadores"
+      ]
+    },
+    {
+      "id": "scoreconfig:manage",
+      "group": "Configuración",
+      "description": "Definir las rúbricas.",
+      "unlocks": [
+        "Crear, editar y archivar score configs"
+      ]
+    },
+    {
+      "id": "evaluator:manage",
+      "group": "Configuración",
+      "description": "Fijar el objetivo de calidad de cada evaluador.",
+      "unlocks": [
+        "Cambiar el objetivo de tasa de aprobado de un evaluador en Quality trends (también alimenta los controles de despliegue y de prompts)"
+      ]
+    },
+    {
+      "id": "dataset:write",
+      "group": "Configuración",
+      "description": "Escribir en datasets y evaluaciones.",
+      "unlocks": [
+        "Crear y borrar datasets",
+        "Añadir, editar y borrar elementos",
+        "Subir runs desde la sesión"
+      ]
+    },
+    {
+      "id": "apikey:manage_own",
+      "group": "Claves",
+      "description": "Gestionar tu propia API key de agente.",
+      "unlocks": [
+        "Crear una API key y verla",
+        "Revocar solo las claves que has creado tú"
+      ]
+    },
+    {
+      "id": "apikey:manage_all",
+      "group": "Claves",
+      "description": "Gestionar todas las API keys del experimento.",
+      "unlocks": [
+        "Ver todas las claves del experimento",
+        "Revocar cualquiera de ellas"
+      ]
+    },
+    {
+      "id": "member:manage",
+      "group": "Personas y organización",
+      "description": "Invitar a personas y darles un rol.",
+      "unlocks": [
+        "Invitar a alguien a un experimento con un rol",
+        "Ver los miembros y las invitaciones pendientes"
+      ]
+    },
+    {
+      "id": "experiment:create",
+      "group": "Personas y organización",
+      "description": "Crear experimentos en la organización.",
+      "unlocks": [
+        "New experiment"
+      ]
+    },
+    {
+      "id": "org:manage",
+      "group": "Personas y organización",
+      "description": "Administrar la organización.",
+      "unlocks": [
+        "Invitar a org_admins",
+        "Apariencia (color de acento y esquinas)",
+        "Identidad externa: asignación de grupos y tokens SCIM"
+      ]
+    },
+    {
+      "id": "governance:read",
+      "group": "Gobierno",
+      "description": "Ver el catálogo de asistentes y sus fichas.",
+      "unlocks": [
+        "El catálogo Assistants y la ficha de cada asistente",
+        "Entornos, estado de salud, conexiones y quién puede llamar a cada entorno",
+        "Solo metadatos: ni traces ni datos del dashboard"
+      ]
+    },
+    {
+      "id": "governance:manage",
+      "group": "Gobierno",
+      "description": "Aprobar conexiones y decidir quién puede llamar a cada entorno.",
+      "unlocks": [
+        "Registrar asistentes en el catálogo",
+        "Aprobar o bloquear las herramientas, servidores MCP y agentes que usa un asistente",
+        "Añadir o quitar quién puede llamar a cada entorno",
+        "Declarar el nivel de riesgo de un agente (para bajarlo hace falta un administrador de la organización)",
+        "Saltarse el control de evaluación al promover un prompt (una emergencia), con un motivo por escrito"
+      ]
+    },
+    {
+      "id": "assistant:manage",
+      "group": "Gobierno",
+      "description": "Mantener la ficha del asistente en el que trabajas.",
+      "unlocks": [
+        "Descripción, responsable y equipo del asistente",
+        "Despliegues por entorno: API, URL de salud, versión y método de autenticación",
+        "Declarar las conexiones que se prevé que use el asistente"
+      ]
+    },
+    {
+      "id": "deploy:run",
+      "group": "Gobierno",
+      "description": "Desplegar desde MemTrace el asistente en el que trabajas.",
+      "unlocks": [
+        "El botón Deploy de cada entorno, una vez que el agente tiene su repositorio y el commit tiene una evaluación superada",
+        "Ver el historial de despliegues de cada entorno"
+      ]
+    },
+    {
+      "id": "prompt:read",
+      "group": "Prompts",
+      "description": "Ver los prompts, sus versiones y etiquetas.",
+      "unlocks": [
+        "La sección Prompts: lista, historial, diff entre versiones y la versión a la que apunta cada etiqueta"
+      ]
+    },
+    {
+      "id": "prompt:write",
+      "group": "Prompts",
+      "description": "Crear prompts y guardar versiones nuevas.",
+      "unlocks": [
+        "Crear un prompt, guardar una versión nueva, archivar un prompt",
+        "Mover etiquetas libres (cualquier etiqueta que no sea un entorno)"
+      ]
+    },
+    {
+      "id": "prompt:promote",
+      "group": "Prompts",
+      "description": "Mover las etiquetas de entorno (dev, pre, pro) de un prompt y fijar su política de promoción.",
+      "unlocks": [
+        "Elegir qué versión del prompt se ejecuta en cada entorno",
+        "Crear o quitar la política de promoción que exige una evaluación superada antes de pre y pro",
+        "Pedir aprobación para mover una etiqueta cuando la organización lo exige"
+      ]
+    },
+    {
+      "id": "prompt:approve",
+      "group": "Prompts",
+      "description": "Aprobar o rechazar solicitudes para publicar una versión de un prompt o promoverla a un entorno.",
+      "unlocks": [
+        "Responder a las solicitudes que te esperan en la bandeja de aprobaciones",
+        "Que te nombren aprobador por defecto de una regla o te añadan a una solicitud"
+      ]
+    },
+    {
+      "id": "approval:manage",
+      "group": "Prompts",
+      "description": "Definir las reglas de aprobación de la organización y de sus experimentos.",
+      "unlocks": [
+        "Elegir qué perfiles y cuántas personas deben aprobar cada publicación y cada entorno",
+        "Nombrar aprobadores por defecto que siempre tienen que aprobar"
+      ]
+    },
+    {
+      "id": "catalog:manage",
+      "group": "Métricas",
+      "description": "Poner nombre y ocultar los pasos y atributos que ofrecen los Custom charts.",
+      "unlocks": [
+        "Renombrar un paso o atributo para que los gráficos hablen el lenguaje de tu negocio",
+        "Ocultar un atributo de los selectores, o mostrar uno que se ocultó automáticamente"
+      ]
+    },
+    {
+      "id": "alert:manage",
+      "group": "Métricas",
+      "description": "Crear, cambiar y borrar las alertas y el presupuesto mensual de coste de un agente.",
+      "unlocks": [
+        "Alertas sobre tasa de error, latencia, coste, satisfacción de usuarios o un gráfico personalizado guardado",
+        "Elegir quién recibe el correo, con hasta 10 direcciones por alerta",
+        "Un presupuesto mensual de coste con un porcentaje de aviso y una previsión a fin de mes"
+      ]
+    },
+    {
+      "id": "incident:manage",
+      "group": "Métricas",
+      "description": "Abrir y seguir los incidentes graves de un agente (Reglamento de IA de la UE, art. 73).",
+      "unlocks": [
+        "Abrir un incidente desde una alerta activa o a mano",
+        "Fijar su gravedad, responsable y estado, y exportar el informe"
+      ]
+    },
+    {
+      "id": "pricing:manage",
+      "group": "Métricas",
+      "description": "Decidir qué entrada de Arena es el mismo modelo que una del catálogo de precios, para que su puntuación de calidad aparezca junto al precio.",
+      "unlocks": [
+        "Confirmar una coincidencia, o indicar que ninguno de los candidatos es correcto",
+        "Marcar un modelo como no incluido en Arena, para que deje de ofrecerse",
+        "Recibir el aviso en la campana cuando un modelo que usa tu agente espera una decisión"
+      ]
+    },
+    {
+      "id": "lesson:read",
+      "group": "Mem",
+      "description": "Ver las lecciones que Mem propone a partir de los fallos recurrentes de un agente.",
+      "unlocks": [
+        "Leer las lecciones, sus evidencias y su historial"
+      ]
+    },
+    {
+      "id": "lesson:review",
+      "group": "Mem",
+      "description": "Decir si una lección es cierta: editarla, marcarla como revisada, pedir cambios o descartarla.",
+      "unlocks": [
+        "Proponer una lección a mano y editar su texto (cada edición es una versión nueva)",
+        "Marcar una lección como revisada, devolverla o descartarla para que Mem no vuelva a proponerla"
+      ]
+    },
+    {
+      "id": "lesson:approve",
+      "group": "Mem",
+      "description": "Decidir que una lección revisada puede llegar al agente, y retirarla cuando deje de ser cierta.",
+      "unlocks": [
+        "Aprobar una lección y activarla en un entorno",
+        "Retirar una lección o declararla obsoleta"
+      ]
+    },
+    {
+      "id": "retention:manage",
+      "group": "Protección de datos",
+      "description": "Elegir cuántos días se conservan los traces en cada nivel de riesgo (High y Unclassified nunca por debajo de 180).",
+      "unlocks": [
+        "Fijar la retención de cada nivel de riesgo (de 1 a 365 días, al menos 180 para High y Unclassified)",
+        "Confirmar un periodo más corto, lo que borra los traces más antiguos que ese periodo"
+      ]
+    },
+    {
+      "id": "audit:read",
+      "group": "Protección de datos",
+      "description": "Leer el registro de auditoría de la organización.",
+      "unlocks": [
+        "Ver quién abrió contenido de traces, exportó datos o cambió accesos y ajustes"
+      ]
+    },
+    {
+      "id": "data:export",
+      "group": "Protección de datos",
+      "description": "Exportar los datos de un experimento como ficheros.",
+      "unlocks": [
+        "Descargar traces, anotaciones, feedback y puntuaciones como JSON Lines (cada exportación queda en el registro de auditoría)"
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "org_admin",
+      "scope": "Organization",
+      "summary": "Gestiona personas, experimentos y claves. No lee datos.",
+      "bullets": [
+        "Crea experimentos e invita con un rol",
+        "Ve y revoca todas las API keys",
+        "Configura el proveedor de identidad",
+        "Sin acceso a los traces ni al dashboard",
+        "Ve el catálogo de asistentes y decide quién puede llamar a cada entorno"
+      ],
+      "permissions": [
+        "org:manage",
+        "experiment:create",
+        "member:manage",
+        "apikey:manage_all",
+        "governance:read",
+        "governance:manage",
+        "prompt:read",
+        "prompt:write",
+        "prompt:promote",
+        "approval:manage",
+        "retention:manage",
+        "audit:read",
+        "lesson:read",
+        "lesson:review",
+        "lesson:approve",
+        "incident:manage"
+      ]
+    },
+    {
+      "id": "technical",
+      "scope": "Experiment",
+      "summary": "El perfil que da forma a la revisión y la evaluación.",
+      "bullets": [
+        "Todo el dashboard, incluido el trace técnico",
+        "Crea colas, rúbricas y datasets",
+        "Ve las respuestas de todos los revisores y decide",
+        "Gestiona su propia API key",
+        "Mantiene la ficha de su asistente",
+        "Escribe y promueve los prompts de sus agentes"
+      ],
+      "permissions": [
+        "experiment:read",
+        "trace:read_technical",
+        "annotation:write",
+        "queue:manage",
+        "queue:curate",
+        "scoreconfig:manage",
+        "evaluator:manage",
+        "dataset:write",
+        "apikey:manage_own",
+        "assistant:manage",
+        "deploy:run",
+        "prompt:read",
+        "prompt:write",
+        "prompt:promote",
+        "prompt:approve",
+        "catalog:manage",
+        "data:export",
+        "alert:manage",
+        "pricing:manage",
+        "lesson:read",
+        "lesson:review",
+        "lesson:approve",
+        "incident:manage"
+      ]
+    },
+    {
+      "id": "business",
+      "scope": "Experiment",
+      "summary": "Las personas que saben qué debería responder el agente.",
+      "bullets": [
+        "Todo el dashboard en solo lectura (métricas, costes, evaluaciones)",
+        "Los traces solo como conversación",
+        "Etiqueta en las colas en las que es revisor",
+        "No cura ni crea datasets",
+        "Lee los prompts y su historial"
+      ],
+      "permissions": [
+        "experiment:read",
+        "annotation:write",
+        "prompt:read",
+        "prompt:approve",
+        "catalog:manage",
+        "lesson:read",
+        "lesson:review"
+      ]
+    },
+    {
+      "id": "governance",
+      "scope": "Organization",
+      "summary": "Revisa el catálogo de asistentes. No lee datos.",
+      "bullets": [
+        "Ve todos los asistentes, entornos y conexiones",
+        "Aprueba o bloquea herramientas, servidores MCP y agentes",
+        "Decide quién puede llamar a cada entorno",
+        "Sin acceso a los traces ni al dashboard"
+      ],
+      "permissions": [
+        "governance:read",
+        "governance:manage",
+        "prompt:read",
+        "lesson:read",
+        "incident:manage"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "Ver el dashboard, las conversaciones, las métricas y los costes",
+      "permission": "experiment:read"
+    },
+    {
+      "label": "Abrir el trace técnico (árbol de spans)",
+      "permission": "trace:read_technical"
+    },
+    {
+      "label": "Etiquetar un trace y revisar en una cola",
+      "permission": "annotation:write"
+    },
+    {
+      "label": "Crear y archivar colas, añadir traces",
+      "permission": "queue:manage"
+    },
+    {
+      "label": "Ver las respuestas de todos los revisores y resolver",
+      "permission": "queue:curate"
+    },
+    {
+      "label": "Promover traces revisados a un dataset",
+      "permission": "queue:curate"
+    },
+    {
+      "label": "Crear rúbricas (score configs)",
+      "permission": "scoreconfig:manage"
+    },
+    {
+      "label": "Fijar el objetivo de calidad de un evaluador",
+      "permission": "evaluator:manage"
+    },
+    {
+      "label": "Crear datasets y subir runs",
+      "permission": "dataset:write"
+    },
+    {
+      "label": "Crear mi propia API key",
+      "permission": "apikey:manage_own"
+    },
+    {
+      "label": "Ver y revocar todas las API keys",
+      "permission": "apikey:manage_all"
+    },
+    {
+      "label": "Invitar a personas al experimento",
+      "permission": "member:manage"
+    },
+    {
+      "label": "Crear experimentos",
+      "permission": "experiment:create"
+    },
+    {
+      "label": "Configurar la identidad externa y la apariencia",
+      "permission": "org:manage"
+    },
+    {
+      "label": "Ver el catálogo de asistentes",
+      "permission": "governance:read"
+    },
+    {
+      "label": "Aprobar una herramienta, un servidor MCP o un agente",
+      "permission": "governance:manage"
+    },
+    {
+      "label": "Editar la ficha y los despliegues de mi asistente",
+      "permission": "assistant:manage"
+    },
+    {
+      "label": "Desplegar mi asistente en un entorno",
+      "permission": "deploy:run"
+    },
+    {
+      "label": "Ver prompts, versiones y etiquetas",
+      "permission": "prompt:read"
+    },
+    {
+      "label": "Crear un prompt y guardar una versión nueva",
+      "permission": "prompt:write"
+    },
+    {
+      "label": "Apuntar dev / pre / pro a una versión de un prompt",
+      "permission": "prompt:promote"
+    },
+    {
+      "label": "Aprobar o rechazar la publicación o promoción de un prompt",
+      "permission": "prompt:approve"
+    },
+    {
+      "label": "Definir quién debe aprobar los cambios de prompts",
+      "permission": "approval:manage"
+    },
+    {
+      "label": "Revisar una lección propuesta por Mem, o descartarla",
+      "permission": "lesson:review"
+    },
+    {
+      "label": "Aprobar una lección para que pueda llegar al agente",
+      "permission": "lesson:approve"
+    },
+    {
+      "label": "Renombrar y ocultar pasos y atributos en los Custom charts",
+      "permission": "catalog:manage"
+    },
+    {
+      "label": "Crear, cambiar y borrar las alertas y el presupuesto mensual de coste de un agente",
+      "permission": "alert:manage"
+    },
+    {
+      "label": "Abrir y seguir los incidentes graves de un agente",
+      "permission": "incident:manage"
+    },
+    {
+      "label": "Confirmar qué entrada de Arena es el mismo modelo que una del catálogo de precios",
+      "permission": "pricing:manage"
+    },
+    {
+      "label": "Cambiar cuánto tiempo se conservan los traces, en la organización y en cada experimento",
+      "permission": "retention:manage"
+    },
+    {
+      "label": "Leer el registro de auditoría: quién abrió contenido, exportó datos o cambió accesos",
+      "permission": "audit:read"
+    },
+    {
+      "label": "Exportar como ficheros los traces, anotaciones, feedback y puntuaciones de un agente",
+      "permission": "data:export"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Ana · solo org_admin",
+      "org": "org_admin",
+      "experiment": ""
+    },
+    {
+      "name": "Luis · business",
+      "org": "",
+      "experiment": "business"
+    },
+    {
+      "name": "Marta · org_admin + technical",
+      "org": "org_admin",
+      "experiment": "technical"
+    },
+    {
+      "name": "Eva · technical",
+      "org": "",
+      "experiment": "technical"
+    }
+  ]
+}
