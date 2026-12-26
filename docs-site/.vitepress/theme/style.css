@@ -134,6 +134,12 @@ body { font-size: 14px; letter-spacing: 0; }
 .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Placeholder, .VPNavBarSearch .DocSearch-Button .DocSearch-Search-Icon, .VPNavBarSearch .DocSearch-Button-Key { color: #8fb0ac !important; }
 .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Key { background: transparent; border-color: #1d3c3a; }
 .VPNavBarSearchButton .vp-icon, .VPNavBarSearchButton .text, .VPNavBarSearchButton .DocSearch-Button-Key, .VPNavBarSocialLinks, .VPNavBarAppearance, .VPNavBarHamburger { color: #8fb0ac !important; }
+/* Language switcher (and the "…" menu that holds it on medium widths): light on the dark bar, with the current language */
+.VPNavBarTranslations .button .text, .VPNavBarTranslations .button .vpi-languages, .VPNavBarTranslations .button .vpi-chevron-down, .VPNavBarExtra .button .icon { color: #8fb0ac !important; }
+.VPNavBarTranslations:hover .button .text, .VPNavBarTranslations:hover .button .text > span { color: #f2faf9 !important; }
+.VPNavBarTranslations .button .text::after { content: "EN"; margin: 0 2px; font-size: 13px; font-weight: 700; }
+html[lang="es"] .VPNavBarTranslations .button .text::after { content: "ES"; }
+.VPNavBarTranslations .button .vpi-chevron-down { order: 1; }
 
 /* Sidebar: like the dashboard nav, active item is a turquoise tint */
 .VPSidebar { background: var(--mt-card) !important; border-right: 1px solid var(--mt-line); padding: calc(var(--vp-nav-height) + 14px) 10px 12px !important; }
