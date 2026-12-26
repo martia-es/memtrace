@@ -1,6 +1,6 @@
 ---
 id: T-20261226-phase2-verification
-status: verification
+status: done
 phase: Phase 2 (Mem)
 depends_on: T-20261225-lesson-effect
 review: human
@@ -16,6 +16,8 @@ approved_by: Marta
 approved_on: 2026-12-26
 fingerprint: 9fc3a6e1ed33
 sessions: 7536c6a6-e3c4-42ab-833e-e708803b5525
+accepted_by: Marta
+accepted_on: 2026-12-26
 ---
 # Verify what is already built in Phase 2 and bring the roadmap up to date
 
@@ -50,7 +52,7 @@ Navegador (entorno local)               lista y página de una regla creada desd
 - [x] The roadmap matches the code (TypeScript `memtrace.mem`, integration guide, recurring patterns) | evidence: `git diff docs/roadmap.md`
 
 ## Assumptions
-- [ ] Test data created for the browser check in the local cluster may stay there (rule «Prueba: confirmar antes de cambiar la reserva» in `tau2_airline`, its activation backdated to 2026-11-22 by SQL so there is data to measure)
+- [x] Test data created for the browser check in the local cluster may stay there (rule «Prueba: confirmar antes de cambiar la reserva» in `tau2_airline`, its activation backdated to 2026-11-22 by SQL so there is data to measure) | confirmed: Marta 2026-12-26
 
 ## Next step
 Marta validates, `/confirm`, `/accept`; then merge to main. The local cluster runs this branch's api and dashboard.
