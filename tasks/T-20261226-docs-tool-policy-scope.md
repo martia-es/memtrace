@@ -1,6 +1,6 @@
 ---
 id: T-20261226-docs-tool-policy-scope
-status: in_progress
+status: verification
 phase: docs
 files:
   - docs-site/library/security.md
@@ -29,8 +29,8 @@ Delivery: commit, push, merge to `main`; `.github/workflows/docs-pages.yml` depl
 - Claims taken from `security_middleware.py` and `security_tools.py` (TypeScript adapter to be checked before writing).
 
 ## Acceptance criteria
-- [ ] The page states the three points above
-- [ ] The GitHub Pages workflow succeeds
+- [x] The page states the three points above | evidence: https://martia.es/memtrace/library/security.html serves the new "cannot set or change it from the dashboard" bullet; `npm run build` and `check-md-links.py` pass
+- [x] The GitHub Pages workflow succeeds | evidence: `gh run view 52007663815` → completed success
 
 ## Assumptions
 - none
