@@ -1,6 +1,6 @@
 ---
 id: T-20261226-docs-language-switcher
-status: in_progress
+status: verification
 phase: docs
 files:
   - docs-site/.vitepress/theme/style.css
@@ -26,8 +26,8 @@ Delivery: commit, merge to `main` (simple UI change), GitHub Pages deploys it.
 - Only CSS: keep the VitePress switcher, colour it and add the current language code.
 
 ## Acceptance criteria
-- [ ] The switcher is visible in the top bar on the live site
-- [ ] Choosing the other language opens the same page in that language
+- [x] The switcher is visible in the top bar on the live site | evidence: run 52009531027 ok; browser screenshot of martia.es/memtrace/platform/ shows "文A EN"
+- [x] Choosing the other language opens the same page in that language | evidence: in the local preview, choosing Español on /platform/ opened /es/platform/
 
 ## Assumptions
 - none
