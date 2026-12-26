@@ -4,7 +4,7 @@ import type { TokenUsage } from "@/domain/model-savings";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { UserFeedbackRepository } from "@/application/ports/user-feedback-repository";
 import type { UserFeedback } from "@/domain/user-feedback";
-import type { ConversationListQuery, MemPatterns, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
+import type { ConversationListQuery, MemPatterns, MemReadiness, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ConversationCursor, ConversationSummary, ConversationUsage } from "@/domain/conversation";
 import type { SandboxActivity, SandboxSummary } from "@/domain/sandbox";
 import type { ChatSpanRecord } from "@/domain/transcript";
@@ -224,6 +224,11 @@ export class FakeTraceRepository implements TraceRepository {
   async getConnectionSpans(_query: TimeRange & { scope: TenantScope }) {
     this.check();
     return [];
+  }
+  memReadiness: MemReadiness = { conversations: 0, withSignal: 0, environments: [] };
+  async getMemReadiness(_query: TimeRange & { scope: TenantScope }) {
+    this.check();
+    return this.memReadiness;
   }
   async getMemPatterns(_query: TimeRange & { scope: TenantScope }) {
     this.check();

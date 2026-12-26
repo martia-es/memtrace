@@ -245,6 +245,16 @@ export interface MemPatternsResponse {
   }>;
 }
 
+/** «Comprobar Mem»: lo que Mem necesita para aprender de este agente, en el rango pedido. */
+export interface MemReadinessResponse {
+  conversations: number;
+  withSignal: number;
+  environments: string[];
+  lastAnalysisAt: string | null;
+  problems: number;
+  aiModelConfigured: boolean;
+}
+
 /** Errores en lenguaje de negocio, agrupados por categoría (ADR-066). */
 export interface ErrorCategoryDto {
   id: string;

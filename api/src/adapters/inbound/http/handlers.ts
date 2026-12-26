@@ -1,3 +1,4 @@
+import type { MemReadinessResponse } from "./contract";
 import { RepositoryUnavailableError } from "@/application/errors";
 import type { TraceQueryService } from "@/application/trace-query-service";
 import type { TenantScope } from "@/domain/tenant";
@@ -129,6 +130,13 @@ export function createHandlers(service: TraceQueryService) {
 
     overview: (request: Request, scope: TenantScope) =>
       guard(async () => json(toOverviewResponse(await service.getOverview({ ...parseOrThrow(overviewQuery, query(request)), scope, stored: true })))),
+
+    memReadiness: (request: Request, scope: TenantScope, aiModelConfigured: boolean) =>
+      guard(async () => {
+        const { lastAnalysisAtMs, ...rest } = await service.getMemReadiness({ ...parseOrThrow(overviewQuery, query(request)), scope });
+        const body: MemReadinessResponse = { ...rest, lastAnalysisAt: lastAnalysisAtMs === null ? null : new Date(lastAnalysisAtMs).toISOString(), aiModelConfigured };
+        return json(body);
+      }),
 
     memPatterns: (request: Request, scope: TenantScope) =>
       guard(async () => json(toMemPatternsResponse(await service.getMemPatterns({ ...parseOrThrow(overviewQuery, query(request)), scope })))),

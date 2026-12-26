@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { LessonContentDto, LessonSummaryDto } from "@contract";
 import Button from "../components/Button.vue";
 import Card from "../components/Card.vue";
+import CheckMemModal from "../components/CheckMemModal.vue";
 import EmptyState from "../components/EmptyState.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import LessonEffectBars from "../components/LessonEffectBars.vue";
@@ -22,6 +23,7 @@ import { formatCount, formatPercent } from "@/domain/format";
 import { worstEffect } from "@/domain/lesson-effect";
 import { presentFinding } from "@/domain/mem-finding";
 import { t } from "../i18n";
+import { CURRENT_EXPERIMENT } from "@/dependency-container";
 
 const api = useTraceApi();
 const lessonApi = useLessonApi();
@@ -49,6 +51,8 @@ const problems = computed(() =>
   (patterns.data.value?.findings ?? []).map((f) => ({ id: f.findingId, rate: f.failureRate, view: presentFinding(f), rule: ruleOfFinding(f.findingId) })),
 );
 
+const checking = ref(false);
+const current = inject(CURRENT_EXPERIMENT, computed(() => null));
 const creating = ref(false);
 const saving = ref(false);
 const saveError = ref<string | null>(null);
@@ -71,6 +75,7 @@ const ruleLink = (lessonId: string) => ({ name: "learning-rule", params: { exper
 <template>
   <div class="page" data-testid="learning-page">
     <PageHeader :crumbs="[{ label: t('nav.analytics') }, { label: t('nav.learning') }]" :title="t('nav.learning')">
+      <Button size="sm" data-testid="learning-check" @click="checking = true">{{ t('checkMem.title') }}</Button>
       <Button v-if="can('lesson:review')" variant="primary" size="sm" data-testid="learning-new" @click="creating = true">{{ t('learning.newRule') }}</Button>
     </PageHeader>
 
@@ -131,6 +136,7 @@ const ruleLink = (lessonId: string) => ({ name: "learning-rule", params: { exper
       </article>
     </Card>
 
+    <CheckMemModal v-if="checking" :organization-id="current?.organizationId" @close="checking = false" />
     <LessonFormModal v-if="creating" :saving="saving" :error="saveError" @close="creating = false" @save="create" />
   </div>
 </template>

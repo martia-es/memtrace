@@ -7,6 +7,7 @@ import { CURRENT_EXPERIMENT, IDENTITY_API, LESSON_API, TRACE_API } from "@/depen
 import { EMPTY_THEME, type ExperimentDto } from "@/application/identity-api";
 import type { MemPatternsResponse } from "@contract";
 import LearningProblemPage from "@/ui/pages/LearningProblemPage.vue";
+import CheckMemModal from "@/ui/components/CheckMemModal.vue";
 import LessonPage from "@/ui/pages/LessonPage.vue";
 import { ApiError } from "@/application/trace-api";
 import { permissionsOf } from "../permissions";
@@ -127,5 +128,13 @@ describe("Learning: una regla", () => {
     await flushPromises();
     expect(lessons.calls).toEqual([["deactivate", "dev"]]);
     wrapper.unmount();
+  });
+});
+
+describe("Check Mem", () => {
+  it("shows the five requirements", async () => {
+    await mountAt(CheckMemModal, "/e/exp-1/learning");
+    const rows = [...document.body.querySelectorAll("[data-testid^='check-mem-']")].map((el) => el.getAttribute("data-state"));
+    expect(rows).toEqual(["bad", "bad", "bad", "bad", "bad"]);
   });
 });
