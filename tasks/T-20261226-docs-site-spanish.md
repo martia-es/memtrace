@@ -1,6 +1,6 @@
 ---
 id: T-20261226-docs-site-spanish
-status: in_progress
+status: verification
 phase: docs
 review: human
 files:
@@ -42,13 +42,13 @@ docs-site/
 - [x] Every English page has a Spanish one under `es/` | evidence: 40 pages in `{library,platform}` and 40 in `es/`, plus `es/index.md`
 - [x] The selector switches language on any page | evidence: built HTML of the Spanish pages links to the same page in English (VitePress switcher); to be seen in the browser by the person
 - [x] `npm run build` and `scripts/check-md-links.py` pass, with no broken links or anchors in Spanish pages | evidence: build complete; 341 files OK; anchor/link check over the 41 built Spanish pages: 0 problems
-- [ ] The GitHub Pages workflow succeeds and `/memtrace/es/` loads
+- [x] The GitHub Pages workflow succeeds and `/memtrace/es/` loads | evidence: run 52008805880 ok; `https://martia.es/memtrace/es/` and `/es/library/quickstart.html` return 200
 
 ## Assumptions
-- [ ] Spanish headings keep the English anchors (`{#...}`)
-- [ ] Components get their Spanish words from `*.es.*` copies of the data files and inline text
-- [ ] "tag" is translated as "etiqueta"; screen and button names stay in English
-- [ ] `es/library/feedback.md` links to the Assistants page without `#talk-to-it`: that anchor does not exist (also broken in English, left untouched)
+- [x] Spanish headings keep the English anchors (`{#...}`) | confirmed: Marta 2026-12-26
+- [x] Components get their Spanish words from `*.es.*` copies of the data files and inline text | confirmed: Marta 2026-12-26
+- [x] "tag" is translated as "etiqueta"; screen and button names stay in English | confirmed: Marta 2026-12-26
+- [x] `es/library/feedback.md` links to the Assistants page without `#talk-to-it`: that anchor does not exist (also broken in English, left untouched) | confirmed: Marta 2026-12-26
 
 ## Next step
 Person validates; then merge to `main` and check the Pages deploy.
