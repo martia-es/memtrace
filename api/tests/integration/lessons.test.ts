@@ -5,6 +5,7 @@
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
+import { PostgresLessonEffectRepository } from "@/adapters/outbound/postgres/postgres-lesson-effect-repository";
 import { PostgresLessonRepository } from "@/adapters/outbound/postgres/postgres-lesson-repository";
 import { LessonService } from "@/application/lesson-service";
 import { LessonInvariantError } from "@/domain/errors";
@@ -62,6 +63,40 @@ describe.skipIf(!url)("lessons (postgres)", () => {
   it("does not show a lesson to another experiment", async () => {
     const { lesson } = await service.propose(experimentA, actor, body);
     await expect(service.get(experimentB, lesson.id)).rejects.toThrow(/not found/);
+  });
+
+  it("another experiment cannot list, change, activate or measure it", async () => {
+    const { lesson } = await service.propose(experimentA, actor, { ...body, title: "isolated" });
+    await service.transition(experimentA, lesson.id, actor, TECH, { to: "reviewed" });
+    await service.transition(experimentA, lesson.id, actor, TECH, { to: "approved" });
+    await service.activate(experimentA, lesson.id, "pro", actor);
+    const before = await service.get(experimentA, lesson.id);
+
+    expect((await service.list(experimentB)).map((l) => l.lesson.id)).not.toContain(lesson.id);
+    await expect(service.edit(experimentB, lesson.id, actor, { ...body, guidance: "Intruso." })).rejects.toThrow(/not found/);
+    await expect(service.transition(experimentB, lesson.id, actor, TECH, { to: "retired" })).rejects.toThrow(/not found/);
+    await expect(service.activate(experimentB, lesson.id, "dev", actor)).rejects.toThrow(/not found/);
+    await expect(service.deactivate(experimentB, lesson.id, "pro", actor)).rejects.toThrow(/not found/);
+    expect(await service.get(experimentA, lesson.id)).toEqual(before);
+
+    const effects = new PostgresLessonEffectRepository(pool);
+    const [rule] = (await effects.activeRules(experimentA)).filter((r) => r.lessonId === lesson.id);
+    await effects.save({
+      lessonId: lesson.id, environment: "pro", version: rule!.version, activatedAt: rule!.activatedAt,
+      cause: { tool: "search_flights" } as never, before: { total: 40, failed: 20 }, notWorkingAt: null,
+    });
+    expect((await effects.stored(experimentA)).map((e) => e.lessonId)).toContain(lesson.id);
+    expect((await effects.stored(experimentB)).map((e) => e.lessonId)).not.toContain(lesson.id);
+    expect((await effects.activeRules(experimentB)).map((r) => r.lessonId)).not.toContain(lesson.id);
+  });
+
+  it("an active rule from a finding keeps the finding id, so its effect can be measured", async () => {
+    const { lesson } = await service.propose(experimentA, actor, { ...body, title: "measured", findingId: "f-effect" });
+    await service.transition(experimentA, lesson.id, actor, TECH, { to: "reviewed" });
+    await service.transition(experimentA, lesson.id, actor, TECH, { to: "approved" });
+    await service.activate(experimentA, lesson.id, "dev", actor);
+    const rules = await new PostgresLessonEffectRepository(pool).activeRules(experimentA);
+    expect(rules.find((r) => r.lessonId === lesson.id)?.findingId).toBe("f-effect");
   });
 
   it("a version is immutable: the trigger refuses to change its text", async () => {

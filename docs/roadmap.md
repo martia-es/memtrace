@@ -341,13 +341,13 @@ Un usuario puede agrupar varias gráficas custom ya guardadas en un **informe** 
 
 - [x] Worker `analytics/mem` y tabla `mem_episodes` en ClickHouse (CronJob cada 10 minutos, sin LLM, con `ExperimentId` y retención de ADR-084; guía en `analytics/mem/README.md`)
 - [x] Resultado multi-señal de una traza y paso decisivo (error, bucle, evaluador y feedback; pesos validados en el spike)
-- [ ] Patrones recurrentes en Overview
+- [x] Patrones recurrentes: los muestra la pantalla *Learning* (no van en Overview)
 - [x] Clusters y contraste éxito/fallo con significación estadística (reglas con test de Fisher y Bonferroni, agrupación de objetivos con embeddings locales dentro de la imagen; validado con los fallos sembrados del spike, ver `analytics/mem/README.md`)
 - [x] Modelo de datos de lecciones en Postgres (migración 054), máquina de estados y permisos `lesson:*` — [ADR-104](adrs/governance/adr-104-mem-lessons-data-model-states-and-permissions.md). `LessonRepository` y endpoints bajo `/experiments/{id}/lessons` (proponer, editar con versión nueva, transiciones con su permiso, activar por entorno), probados contra Postgres real. *Pendiente*: las pantallas
 - [ ] Ajustes: clave del proveedor LLM sellada para el worker de Mem, con límites y vista previa ([ADR-101](adrs/cybersecurity/adr-101-provider-keys-held-by-memtrace.md))
-- [x] `memtrace.mem` en el SDK Python (modo sin clave guardada): `findings()`, `distill()`, `save()` (propone la lección en MemTrace) y `propose_fix()` desde un hallazgo, con el LLM del usuario; el modelo solo ve el hallazgo, nunca trazas. *Pendiente*: paridad en el SDK TypeScript (ADR-095)
+- [x] `memtrace.mem` en el SDK Python (modo sin clave guardada): `findings()`, `distill()`, `save()` (propone la lección en MemTrace) y `propose_fix()` desde un hallazgo, con el LLM del usuario; el modelo solo ve el hallazgo, nunca trazas. Con paridad en el SDK TypeScript (ADR-095)
 - [x] Tarjetas de Patrones: tendencia por versión de prompt, «Proponer arreglo» (código copiable de `memtrace.mem`, solo en fallos que dependen del agente) y, en límites de peticiones y timeouts, enlace a Alertas (propuesta de interfaz aprobada el 2026-11-27)
-- [x] Pantalla *Learning* (problemas, borrador con el modelo de la organización o a mano, revisar, aprobar y activar por entorno; sustituye a Patterns). *Pendiente*: «Comprobar Mem», prueba en conversaciones pasadas y efecto de cada regla
+- [x] Pantalla *Learning* (problemas, borrador con el modelo de la organización o a mano, revisar, aprobar y activar por entorno; sustituye a Patterns). *Pendiente*: «Comprobar Mem» (diagnóstico de requisitos) y prueba de una regla en conversaciones pasadas con el agente real
 - [x] `lessons.get` en los SDK Python y TypeScript, para rellenar `{{lessons}}`, con la regla usada sellada en la traza ([ADR-104](adrs/governance/adr-104-mem-lessons-data-model-states-and-permissions.md), ampliación)
 - [x] Medición de efecto y reincidencia, con aviso en la campana (antes y después por regla y entorno, [ADR-104](adrs/governance/adr-104-mem-lessons-data-model-states-and-permissions.md))
-- [ ] Documentación de integración con agentes
+- [x] Documentación de integración con agentes (`docs-site/library/mem.md`)
