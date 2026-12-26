@@ -1,6 +1,6 @@
 ---
 id: T-20261226-docs-site-redesign
-status: verification
+status: done
 phase: docs
 review: human
 files:
@@ -14,8 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-26
 fingerprint: 6dd342261de7
 sessions: 5991c643-c9bd-48d2-a13e-9a7e747029ca
-accepted_by:
-accepted_on:
+accepted_by: Marta
+accepted_on: 2026-12-26
 ---
 # Docs site: white, minimal redesign
 
@@ -64,11 +64,11 @@ terracota = resaltado, sin degradados ni sombras, portada centrada con una conve
 - [x] Sin degradados ni sombras nuevas; se ve bien a 390 px y a 1440 px | evidence: `grep "gradient("` sin resultados (la única sombra es la de los menús flotantes, ya existente); capturas a 390 y 1440 px
 
 ## Assumptions
-- [ ] La portada del artboard 178 tiene bandas en tinta y turquesa (ya no es toda blanca), quita "Empieza en cinco minutos" y la vista de conversación, y lista en cada sección todas sus funciones como enlaces (la maqueta mostraba solo algunas)
-- [ ] Portada: "Usuarios y feedback" va en dos enlaces, "A2A" se llama "agentes", "Riesgo y roles" es "Organizaciones y roles", "Despliegues y chat" es "Despliegues" y "Acuerdo entre revisores" es "Acuerdo con personas"
-- [ ] La sección "Learning" de `library/mem` pasa a `platform/mem`, e Informes y Harnesses salen de `dashboard` dejando un resumen con enlace
-- [ ] Se arregla un enlace roto que ya existía en `library/feedback` (EN y ES)
-- [ ] Se oculta la etiqueta repetida de las tarjetas en las visiones generales (ya la dice el título del grupo)
+- [x] La portada del artboard 178 tiene bandas en tinta y turquesa (ya no es toda blanca), quita "Empieza en cinco minutos" y la vista de conversación, y lista en cada sección todas sus funciones como enlaces (la maqueta mostraba solo algunas) | confirmed: Marta 2026-12-26
+- [x] Portada: "Usuarios y feedback" va en dos enlaces, "A2A" se llama "agentes", "Riesgo y roles" es "Organizaciones y roles", "Despliegues y chat" es "Despliegues" y "Acuerdo entre revisores" es "Acuerdo con personas" | confirmed: Marta 2026-12-26
+- [x] La sección "Learning" de `library/mem` pasa a `platform/mem`, e Informes y Harnesses salen de `dashboard` dejando un resumen con enlace | confirmed: Marta 2026-12-26
+- [x] Se arregla un enlace roto que ya existía en `library/feedback` (EN y ES) | confirmed: Marta 2026-12-26
+- [x] Se oculta la etiqueta repetida de las tarjetas en las visiones generales (ya la dice el título del grupo) | confirmed: Marta 2026-12-26
 
 ## Next step
 Que Marta lo pruebe (`/confirm`, `/accept`) y, con su OK, fusionar a main.
