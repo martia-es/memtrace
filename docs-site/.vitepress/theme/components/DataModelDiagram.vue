@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { useData } from "vitepress";
 import model from "../data/data-model.json";
-import { TEXT } from "../data/data-model-text";
+import { TEXT as TEXT_EN } from "../data/data-model-text";
+import { TEXT as TEXT_ES } from "../data/data-model-text.es";
 
 /**
  * Interactive data model: pan with the mouse, zoom with the buttons or ctrl/⌘ + wheel, click a table for its details.
@@ -13,6 +15,11 @@ type Table = { store: "postgres" | "clickhouse"; fields: Field[] };
 const tables = model.tables as Record<string, Table>;
 const pos = model.pos as Record<string, [number, number]>;
 const rels = model.rels as [string, string][];
+
+const { lang } = useData();
+const es = computed(() => lang.value === "es");
+const t = (en: string, spanish: string) => (es.value ? spanish : en);
+const TEXT = es.value ? TEXT_ES : TEXT_EN;
 
 const view = ref<HTMLElement | null>(null);
 const world = ref<HTMLElement | null>(null);
@@ -153,17 +160,17 @@ onBeforeUnmount(() => {
 <template>
   <div class="dm" :class="{ full }">
     <div class="dm-bar">
-      <button type="button" aria-label="Zoom in" @click="zoomCenter(1.2)">+</button>
-      <button type="button" aria-label="Zoom out" @click="zoomCenter(1 / 1.2)">−</button>
-      <button type="button" @click="fit">Fit</button>
-      <button type="button" @click="toggleFull">{{ full ? "Close (Esc)" : "Full screen" }}</button>
+      <button type="button" :aria-label="t('Zoom in', 'Acercar')" @click="zoomCenter(1.2)">+</button>
+      <button type="button" :aria-label="t('Zoom out', 'Alejar')" @click="zoomCenter(1 / 1.2)">−</button>
+      <button type="button" @click="fit">{{ t('Fit', 'Ajustar') }}</button>
+      <button type="button" @click="toggleFull">{{ full ? t("Close (Esc)", "Cerrar (Esc)") : t("Full screen", "Pantalla completa") }}</button>
       <span class="dm-pct">{{ Math.round(scale * 100) }}%</span>
       <span class="dm-legend">
         <span><i class="dm-sw pg" />PostgreSQL</span>
         <span><i class="dm-sw ch" />ClickHouse</span>
-        <span><b class="dm-mk pk">PK</b>primary key</span>
-        <span><b class="dm-mk fk">FK</b>foreign key</span>
-        <span><b class="dm-mk rf">REF</b>id from the other store</span>
+        <span><b class="dm-mk pk">PK</b>{{ t('primary key', 'clave primaria') }}</span>
+        <span><b class="dm-mk fk">FK</b>{{ t('foreign key', 'clave foránea') }}</span>
+        <span><b class="dm-mk rf">REF</b>{{ t('id from the other store', 'id del otro almacén') }}</span>
       </span>
     </div>
 
@@ -197,30 +204,30 @@ onBeforeUnmount(() => {
       </div>
 
       <aside v-if="detail" class="dm-detail" @pointerdown.stop @click.stop>
-        <button type="button" class="dm-close" aria-label="Close" @click="selected = null">✕</button>
+        <button type="button" class="dm-close" :aria-label="t('Close', 'Cerrar')" @click="selected = null">✕</button>
         <h4>{{ detail.id }}</h4>
         <div class="dm-kind">{{ detail.table.store === "postgres" ? "PostgreSQL" : "ClickHouse" }}</div>
         <p>{{ detail.text.what }}</p>
-        <h5>Why it exists</h5>
+        <h5>{{ t('Why it exists', 'Para qué existe') }}</h5>
         <p>{{ detail.text.why }}</p>
-        <h5>Relations</h5>
+        <h5>{{ t('Relations', 'Relaciones') }}</h5>
         <ul>
           <li v-for="r in detail.text.relations" :key="r">{{ r }}</li>
-          <li v-if="detail.related.length">Connected with: <code v-for="r in detail.related" :key="r">{{ r }}</code></li>
+          <li v-if="detail.related.length">{{ t('Connected with:', 'Conectada con:') }} <code v-for="r in detail.related" :key="r">{{ r }}</code></li>
         </ul>
         <template v-if="detail.text.states?.length">
-          <h5>States and what they mean</h5>
+          <h5>{{ t('States and what they mean', 'Estados y qué significan') }}</h5>
           <ul class="dm-states">
             <li v-for="[v, t] in detail.text.states" :key="v"><code>{{ v }}</code><span>{{ t }}</span></li>
           </ul>
         </template>
-        <h5>Fields</h5>
+        <h5>{{ t('Fields', 'Campos') }}</h5>
         <ul>
           <li v-for="f in detail.table.fields" :key="f.name"><code>{{ f.name }}</code> · {{ f.type }}<template v-if="f.mark"> · {{ f.mark.toUpperCase() }}</template></li>
         </ul>
       </aside>
     </div>
-    <p class="dm-hint">Drag the background to move, ctrl/⌘ + wheel or the buttons to zoom, click a table for its details. Use Full screen for a larger canvas.</p>
+    <p class="dm-hint">{{ t("Drag the background to move, ctrl/⌘ + wheel or the buttons to zoom, click a table for its details. Use Full screen for a larger canvas.", "Arrastra el fondo para moverte, usa ctrl/⌘ + rueda o los botones para el zoom y haz clic en una tabla para ver sus detalles. Usa Pantalla completa para más espacio.") }}</p>
   </div>
 </template>
 
