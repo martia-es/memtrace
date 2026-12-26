@@ -3,6 +3,8 @@ import { onMounted, ref } from "vue";
 import { fetchCsrfToken, fetchDemoLoginEnabled, fetchOidcProviderName, postDemoLogin } from "@/adapters/outbound/browser-auth";
 import { t } from "../i18n";
 
+const DOCS_URL = "https://github.com/martia-es/memtrace/blob/main/docs-site/library/quickstart.md";
+
 // Only the Docker Compose demo turns this on; everywhere else the button stays hidden.
 const demoEnabled = ref(false);
 const oidcName = ref<string | null>(null);
@@ -44,78 +46,29 @@ async function signIn(provider: "google" | "microsoft" | "oidc") {
 </script>
 
 <template>
-  <div class="login-container">
-    <div class="showcase-panel">
-      <div class="showcase">
-        <div class="showcase-brand">
-          <svg width="26" height="26" viewBox="0 0 22 22" aria-hidden="true">
-            <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" />
-            <rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" />
-            <rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
-          </svg>
-          <span>MemTrace</span>
-        </div>
-
-        <h1 class="showcase-title">{{ t("loginPage.understand_what_your_agent_does_with") }}</h1>
-        <p class="showcase-sub">
-          {{ t("loginPage.traces_spans_and_cost_for_every") }}
-        </p>
-
-        <div class="mockup" aria-hidden="true">
-          <div class="mockup-row">
-            <div class="mockup-kpi">
-              <div class="mockup-kpi-label">{{ t("loginPage.traces") }}</div>
-              <div class="mockup-kpi-value">1,204</div>
-            </div>
-            <div class="mockup-kpi">
-              <div class="mockup-kpi-label">{{ t("loginPage.latency_p95") }}</div>
-              <div class="mockup-kpi-value">840ms</div>
-            </div>
-            <div class="mockup-kpi">
-              <div class="mockup-kpi-label">{{ t("loginPage.errors") }}</div>
-              <div class="mockup-kpi-value">0.4%</div>
-            </div>
-          </div>
-          <div class="mockup-trace">
-            <span class="mockup-pill ok">ok</span>
-            <span class="mockup-trace-name">agent · search_flights → book_ticket</span>
-            <span class="mockup-trace-meta">312ms</span>
-          </div>
-          <div class="mockup-trace">
-            <span class="mockup-pill warn">retry</span>
-            <span class="mockup-trace-name">agent · call_llm(gpt-4)</span>
-            <span class="mockup-trace-meta">1.1s</span>
-          </div>
-          <div class="mockup-trace">
-            <span class="mockup-pill ok">ok</span>
-            <span class="mockup-trace-name">tool · fetch_weather</span>
-            <span class="mockup-trace-meta">88ms</span>
-          </div>
-        </div>
-
-        <ul class="showcase-features">
-          <li>{{ t("loginPage.sessions_and_span_trees_not_just") }}</li>
-          <li>{{ t("loginPage.latency_tokens_and_cost_per_model") }}</li>
-          <li>{{ t("loginPage.langchain_langgraph_and_pydanticai_in_py") }}</li>
-        </ul>
+  <div class="login">
+    <header class="top">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 22 22" aria-hidden="true">
+          <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" />
+          <rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" />
+          <rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
+        </svg>
+        <span>MemTrace</span>
       </div>
-    </div>
+      <a class="docs-link" :href="DOCS_URL" target="_blank" rel="noopener" data-testid="docs-link">{{ t("loginPage.connect_your_agent") }} →</a>
+    </header>
 
-    <div class="login-panel">
-      <div class="login-card">
-        <div class="brand mobile-only">
-          <svg width="30" height="30" viewBox="0 0 22 22" aria-hidden="true">
-            <rect x="1" y="3" width="12" height="4.5" rx="2.25" fill="var(--mt-brand)" />
-            <rect x="6" y="9" width="15" height="4.5" rx="2.25" fill="var(--mt-highlight)" />
-            <rect x="3" y="15" width="9" height="4.5" rx="2.25" fill="var(--mt-brand)" opacity="0.5" />
-          </svg>
-          <span>MemTrace</span>
-        </div>
-        <h2 class="welcome">{{ t("loginPage.welcome_back") }}</h2>
-        <p class="hint">{{ t("loginPage.sign_in_to_pick_up_where") }}</p>
-        <p v-if="errorCode" class="hint login-error" role="alert" data-testid="login-error">
-          {{ errorCode === "AccessDenied" ? t("loginPage.account_not_allowed") : errorCode === "OAuthAccountNotLinked" ? t("loginPage.email_uses_another_provider") : t("loginPage.sign_in_failed") }}
-        </p>
+    <main class="hero">
+      <h1 class="title">
+        {{ t("loginPage.your_agents_learn") }}<br />
+        {{ t("loginPage.from") }} <span class="mark">{{ t("loginPage.every_failure") }}<span class="underline" /></span>
+      </h1>
+      <p class="sub">{{ t("loginPage.every_step_cost_and_quality") }}</p>
+      <p v-if="errorCode" class="hint login-error" role="alert" data-testid="login-error">
+        {{ errorCode === "AccessDenied" ? t("loginPage.account_not_allowed") : errorCode === "OAuthAccountNotLinked" ? t("loginPage.email_uses_another_provider") : t("loginPage.sign_in_failed") }}
+      </p>
+      <div class="actions">
         <button class="signin-btn primary" type="button" @click="signIn('google')">
           <span class="provider-icon">
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -148,173 +101,68 @@ async function signIn(provider: "google" | "microsoft" | "oidc") {
           </button>
         </template>
       </div>
+    </main>
+
+    <div class="story" aria-hidden="true">
+      <div class="trace">
+        <div class="trace-head">
+          <span>{{ t("loginPage.example_flight_booking") }}</span>
+          <span class="swap">
+            <span class="hidden-still anim-err err">● {{ t("loginPage.one_error") }}</span>
+            <span class="anim-ok ok">● {{ t("loginPage.all_good") }}</span>
+          </span>
+        </div>
+        <div class="span-row">
+          <span class="span-name">agent</span>
+          <span class="track"><span class="bar anim-g1 agent" /></span>
+          <span class="meta">1.2 s</span>
+        </div>
+        <div class="span-row">
+          <span class="span-name child">llm · plan</span>
+          <span class="track"><span class="bar anim-g2 llm" /></span>
+          <span class="meta">380 ms</span>
+        </div>
+        <div class="span-row">
+          <span class="span-name child">search_flights</span>
+          <span class="track"><span class="bar anim-g3 search"><span class="fill anim-fix" /></span></span>
+          <span class="meta swap">
+            <span class="hidden-still anim-err err">✕ {{ t("loginPage.bad_date") }}</span>
+            <span class="anim-ok ok">✓ 312 ms</span>
+          </span>
+        </div>
+        <div class="span-row">
+          <span class="span-name child">book_ticket</span>
+          <span class="track"><span class="bar anim-g4 book" /></span>
+          <span class="meta"><span class="anim-ok">✓</span></span>
+        </div>
+      </div>
+      <div class="rule anim-pop">
+        <div class="rule-label">{{ t("loginPage.proposed_rule") }}</div>
+        <div class="rule-text">{{ t("loginPage.send_dates_as_iso") }}</div>
+        <div class="approve swap anim-tap">
+          <span class="hidden-still anim-before">{{ t("loginPage.approve") }}</span>
+          <span class="anim-after">✓ {{ t("loginPage.approved") }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.login-container {
-  display: flex;
+.login {
   min-height: 100vh;
-  background: var(--mt-bg);
-}
-
-/* Left panel: flat brand surface (no gradients, glows or shadows), same tokens in light and dark. */
-.showcase-panel {
-  flex: 1.1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-  background: var(--mt-bg);
-  border-right: 1px solid var(--mt-line);
-}
-.showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  max-width: 480px;
-}
-.showcase-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--mt-fs-lg);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--mt-ink);
-}
-.showcase-title {
-  font-size: var(--mt-fs-kpi);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  margin: 4px 0 0;
-  color: var(--mt-ink);
-}
-.showcase-sub {
-  font-size: var(--mt-fs-read);
-  font-weight: 500;
-  color: var(--mt-muted);
-  margin: 0;
-  line-height: 1.55;
-  max-width: 420px;
-}
-.showcase-features {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: var(--mt-fs-md);
-  font-weight: 500;
-  color: var(--mt-muted);
-}
-.showcase-features li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.showcase-features li::before {
-  content: "";
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mt-highlight);
-  transform: translateY(-1px);
-}
-
-.mockup {
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border-radius: var(--mt-radius-lg);
+  overflow-x: hidden;
+  padding: 0 24px 48px;
   background: var(--mt-card);
-  border: 1px solid var(--mt-line);
-}
-.mockup-row {
-  display: flex;
-  gap: 10px;
-}
-.mockup-kpi {
-  flex: 1;
-  padding: 10px 12px;
-  border-radius: var(--mt-radius-sm);
-  background: var(--mt-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.mockup-kpi-label {
-  font-size: var(--mt-fs-sm);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--mt-muted);
-}
-.mockup-kpi-value {
-  font-family: var(--mt-mono);
-  font-size: var(--mt-fs-lg);
-  font-weight: 700;
   color: var(--mt-ink);
 }
-.mockup-trace {
+.top {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 10px;
-  border-top: 1px solid var(--mt-line-2);
-  font-size: var(--mt-fs-md);
-}
-.mockup-pill {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: var(--mt-radius-xs);
-  font-size: var(--mt-fs-sm);
-  font-weight: 700;
-  white-space: nowrap;
-}
-.mockup-pill.ok {
-  background: var(--mt-ok-bg);
-  color: var(--mt-ok-ink);
-}
-.mockup-pill.warn {
-  background: var(--mt-warn-bg);
-  color: var(--mt-warn-ink);
-}
-.mockup-trace-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--mt-mono);
-  color: var(--mt-ink);
-}
-.mockup-trace-meta {
-  flex-shrink: 0;
-  color: var(--mt-muted);
-  font-family: var(--mt-mono);
-  font-size: var(--mt-fs-sm);
-}
-
-.login-panel {
-  flex: 1;
-  min-width: 420px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--mt-card);
-}
-.login-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
   gap: 12px;
-  width: 340px;
+  padding: 24px;
 }
 .brand {
   display: flex;
@@ -323,93 +171,304 @@ async function signIn(provider: "google" | "microsoft" | "oidc") {
   font-size: var(--mt-fs-xl);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--mt-ink);
-  align-self: center;
 }
-.brand.mobile-only {
-  display: none;
+.docs-link {
+  font-size: var(--mt-fs-md);
+  font-weight: 700;
+  color: var(--mt-accent);
+  text-decoration: none;
 }
-.welcome {
-  font-size: var(--mt-fs-xl);
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.title {
+  margin: 8px 0 0;
+  font-size: clamp(36px, 6vw, 82px);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--mt-ink);
-  margin: 0;
+}
+.mark {
+  position: relative;
+  display: inline-block;
+}
+.underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 8px;
+  border-radius: 5px;
+  background: var(--mt-highlight);
+  transform-origin: left;
+}
+.sub {
+  margin: 24px 0 0;
+  font-size: var(--mt-fs-xl);
+  color: var(--mt-muted);
 }
 .hint {
   color: var(--mt-muted);
   font-size: var(--mt-fs-md);
   font-weight: 500;
-  margin: 0 0 12px;
+}
+.login-error {
+  margin: 16px 0 0;
+  color: var(--mt-warn-ink);
+}
+.demo-hint {
+  width: 100%;
+  margin: 8px 0 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
 }
 .signin-btn {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  height: 46px;
-  padding: 0 16px;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
   border: 1px solid var(--mt-line);
-  border-radius: var(--mt-radius-sm);
+  border-radius: 999px;
   background: var(--mt-card);
   color: var(--mt-ink);
   font: inherit;
-  font-size: var(--mt-fs-md);
+  font-size: var(--mt-fs-read);
   font-weight: 700;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-  width: 100%;
-}
-.provider-icon {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--mt-radius-xs);
-  background: #ffffff;
-}
-.login-error {
-  color: var(--mt-warn-ink);
-}
-.demo-hint {
-  margin: 12px 0 0;
 }
 .signin-btn:hover {
   border-color: var(--mt-accent);
-  background: var(--mt-accent-tint);
 }
 .signin-btn.primary {
-  background: var(--mt-accent);
-  color: var(--mt-accent-ink);
-  border-color: var(--mt-accent);
+  background: var(--mt-ink);
+  border-color: var(--mt-ink);
+  color: var(--mt-card);
 }
 .signin-btn.primary:hover {
-  background: var(--mt-accent-text);
-  border-color: var(--mt-accent-text);
+  background: var(--mt-accent);
+  border-color: var(--mt-accent);
+  color: var(--mt-accent-ink);
 }
-:global(body.body--dark) .signin-btn.primary:hover {
-  background: var(--mt-accent-soft);
-  color: var(--mt-accent-text);
+.provider-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
 }
 
-@media (max-width: 900px) {
-  .showcase-panel {
-    display: none;
-  }
-  .login-panel {
-    min-width: 0;
-    width: 100%;
-    padding: 0 24px;
-  }
-  .brand.mobile-only {
-    display: flex;
-    margin-bottom: 8px;
-  }
+/* Example story: a step fails, a rule is approved, the trace turns green. Without motion it shows the final state. */
+.story {
+  position: relative;
+  max-width: 1240px;
+  margin: 56px auto 0;
+  padding: 0 276px 40px 0;
+}
+.trace,
+.rule {
+  border: 1px solid var(--mt-line);
+  border-radius: var(--mt-radius-lg);
+  background: var(--mt-card);
+  box-shadow: var(--mt-shadow-float);
+}
+.trace {
+  padding: 18px 28px 30px;
+}
+.trace-head,
+.span-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.trace-head {
+  padding-bottom: 12px;
+  font-size: var(--mt-fs-md);
+  font-weight: 700;
+  color: var(--mt-muted);
+}
+.span-row {
+  height: 46px;
+  border-top: 1px solid var(--mt-line-2);
+  font-family: var(--mt-mono);
+  font-size: var(--mt-fs-md);
+}
+.span-name {
+  flex: 0 0 180px;
+}
+.span-name.child {
+  box-sizing: border-box;
+  padding-left: 20px;
+}
+.track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+}
+.bar {
+  position: absolute;
+  height: 18px;
+  border-radius: 9px;
+  transform-origin: left;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--mt-brand);
+}
+.agent { left: 0; width: 96%; background: var(--mt-ink); }
+.llm { left: 2%; width: 28%; background: var(--mt-line); }
+.search { left: 31%; width: 42%; }
+.book { left: 74%; width: 22%; background: var(--mt-brand); }
+.meta {
+  flex: 0 0 160px;
+  text-align: right;
+  font-size: var(--mt-fs-sm);
+  color: var(--mt-muted);
+  white-space: nowrap;
+}
+.meta.swap {
+  justify-items: end;
+}
+/* Two states stacked in one cell, so nothing jumps when they swap. */
+.swap {
+  display: inline-grid;
+}
+.swap > span {
+  grid-area: 1 / 1;
+}
+.err { color: var(--mt-err-ink); }
+.ok { color: var(--mt-ok-ink); }
+.hidden-still { opacity: 0; }
+.rule {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 300px;
+  padding: 20px;
+}
+.rule-label {
+  font-size: var(--mt-fs-sm);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mt-accent);
+}
+.rule-text {
+  margin: 8px 0 16px;
+  font-size: var(--mt-fs-lg);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.approve {
+  width: 100%;
+  padding: 12px 0;
+  border-radius: 999px;
+  background: var(--mt-accent);
+  color: var(--mt-accent-ink);
+  text-align: center;
+  font-weight: 800;
 }
 
 /* vista compacta (<900px): ver docs/ui-conventions.md */
 @media (max-width: 899px) {
-  .login-card { width: 100%; max-width: 340px; }
+  .login { padding: 0 12px 32px; }
+  .top { padding: 16px 4px; }
+  .actions { flex-direction: column; align-self: stretch; max-width: 340px; width: 100%; margin-left: auto; margin-right: auto; }
+  .story { padding: 0; margin-top: 32px; }
+  .trace { padding: 14px 14px 18px; }
+  .span-name { flex-basis: 118px; font-size: var(--mt-fs-sm); }
+  .meta { flex-basis: 56px; }
+  .meta .err { display: none; }
+    .rule { position: static; width: auto; margin-top: 12px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-g1 { animation: g1 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes g1 {
+    0%, 2% { transform: scaleX(0); }
+    14%, 95% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+  }
+  .anim-g2 { animation: g2 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes g2 {
+    0%, 6% { transform: scaleX(0); }
+    16%, 95% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+  }
+  .anim-g3 { animation: g3 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes g3 {
+    0%, 14% { transform: scaleX(0); }
+    28%, 95% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+  }
+  .anim-g4 { animation: g4 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes g4 {
+    0%, 62% { transform: scaleX(0); }
+    74%, 95% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+  }
+  .anim-fix { animation: fix 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes fix {
+    0%, 30% { background: var(--mt-highlight); transform: none; }
+    31% { transform: translateX(-10px); }
+    32.5% { transform: translateX(10px); }
+    34% { transform: translateX(-6px); }
+    35.5%, 56% { background: var(--mt-highlight); transform: none; }
+    62%, 100% { background: var(--mt-brand); transform: none; }
+  }
+  .anim-err { animation: err 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes err {
+    0%, 29% { opacity: 0; }
+    32%, 54% { opacity: 1; }
+    58%, 100% { opacity: 0; }
+  }
+  .anim-ok { animation: ok 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes ok {
+    0%, 59% { opacity: 0; }
+    63%, 95% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .anim-pop { animation: pop 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes pop {
+    0%, 38% { opacity: 0; transform: translateY(40px) scale(0.85); }
+    43% { opacity: 1; transform: translateY(-6px) scale(1.03); }
+    46%, 95% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+  }
+  .anim-before { animation: before 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes before {
+    0%, 52% { opacity: 1; }
+    54%, 100% { opacity: 0; }
+  }
+  .anim-after { animation: after 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes after {
+    0%, 52% { opacity: 0; }
+    54%, 100% { opacity: 1; }
+  }
+  .anim-tap { animation: tap 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes tap {
+    0%, 50%, 56%, 100% { transform: none; }
+    53% { transform: scale(0.92); }
+  }
+  .underline { animation: draw 9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite; }
+  @keyframes draw {
+    0%, 56% { transform: scaleX(0); }
+    68%, 95% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+  }
 }
 </style>

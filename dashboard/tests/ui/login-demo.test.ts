@@ -53,3 +53,12 @@ describe("login page demo button", () => {
     expect(assign).toHaveBeenCalledWith("/");
   });
 });
+
+describe("login page", () => {
+  it("links to the quickstart guide and marks the trace as an example", async () => {
+    stubFetch(() => Response.json({ enabled: false }));
+    const page = await show();
+    expect(page.find("[data-testid='docs-link']").attributes("href")).toContain("docs-site/library/quickstart.md");
+    expect(page.text()).toMatch(/ejemplo|example/i);
+  });
+});
