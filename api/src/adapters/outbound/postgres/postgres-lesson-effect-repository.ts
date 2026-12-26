@@ -10,14 +10,14 @@ export class PostgresLessonEffectRepository implements LessonEffectRepository {
 
   async activeRules(experimentId?: string): Promise<ActiveRule[]> {
     if (experimentId !== undefined && !UUID.test(experimentId)) return [];
-    const { rows } = await this.pool.query<{ experiment_id: string; lesson_id: string; version: number; environment: string; activated_at: Date; fingerprint: string | null }>(
-      `SELECT l.experiment_id, a.lesson_id, a.version, a.environment, a.activated_at, l.fingerprint
+    const { rows } = await this.pool.query<{ experiment_id: string; lesson_id: string; version: number; environment: string; activated_at: Date; finding_id: string | null }>(
+      `SELECT l.experiment_id, a.lesson_id, a.version, a.environment, a.activated_at, l.origin_metrics->>'findingId' AS finding_id
          FROM lesson_activations a JOIN lessons l ON l.id = a.lesson_id
         WHERE l.status = 'approved' AND ($1::uuid IS NULL OR l.experiment_id = $1)
         ORDER BY a.lesson_id, a.environment`,
       [experimentId ?? null],
     );
-    return rows.map((r) => ({ experimentId: r.experiment_id, lessonId: r.lesson_id, version: r.version, environment: r.environment, activatedAt: iso(r.activated_at), findingId: r.fingerprint }));
+    return rows.map((r) => ({ experimentId: r.experiment_id, lessonId: r.lesson_id, version: r.version, environment: r.environment, activatedAt: iso(r.activated_at), findingId: r.finding_id }));
   }
 
   async stored(experimentId?: string): Promise<StoredEffect[]> {

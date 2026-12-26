@@ -81,7 +81,8 @@ export class LessonService {
         experimentId,
         source: fromMem ? "mem" : "manual",
         fingerprint: fromMem ? findingFingerprint(experimentId, findingId) : null,
-        originMetrics: originMetricsOf(body.originMetrics),
+        // el efecto de la regla busca el hallazgo por su id; `fingerprint` es un hash y no sirve
+        originMetrics: { ...originMetricsOf(body.originMetrics), ...(fromMem ? { findingId } : {}) },
         createdBy: actor.userId,
         actorLabel: actor.email,
       },

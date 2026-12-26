@@ -64,7 +64,7 @@ async function suggest(): Promise<void> {
 
 function writeByHand(): void {
   const step = finding.value?.decisiveStep.trim();
-  form.value = { initial: { match: step && step !== "chat" ? { tools: [step] } : {} }, note: null };
+  form.value = { initial: { match: step && step !== "chat" && step !== "(sin error)" ? { tools: [step] } : {} }, note: null };
 }
 
 async function save(content: LessonContentDto): Promise<void> {
