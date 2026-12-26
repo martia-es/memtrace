@@ -14,6 +14,8 @@ approved_by: Marta
 approved_on: 2026-12-26
 fingerprint: 6dd342261de7
 sessions: 5991c643-c9bd-48d2-a13e-9a7e747029ca
+accepted_by:
+accepted_on:
 ---
 # Docs site: white, minimal redesign
 
@@ -54,7 +56,7 @@ terracota = resaltado, sin degradados ni sombras, portada centrada con una conve
 - El markdown solo cambia en la estructura: portada, visiones generales, menú y las tres páginas nuevas.
 
 ## Acceptance criteria
-- [x] En modo claro, barra, portada, menú, contenido y código son blancos o casi blancos, en EN y ES | evidence: capturas en Chrome headless de `/es/`, `/`, `/es/library/quickstart` y `/es/platform/`
+- [x] En modo claro, barra, portada, menú, contenido y código son blancos o casi blancos, en EN y ES | evidence: capturas de `/es/`, `/`, `/es/library/quickstart` y `/es/platform/`; excepción: la portada del artboard 178 (pedida al rechazar) tiene bandas en tinta y turquesa
 - [x] El modo oscuro sigue funcionando y el claro es el de por defecto | evidence: captura de `/es/` con apariencia `dark`; `appearance.initialValue: "light"` en config.ts
 - [x] La portada muestra las 7 áreas y cada función enlaza a una página que la explica, en EN y ES | evidence: capturas; revisión de todos los enlaces y anclas del HTML generado: 0 rotos
 - [x] Mem, Sandboxes e Informes tienen página propia en Plataforma y salen en el menú | evidence: `platform/{mem,sandboxes,reports}.md` y `es/`; captura del menú
@@ -62,6 +64,7 @@ terracota = resaltado, sin degradados ni sombras, portada centrada con una conve
 - [x] Sin degradados ni sombras nuevas; se ve bien a 390 px y a 1440 px | evidence: `grep "gradient("` sin resultados (la única sombra es la de los menús flotantes, ya existente); capturas a 390 y 1440 px
 
 ## Assumptions
+- [ ] La portada del artboard 178 tiene bandas en tinta y turquesa (ya no es toda blanca), quita "Empieza en cinco minutos" y la vista de conversación, y lista en cada sección todas sus funciones como enlaces (la maqueta mostraba solo algunas)
 - [ ] Portada: "Usuarios y feedback" va en dos enlaces, "A2A" se llama "agentes", "Riesgo y roles" es "Organizaciones y roles", "Despliegues y chat" es "Despliegues" y "Acuerdo entre revisores" es "Acuerdo con personas"
 - [ ] La sección "Learning" de `library/mem` pasa a `platform/mem`, e Informes y Harnesses salen de `dashboard` dejando un resumen con enlace
 - [ ] Se arregla un enlace roto que ya existía en `library/feedback` (EN y ES)
@@ -71,3 +74,5 @@ terracota = resaltado, sin degradados ni sombras, portada centrada con una conve
 Que Marta lo pruebe (`/confirm`, `/accept`) y, con su OK, fusionar a main.
 
 ## History
+
+- 2026-12-26, Marta rejected: portada nueva según el artboard 178
