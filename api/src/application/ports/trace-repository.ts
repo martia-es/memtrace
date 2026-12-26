@@ -46,6 +46,14 @@ export interface MemPatterns {
   findings: MemFinding[];
 }
 
+/** Lo que Mem tiene de un agente en el rango, para «Comprobar Mem». */
+export interface MemReadiness {
+  conversations: number;
+  /** conversaciones cuyo resultado no es `unknown` */
+  withSignal: number;
+  environments: string[];
+}
+
 export interface TraceListQuery extends TimeRange {
   scope: TenantScope;
   /** estado del span raíz */
@@ -202,6 +210,7 @@ export interface TraceRepository {
   listErrorGroups(query: TimeRange & { scope: TenantScope; stored?: boolean }): Promise<ErrorGroupsResult>;
   /** Última pasada de descubrimiento de Mem dentro del rango, ya aislada por tenant. */
   getMemPatterns(query: TimeRange & { scope: TenantScope }): Promise<MemPatterns>;
+  getMemReadiness(query: TimeRange & { scope: TenantScope }): Promise<MemReadiness>;
 
   ping(): Promise<void>;
 }

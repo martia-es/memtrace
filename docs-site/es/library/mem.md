@@ -35,6 +35,7 @@ print(f"Draft v{draft.version} saved: review it in MemTrace")
 
 **Analytics › Learning** muestra los problemas encontrados, las reglas pendientes de revisión y las reglas que ya tienes.
 
+- **Comprobar Mem** muestra lo que Mem necesita para aprender del agente en el periodo elegido: conversaciones, entorno, una señal de cómo terminó cada run (en la mitad o más), un análisis diario y un modelo de IA.
 - En un problema, **Suggest a rule** redacta una con el modelo de IA de tu organización (Settings › AI model). Solo se envía el hallazgo (regla, recuentos, paso que falla y error), nunca una trace. No se guarda nada hasta que pulsas Save.
 - Sin modelo de IA, **Write it myself** abre el mismo formulario, y **Draft it from your own code** muestra el código de `memtrace.mem` para ese problema.
 - **Approve** pregunta dónde empieza la regla (`dev`, `pre` o `pro`). Puedes activar o desactivar cada entorno, pausarlos todos o retirar la regla. Editar el texto la devuelve a revisión y la desactiva.

@@ -35,6 +35,7 @@ print(f"Draft v{draft.version} saved: review it in MemTrace")
 
 **Analytics › Learning** lists the problems found, the rules waiting for review and the rules you already have.
 
+- **Check Mem** shows what Mem needs to learn from the agent in the selected period: conversations, environment, a signal of how each run ended (in half of them or more), a daily analysis and an AI model.
 - On a problem, **Suggest a rule** drafts one with your organization's AI model (Settings › AI model). Only the finding is sent (rule, counts, failing step and error), never a trace. Nothing is saved until you press Save.
 - Without an AI model, **Write it myself** opens the same form, and **Draft it from your own code** shows the `memtrace.mem` code for that problem.
 - **Approve** asks where the rule starts (`dev`, `pre` or `pro`). You can turn each environment on or off, pause all of them or retire the rule. Editing the text sends it back to review and turns it off.

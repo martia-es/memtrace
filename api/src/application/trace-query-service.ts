@@ -292,6 +292,12 @@ export class TraceQueryService {
     return summarizeErrors(current, previous, range, previousRange);
   }
 
+  async getMemReadiness(input: { from?: Date; to?: Date; scope: TenantScope }) {
+    const query = { ...resolveTimeRange(input, this.now()), scope: input.scope };
+    const [readiness, patterns] = await Promise.all([this.repository.getMemReadiness(query), this.repository.getMemPatterns(query)]);
+    return { ...readiness, lastAnalysisAtMs: patterns.runAtMs, problems: patterns.findings.length };
+  }
+
   getMemPatterns(input: { from?: Date; to?: Date; scope: TenantScope }) {
     return this.repository.getMemPatterns({ ...resolveTimeRange(input, this.now()), scope: input.scope });
   }

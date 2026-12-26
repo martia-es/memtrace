@@ -3,7 +3,7 @@ import { NO_SIGNAL_MS, type SandboxSort, type SandboxState } from "@/domain/sand
 import type { ClickHouseClient } from "@clickhouse/client";
 import { DEDUPED_READS } from "./client";
 import { RepositoryUnavailableError } from "@/application/errors";
-import type { ConversationListQuery, MemPatterns, RevisionSummary, SandboxListQuery,
+import type { ConversationListQuery, MemPatterns, MemReadiness, RevisionSummary, SandboxListQuery,
   SandboxPage, SpanListQuery, TraceListQuery, TraceRepository, TraceSpans } from "@/application/ports/trace-repository";
 import type { ErrorGroupsResult } from "@/domain/error-categories";
 import type { ConversationMetric, ConversationMetricFilter, ConversationSort, FilterOperator, SearchScope } from "@/domain/conversation-filter";
@@ -1515,6 +1515,29 @@ export class ClickHouseTraceRepository implements TraceRepository {
         p95Ms: nsToMs(r.p95),
         mcpServer: r.mcpServer ? String(r.mcpServer) : null,
       })),
+    };
+  }
+
+  async getMemReadiness(q: TimeRange & { scope: TenantScope }): Promise<MemReadiness> {
+    const p: Params = { ...tenantParams(q.scope), fromMs: q.fromMs, toMs: q.toMs };
+    const [episodes, environments] = await Promise.all([
+      this.rows<Record<string, unknown>>(
+        `SELECT count() AS conversations, countIf(Outcome != 'unknown') AS withSignal
+         FROM ${this.spans.replace("otel_traces", "mem_episodes")} FINAL
+         WHERE ${TENANT_SQL} AND StartedAt >= fromUnixTimestamp64Milli({fromMs:Int64}) AND StartedAt <= fromUnixTimestamp64Milli({toMs:Int64})`,
+        p,
+      ),
+      this.rows<{ environment: string }>(
+        `SELECT DISTINCT ResourceAttributes['deployment.environment.name'] AS environment FROM ${this.spans}
+         WHERE ${TENANT_SQL} AND Timestamp >= fromUnixTimestamp64Milli({fromMs:Int64}) AND Timestamp <= fromUnixTimestamp64Milli({toMs:Int64})
+           AND environment != '' ORDER BY environment LIMIT 10`,
+        p,
+      ),
+    ]);
+    return {
+      conversations: num(episodes[0]?.conversations),
+      withSignal: num(episodes[0]?.withSignal),
+      environments: environments.map((e) => e.environment),
     };
   }
 

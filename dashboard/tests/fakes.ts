@@ -66,7 +66,7 @@ import type {
   ExperimentUsageResponse,
   ModelPricingResponse,
   OverviewResponse,
-  MemPatternsResponse,
+  MemPatternsResponse, MemReadinessResponse,
   LessonDetailDto,
   LessonEffectDto,
   LessonSummaryDto,
@@ -758,6 +758,10 @@ export class FakeTraceApi implements TraceApi {
     return this.errorOverview;
   }
   memPatterns: MemPatternsResponse = { runAt: null, episodes: 0, failed: 0, unexplained: 0, goalClusters: 0, findings: [] };
+  memReadiness: MemReadinessResponse = { conversations: 0, withSignal: 0, environments: [], lastAnalysisAt: null, problems: 0, aiModelConfigured: false };
+  async getMemReadiness(): Promise<MemReadinessResponse> {
+    return this.memReadiness;
+  }
   async getMemPatterns(): Promise<MemPatternsResponse> {
     return this.memPatterns;
   }

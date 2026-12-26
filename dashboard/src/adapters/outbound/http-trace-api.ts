@@ -50,7 +50,7 @@ import type {
   ModelPricingResponse,
   TraceAnnotationsResponse,
   OverviewResponse,
-  MemPatternsResponse,
+  MemPatternsResponse, MemReadinessResponse,
   ProblemDetails,
   RunNoiseComparisonResponse,
   RunsListResponse,
@@ -153,6 +153,10 @@ export class HttpTraceApi implements TraceApi {
 
   getErrorOverview(params: RangeParams, signal?: AbortSignal) {
     return this.get<ErrorOverviewResponse>(`${this.scopedBase()}/errors/overview`, { ...params }, signal);
+  }
+
+  getMemReadiness(params: RangeParams, signal?: AbortSignal) {
+    return this.get<MemReadinessResponse>(`${this.scopedBase()}/mem/readiness`, { ...params }, signal);
   }
 
   getMemPatterns(params: RangeParams, signal?: AbortSignal) {
