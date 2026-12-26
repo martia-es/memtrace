@@ -180,6 +180,9 @@ const verdict = policy.check("read_file", { path: "/etc/passwd" });             
 - A rule has a severity: `error` stops the call in `enforce`; `warn` is recorded and logged but the call continues.
 - Rules available: `under(root)` (a path that stays inside `root`, `..` resolved), `domain_in(domains)` (TypeScript: `domainIn`; a host or its subdomains), `one_of(values)` (`oneOf`) and `forbids(regex)`.
 - Without `allowed_tools`, any tool is allowed and only the `rules` are checked.
+- The list lives in your agent's code. You cannot set or change it from the dashboard.
+- **MCP tools.** In LangChain they are checked by name, like any other tool of the agent. In the OpenAI Agents SDK, the servers you pass in `mcp_servers` (TypeScript: `mcpServers`) are **not** checked: only the function tools you give to the helper are.
+- **Subagents.** A subagent used as a tool is checked by its name. The tools it calls inside are only checked if that subagent has its own protection.
 
 ## What this does not do
 
