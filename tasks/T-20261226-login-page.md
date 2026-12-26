@@ -1,6 +1,6 @@
 ---
 id: T-20261226-login-page
-status: verification
+status: done
 phase: Phase 1 (Trace)
 review: human
 files:
@@ -12,6 +12,8 @@ approved_by: Marta
 approved_on: 2026-12-26
 fingerprint: e796cd509574
 sessions: fc2553f4-962e-42e6-8cb8-eacca0a71969
+accepted_by: Marta
+accepted_on: 2026-12-26
 ---
 # More attractive Login page
 
@@ -47,11 +49,11 @@ As artboard `project/LoginPropuesta.dc.html` in https://claude.ai/artifact/6gwyb
 - [x] `npm run typecheck`, `npm test` and `npm run build` pass in `dashboard/` | evidence: all pass, 1265 tests
 
 ## Assumptions
-- [ ] The example trace is labelled "ejemplo" (invented data)
-- [ ] Dark mode uses the app tokens (dark background), although the proposal only shows light
-- [ ] The two soft shadows of the proposal are kept (no gradients)
-- [ ] The app font is used; texts are also translated to English
-- [ ] Below 900px the buttons stack, the trace shrinks and its error text is hidden (the header still says "1 error")
+- [x] The example trace is labelled "ejemplo" (invented data) | confirmed: Marta 2026-12-26
+- [x] Dark mode uses the app tokens (dark background), although the proposal only shows light | confirmed: Marta 2026-12-26
+- [x] The two soft shadows of the proposal are kept (no gradients) | confirmed: Marta 2026-12-26
+- [x] The app font is used; texts are also translated to English | confirmed: Marta 2026-12-26
+- [x] Below 900px the buttons stack, the trace shrinks and its error text is hidden (the header still says "1 error") | confirmed: Marta 2026-12-26
 
 ## Next step
 Marta validates; then `/confirm`, `/accept` and merge into main.
