@@ -42,7 +42,7 @@ docs-site/
 - [x] Every English page has a Spanish one under `es/` | evidence: 40 pages in `{library,platform}` and 40 in `es/`, plus `es/index.md`
 - [x] The selector switches language on any page | evidence: built HTML of the Spanish pages links to the same page in English (VitePress switcher); to be seen in the browser by the person
 - [x] `npm run build` and `scripts/check-md-links.py` pass, with no broken links or anchors in Spanish pages | evidence: build complete; 341 files OK; anchor/link check over the 41 built Spanish pages: 0 problems
-- [ ] The GitHub Pages workflow succeeds and `/memtrace/es/` loads (after the person's OK to merge)
+- [ ] The GitHub Pages workflow succeeds and `/memtrace/es/` loads
 
 ## Assumptions
 - [ ] Spanish headings keep the English anchors (`{#...}`)
