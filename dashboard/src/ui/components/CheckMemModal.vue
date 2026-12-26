@@ -41,7 +41,7 @@ function detail(id: ReadinessId, state: ReadinessState): string {
 }
 
 const settingsLink = computed(() =>
-  props.organizationId && can("org:manage") ? { query: { ...route.query, settings: formatSettingsTarget({ scope: "org", id: props.organizationId }) } } : null,
+  props.organizationId && can("org:manage") ? { query: { ...route.query, settings: formatSettingsTarget({ scope: "org", id: props.organizationId, section: "ai-model" }) } } : null,
 );
 </script>
 

@@ -1,6 +1,6 @@
 ---
 id: T-20261226-check-mem
-status: in_progress
+status: verification
 phase: Phase 2 (Mem)
 depends_on: T-20261226-phase2-verification
 review: human
@@ -51,7 +51,7 @@ GET /api/v1/experiments/{id}/mem/readiness?from&to
 - UI in Spanish and English with the existing components; docs-site in both languages.
 
 ## Acceptance criteria
-- [ ] The modal shows the five requirements with the state of the table, checked in the browser on an agent with data
+- [x] The modal shows the five requirements with the state of the table, checked in the browser on an agent with data | evidence: `tau2_airline`, 30 d: 406 conversations ok, environment dev ok, signals 13% improvable, analysis ok, model missing; «Ir a Ajustes» opens Modelo de IA
 - [x] Someone without access to the agent cannot read the endpoint | evidence: `mem-readiness-route.test.ts` (403 other agent, 401 without a valid key)
 - [x] Types and tests of `api/` and `dashboard/` pass | evidence: api 1609, dashboard 1269, typecheck clean
 - [x] docs-site (en, es) and the roadmap are up to date | evidence: `check-md-links.py` OK
@@ -61,6 +61,6 @@ GET /api/v1/experiments/{id}/mem/readiness?from&to
 - [ ] «Cómo enviar el resultado» opens the docs-site section about `memtrace.outcome`
 
 ## Next step
-Built and deployed locally (api, dashboard). Pending only the browser check: the Chrome extension disconnected.
+Marta validates, `/confirm`, `/accept`; then merge to main.
 
 ## History
