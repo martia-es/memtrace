@@ -65,6 +65,12 @@ const system = prompt.compile({ city, lessons: rules.text });
 - Las respuestas se cachean durante un minuto. Si no se puede contactar con MemTrace, recibes las últimas reglas conocidas, o ninguna: nunca lanza excepciones.
 - Llámalo dentro del turno para que la trace registre qué reglas se usaron (`memtrace.lessons`). En código asíncrono de Python usa `await lessons.aget(...)`.
 
+## Prueba una regla antes de aprobarla {#try-a-rule}
+
+En una regla sin aprobar, **Probar antes de activar** toma hasta 10 conversaciones que salieron mal y vuelve a enviar su primer mensaje a tu agente, en un entorno que no sea producción, con la regla puesta. Ves las dos respuestas y marcas si se arregló; las marcas no se guardan.
+
+El agente necesita lo mismo que el [playground de prompts](prompts): un endpoint de chat en MemTrace, `MEMTRACE_ALLOW_PROMPT_OVERRIDE=true`, el middleware del override y llamar a `lessons.get()`. Sus herramientas se ejecutan de verdad. Estas ejecuciones no cuentan en Mem.
+
 ## ¿Está funcionando la regla? {#is-the-rule-working}
 
 Para cada regla que procede de un problema detectado, MemTrace cuenta con qué frecuencia ocurre ese fallo en cada entorno antes y después de activar la regla.

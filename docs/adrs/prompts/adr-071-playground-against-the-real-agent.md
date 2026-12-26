@@ -67,3 +67,7 @@ The trace page offers **Try another prompt version** when the trace read its pro
 - **HMAC-signed header with a shared secret**: no round trip, but MemTrace would have to store a secret per agent or reuse the API key hash, which weakens both.
 - **LLM call from the server with a provider key**: standard elsewhere, but it does not run the agent's tools, RAG or memory.
 - **A dedicated preview deployment per test**: exact, but slow and expensive; the override reuses the running agent.
+
+## Amendment (2026-12-26): trying a Mem rule
+
+The same header, opt-in and token format also try a rule that is not approved yet ([ADR-104](../governance/adr-104-mem-lessons-data-model-states-and-permissions.md)). The token is kept in `lesson_overrides` (hash only, 120 s). `GET /lessons/active?override=<token>` with the agent's API key returns that rule on top of the active ones; the SDK never caches that answer and marks the span `memtrace.playground=true`, so the run is left out of the evidence and of Mem episodes. Running it needs `lesson:approve` and is refused against production.

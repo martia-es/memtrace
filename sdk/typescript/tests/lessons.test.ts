@@ -31,4 +31,17 @@ describe("lessons", () => {
     expect((await reader.get()).items).toHaveLength(1);
     expect((await reader.get({ tools: ["other"] })).text).toBe("");
   });
+
+  it("asks for a tried rule with the token, never caches it and marks the run", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => ok());
+    const annotate = vi.fn();
+    const token = `mto_${"a".repeat(40)}`;
+    const source = new HttpLessonClient({ baseUrl: "http://api/v1/experiments/e1", apiKey: "k", fetch });
+    const reader = new LessonReader(source, { environment: "dev", annotate, override: () => token });
+    await reader.get();
+    await reader.get();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(String(fetch.mock.calls[0]![0])).toContain(`override=${token}`);
+    expect(annotate).toHaveBeenCalledWith({ "memtrace.playground": "true", "memtrace.lessons": "l1@2" });
+  });
 });

@@ -47,3 +47,22 @@ def test_returns_nothing_instead_of_failing() -> None:
 
     assert reader(down, [0.0], []).get().text == ""
     assert LessonReader(None, environment="dev").get().text == ""
+
+
+TOKEN = "mto_" + "a" * 40
+
+
+def test_a_tried_rule_is_asked_for_with_the_token_never_cached_and_marked() -> None:
+    seen: List[httpx.Request] = []
+    stamped: List[Dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"items": [ITEM]})
+
+    client = HttpLessonClient("http://api/v1/experiments/e1", "k", transport=httpx.MockTransport(handler))
+    lessons = LessonReader(client, environment="dev", annotate=lambda a: stamped.append(dict(a)), override=lambda: TOKEN)
+    lessons.get()
+    lessons.get()
+    assert [r.url.params["override"] for r in seen] == [TOKEN, TOKEN]
+    assert stamped[0] == {"memtrace.playground": True, "memtrace.lessons": "l1@2"}

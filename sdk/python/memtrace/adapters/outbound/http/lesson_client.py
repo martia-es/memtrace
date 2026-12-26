@@ -24,7 +24,12 @@ class HttpLessonClient(ActiveLessonSource):
         self._client = http_client(base_url, api_key, transport, timeout=timeout)
 
     def fetch_active(
-        self, environment: str, tools: Sequence[str], intents: Sequence[str], error_categories: Sequence[str]
+        self,
+        environment: str,
+        tools: Sequence[str],
+        intents: Sequence[str],
+        error_categories: Sequence[str],
+        override: Optional[str] = None,
     ) -> ActiveLessons:
         params = {
             "environment": environment,
@@ -32,6 +37,8 @@ class HttpLessonClient(ActiveLessonSource):
             "intent": list(intents),
             "errorCategory": list(error_categories),
         }
+        if override is not None:
+            params["override"] = override
         try:
             response = self._client.get("/lessons/active", params=params)
             if response.status_code >= 400:

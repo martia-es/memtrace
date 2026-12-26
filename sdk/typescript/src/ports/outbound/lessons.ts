@@ -4,5 +4,5 @@ export interface LessonFilters { tools?: string[]; intents?: string[]; errorCate
 
 export interface ActiveLessonSource {
   /** Rejects if MemTrace cannot be asked. */
-  fetchActive(environment: string, filters: Required<LessonFilters>): Promise<ActiveLessons>;
+  fetchActive(environment: string, filters: Required<LessonFilters>, override?: string): Promise<ActiveLessons>;
 }

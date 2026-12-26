@@ -92,3 +92,7 @@ The text is produced either by the user's own LLM from the SDK (`memtrace.mem.di
 ## Amendment (2026-12-25): measuring whether a rule works
 
 For each rule turned on, per environment, MemTrace counts the share of conversations that fail for the cause of the finding it came from, before and after `activated_at`. The rule works if the share is at most half; it is judged from 30 conversations on. A rule that does not work raises one bell notice per activation and is **never turned off automatically**. Rules written by hand have no cause and are not measured. The counts come from `mem_episodes` (environment from the spans of each trace); the cause, baseline and notice are kept in Postgres `lesson_effects`, so they outlive the discovery run. The worker is the alerts CronJob. Considered and rejected: a control group without the rule (keeps failing for those users) and counting the stamp `memtrace.lessons` only (no "before").
+
+## Amendment (2026-12-26): trying a rule before approving it
+
+With `lesson:approve`, a rule that is not approved yet can be tried on up to 10 failed conversations with the real agent, outside production. It changes no state and the person's marks are not saved. How the agent receives the rule is in [ADR-071](../prompts/adr-071-playground-against-the-real-agent.md).

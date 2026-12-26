@@ -6,6 +6,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
 import { PostgresLessonEffectRepository } from "@/adapters/outbound/postgres/postgres-lesson-effect-repository";
+import { PostgresLessonOverrideRepository } from "@/adapters/outbound/postgres/postgres-lesson-override-repository";
 import { PostgresLessonRepository } from "@/adapters/outbound/postgres/postgres-lesson-repository";
 import { LessonService } from "@/application/lesson-service";
 import { LessonInvariantError } from "@/domain/errors";
@@ -97,6 +98,17 @@ describe.skipIf(!url)("lessons (postgres)", () => {
     await service.activate(experimentA, lesson.id, "dev", actor);
     const rules = await new PostgresLessonEffectRepository(pool).activeRules(experimentA);
     expect(rules.find((r) => r.lessonId === lesson.id)?.findingId).toBe("f-effect");
+  });
+
+  it("a token grants its rule only to its own agent and counts it", async () => {
+    const { lesson } = await service.propose(experimentA, actor, { ...body, title: "tried", guidance: "Tried rule." });
+    const overrides = new PostgresLessonOverrideRepository(pool);
+    const tokenHash = `h-${stamp}`;
+    await overrides.create({ tokenHash, experimentId: experimentA, lessonId: lesson.id, version: 1, userId: actor.userId, ttlSeconds: 60 });
+    expect(await overrides.consume(tokenHash, experimentB)).toBeNull();
+    expect(await overrides.uses(tokenHash)).toBe(0);
+    expect(await overrides.consume(tokenHash, experimentA)).toMatchObject({ id: lesson.id, guidance: "Tried rule." });
+    expect(await overrides.uses(tokenHash)).toBe(1);
   });
 
   it("a version is immutable: the trigger refuses to change its text", async () => {

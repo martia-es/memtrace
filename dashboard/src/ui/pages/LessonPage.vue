@@ -7,6 +7,7 @@ import Card from "../components/Card.vue";
 import ErrorBanner from "../components/ErrorBanner.vue";
 import LessonEffectCard from "../components/LessonEffectCard.vue";
 import LessonFormModal from "../components/LessonFormModal.vue";
+import LessonTryCard from "../components/LessonTryCard.vue";
 import LoadingState from "../components/LoadingState.vue";
 import Modal from "../components/Modal.vue";
 import PageHeader from "../components/PageHeader.vue";
@@ -121,6 +122,8 @@ const canApprove = computed(() => can("lesson:approve"));
           <Button v-if="canApprove && (status === 'approved' || status === 'obsolete')" variant="danger" :disabled="busy" @click="retiring = true">{{ t('learning.retire') }}</Button>
         </div>
       </Card>
+
+      <LessonTryCard v-if="canApprove && (status === 'proposed' || status === 'reviewed')" :experiment-id="experimentId" :lesson-id="lessonId" />
 
       <LessonEffectCard v-for="effect in ownEffects" :key="effect.environment" :effect="effect" />
 

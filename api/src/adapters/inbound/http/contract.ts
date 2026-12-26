@@ -245,6 +245,18 @@ export interface MemPatternsResponse {
   }>;
 }
 
+export interface LessonTestCaseDto {
+  traceId: string;
+  question: string;
+  answer: string;
+}
+
+export interface LessonTestResponse {
+  reply: string;
+  traceId: string | null;
+  applied: boolean;
+}
+
 /** «Comprobar Mem»: lo que Mem necesita para aprender de este agente, en el rango pedido. */
 export interface MemReadinessResponse {
   conversations: number;

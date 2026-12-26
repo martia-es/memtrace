@@ -516,3 +516,9 @@ export const acceptGeneratedItemsBody = z.strictObject({
   items: z.array(z.strictObject({ input: z.unknown(), expectedOutput: z.unknown().optional() })).min(1).max(MAX_GENERATED_ITEMS),
   seedItemIds: z.array(z.string().uuid()).max(MAX_SEED_ITEMS),
 });
+
+/** Probar una regla en una conversación fallida (ADR-071): despliegue (no de producción) y traza. */
+export const lessonTestBody = z.object({
+  deploymentId: z.string().uuid(),
+  traceId: z.string().regex(/^[0-9a-f]{32}$/),
+});

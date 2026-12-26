@@ -1,4 +1,4 @@
-import type { LessonContentDto, LessonDetailDto, LessonEffectDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto } from "@contract";
+import type { LessonContentDto, LessonDetailDto, LessonEffectDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto, LessonTestCaseDto, LessonTestResponse } from "@contract";
 
 export interface NewLessonInput extends LessonContentDto {
   findingId?: string;
@@ -10,6 +10,8 @@ export interface NewLessonInput extends LessonContentDto {
 export interface LessonApi {
   list(experimentId: string, signal?: AbortSignal): Promise<LessonSummaryDto[]>;
   effects(experimentId: string, signal?: AbortSignal): Promise<LessonEffectDto[]>;
+  testCases(experimentId: string, lessonId: string, signal?: AbortSignal): Promise<LessonTestCaseDto[]>;
+  test(experimentId: string, lessonId: string, input: { deploymentId: string; traceId: string }): Promise<LessonTestResponse>;
   get(experimentId: string, lessonId: string, signal?: AbortSignal): Promise<LessonDetailDto>;
   draft(experimentId: string, input: { findingId: string; from: string; to: string }): Promise<LessonDraftResponse>;
   propose(experimentId: string, input: NewLessonInput): Promise<LessonSummaryDto>;

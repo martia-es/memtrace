@@ -1,6 +1,7 @@
 import type { ClickHouseClient } from "@clickhouse/client";
 import { RepositoryUnavailableError } from "@/application/errors";
 import type { LessonOutcomeReader } from "@/application/ports/lesson-effect";
+import type { FailedCase, FailedCaseReader } from "@/application/ports/lesson-test";
 import type { DailyFailureCount, FailureCause, FailureCount } from "@/domain/lesson-effect";
 import type { TenantScope } from "@/domain/tenant";
 import { DEDUPED_READS } from "./client";
@@ -17,7 +18,7 @@ export function parseCause(cause: string): FailureCause {
   return { step, error: error.join(" | "), silent: false };
 }
 
-export class ClickHouseLessonOutcomeReader implements LessonOutcomeReader {
+export class ClickHouseLessonOutcomeReader implements LessonOutcomeReader, FailedCaseReader {
   private readonly limiter: QueryLimiter;
 
   constructor(private readonly readClient: ClickHouseClient, private readonly database: string, maxConcurrentQueries = 3) {
@@ -51,6 +52,26 @@ export class ClickHouseLessonOutcomeReader implements LessonOutcomeReader {
       { ...tenantParams(scope), environment, fromMs, toMs, step: cause.step, error: cause.error },
     );
     return rows.map((r) => ({ day: r.day, total: Number(r.total), failed: Number(r.failed) }));
+  }
+
+  async failedCases(scope: TenantScope, cause: FailureCause, limit: number): Promise<FailedCase[]> {
+    const matches = cause.silent ? "HasError = 0" : "HasError = 1 AND DecisiveStep = {step:String} AND DecisiveError = {error:String}";
+    return this.cases(`Outcome = 'failed' AND ${matches}`, { ...tenantParams(scope), step: cause.step, error: cause.error, limit });
+  }
+
+  async casesByTrace(scope: TenantScope, traceIds: string[]): Promise<FailedCase[]> {
+    if (traceIds.length === 0) return [];
+    return this.cases("TraceId IN {traceIds:Array(String)}", { ...tenantParams(scope), traceIds, limit: traceIds.length });
+  }
+
+  private async cases(where: string, params: Record<string, unknown>): Promise<FailedCase[]> {
+    const rows = await this.rows<{ TraceId: string; Goal: string; Answer: string }>(
+      `SELECT TraceId, Goal, Answer FROM ${this.database}.mem_episodes FINAL
+        WHERE ${TENANT_SQL} AND Goal != '' AND ${where}
+        ORDER BY StartedAt DESC LIMIT {limit:UInt32}`,
+      params,
+    );
+    return rows.map((r) => ({ traceId: r.TraceId, question: r.Goal, answer: r.Answer }));
   }
 
   private async rows<T>(query: string, params: Record<string, unknown>): Promise<T[]> {

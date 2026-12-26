@@ -1,3 +1,5 @@
+import { LessonTestService } from "@/application/lesson-test-service";
+import { PostgresLessonOverrideRepository } from "@/adapters/outbound/postgres/postgres-lesson-override-repository";
 import { SignInPolicyService } from "@/application/sign-in-policy-service";
 import { parseAllowedDomains } from "@/domain/sign-in-policy";
 import { ApiRateLimit, apiRateLimitsFromEnv } from "@/application/api-rate-limit";
@@ -594,6 +596,12 @@ export function getExport(): ExportService {
 export function getLessons(): LessonService {
   if (!globalForContainer.__memtraceLessons) globalForContainer.__memtraceLessons = new LessonService(new PostgresLessonRepository(getPostgresPool()));
   return globalForContainer.__memtraceLessons;
+}
+
+export function getLessonTests(): LessonTestService {
+  const config = configFromEnv();
+  const outcomes = new ClickHouseLessonOutcomeReader(createReadOnlyClient(config), config.database, config.maxConcurrentQueries);
+  return new LessonTestService(new PostgresLessonRepository(getPostgresPool()), new PostgresLessonOverrideRepository(getPostgresPool()), outcomes, outcomes, getAssistantRegistry(), getChatClient());
 }
 
 export function getLessonEffects(): LessonEffectService {

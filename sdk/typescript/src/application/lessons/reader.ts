@@ -1,4 +1,5 @@
 import { activeLessons, type ActiveLessons } from "../../domain/lesson.js";
+import { isOverrideToken } from "../../domain/prompt.js";
 import { sc } from "../../domain/semconv.js";
 import type { ActiveLessonSource, LessonFilters } from "../../ports/outbound/lessons.js";
 
@@ -11,6 +12,8 @@ export interface LessonReaderOptions {
   annotate?: (attributes: Record<string, string>) => void;
   /** Seconds, monotonic. */
   clock?: () => number;
+  /** The playground token of the request being served (ADR-071), if the agent opted in. */
+  override?: () => string | undefined;
   warn?: (message: string) => void;
 }
 
@@ -29,6 +32,8 @@ export class LessonReader {
     }
     if (!this.source) return activeLessons();
     const filters = { tools: [...(input.tools ?? [])].sort(), intents: [...(input.intents ?? [])].sort(), errorCategories: [...(input.errorCategories ?? [])].sort() };
+    const token = this.options.override?.();
+    if (isOverrideToken(token)) return this.trying(environment, filters, token, warn);
     const key = JSON.stringify([environment, filters]);
     const now = (this.options.clock ?? (() => performance.now() / 1000))();
     let entry = this.cache.get(key);
@@ -45,5 +50,18 @@ export class LessonReader {
     const { lessons } = entry;
     if (lessons.items.length > 0) this.options.annotate?.({ [sc.MEMTRACE_LESSONS]: lessons.items.map((i) => `${i.id}@${i.version}`).join(",") });
     return lessons;
+  }
+
+  /** MemTrace is trying a rule: never cached, and the run is marked so it does not count. */
+  private async trying(environment: string, filters: Required<LessonFilters>, token: string, warn: (m: string) => void): Promise<ActiveLessons> {
+    try {
+      const lessons = await this.source!.fetchActive(environment, filters, token);
+      const ids = lessons.items.map((i) => `${i.id}@${i.version}`).join(",");
+      this.options.annotate?.({ [sc.MEMTRACE_PLAYGROUND]: "true", ...(ids ? { [sc.MEMTRACE_LESSONS]: ids } : {}) });
+      return lessons;
+    } catch (error) {
+      warn(`Could not load the lesson being tried: ${error instanceof Error ? error.message : String(error)}`);
+      return activeLessons();
+    }
   }
 }

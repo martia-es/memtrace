@@ -13,6 +13,9 @@ export function withPromptOverride<T>(token: string | undefined | null, fn: () =
   return overrides.run({ token: token ?? undefined }, fn);
 }
 
+/** The token of the request being served, if any. */
+export const currentOverride = (): string | undefined => overrides.getStore()?.token;
+
 export class PlaygroundOverrides {
   private readonly cache = new Map<string, [expires: number, version: PromptVersion | null]>();
 

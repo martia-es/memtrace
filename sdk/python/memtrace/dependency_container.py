@@ -7,6 +7,7 @@ from typing import Any, Dict, Optional
 
 from memtrace.adapters.inbound.a2a.client import instrument_a2a_client
 from memtrace.application.lessons.reader import LessonReader
+from memtrace.application.prompts.playground import current_override
 from memtrace.application.prompts.registry import PromptRegistry
 from memtrace.application.settings import default_endpoint, settings
 from memtrace.application.tracing.diagnostics import TracingDiagnostics, TracingStatus
@@ -216,7 +217,12 @@ def get_lesson_reader() -> LessonReader:
                     )
                 except ImportError as exc:
                     logging.getLogger("memtrace").warning("[MemTrace] No lessons: %s", exc)
-            _lesson_reader = LessonReader(client, environment=settings.environment, annotate=_annotate_current_span)
+            _lesson_reader = LessonReader(
+                client,
+                environment=settings.environment,
+                annotate=_annotate_current_span,
+                override=lambda: current_override() if settings.allow_prompt_override else None,
+            )
         return _lesson_reader
 
 

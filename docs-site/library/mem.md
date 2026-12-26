@@ -65,6 +65,12 @@ const system = prompt.compile({ city, lessons: rules.text });
 - Answers are cached for a minute. If MemTrace cannot be reached you get the last known rules, or none: it never raises.
 - Call it inside the turn so the trace records which rules were used (`memtrace.lessons`). In Python async code use `await lessons.aget(...)`.
 
+## Try a rule before approving it
+
+On a rule that is not approved yet, **Try before turning on** takes up to 10 conversations that went wrong and sends their first message again to your agent, in a non-production environment, with the rule. You see both answers and mark whether it was fixed; the marks are not saved.
+
+The agent needs the same setup as the [prompt playground](prompts): a chat endpoint in MemTrace, `MEMTRACE_ALLOW_PROMPT_OVERRIDE=true`, the override middleware and a call to `lessons.get()`. Its tools really run. These runs are left out of Mem.
+
 ## Is the rule working?
 
 For every rule that comes from a detected problem, MemTrace counts how often that failure happens in each environment before and after turning the rule on.

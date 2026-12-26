@@ -115,6 +115,7 @@ class ClickHouseClient:
               AND SpanAttributes['gen_ai.operation.name'] IN ('chat', 'execute_tool')
             GROUP BY ServiceName, ExperimentId, TraceId
             HAVING max(Timestamp) <= now() - INTERVAL {{settle:UInt32}} MINUTE
+               AND countIf(SpanAttributes['memtrace.playground'] = 'true') = 0
                AND (ServiceName, ExperimentId, TraceId) NOT IN (
                    SELECT ServiceName, ExperimentId, TraceId FROM {self._db}.mem_episodes FINAL
                    WHERE StartedAt >= now() - INTERVAL {{lookback:UInt32}} DAY AND EpisodeVersion = {{version:UInt16}})

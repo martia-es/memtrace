@@ -69,7 +69,7 @@ import type {
   MemPatternsResponse, MemReadinessResponse,
   LessonDetailDto,
   LessonEffectDto,
-  LessonSummaryDto,
+  LessonSummaryDto, LessonTestCaseDto, LessonTestResponse,
   LessonContentDto,
   LessonStatusDto,
   RevisionsResponse,
@@ -1217,6 +1217,14 @@ export class FakeLessonApi implements LessonApi {
   calls: unknown[][] = [];
   detail: LessonDetailDto | null = null;
   effectItems: LessonEffectDto[] = [];
+  cases: LessonTestCaseDto[] = [];
+  async testCases(): Promise<LessonTestCaseDto[]> {
+    return this.cases;
+  }
+  async test(_experimentId: string, _lessonId: string, input: { deploymentId: string; traceId: string }): Promise<LessonTestResponse> {
+    this.calls.push(["test", input.deploymentId, input.traceId]);
+    return { reply: "Shall I confirm?", traceId: null, applied: true };
+  }
   async effects(): Promise<LessonEffectDto[]> {
     return this.effectItems;
   }

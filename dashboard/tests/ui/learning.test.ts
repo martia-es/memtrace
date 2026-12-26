@@ -9,6 +9,8 @@ import type { MemPatternsResponse } from "@contract";
 import LearningProblemPage from "@/ui/pages/LearningProblemPage.vue";
 import CheckMemModal from "@/ui/components/CheckMemModal.vue";
 import LessonPage from "@/ui/pages/LessonPage.vue";
+import LessonTryCard from "@/ui/components/LessonTryCard.vue";
+import { ASSISTANT_API } from "@/dependency-container";
 import { ApiError } from "@/application/trace-api";
 import { permissionsOf } from "../permissions";
 import { FakeIdentityApi, FakeLessonApi, FakeTraceApi, lessonSummary } from "../fakes";
@@ -42,7 +44,7 @@ async function mountAt(component: Component, path: string, options: { findings?:
     attachTo: document.body,
     global: {
       plugins: [[Quasar, { plugins: { Dark, Notify } }], router],
-      provide: { [TRACE_API as symbol]: traces, [LESSON_API as symbol]: options.lessons ?? new FakeLessonApi(), [IDENTITY_API as symbol]: new FakeIdentityApi(), [CURRENT_EXPERIMENT as symbol]: computed(() => current) },
+      provide: { [TRACE_API as symbol]: traces, [LESSON_API as symbol]: options.lessons ?? new FakeLessonApi(), [IDENTITY_API as symbol]: new FakeIdentityApi(), [ASSISTANT_API as symbol]: { getAssistant: async () => ({ chat: {}, deployments: [] }) }, [CURRENT_EXPERIMENT as symbol]: computed(() => current) },
     },
   });
   await flushPromises();
@@ -136,5 +138,15 @@ describe("Check Mem", () => {
     await mountAt(CheckMemModal, "/e/exp-1/learning");
     const rows = [...document.body.querySelectorAll("[data-testid^='check-mem-']")].map((el) => el.getAttribute("data-state"));
     expect(rows).toEqual(["bad", "bad", "bad", "bad", "bad"]);
+  });
+});
+
+describe("Try a rule", () => {
+  it("shows the failed conversations and why it cannot run without a deployment", async () => {
+    const lessons = new FakeLessonApi();
+    lessons.cases = [{ traceId: "ab".repeat(16), question: "Change my flight", answer: "Done" }];
+    await mountAt(LessonTryCard, "/e/exp-1/learning", { lessons });
+    expect(document.body.querySelectorAll("[data-testid='lesson-try-case']")).toHaveLength(1);
+    expect(document.body.querySelector("[data-testid='lesson-try-run']")).toBeNull();
   });
 });

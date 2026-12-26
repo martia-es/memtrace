@@ -1,4 +1,4 @@
-import type { LessonContentDto, LessonDetailDto, LessonEffectDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto } from "@contract";
+import type { LessonContentDto, LessonDetailDto, LessonEffectDto, LessonDraftResponse, LessonStatusDto, LessonSummaryDto, LessonTestCaseDto, LessonTestResponse } from "@contract";
 import type { LessonApi, NewLessonInput } from "@/application/lesson-api";
 import { ApiError } from "@/application/trace-api";
 
@@ -21,6 +21,12 @@ export class HttpLessonApi implements LessonApi {
   }
   async effects(experimentId: string, signal?: AbortSignal): Promise<LessonEffectDto[]> {
     return (await this.request<{ items: LessonEffectDto[] }>("GET", `${this.base(experimentId)}/effects`, undefined, signal)).items;
+  }
+  async testCases(experimentId: string, lessonId: string, signal?: AbortSignal): Promise<LessonTestCaseDto[]> {
+    return (await this.request<{ items: LessonTestCaseDto[] }>("GET", `${this.base(experimentId)}/${e(lessonId)}/test-cases`, undefined, signal)).items;
+  }
+  test(experimentId: string, lessonId: string, input: { deploymentId: string; traceId: string }): Promise<LessonTestResponse> {
+    return this.request("POST", `${this.base(experimentId)}/${e(lessonId)}/test`, input);
   }
   get(experimentId: string, lessonId: string, signal?: AbortSignal): Promise<LessonDetailDto> {
     return this.request("GET", `${this.base(experimentId)}/${e(lessonId)}`, undefined, signal);
