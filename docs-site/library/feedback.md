@@ -57,6 +57,6 @@ Needs `pip install "memtrace-ai[eval]"` (nothing extra in TypeScript), `MEMTRACE
 - **Traces and Conversations**: a **User feedback** column.
 - **Conversation panel**: a strip with the votes, the comments and whether users agree with your reviewers.
 - **Summary**: **User satisfaction** (% of positive votes) and *Needs attention* items.
-- **Assistants → Talk**: if the agent returns its trace id, MemTrace's chat shows thumbs under each answer. See [Assistants](/platform/assistants#talk-to-it).
+- **Assistants → Talk**: if the agent returns its trace id, MemTrace's chat shows thumbs under each answer. See [Assistants](/platform/assistants).
 
 The REST endpoint is in the [API reference](/platform/api#user-feedback-adr-062).

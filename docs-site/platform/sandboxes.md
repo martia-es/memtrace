@@ -1,0 +1,19 @@
+# Sandboxes and harnesses
+
+Coding agents and agent harnesses (Weldon, and others as they are connected) report more than model calls: tasks, approvals, sandboxes and changes. MemTrace treats one harness session as a conversation, so they appear in **Conversations** with nothing extra to set up. A conversation counts as a harness conversation when its spans come from a known harness (`service.name` is `claude-code`, `opencode`, `pi`, `codex` or `weldon`) or carry `weldon.*` attributes; the harness is the spans' `service.name`. Spans from other harnesses still appear as conversations, just without the Harness label. Which harness-specific details (permissions, sandboxes) you see depends on what each harness reports.
+
+In the list, the **Harness** column shows which harness produced each conversation (a dash when none), and how many actions it stopped (*2 denied*: commands that were refused outside a sandbox and task results that were rejected). When at least one conversation has a harness, a **Harness** dropdown appears next to the code-version one and keeps only that harness's conversations; the choice is kept in the URL.
+
+## Harness data in a conversation
+
+When a conversation comes from a harness, its panel header also shows the harness name, how many sandboxes were used and how many permissions were denied. There is no separate view: in **Technical**, pick a span and, under its detail, **Reported by the harness** lists everything that span reports outside the common core (`gen_ai.*`), grouped by prefix (`container`, `vcs.ref`, `weldon.sandbox`, `weldon.task`...). The block starts closed, as one line with the number of groups and fields; open it and then each group to see its values. Values that are JSON (like the full message list some frameworks report) are shown indented, with a copy button. Each harness shows its own fields without MemTrace needing to know them in advance, and the block only appears when the span has any.
+
+## Questions about a harness
+
+When a harness sends the attributes MemTrace knows (refused commands, the container a command ran in, the network policy), the chart builder offers extra starting questions: *Which tasks had commands refused?*, *How many commands ran in each sandbox?* and *How open was the network for commands?*. They are ordinary charts: you can adjust, save them and place them in a report like any other, and group by any other attribute the harness reports.
+
+## Sandboxes
+
+**Sandboxes** (under *Observe*) lists the isolated containers where harnesses ran their work: which ones were created, which still exist and what was done in each. They are listed in one table, in pages of 50: tabs by state (each with how many there are), a search by sandbox or task, and **Filters** for the harness, **Denied only** and the order (last signal, commands or refused commands). Click a row to open its console right under it, showing in order what the harness did: commands, and the ones the person refused. You can search in its output, keep **Errors and denied only**, **Copy** what you see and open the conversation. Click the row again to close it.
+
+MemTrace does not see the container; it only knows what the harness reports. The state is therefore the **last signal received**: *In use* (created, started or kept), *Stopped* (the harness stopped it) or *No signal* (the harness left it in use and has said nothing for more than 30 minutes, so it may still be alive, may have been deleted, or the harness may have closed). A sandbox removed outside a session is not reported as deleted: it goes quiet and ends up as *No signal*. While there are no sandboxes yet, the page shows a short guide instead (the three states and how to connect a harness) and hides the table. Opening a sandbox shows the arguments of its commands, so it needs the same permission as reading spans.

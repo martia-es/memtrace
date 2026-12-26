@@ -17,7 +17,7 @@ Todo el que puede leer el agente puede ver sus alertas. Crearlas, cambiarlas y b
 | **Error rate** | Proporción de conversaciones cuyo último paso falló | % |
 | **Latency (p95)** | El tiempo por debajo del cual queda el 95 % de las respuestas | milisegundos |
 | **User satisfaction** | 👍 entre los votos 👍 y 👎 de los usuarios finales | % |
-| **Custom chart** | El número de un gráfico que guardaste desde un [informe](/es/platform/dashboard#reports) | lo que mida el gráfico |
+| **Custom chart** | El número de un gráfico que guardaste desde un [informe](/es/platform/reports) | lo que mida el gráfico |
 
 Cada alerta dice *cuándo el valor sube por encima o baja por debajo de un umbral durante los últimos 5 minutos a 24 horas*. Una alerta de gráfico personalizado necesita un gráfico sobre **un solo paso** y **no desglosado por un detalle**, porque una alerta es un único número.
 
