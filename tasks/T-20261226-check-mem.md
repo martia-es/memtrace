@@ -1,6 +1,6 @@
 ---
 id: T-20261226-check-mem
-status: verification
+status: done
 phase: Phase 2 (Mem)
 depends_on: T-20261226-phase2-verification
 review: human
@@ -18,6 +18,8 @@ approved_by: Marta
 approved_on: 2026-12-26
 fingerprint: 7fca53246b3b
 sessions: 7536c6a6-e3c4-42ab-833e-e708803b5525
+accepted_by: Marta
+accepted_on: 2026-12-26
 ---
 # «Check Mem»: what Mem needs to learn from an agent
 
@@ -57,8 +59,8 @@ GET /api/v1/experiments/{id}/mem/readiness?from&to
 - [x] docs-site (en, es) and the roadmap are up to date | evidence: `check-md-links.py` OK
 
 ## Assumptions
-- [ ] Anyone who can see the agent sees the check; «Ir a Ajustes» appears only for those who manage the organization
-- [ ] «Cómo enviar el resultado» opens the docs-site section about `memtrace.outcome`
+- [x] Anyone who can see the agent sees the check; «Ir a Ajustes» appears only for those who manage the organization | confirmed: Marta 2026-12-26
+- [x] «Cómo enviar el resultado» opens the docs-site section about `memtrace.outcome` | confirmed: Marta 2026-12-26
 
 ## Next step
 Marta validates, `/confirm`, `/accept`; then merge to main.
