@@ -1,6 +1,6 @@
 ---
 id: T-20261226-test-rule
-status: in_progress
+status: verification
 phase: Phase 2 (Mem)
 depends_on: T-20261226-check-mem
 review: human
@@ -52,12 +52,12 @@ agent: same header x-memtrace-prompt-override and opt-in; lessons.get() (Python,
 - The new migration must be registered in `kustomization.yaml` and copied to the Helm chart (a test enforces it).
 
 ## Acceptance criteria
-- [ ] With `weather_assistant` in dev, a proposed rule is tried and the new answer is shown next to the old one with `applied` true, checked in the browser
-- [ ] Without the opt-in, or for another agent's token, the rule is not served
-- [ ] Production deployments are refused
-- [ ] Test runs do not count in Mem
-- [ ] Python and TypeScript SDKs pass their shared scenarios; types and tests pass
-- [ ] docs-site (en, es), ADRs and roadmap are up to date
+- [x] With `weather_assistant` in dev, a proposed rule is tried and the new answer is shown next to the old one with `applied` true, checked in the browser | evidence: Chrome, 2026-12-27, agent of this branch on :8010 with claude-haiku-5-5: the Zorgon reply starts with «Solo cubro la Tierra.», no red warning
+- [x] Without the opt-in, or for another agent's token, the rule is not served | evidence: bogus token not served (earlier check); sdk/python/tests/test_lessons.py, pytest 487 passed
+- [x] Production deployments are refused | evidence: api/tests/application/lesson-test-service.test.ts «refuses production…»; npm test api 1612 passed
+- [x] Test runs do not count in Mem | evidence: analytics/mem/mem/clickhouse_client.py excludes memtrace.playground traces; pytest 44 passed (checked in code, not end to end)
+- [x] Python and TypeScript SDKs pass their shared scenarios; types and tests pass | evidence: api/dashboard typecheck ok; api 1612, dashboard 1270, sdk python 487, sdk typescript 158 tests passed
+- [x] docs-site (en, es), ADRs and roadmap are up to date | evidence: commit b4ef12f0 (docs-site en/es, roadmap, ADR-071); ADR-104 line 98
 
 ## Assumptions
 - [ ] Only who can approve rules (`lesson:approve`) can try them, since the agent's tools really run
@@ -65,6 +65,6 @@ agent: same header x-memtrace-prompt-override and opt-in; lessons.get() (Python,
 - [ ] The SDKs are not released to PyPI/npm in this task
 
 ## Next step
-Pushed. Pending: end-to-end check in the browser (Chrome extension not connected) with a valid model key for weather_assistant (401 with the one in its .env). Verified so far: the agent takes the rule with a valid token (resolved_count 1; a bogus token does not). Test data in local Postgres: rule «Prueba: lugares que no existen en la Tierra». To try it, point the weather deployment at an agent running this branch SDK with MEMTRACE_ALLOW_PROMPT_OVERRIDE=true that calls lessons.get().
+Validation by Marta, then merge. The example agents do not call lessons.get(): the browser check used a temporary wrapper.
 
 ## History
