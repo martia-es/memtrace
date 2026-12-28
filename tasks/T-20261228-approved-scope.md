@@ -80,7 +80,8 @@ La pantalla y el botón "Abrir incidente" son la entrega 2 (tarea aparte, con pr
 
 ## Next step
 Campana: el email está probado en integración; la campana tiene endpoint, verla en pantalla es la entrega 2.
-Validación de Marta. Sin probar: endpoints por HTTP (el hook bloqueó el comando) y paridad Helm (faltan los secretos en el worktree). Después, entrega 2 (pantalla).
+Desplegado en el clúster local (API + migración 071, junto con feat/test-rule); paridad Helm OK. Falta firmar una ficha
+por HTTP y ver el hallazgo (lo hace Marta), `/confirm`, `/accept` y fusionar. Después, entrega 2 (pantalla). Sin probar: endpoints por HTTP (el hook bloqueó el comando) y paridad Helm (faltan los secretos en el worktree). Después, entrega 2 (pantalla).
 
 ## History
 - 2026-12-28 definición
