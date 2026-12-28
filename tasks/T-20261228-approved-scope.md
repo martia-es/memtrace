@@ -63,7 +63,7 @@ La pantalla y el botón "Abrir incidente" son la entrega 2 (tarea aparte, con pr
 - [x] Trazas sin nombrar tool, servidor MCP, prompt o modelo: `not_observable`, nunca `match` | evidence: tests de dominio "not observable"
 - [x] Volver a una versión de prompt aprobada antes no genera hallazgo | evidence: tests de dominio "rollback"
 - [x] Cada hallazgo incluye quién aprobó, cuándo, evidencia y lo observado | evidence: integración, approvedBy y scopeHash en el hallazgo
-- [ ] Hallazgo nuevo: aparece en la campana y se envía email una sola vez (email probado en integración; la campana tiene endpoint, verla en pantalla es la entrega 2)
+- [ ] Hallazgo nuevo: aparece en la campana y se envía email una sola vez
 - [x] docs-site en inglés y español | evidence: docs-site/platform/assistants.md y docs-site/es/platform/assistants.md
 
 ## Assumptions
@@ -79,6 +79,7 @@ La pantalla y el botón "Abrir incidente" son la entrega 2 (tarea aparte, con pr
 - [ ] La referencia a la evaluación es un run del propio agente
 
 ## Next step
+Campana: el email está probado en integración; la campana tiene endpoint, verla en pantalla es la entrega 2.
 Validación de Marta. Sin probar: endpoints por HTTP (el hook bloqueó el comando) y paridad Helm (faltan los secretos en el worktree). Después, entrega 2 (pantalla).
 
 ## History
