@@ -85,6 +85,7 @@ Do **not** write one for a new screen, an endpoint that follows an existing patt
 | 110 | Personal Access Tokens and a Read-Only MCP Server | [identity/adr-110-personal-access-tokens-and-mcp-server.md](identity/adr-110-personal-access-tokens-and-mcp-server.md) |
 | 111 | Dataset Examples Generated with the Organization's LLM | [datasets/adr-111-llm-generated-dataset-items.md](datasets/adr-111-llm-generated-dataset-items.md) |
 | 112 | Serious Incident Register | [governance/adr-112-serious-incident-register.md](governance/adr-112-serious-incident-register.md) |
+| 113 | Approved Scope Checked Against Production Traces | [governance/adr-113-approved-scope-checked-against-traces.md](governance/adr-113-approved-scope-checked-against-traces.md) |
 
 ## Retired ADRs
 

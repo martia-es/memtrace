@@ -1,5 +1,5 @@
 import { METRIC_LABEL } from "@/domain/alert";
-import type { AlertEmail, BudgetEmail, DriftEmail, IncidentEmail } from "@/application/ports/email-sender";
+import type { AlertEmail, BudgetEmail, DriftEmail, IncidentEmail, ScopeFindingEmail } from "@/application/ports/email-sender";
 
 /** Escapa lo que una persona escribió (nombre de regla, de experimento) antes de ponerlo en HTML. */
 export function escapeHtml(text: string): string {
@@ -76,6 +76,25 @@ export function driftEmailContent(p: DriftEmail): { subject: string; html: strin
   );
   const list = p.connections.map((c) => `- ${CONNECTION_LABEL[c.kind]}: ${oneLine(c.name)}${c.traceLink ? ` (${safeLink(c.traceLink)})` : ""}`).join("\n");
   const text = `${p.experimentName} uses ${what}.\n${list}\nMemTrace only detects these calls, it does not stop them.\n${safeLink(p.link)}`;
+  return { subject, html, text };
+}
+
+export function scopeFindingEmailContent(p: ScopeFindingEmail): { subject: string; html: string; text: string } {
+  const what = p.findings.length === 1 ? "a difference from what was approved" : `${p.findings.length} differences from what was approved`;
+  const subject = `[MemTrace] ${oneLine(p.experimentName)} has ${what}`;
+  const line = (f: ScopeFindingEmail["findings"][number]) =>
+    `${f.environment} · ${oneLine(f.subject)}: approved ${oneLine(f.approved ?? "nothing")}, observed ${oneLine(f.observed)} (signed by ${oneLine(f.approvedBy)} on ${f.approvedAt.slice(0, 10)})`;
+  const items = p.findings
+    .map((f) => `<li>${escapeHtml(line(f))}${f.traceLink ? ` <a href="${escapeHtml(safeLink(f.traceLink))}">Open trace</a>` : ""}</li>`)
+    .join("");
+  const html = WRAP(
+    `<p><strong>${escapeHtml(p.experimentName)}</strong> has ${what}.</p>
+<ul style="font-size:14px">${items}</ul>
+<p style="margin-top:12px;color:#6b7280;font-size:12px">MemTrace only detects these differences, it does not stop them.</p>
+<p style="margin-top:16px"><a href="${escapeHtml(safeLink(p.link))}">Open ${escapeHtml(p.experimentName)} in MemTrace</a></p>`,
+  );
+  const list = p.findings.map((f) => `- ${line(f)}${f.traceLink ? ` (${safeLink(f.traceLink)})` : ""}`).join("\n");
+  const text = `${p.experimentName} has ${what}.\n${list}\n${safeLink(p.link)}`;
   return { subject, html, text };
 }
 

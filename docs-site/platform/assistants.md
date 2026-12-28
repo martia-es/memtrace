@@ -73,6 +73,29 @@ Everywhere else the level is read-only: a chip on each card of the catalog (**Hi
 
 Classifying needs the `governance:manage` permission. **Lowering** the level needs an organization admin (`org:manage`), so the people subject to the requirements of a level cannot remove them. Every change goes to the [audit log](./data-protection#the-audit-log) with the previous and the new level. The level is a declaration: it depends on the use case, not on the traces, and MemTrace does not check that it is right.
 
+## Approved versus deployed
+
+Someone with `governance:manage` signs, per environment, what was approved: prompt versions, models, tools, MCP servers, other agents and the evaluation that backed the decision. MemTrace then compares it with the traces of that environment (resource attribute `deployment.environment.name`) every 10 minutes, over the last 24 hours. For now this is available through the API only.
+
+| Result | Meaning |
+|---|---|
+| `match` | The traces name it and it was approved |
+| `differs` | The traces show something else: a finding is recorded |
+| `not_observable` | The traces do not name what is needed. It is never reported as correct |
+
+- A finding says who signed, when, what was approved, what was seen, the first trace and the hash of the record. It appears in the pending list and is emailed once to the agent's connection alert recipients.
+- Going back to a prompt version or model approved before is not a finding. Tools and connections are checked against the current approval only.
+- Once a day the hash of each record is recomputed. If the content changed, or a referenced prompt version or evaluation no longer exists, the record is marked `mutated` and stops counting.
+- MemTrace detects and notifies. It does not block deployments.
+
+| Endpoint | Description |
+|---|---|
+| `GET /experiments/{experimentId}/approved-scopes/draft?environment=` | A record pre-filled with what runs now |
+| `GET, POST /experiments/{experimentId}/approved-scopes` | History; sign `{ environment, prompts, models, connections, evaluationRunId, note }` |
+| `GET, POST /experiments/{experimentId}/scope-check` | Compare one environment (`?environment=`); `POST` checks all now and records findings |
+| `GET /experiments/{experimentId}/scope-findings` | Findings of the agent |
+| `GET /scope-findings/pending` | Findings across the experiments you can read |
+
 ## API
 
 | Endpoint | Description |

@@ -73,6 +73,29 @@ En el resto de sitios el nivel es de solo lectura: un chip en cada tarjeta del c
 
 Clasificar requiere el permiso `governance:manage`. **Bajar** el nivel requiere un administrador de la organización (`org:manage`), para que las personas sujetas a los requisitos de un nivel no puedan quitárselos. Cada cambio va al [registro de auditoría](./data-protection#the-audit-log) con el nivel anterior y el nuevo. El nivel es una declaración: depende del caso de uso, no de los traces, y MemTrace no comprueba que sea correcto.
 
+## Aprobado frente a desplegado {#approved-versus-deployed}
+
+Alguien con `governance:manage` firma, por entorno, lo que se aprobó: versiones de prompt, modelos, herramientas, servidores MCP, otros agentes y la evaluación que respaldó la decisión. MemTrace lo compara cada 10 minutos con los traces de ese entorno (atributo de recurso `deployment.environment.name`) de las últimas 24 horas. Por ahora solo está disponible por la API.
+
+| Resultado | Significado |
+|---|---|
+| `match` | Los traces lo nombran y estaba aprobado |
+| `differs` | Los traces muestran otra cosa: se registra un hallazgo |
+| `not_observable` | Los traces no nombran lo necesario. Nunca se da por correcto |
+
+- Un hallazgo dice quién firmó, cuándo, qué se aprobó, qué se vio, la primera traza y el hash de la ficha. Aparece en la lista de pendientes y se envía una vez por email a los destinatarios de avisos de conexiones del agente.
+- Volver a una versión de prompt o a un modelo ya aprobados no genera hallazgo. Las herramientas y conexiones se comparan solo con la aprobación vigente.
+- Una vez al día se recalcula el hash de cada ficha. Si el contenido cambió, o una versión de prompt o evaluación referenciada ya no existe, la ficha queda como `mutated` y deja de valer.
+- MemTrace detecta y avisa. No bloquea despliegues.
+
+| Endpoint | Descripción |
+|---|---|
+| `GET /experiments/{experimentId}/approved-scopes/draft?environment=` | Una ficha prerrellenada con lo que corre ahora |
+| `GET, POST /experiments/{experimentId}/approved-scopes` | Historial; firmar `{ environment, prompts, models, connections, evaluationRunId, note }` |
+| `GET, POST /experiments/{experimentId}/scope-check` | Comparar un entorno (`?environment=`); `POST` comprueba todos ahora y registra los hallazgos |
+| `GET /experiments/{experimentId}/scope-findings` | Hallazgos del agente |
+| `GET /scope-findings/pending` | Hallazgos de todos los experimentos que puedes leer |
+
 ## API {#api}
 
 | Endpoint | Descripción |

@@ -285,6 +285,7 @@ describe.skipIf(!url)("alerts and budgets (postgres)", () => {
         sendAlertEmail: async (p) => (sent.push(p.to), p.to.length),
         sendDriftEmail: async () => 0,
         sendIncidentEmail: async () => 0,
+        sendScopeFindingEmail: async () => 0,
       sendBudgetEmail: async () => 0,
       };
       const only = (items: Awaited<ReturnType<PostgresAlertRepository["listEvaluableRules"]>>) => items.filter((i) => i.rule.id === rule.id);

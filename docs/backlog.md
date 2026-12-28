@@ -36,6 +36,7 @@ Documento vivo. Recoge lo que falta y lo que conviene mejorar para que MemTrace 
 | R8 | [ ] | Identidad (ADR-052) | Mapeo de IdP externo (SCIM/grupos) | B |
 | R9 | [x] | Seguridad | Guardrails sobre trazas: cubierto por [ADR-103](adrs/cybersecurity/adr-103-agent-security-red-team-and-runtime-detectors.md) (detectores, política de herramientas, red team, pantalla Security y alertas) | B |
 | R12 | [ ] | Seguridad (ADR-103) | Detector de prompt injection en producción, gate de seguridad en el despliegue, benchmark de latencia de los detectores en CI y hook de una línea para Pydantic AI | B |
+| R13 | [~] | Declarado contra desplegado (ADR-113) | Hecho: motor y API. Pendiente: pantalla (firmar, hallazgos, «Abrir incidente», campana) y recibir fichas desde herramientas externas | A |
 
 ## 3. Mejoras sobre lo ya construido
 

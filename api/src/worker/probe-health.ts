@@ -12,7 +12,13 @@ import { PostgresAlertRepository } from "@/adapters/outbound/postgres/postgres-a
 import { DriftNotifier } from "@/application/drift-notifier";
 import { HttpHealthProber } from "@/adapters/outbound/http/http-health-prober";
 import { AssistantRegistryService } from "@/application/assistant-registry-service";
-import { runHealthProbes, shouldSyncObserved } from "@/application/health-probe-runner";
+import { runHealthProbes, shouldAuditScopes, shouldSyncObserved } from "@/application/health-probe-runner";
+import { ClickHouseScopeObservationSource } from "@/adapters/outbound/clickhouse/clickhouse-scope-observation-source";
+import { PostgresApprovedScopeRepository } from "@/adapters/outbound/postgres/postgres-approved-scope-repository";
+import { PostgresIdentityRepository } from "@/adapters/outbound/postgres/postgres-identity-repository";
+import { PostgresPromptRepository } from "@/adapters/outbound/postgres/postgres-prompt-repository";
+import { ApprovedScopeService } from "@/application/approved-scope-service";
+import { ScopeFindingNotifier } from "@/application/scope-finding-notifier";
 import { TraceQueryService } from "@/application/trace-query-service";
 
 async function main() {
@@ -47,6 +53,24 @@ async function main() {
       const appUrl = process.env.APP_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
       const drift = await new DriftNotifier(repository, new PostgresAlertRepository(pool), email, appUrl).run();
       if (drift.experiments > 0 || drift.failed > 0) console.log(`[drift] experiments=${drift.experiments} emails=${drift.emailed} failed=${drift.failed}`);
+
+      // declarado contra desplegado (ADR-113): una vez al día recalcular los hashes; en cada pasada, comparar con las trazas
+      const approved = new PostgresApprovedScopeRepository(pool);
+      const scopes = new ApprovedScopeService(
+        approved,
+        new ClickHouseScopeObservationSource(createReadOnlyClient(clickhouse), clickhouse.database, clickhouse.maxConcurrentQueries),
+        new PostgresIdentityRepository(pool),
+        repository,
+        new PostgresPromptRepository(pool),
+      );
+      if (process.argv.includes("--sync") || shouldAuditScopes(new Date())) {
+        const audit = await scopes.auditAll();
+        console.log(`[scope-audit] audited=${audit.audited} mutated=${audit.mutated}`);
+      }
+      const check = await scopes.checkAll();
+      if (check.scopes > 0 || check.failed > 0) console.log(`[scope-check] scopes=${check.scopes} findings=${check.findings} failed=${check.failed}`);
+      const notified = await new ScopeFindingNotifier(approved, new PostgresAlertRepository(pool), email, appUrl).run();
+      if (notified.experiments > 0 || notified.failed > 0) console.log(`[scope-findings] experiments=${notified.experiments} emails=${notified.emailed} failed=${notified.failed}`);
     }
   } finally {
     await pool.end();

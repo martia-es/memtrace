@@ -19,6 +19,16 @@ export interface EmailSender {
   sendDriftEmail(params: DriftEmail): Promise<number>;
   /** Plazo de notificación de un incidente grave (AI Act, art. 73), un email por destinatario. */
   sendIncidentEmail(params: IncidentEmail): Promise<number>;
+  /** Diferencias entre lo aprobado y lo desplegado (ADR-113), un email por destinatario. */
+  sendScopeFindingEmail(params: ScopeFindingEmail): Promise<number>;
+}
+
+export interface ScopeFindingEmail {
+  to: string[];
+  experimentName: string;
+  /** los nombres salen de las trazas: se escapan antes de ponerlos en HTML */
+  findings: Array<{ environment: string; subject: string; approved: string | null; observed: string; approvedBy: string; approvedAt: string; traceLink: string | null }>;
+  link: string;
 }
 
 export interface IncidentEmail {

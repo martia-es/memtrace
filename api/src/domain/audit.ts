@@ -57,6 +57,7 @@ export const AUDIT_ACTIONS = [
   "deployment_access.grant",
   "deployment_access.revoke",
   /** gobierno: conexiones, ficha del agente, aprobaciones, despliegues, prompts y objetivos */
+  "approved_scope.sign",
   "connection.declare",
   "connection.decide",
   "connection.delete",

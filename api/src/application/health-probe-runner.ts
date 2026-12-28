@@ -54,6 +54,11 @@ export async function runHealthProbes(registry: AssistantRegistryService, prober
 /** Cada cuántos minutos el worker sincroniza las conexiones observadas (una consulta a ClickHouse por experimento). */
 export const OBSERVED_SYNC_EVERY_MINUTES = 10;
 
+/** Los hashes de las fichas firmadas (ADR-113) se recalculan una vez al día, en la pasada del minuto 0 de la hora de purga. */
+export function shouldAuditScopes(now: Date): boolean {
+  return shouldPrune(now);
+}
+
 export function shouldSyncObserved(now: Date): boolean {
   return now.getUTCMinutes() % OBSERVED_SYNC_EVERY_MINUTES === 0;
 }

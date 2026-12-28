@@ -18,6 +18,9 @@ import { ClickHouseScoreRepository } from "@/adapters/outbound/clickhouse/clickh
 import { configFromEnv, createReadOnlyClient, createEvaluationWriteClient } from "@/adapters/outbound/clickhouse/client";
 import { AuthorizationService } from "@/application/authorization-service";
 import { AssistantRegistryService } from "@/application/assistant-registry-service";
+import { ApprovedScopeService } from "@/application/approved-scope-service";
+import { ClickHouseScopeObservationSource } from "@/adapters/outbound/clickhouse/clickhouse-scope-observation-source";
+import { PostgresApprovedScopeRepository } from "@/adapters/outbound/postgres/postgres-approved-scope-repository";
 import type { ChatClient } from "@/application/ports/chat-client";
 import type { HealthProber } from "@/application/ports/health-prober";
 import { OpenAiCompatibleLlmClient } from "@/adapters/outbound/http/openai-compatible-llm-client";
@@ -130,6 +133,7 @@ const globalForContainer = globalThis as unknown as {
   __memtraceAgreement?: AgreementService;
   __memtracePromotion?: DatasetPromotionService;
   __memtraceAssistantRegistry?: AssistantRegistryService;
+  __memtraceApprovedScopes?: ApprovedScopeService;
   __memtraceDeployGate?: DeployGateService;
   __memtracePrGate?: PrGateService;
   __memtraceCiDispatcher?: CiDispatcher;
@@ -420,6 +424,21 @@ export function getAssistantRegistry(): AssistantRegistryService {
     });
   }
   return globalForContainer.__memtraceAssistantRegistry;
+}
+
+/** Declarado contra desplegado (ADR-113). */
+export function getApprovedScopes(): ApprovedScopeService {
+  if (!globalForContainer.__memtraceApprovedScopes) {
+    const config = configFromEnv();
+    globalForContainer.__memtraceApprovedScopes = new ApprovedScopeService(
+      new PostgresApprovedScopeRepository(getPostgresPool()),
+      new ClickHouseScopeObservationSource(createReadOnlyClient(config), config.database, config.maxConcurrentQueries),
+      getIdentity().identityRepository,
+      new PostgresAssistantRegistryRepository(getPostgresPool()),
+      getPromptRepository(),
+    );
+  }
+  return globalForContainer.__memtraceApprovedScopes;
 }
 
 /** Gate de despliegue (ADR-064): solo lee runs, scores y objetivos de evaluador (ADR-108). */
