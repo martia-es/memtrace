@@ -73,7 +73,7 @@ Lo que el perfil **no** cubre:
 Cada imagen está firmada con [cosign](https://docs.sigstore.dev/cosign/overview/) (sin claves, con la identidad del workflow de GitHub que la construyó) y lleva su SBOM en formato SPDX. Antes de ejecutar una imagen, comprueba que procede del workflow de release de este proyecto:
 
 ```bash
-cosign verify ghcr.io/martia-es/memtrace/api:0.6.0 \
+cosign verify ghcr.io/martia-es/memtrace/api:0.6.1 \
   --certificate-identity-regexp 'https://github.com/martia-es/memtrace/.github/workflows/publish-images.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -81,7 +81,7 @@ cosign verify ghcr.io/martia-es/memtrace/api:0.6.0 \
 Para leer la lista de paquetes que hay dentro de una imagen (su SBOM):
 
 ```bash
-docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.6.0 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.6.1 --format '{{ json .SBOM }}'
 ```
 
 ### Contraseñas y secretos {#passwords-and-secrets}

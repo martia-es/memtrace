@@ -54,6 +54,7 @@ spec:
                 - sh
                 - -ec
                 - |
+                  until pg_isready -q -h postgres -U memtrace; do sleep 3; done   # un pod nuevo tarda unos segundos en tener red
                   mkdir -p /backups/postgres
                   out="/backups/postgres/memtrace_identity-$(date -u +%Y%m%dT%H%M%SZ).dump"
                   pg_dump -h postgres -U memtrace -d memtrace_identity -Fc -f "$out.tmp"
@@ -135,6 +136,7 @@ spec:
                 - sh
                 - -ec
                 - |
+                  until pg_isready -q -h postgres -U memtrace; do sleep 3; done   # un pod nuevo tarda unos segundos en tener red
                   last="$(cat /backups/postgres/.last)"
                   echo "Restaurando $last en restore_check"
                   psql -h postgres -U memtrace -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS restore_check' -c 'CREATE DATABASE restore_check'
@@ -219,6 +221,7 @@ spec:
                     done
                     echo "FALLO: la operación no terminó a tiempo"; return 1
                   }
+                  until curl -fsS -u "backup:$PW" "$api/backup/status" >/dev/null; do sleep 3; done   # espera a tener red
                   name="clickhouse-$(date -u +%Y%m%dT%H%M%SZ)"
                   curl -fsS -u "backup:$PW" -X POST "$api/backup/create?name=$name"; echo
                   wait_done
@@ -288,6 +291,7 @@ spec:
                     done
                     return 1
                   }
+                  until curl -fsS -u "backup:$PW" "$api/backup/status" >/dev/null; do sleep 3; done   # espera a tener red
                   name="$(curl -fsS -u "backup:$PW" "$api/backup/list/local" | tail -n 1 | sed 's/.*"name":"\([^"]*\)".*/\1/')"
                   [ -n "$name" ] || { echo "FALLO: no hay copias locales"; exit 1; }
                   echo "Restaurando $name en restore_check"
