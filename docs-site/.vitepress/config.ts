@@ -122,6 +122,7 @@ export default defineConfig({
               text: "Operar",
               items: [
                 { text: "Operación", link: "/es/platform/operations" },
+                { text: "Desplegar en AWS EC2", link: "/es/platform/aws-ec2" },
                 { text: "Claude Code (MCP)", link: "/es/platform/mcp" },
                 { text: "API de consulta", link: "/es/platform/api" },
                 { text: "Arquitectura", link: "/es/platform/architecture" },
@@ -250,6 +251,7 @@ export default defineConfig({
               text: "Operate",
               items: [
                 { text: "Operations", link: "/platform/operations" },
+                { text: "Deploy on AWS EC2", link: "/platform/aws-ec2" },
                 { text: "Claude Code (MCP)", link: "/platform/mcp" },
                 { text: "Query API", link: "/platform/api" },
                 { text: "Architecture", link: "/platform/architecture" },
