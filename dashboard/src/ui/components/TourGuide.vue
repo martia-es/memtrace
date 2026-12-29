@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="step" class="tour" :class="{ dimmed }" data-testid="tour">
+  <div v-if="step" class="tour" :class="{ 'tour-dim': dimmed }" data-testid="tour">
     <div v-if="dimmed" class="blocker" :class="{ flat: !spotStyle }" />
     <div v-if="dimmed && spotStyle" class="spot" :style="spotStyle" />
     <Card class="tour-card" :class="{ docked: !cardStyle }" :style="cardStyle" gap="sm" padding="lg" role="dialog" :aria-label="t(`tour.${step.id}.title`)">
