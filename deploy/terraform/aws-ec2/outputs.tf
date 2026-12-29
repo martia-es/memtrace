@@ -15,7 +15,7 @@ output "redirect_uris" {
   description = "Register the one of each login provider you use"
   value = {
     google    = "https://${local.host}/api/auth/callback/google"
-    microsoft = "https://${local.host}/api/auth/callback/microsoft-entra-id"
+    microsoft = "https://${local.host}/api/auth/callback/microsoft"
     oidc      = "https://${local.host}/api/auth/callback/oidc"
   }
 }
