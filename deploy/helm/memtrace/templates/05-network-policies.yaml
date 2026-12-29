@@ -414,6 +414,26 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
             except: {{ toJson .Values.networkPolicy.internalCidrs }}
+{{- if and .Values.backup.enabled (not .Values.clickhouse.external.host) (or .Values.backup.s3.bucket (lookup "v1" "Secret" .Release.Namespace "backup-s3")) }}
+---
+# El sidecar de copias de ClickHouse sube al bucket S3: salida a Internet solo por HTTPS y solo si hay bucket
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clickhouse-backup-internet
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: { app: clickhouse }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: {{ toJson .Values.networkPolicy.internalCidrs }}
+      ports:
+        - { protocol: TCP, port: 443 }
+{{- end }}
 ---
 # Caché de lecturas (ADR-109): solo la API le habla y ella no habla con nadie
 apiVersion: networking.k8s.io/v1

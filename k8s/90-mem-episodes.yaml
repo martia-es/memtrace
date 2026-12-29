@@ -17,10 +17,18 @@ spec:
             app: mem-episodes
         spec:
           restartPolicy: OnFailure
+          initContainers:
+            # Un pod recién creado tarda unos segundos en tener red: espera a ClickHouse (como mucho ~30 s)
+            - name: wait-for-db
+              image: postgres:16-alpine
+              command: ["sh", "-c", "for i in $(seq 30); do wget -q -T 2 -O /dev/null http://clickhouse:8123/ping && break; sleep 1; done"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
           containers:
             - name: mem-episodes
               image: localhost/memtrace/mem:dev
-              imagePullPolicy: Never
+              imagePullPolicy: IfNotPresent
               env:
                 - name: CLICKHOUSE_HOST
                   value: clickhouse

@@ -73,7 +73,7 @@ What the profile does **not** cover:
 Every image is signed with [cosign](https://docs.sigstore.dev/cosign/overview/) (keyless, with the identity of the GitHub workflow that built it) and carries its SBOM in SPDX format. Check that an image comes from this project's release workflow before you run it:
 
 ```bash
-cosign verify ghcr.io/martia-es/memtrace/api:0.6.2 \
+cosign verify ghcr.io/martia-es/memtrace/api:0.6.3 \
   --certificate-identity-regexp 'https://github.com/martia-es/memtrace/.github/workflows/publish-images.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -81,7 +81,7 @@ cosign verify ghcr.io/martia-es/memtrace/api:0.6.2 \
 To read the list of packages inside an image (its SBOM):
 
 ```bash
-docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.6.2 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.6.3 --format '{{ json .SBOM }}'
 ```
 
 ### Passwords and secrets
@@ -191,7 +191,7 @@ make backup
 
 ## Send backups to a bucket (S3 or compatible)
 
-With Helm, set `backup.s3.bucket`, `accessKeyId`, `secretAccessKey` (and `region`, `prefix`, `endpoint`) in your values and the chart creates the Secret. Otherwise create a Secret called `backup-s3` in the `memtrace` namespace. As soon as it exists, both jobs upload every backup to the bucket as well (AWS S3, MinIO, Cloudflare R2, etc.).
+With Helm, set `backup.s3.bucket`, `accessKeyId`, `secretAccessKey` (and `region`, `prefix`, `endpoint`) in your values and the chart creates the Secret. Otherwise create a Secret called `backup-s3` in the `memtrace` namespace. As soon as it exists, both jobs upload every backup to the bucket as well (AWS S3, MinIO, Cloudflare R2, etc.). With Helm, if you create the Secret by hand, run `helm upgrade` afterwards: it opens the outbound HTTPS (port 443) rule ClickHouse needs to upload.
 
 ```bash
 kubectl -n memtrace create secret generic backup-s3 \

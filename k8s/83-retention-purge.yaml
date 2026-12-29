@@ -24,6 +24,14 @@ spec:
             app: retention-purge
         spec:
           restartPolicy: Never
+          initContainers:
+            # Un pod recién creado tarda unos segundos en tener red: espera a Postgres (como mucho ~30 s)
+            - name: wait-for-db
+              image: postgres:16-alpine
+              command: ["sh", "-c", "for i in $(seq 30); do pg_isready -q -h postgres -U memtrace && break; sleep 1; done"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: ["ALL"] }
           containers:
             - name: retention-purge
               image: memtrace/api:dev
