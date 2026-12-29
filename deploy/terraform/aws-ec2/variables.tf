@@ -37,7 +37,7 @@ variable "acme_email" {
 variable "memtrace_version" {
   description = "Git tag to install: the chart and the images of that release"
   type        = string
-  default     = "v0.6.2"
+  default     = "v0.6.3"
 }
 
 variable "allowed_cidrs" {

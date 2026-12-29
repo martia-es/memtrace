@@ -73,7 +73,7 @@ Lo que el perfil **no** cubre:
 Cada imagen está firmada con [cosign](https://docs.sigstore.dev/cosign/overview/) (sin claves, con la identidad del workflow de GitHub que la construyó) y lleva su SBOM en formato SPDX. Antes de ejecutar una imagen, comprueba que procede del workflow de release de este proyecto:
 
 ```bash
-cosign verify ghcr.io/martia-es/memtrace/api:0.6.2 \
+cosign verify ghcr.io/martia-es/memtrace/api:0.6.3 \
   --certificate-identity-regexp 'https://github.com/martia-es/memtrace/.github/workflows/publish-images.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -81,7 +81,7 @@ cosign verify ghcr.io/martia-es/memtrace/api:0.6.2 \
 Para leer la lista de paquetes que hay dentro de una imagen (su SBOM):
 
 ```bash
-docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.6.2 --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/martia-es/memtrace/api:0.6.3 --format '{{ json .SBOM }}'
 ```
 
 ### Contraseñas y secretos {#passwords-and-secrets}
@@ -191,7 +191,7 @@ make backup
 
 ## Enviar las copias a un bucket (S3 o compatible) {#send-backups-to-a-bucket-s3-or-compatible}
 
-Con Helm, define `backup.s3.bucket`, `accessKeyId`, `secretAccessKey` (y `region`, `prefix`, `endpoint`) en tus valores y el chart creará el Secret. Si no, crea un Secret llamado `backup-s3` en el namespace `memtrace`. En cuanto exista, ambos jobs subirán además cada copia al bucket (AWS S3, MinIO, Cloudflare R2, etc.).
+Con Helm, define `backup.s3.bucket`, `accessKeyId`, `secretAccessKey` (y `region`, `prefix`, `endpoint`) en tus valores y el chart creará el Secret. Si no, crea un Secret llamado `backup-s3` en el namespace `memtrace`. En cuanto exista, ambos jobs subirán además cada copia al bucket (AWS S3, MinIO, Cloudflare R2, etc.). Con Helm, si creas el Secret a mano, ejecuta después `helm upgrade`: así se abre la salida HTTPS (puerto 443) que ClickHouse necesita para subir la copia.
 
 ```bash
 kubectl -n memtrace create secret generic backup-s3 \
