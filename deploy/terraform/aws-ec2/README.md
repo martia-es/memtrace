@@ -1,17 +1,17 @@
-# MemTrace en una EC2
+# MemTrace on one EC2 instance
 
-Terraform que crea una instancia con k3s e instala el chart de `deploy/helm/memtrace`. La guía de uso está en
-[docs-site/platform/aws-ec2.md](../../../docs-site/platform/aws-ec2.md).
+Terraform that creates an instance with k3s and installs the chart in `deploy/helm/memtrace`. The user guide is
+[docs-site/platform/aws-ec2.md](../../../docs-site/platform/aws-ec2.md) ([Spanish](../../../docs-site/es/platform/aws-ec2.md)).
 
 ```bash
 terraform init && terraform apply
 ```
 
-Para quien lo mantiene:
+For maintainers:
 
-- `install.sh` (generado por `bootstrap.sh`) clona el tag `memtrace_version`: el chart y las imágenes son siempre de la misma versión.
-  Al publicar una versión, sube el valor por defecto en `variables.tf`.
-- Los valores que escribe `bootstrap.sh` deben existir en el `values.yaml` de esa versión.
-- `user_data` y la AMI están en `ignore_changes` para no reemplazar la instancia (los datos viven en su disco). Un cambio en
-  `bootstrap.sh` solo afecta a instalaciones nuevas.
-- El estado queda en local y contiene la clave IAM de las copias: no lo subas a git.
+- `install.sh` (written by `bootstrap.sh`) clones the `memtrace_version` tag, so the chart and the images always match.
+  When you publish a release, raise the default in `variables.tf`.
+- The values that `bootstrap.sh` writes must exist in the `values.yaml` of that release.
+- `user_data` and the AMI are in `ignore_changes` so the instance is not replaced (the data lives on its disk). A change in
+  `bootstrap.sh` only affects new installations.
+- The state is local and holds the IAM key used for backups: never commit it.
