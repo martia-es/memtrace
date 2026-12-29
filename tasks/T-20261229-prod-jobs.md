@@ -1,6 +1,6 @@
 ---
 id: T-20261229-prod-jobs
-status: verification
+status: done
 phase: Operación en producción (F8, ADR-096)
 depends_on: T-20261229-release-062
 review: human
@@ -24,6 +24,8 @@ approved_by: Marta
 approved_on: 2026-12-29
 fingerprint: 76b8c18724aa
 sessions: c3ce1bf1-810a-4c7d-9115-a50d9a8fb311
+accepted_by: Marta
+accepted_on: 2026-12-29
 ---
 # Copia de ClickHouse a S3 y tareas programadas en producción (v0.6.3)
 
@@ -62,8 +64,8 @@ v0.6.3 publicada -> MEMTRACE_VERSION=v0.6.3 + install.sh en la EC2
 - [x] En la EC2, una tarea lanzada a mano no falla por arrancar sin red | evidence: 7 jobs lanzados a mano, todos Complete, incluido alerts-evaluate
 
 ## Assumptions
-- [ ] La salida a internet de ClickHouse es aceptable solo por el puerto 443 y solo con bucket configurado
-- [ ] La espera se añade solo a los CronJobs, no a las migraciones
+- [x] La salida a internet de ClickHouse es aceptable solo por el puerto 443 y solo con bucket configurado | confirmed: Marta 2026-12-29
+- [x] La espera se añade solo a los CronJobs, no a las migraciones | confirmed: Marta 2026-12-29
 
 ## Next step
 Publicado y desplegado. Falta `/confirm` y `/accept` de Marta. No probada la restauración de las copias.
