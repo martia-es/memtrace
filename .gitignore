@@ -30,3 +30,9 @@ __pycache__/
 # Generados
 *.egg-info/
 .DS_Store
+
+# Terraform: el estado contiene secretos
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
