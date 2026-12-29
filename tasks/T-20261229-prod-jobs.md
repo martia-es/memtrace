@@ -1,6 +1,6 @@
 ---
 id: T-20261229-prod-jobs
-status: in_progress
+status: verification
 phase: Operación en producción (F8, ADR-096)
 depends_on: T-20261229-release-062
 review: human
@@ -56,16 +56,16 @@ v0.6.3 publicada -> MEMTRACE_VERSION=v0.6.3 + install.sh en la EC2
 
 ## Acceptance criteria
 - [x] `check-helm-parity.py` y `helm lint` pasan | evidence: paridad OK (96/94 objetos, secretos vacíos en copia temporal); helm lint 0 fallos
-- [ ] El workflow "Publish images" del tag v0.6.3 termina bien
-- [ ] En la EC2, las copias de Postgres y ClickHouse aparecen en S3
-- [ ] En la EC2, `mem-episodes`, `mem-discovery`, `model-pricing-sync` y `model-quality-sync` terminan bien lanzadas a mano
-- [ ] En la EC2, una tarea lanzada a mano no falla por arrancar sin red
+- [x] El workflow "Publish images" del tag v0.6.3 termina bien | evidence: run 52607642676 success
+- [x] En la EC2, las copias de Postgres y ClickHouse aparecen en S3 | evidence: memtrace_identity-20261229T205335Z.dump y clickhouse-20261229T205335Z/metadata.json en el bucket
+- [x] En la EC2, `mem-episodes`, `mem-discovery`, `model-pricing-sync` y `model-quality-sync` terminan bien lanzadas a mano | evidence: los cuatro jobs `-now` Complete (2 episodios, 5469 precios)
+- [x] En la EC2, una tarea lanzada a mano no falla por arrancar sin red | evidence: 7 jobs lanzados a mano, todos Complete, incluido alerts-evaluate
 
 ## Assumptions
 - [ ] La salida a internet de ClickHouse es aceptable solo por el puerto 443 y solo con bucket configurado
 - [ ] La espera se añade solo a los CronJobs, no a las migraciones
 
 ## Next step
-Ok de Marta para fusionar `fix/prod-jobs`; después tag v0.6.3, actualizar la EC2 y comprobar copias y tareas.
+Publicado y desplegado. Falta `/confirm` y `/accept` de Marta. No probada la restauración de las copias.
 
 ## History
