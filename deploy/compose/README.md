@@ -22,9 +22,17 @@ make dev-data
 
 Or in your own agent, with `service_name="asistente-soporte"` (the ingest gateway only accepts the experiment's service name): `MEMTRACE_OTLP_ENDPOINT=http://localhost:8080/api/v1/ingest`, `MEMTRACE_OTLP_PROTOCOL=http/protobuf` and `MEMTRACE_OTLP_HEADERS="authorization=Bearer mtk_demo_memtrace_local_only"`.
 
+## Check that personal data is not stored
+
+With the demo running (and `pip install -e sdk/python`), run `make demo-pii`: a fake customer sends `cliente.falso@example.com` in a prompt, in a tool result and in an error, and the command searches ClickHouse, Postgres and Kafka for it.
+**Pass** is the three cases shown as masked (`****`), `0` raw matches in the three stores, `PASA` and exit code 0; anything else prints `FALLA` and exits with an error.
+
+## Commands
+
 | Command | What it does |
 |---|---|
 | `make demo` | Starts everything |
+| `make demo-pii` | PII test with a fake customer (add the same `DEMO_PORT` you used) |
 | `make demo-down` | Stops it and keeps the data |
 | `make demo-reset` | Stops it and **deletes** the data |
 

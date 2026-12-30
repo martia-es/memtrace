@@ -36,6 +36,13 @@ Revisa todos los atributos de cada span, los eventos asociados a un span (inclui
 
 Estos patrones forman parte de la configuración del Collector (`k8s/40-otel-collector.yaml`, procesador `transform/pii`); un operador puede añadir más.
 
+### Compruébalo tú {#check-it-yourself}
+
+`make demo-pii` envía el email de un cliente falso (`cliente.falso@example.com`) en un prompt, en el resultado de una tool y en un error, y después lo busca en ClickHouse, Postgres y Kafka. Necesita el SDK de Python (`pip install -e sdk/python`).
+**Pasa** cuando los tres casos están guardados como `****`, hay `0` apariciones del email y termina en `PASA` con código 0. Si no, imprime `FALLA` y sale con error.
+
+En la instalación de Kubernetes: `MEMTRACE_API_KEY=... make demo-pii TARGET=k8s SERVICE=<nombre de servicio del experimento>`.
+
 ## Cuánto tiempo se guardan los traces {#how-long-traces-are-kept}
 
 Cuánto tiempo se guardan los traces de un agente depende de su **nivel de riesgo**. Un `org_admin` define un periodo por nivel en **Settings › organización › Risk & retention**, que es el único sitio donde se configura la retención:

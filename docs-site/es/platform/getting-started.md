@@ -12,6 +12,8 @@ make demo
 
 El primer arranque construye las imágenes y tarda unos minutos. Después abre `http://localhost:8080` y haz clic en **Try the demo**: entras como usuario de demo, sin cuenta de Google ni de Microsoft. Envía traces con la clave de API de demo `mtk_demo_memtrace_local_only`. Párala con `make demo-down`, o borra sus datos con `make demo-reset`.
 
+Para comprobar por ti que los datos personales no se guardan, ejecuta `make demo-pii` ([cómo leer el resultado](/es/platform/data-protection#check-it-yourself)).
+
 La demo es para probar MemTrace, no para instalarlo: tiene las contraseñas de desarrollo, una clave de API pública y ningún job programado. Para desarrollar usa la instalación en Kubernetes de abajo, y para un clúster compartido usa el chart de Helm ([Instalar con Helm](/es/platform/operations#install-with-helm)).
 
 ## Requisitos {#requirements}
