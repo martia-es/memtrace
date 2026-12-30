@@ -1,6 +1,6 @@
 ---
 id: T-20261230-dashboard-deps
-status: in_progress
+status: verification
 phase: Operación en producción (F8, ADR-096)
 review: human
 files:
@@ -29,7 +29,7 @@ sessions: 4f8ea7ac-3f64-4f43-a4f2-19dca18bbabc
 ## Acceptance criteria
 - [x] `npm ls glob minimatch` muestra glob >= 15.0.5 y minimatch >= 11.0.25 | evidence: glob@15.0.20, minimatch@11.0.31
 - [x] `npm ci`, `npm run typecheck`, `npm test` y `npm run build` pasan en `dashboard/` | evidence: 0 vulnerabilidades, typecheck 0, 1269 tests OK, build 0
-- [ ] Las alertas #379 y #380 quedan cerradas en GitHub tras fusionar
+- [x] Las alertas #379 y #380 quedan cerradas en GitHub tras fusionar | evidence: tras fusionar (b82d456b), `gh api .../dependabot/alerts/379` y `/380` → `fixed`
 
 ## Assumptions
 - none
