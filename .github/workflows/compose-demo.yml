@@ -1,0 +1,31 @@
+name: Compose demo
+
+# La demo (deploy/compose) copia de k8s/ las configuraciones del Collector y los scripts de migración y de Kafka.
+# Este job falla si alguien cambia k8s/ sin regenerarlos: python3 deploy/compose/sync.py
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "k8s/**"
+      - "deploy/compose/**"
+      - ".github/workflows/compose-demo.yml"
+  push:
+    branches: [main]
+    paths:
+      - "k8s/**"
+      - "deploy/compose/**"
+      - ".github/workflows/compose-demo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Compose demo matches Kubernetes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PyYAML
+        run: python3 -m pip install pyyaml==6.0.2
+      - name: Generated files are up to date
+        run: python3 deploy/compose/sync.py --check
