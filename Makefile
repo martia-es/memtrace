@@ -221,7 +221,6 @@ DEMO_PORT ?= 8080
 
 demo: ## Demo without Kubernetes (Docker Compose): the whole stack at http://localhost:8080 (first start builds the images: a few minutes)
 	@docker info >/dev/null 2>&1 || { echo "Docker is not running"; exit 1; }
-	python3 deploy/compose/sync.py
 	MEMTRACE_DEMO_PORT=$(DEMO_PORT) $(DEMO_COMPOSE) up -d --build --wait --wait-timeout 600
 	@echo ""
 	@echo "MemTrace demo ready: http://localhost:$(DEMO_PORT)  (click 'Try the demo')"

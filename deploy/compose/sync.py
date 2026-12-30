@@ -5,7 +5,7 @@ The Collector configs, the migration scripts and the Kafka topic script are read
 truth) and written to `deploy/compose/generated/`. Service names in the Compose file are the same as in Kubernetes (`clickhouse`,
 `postgres`, `kafka`, `otel-collector`...), so the scripts work unchanged; only the ClickHouse FQDN is shortened.
 
-  python3 deploy/compose/sync.py           # regenerate (make demo does this first)
+  python3 deploy/compose/sync.py           # regenerate (run it after changing k8s/; CI checks it)
   python3 deploy/compose/sync.py --check   # exit 1 if the committed files are out of date
 """
 

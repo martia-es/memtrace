@@ -46,7 +46,7 @@ The same pipeline as Kubernetes: agent → `ingest` → Collector → Kafka → 
 |---|---|
 | `docker-compose.yml` | The services. Names match the Kubernetes ones |
 | `generated/` | Collector configs, migration scripts and the Kafka topic script. **Generated from `k8s/`**, do not edit |
-| `sync.py` | Generates `generated/`. `make demo` runs it first; `python3 deploy/compose/sync.py --check` fails if it is out of date |
+| `sync.py` | Generates `generated/` (needs PyYAML). Run it after changing `k8s/`; CI runs `sync.py --check` and fails if it is out of date |
 | `seed.sql` | Demo user, organization, experiment and API key |
 
 ## What it is not
