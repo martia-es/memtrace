@@ -1,6 +1,6 @@
 ---
 id: T-20261230-dashboard-deps
-status: verification
+status: done
 phase: Operación en producción (F8, ADR-096)
 review: human
 files:
@@ -10,6 +10,8 @@ approved_by: Marta
 approved_on: 2026-12-30
 fingerprint: b6cee7c220d6
 sessions: 4f8ea7ac-3f64-4f43-a4f2-19dca18bbabc
+accepted_by: Marta
+accepted_on: 2026-12-30
 ---
 # Dashboard: cerrar las alertas de Dependabot de minimatch y glob
 
