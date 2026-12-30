@@ -36,6 +36,13 @@ It looks at every attribute of every span, at the events attached to a span (exc
 
 These patterns are part of the Collector configuration (`k8s/40-otel-collector.yaml`, processor `transform/pii`); an operator can add more.
 
+### Check it yourself
+
+`make demo-pii` sends a fake customer's email (`cliente.falso@example.com`) in a prompt, in a tool result and in an error, then searches ClickHouse, Postgres and Kafka for it. It needs the Python SDK (`pip install -e sdk/python`).
+It **passes** when the three cases are stored as `****`, there are `0` raw matches, and it prints `PASA` with exit code 0. Otherwise it prints `FALLA` and exits with an error.
+
+On the Kubernetes install: `MEMTRACE_API_KEY=... make demo-pii TARGET=k8s SERVICE=<service name of the experiment>`.
+
 ## How long traces are kept
 
 How long an agent's traces are kept depends on its **risk level**. An `org_admin` sets one period per level in **Settings › organization › Risk & retention**, which is the only place retention is configured:

@@ -228,6 +228,11 @@ demo: ## Demo without Kubernetes (Docker Compose): the whole stack at http://loc
 	@echo "Send traces with the demo API key: MEMTRACE_API_KEY=mtk_demo_memtrace_local_only"
 	@echo "Stop: make demo-down   |   Stop and delete the data: make demo-reset"
 
+TARGET ?= compose
+
+demo-pii: ## PII test: a fake customer's email goes through and must not be stored anywhere (after make demo; TARGET=k8s SERVICE=... for make up)
+	@MEMTRACE_DEMO_PORT=$(DEMO_PORT) NS=$(NS) $(PYTHON) scripts/demo_pii.py --target $(TARGET) --service "$(SERVICE)"
+
 demo-down: ## Stops the Compose demo and keeps its data
 	$(DEMO_COMPOSE) down
 
